@@ -236,3 +236,75 @@ Se agregan tools/e2e/scripts/support/doc116-level-permission.ps1, tools/e2e/test
 ### DOC116 — corte consolidado de aceptación 2026-11-05
 
 Implementados setup/selector/suite de creación y factoría nativa compartida doc116-level-bridge.cjs. EXP01 PASS real, EXP02 cliente PASS parcial y EXP03 PASS real con permiso 629 restaurado. No hay cambios del creador/almacenamiento ni garantías nuevas del XML descartado. Matriz/SHAs/bloqueos vigentes: Validacion/doc116-expedientes-matriz.md y doc116-verificacion-final-20261105.json. EXP02 interno sigue NOT_COMPOSED/NO_EJECUTADO; aceptación global/archivo bloqueados. Los cortes anteriores permanecen históricos.
+
+<a id="doc128-inventario"></a>
+
+## DOC128 — Inventario previo de fecha inicial por importación
+
+Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inventario detallado de rutas DOC-128; la exploración y OpenSpec lo enlazan. «Modificar» es una previsión de implementación, no una afirmación de código cambiado. El prompt 13 no es dependencia y el 15 es independiente.
+
+| Archivo exacto | Condición | Responsabilidad / consumidores | Origen |
+| --- | --- | --- | --- |
+| DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb | Modificar existente | Raíz HTTP y resumen clásico opcionales; ASMX y preparación. | D-03/D-06 |
+| DTOs/ProduccionDocumental/ImportacionCarpetas/PreparacionSegmentadaDtos.vb | Modificar existente | Estado/revisión opcionales; consultas y ventana. | D-06 |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb | Modificar existente | Raíz persistible; canonizador, partes y plan. | D-03 |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb | Modificar existente | Ejemplo tipado; ensayo y resolvedor. | D-03 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb | Modificar existente | Estructura y resolución; publicación, preflight y validador común. | D-02/D-03/D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ValidadorPerfilImportacion.vb | Verificar; ajustar solo con necesidad demostrada | Publicación valida estructura sin exigir fecha de lote; administración. | D-02 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb | Modificar existente | Copia del ejemplo y diagnóstico; ensayo administrativo. | D-02/D-08 |
+| Services/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionJson.vb | Verificar sin cambiar algoritmo/ajustes globales | Lector cerrado, publicación y huella plan1; repositorios/servicios. | D-01/D-03 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorProveedorIndices.vb | Verificar sin ampliar consultas | Paso del ejemplo y procedencia; ensayo y resolución operativa. | D-02/D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | Modificar existente | Comprobación común, proyecciones y ResolverRaiz; ASMX y segmentación. | D-04/D-06 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | Modificar existente | Registrar/Validar/Sellar/Estado/Revision; preparación segmentada y consultas. | D-05/D-06 |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | Modificar existente | Control bajo bloqueo en validación/sellado; partes/inventario; servicio segmentado. | D-05 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CanonizadorManifiestoImportacion.vb | Verificar sin cambiar contrato global | Preservación de propiedad y tamaño; preparación clásica/segmentada. | D-01/D-04 |
+| Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb | Verificar sin cambiar algoritmo | Clonado/fragmentos/reconstrucción/huellas; plan esquema2 y recuperación. | D-01/D-05 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb | Verificar sin cambiar contratos | Confirmación del plan; entrada operativa existente. | D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb | Verificar sin recalcular PREFLIGHT | Materialización diferida y herencia; coordinador. | D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb | Verificar sin ampliar inventarios | Consulta/confirmación del lote; ventana de recuperación. | D-06/D-07/D-10 |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb | Verificar sin modificar escritor o firma | Consume ValoresPlan y validador común; adaptador de creación. | D-07 |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasRequestGuard.vb | Verificar sin relajar controles | JSON cerrado/CSRF/límites; entrada ASMX. | D-10 |
+| webservice/WebServiceImportacionCarpetas.asmx | Verificar sin nueva entrada | Servicio existente; clientes perfil/importación. | D-10 |
+| webservice/WebServiceImportacionCarpetas.asmx.vb | Modificar proyección de las tres respuestas; sin nuevo endpoint | datos As Object omite fecha ausente con proyección localizada; JsonProperty no garantiza omisión HTTP; guard/envoltura existentes. | D-03/D-06/D-10 |
+| webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | Verificar sin nuevo endpoint | Entradas segmentadas y consultas; cliente de preparación. | D-05/D-10 |
+| webservice/WebServiceImportacionCarpetas.Composicion.vb | Verificar sin cambiar activación | Composición de servicios; ASMX. | D-10 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | Modificar existente | Nuevo origen, normalización, ejemplo y obligatoriedad efectiva; administración. | D-08 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css | Verificar; ajustar solo si accesibilidad lo exige | Presentación del editor conservada; administración. | D-08 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionApi.js | Verificar sin otro cliente | Transporta ejemplo tipado; editor. | D-08 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | Modificar existente | Fecha por ventana/raíz, invalidación y recuperación; vista/motor. | D-09/D-06 |
+| js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | Modificar existente | Particionado/vigencia/recuperación; ventana. | D-05/D-09 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | Modificar existente | Calendario, revisión y distinción de persistencia; usuario. | D-09/D-06 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetas.css | Modificar solo estilos necesarios | Calendario accesible/móvil dentro de la ventana existente. | D-09 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js | Verificar sin otro cliente | Payload/respuestas existentes; ventana/motor. | D-03/D-10 |
+| js/gestion/ImportacionCarpetas/InventarioImportacion.js | Verificar sin rediseñar inventario | Cambios de inventario invalidan revisión; ventana. | D-09 |
+| Gestion/WebFormProducionDocumental.aspx | Modificar existente | Versiones de recursos cambiados; carga de interfaz. | D-12 |
+| GestionDocumental-Docuarchi.net.vbproj | Verificar; no VB nuevo previsto | Compile/Content y build real net461; MSBuild/publicación. | D-11/D-12 |
+| tests/doc110-perfil-importacion-behavior.test.cjs | Ampliar existente | VB real, huellas, resolución, persistencia y consumidores con dobles. | D-01–D-07/D-10/D-11 |
+| tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json | Nuevo propuesto; no creado | Expectativas sintéticas capturadas antes de ampliar modelos; arnés de comportamiento. | D-01 |
+| tests/doc110-perfil-importacion-editor.test.cjs | Ampliar existente | Editor/normalización/obligatoriedad/accesibilidad. | D-08 |
+| tests/doc110-perfil-importacion-client.test.cjs | Ampliar existente | Contrato del ensayo/errores/cliente. | D-08 |
+| tests/doc111-importacion-carpetas-client.test.cjs | Ampliar existente | Calendario por perfil y revisión obsoleta. | D-09 |
+| tests/doc120-preparacion-segmentada.test.cjs | Ampliar existente | Partes, fecha única y recuperación/idempotencia. | D-05/D-06 |
+| tests/doc120-preparacion-tamano.test.cjs | Ampliar existente | Presupuesto de tamaño con el campo opcional. | D-05 |
+| tests/doc120-segmentada-browser.test.cjs | Ampliar existente | Interacciones, recarga y respuesta tardía. | D-06/D-09 |
+| tools/e2e/tests/doc110-perfil-importacion.spec.cjs | Ampliar existente | Publicación/ensayo/reglas históricas; suite E2E actual. | D-11 |
+| tools/e2e/tests/doc111-importacion-carpetas.spec.cjs | Ampliar existente | FI de importación/recuperación; suite E2E actual. | D-11 |
+| tools/e2e/tests/support/doc111-importacion-carpetas.cjs | Ampliar existente | Fixtures/operaciones y controles SELECT; suite actual. | D-11 |
+| tools/e2e/tests/support/doc114-plan-importacion.cjs | Ampliar existente | Preparación/revisión y comprobaciones del plan; suites existentes. | D-11 |
+| tools/e2e/AGENT-RUNBOOK.md | Leer; autorización independiente obligatoria | Ventana específica ambiente/cuentas/datos/efectos; ejecución real. | D-11 |
+| tools/diagnostico/verify-radicacion-storage-freeze.cjs | Intocable; ejecutar | Verificación D-RI-07; refinamiento e implementación. | D-01 |
+| Doc/Diagnostico/radicacion-interna/almacenamiento-intocable-baseline.json | Intocable; leer | Baseline de 10 archivos y 24 funciones; verificador. | D-01 |
+
+No se propone ningún VB nuevo ni DDL. Si surge una necesidad de archivo nuevo, actualizar este inventario y registrar Compile/Content explícito en GestionDocumental-Docuarchi.net.vbproj; colocarlo en disco no basta.
+
+Los artefactos están en openspec/changes/doc-128-importacion-actualiza-fecha-inicial/ (proposal, design, refinement, tasks, governance y spec), y las cinco fichas de gobierno en Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/. La evidencia nueva de esta etapa se registra en Validacion/doc128-refinamiento-20261127.md. Son documentación y no amplían el módulo.
+
+### Contrato y secuencia
+
+Origen IMPORTACION exclusivo de CAMPO_EXPEDIENTE:FECHA_INICIAL, tipo FECHA, etapa PREFLIGHT, extracción COMPLETO, formato yyyy-MM-dd y longitud 10. El perfil no guarda fecha del lote; cada raíz lleva un String opcional omitido cuando Nothing. Comprobar uniformidad global en clásico y entre todas las partes segmentadas antes de validar/sellar, manteniendo revisión y bloqueo actuales. El creador continúa leyendo ValoresPlan; almacenamiento intacto.
+
+Secuencia: capturar JSON/huellas anteriores, ampliar fuente/modelos/proyecciones, comprobar persistencia/recuperación, integrar calendario/invalidación y ejecutar compilación/regresión. No sustituir DLL del IIS activo ni ejecutar cargas, SQL o despliegues por este refinamiento. Publicación coordinada y retorno requieren lectores compatibles para operaciones nuevas abiertas.
+
+### Tabla de funciones durante la implementación
+
+La entrega debe añadir aquí las funciones realmente creadas/modificadas, con nombre, ruta exacta, ubicación, parámetros y responsabilidad/retorno. Esta etapa solo refina documentación: no hay funciones de producto modificadas que registrar. Símbolos contrastados: ValidarEstructura, Resolver, Convertir/ValidarValorResuelto, Ensayar, CalcularPlan, CalcularRaicesSegmentadas, ResolverRaiz, Registrar, Validar, Sellar, Estado, ResumenRevision, GuardarValidacionParte y SellarPreparacion, además de addRule/sync/transicionar/render en clientes existentes. El diseño OpenSpec desarrolla las decisiones D-01–D-12.

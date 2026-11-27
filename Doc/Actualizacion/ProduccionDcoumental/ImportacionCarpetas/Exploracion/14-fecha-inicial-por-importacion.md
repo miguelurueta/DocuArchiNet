@@ -58,6 +58,10 @@ La comprobación `node tools/diagnostico/verify-radicacion-storage-freeze.cjs` c
 
 La implementación debe aportar las verificaciones FI-01–FI-14 del prompt. No hay una duda funcional pendiente que impida comenzar el trabajo; quedan por demostrar la compatibilidad de contratos, huellas, preparación persistida y recuperación sobre el código implementado.
 
+## Refinamiento DOC-128 — 2026-11-27
+
+El trabajo continúa como `doc-128-importacion-actualiza-fecha-inicial`: 12 decisiones, 12 requisitos y 36 tareas atómicas para FI-01–FI-14. El [inventario único previo a implementar](../Diseno/design.md#doc128-inventario) distingue archivos existentes a modificar/verificar y el fixture sintético nuevo propuesto. El [diseño OpenSpec](../../../../../openspec/changes/doc-128-importacion-actualiza-fecha-inicial/design.md) concreta contratos, uniformidad entre partes, omisión de propiedades nulas, recuperación sin raíces y descarte de respuestas tardías. La [evidencia del refinamiento](../Validacion/doc128-refinamiento-20261127.md) separa revisión documental de implementación y aceptación real. Esta actualización no acredita la capacidad implementada ni autoriza ejecución autenticada o despliegue.
+
 ## Revisión del prompt
 
 Se aplicó el evaluador local `testFrontendPromptReview` de `tools/opsxj/scripts/lib/frontendPromptReviewService.js`, el mismo utilizado por `opsxj:prompt-review`, con perfil `legacy-webforms-vb`, sin correcciones automáticas ni acceso remoto. Tras ajustar encabezados, rutas y requisitos de verificación, el resultado fue cero hallazgos bloqueantes o mayores y un aviso informativo de revisión semántica. La lectura de arquitectura comprobó correspondencia entre fuente, transporte por raíces, validación global, huellas y recuperación; no certifica el código futuro.

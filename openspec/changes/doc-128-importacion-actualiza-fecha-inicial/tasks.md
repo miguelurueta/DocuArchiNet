@@ -1,20 +1,92 @@
-## 1. Refinement
+<!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
+# Tareas DOC-128 — Fecha inicial por importación
 
-- [ ] 1.1 Consolidar alcance final desde Jira + contexto de codigo.
-- [ ] 1.2 Ajustar design/spec con decisiones y riesgos definitivos.
+Plan de implementación; ninguna casilla acredita trabajo de producto ejecutado. El refinamiento técnico está registrado en refinement.md. Inventario único: [Diseno/design.md](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario). Complejidad relativa: S pequeña, M media; sin estimación de duración. Ejecutar en orden; 1.1 antecede a cualquier cambio de modelos.
 
-## 2. Implementacion
+## 1. Compatibilidad previa
 
-- [ ] 2.1 Implementar cambios funcionales del ticket.
-- [ ] 2.2 Mantener compatibilidad y evitar regresiones.
+- [ ] 1.1 [M] Fijar serialización y huellas históricas de perfil, partes RAICES y planes de esquemas 1/2 antes de ampliar modelos. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json`. Origen: D-01, RQ-01. Verificación: FI-01/FI-02 con bytes canónicos y hashes esperados estables capturados del código previo, no recalculados para aceptar el cambio.
 
+- [ ] 1.2 [S] Registrar el resultado de congelación de almacenamiento sin alterar baseline o verificador. Área/archivos: `tools/diagnostico/verify-radicacion-storage-freeze.cjs`, `Doc/Diagnostico/radicacion-interna/almacenamiento-intocable-baseline.json`. Origen: D-01, RQ-01. Verificación: node tools/diagnostico/verify-radicacion-storage-freeze.cjs informa 10 archivos y 24 funciones intactos.
 
-## 3. Pruebas
+## 2. Fuente y contrato
 
-- [ ] 3.1 Agregar/ajustar pruebas unitarias e integracion.
-- [ ] 3.2 Ejecutar suite afectada y registrar evidencia.
+- [ ] 2.1 [M] Restringir la estructura IMPORTACION al único destino y combinación de controles autorizados. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/ValidadorPerfilImportacion.vb`. Origen: D-02, RQ-02. Verificación: ensayo de estructura acepta la regla válida y rechaza cada destino/campo incompatible sin exigir fecha al publicar.
 
-## 4. Cierre
+- [ ] 2.2 [S] Añadir fechaInicialImportacion opcional al DTO de raíz con omisión localizada de Nothing. Área/archivos: `DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb`. Origen: D-03, RQ-03. Verificación: deserialización cerrada acepta String/ausencia y rechaza tipos ajenos; serialización omite Nothing.
 
-- [ ] 4.1 Validar OpenSpec.
-- [ ] 4.2 Documentar diff final y decisiones de arquitectura.
+- [ ] 2.3 [S] Añadir FechaInicialImportacion opcional a raíz y ejemplo con omisión localizada de Nothing. Área/archivos: `Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb`, `Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb`. Origen: D-03, RQ-03. Verificación: round-trip conserva fecha canónica y los documentos históricos no incorporan claves null.
+
+- [ ] 2.4 [M] Resolver la nueva fuente desde el ejemplo tipado conservando validación de fecha civil y rango. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb`. Origen: D-03, RQ-03. Verificación: FI-05 acepta año bisiesto/rango 1000–9999 y rechaza ausencia, hora, fecha imposible o año fuera de rango.
+
+- [ ] 2.5 [S] Conservar la fecha al copiar los ejemplos de ensayo y emitir diagnóstico comprensible. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb`. Origen: D-02, RQ-02. Verificación: FI-03 ensayo publicado sin fecha de lote posible; ejemplo explícito resuelve y ejemplo sin fecha rechaza con campo identificado.
+
+## 3. Preparación
+
+- [ ] 3.1 [M] Aplicar validación global de fecha según snapshot a todas las raíces de la solicitud. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb`. Origen: D-04, RQ-04. Verificación: FI-04/FI-06 dos lotes independientes funcionan; ausencia, discrepancia y valor ajeno al modo bloquean también en parcial antes de confirmar.
+
+- [ ] 3.2 [M] Transportar la fecha en las proyecciones clásicas y segmentadas hasta ResolverRaiz. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb`. Origen: D-04, RQ-04. Verificación: FI-07 Resultado.Elementos RAIZ contiene fecha canónica, FuenteTipo IMPORTACION y TipoValor FECHA.
+
+- [ ] 3.3 [S] Conservar la fecha al registrar y reconstruir solicitudes de partes RAICES/ARCHIVOS. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb`. Origen: D-05, RQ-05. Verificación: FI-07 round-trip Registrar/InventarioDePartes/Validar no pierde la propiedad.
+
+- [ ] 3.4 [M] Comprobar todas las partes RAICES antes de validar cualquier subconjunto o reutilizar un resultado. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb`. Origen: D-05, RQ-05. Verificación: FI-06 fechas distintas en partes no consecutivas se rechazan al validar RAICES y ARCHIVOS, incluso en retorno idempotente.
+
+- [ ] 3.5 [M] Revalidar la coherencia global al sellar bajo la revisión y el bloqueo existentes. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb`, `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb`. Origen: D-05, RQ-05. Verificación: parte concurrente no permite guardar validación/sellado obsoleto y ningún plan mixto se persiste.
+
+- [ ] 3.6 [M] Probar conservación de fecha y huellas en canonización, clonado, fragmentación y reconstrucción. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `Services/ProduccionDocumental/ImportacionCarpetas/CanonizadorManifiestoImportacion.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb`. Origen: D-01, RQ-01. Verificación: FI-02/FI-07 conservan hashes previos y fecha nueva en cada recorrido sin exigir igualdad entre hashes de esquemas distintos.
+
+## 4. Recuperación y consumidores
+
+- [ ] 4.1 [S] Definir el campo opcional de respuesta y su proyección HTTP localizada para preparación clásica, estado y revisión segmentada. Área/archivos: `DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb`, `DTOs/ProduccionDocumental/ImportacionCarpetas/PreparacionSegmentadaDtos.vb`, `webservice/WebServiceImportacionCarpetas.asmx.vb`. Origen: D-06, RQ-06. Verificación: fechaInicialImportacion omitida fuera del modo y en estado sin raíces tanto en JSON persistido como en el cuerpo ASMX; JsonProperty por sí solo no acredita HTTP y la forma histórica permanece igual.
+
+- [ ] 4.2 [M] Proyectar fecha coherente desde raíces persistidas y desde el plan en consultas autorizadas. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb`. Origen: D-06, RQ-06. Verificación: FI-08 antes de guardar raíces no hay fecha recuperada; después se devuelve la guardada sin mutación ni nueva consulta de proveedor.
+
+- [ ] 4.3 [M] Demostrar consumo del valor del plan y herencia de fecha sin alterar el creador. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb`. Origen: D-07, RQ-07. Verificación: FI-10/FI-11 adaptador recibe la fecha elegida, mantiene rechazo inicial>final e índice heredado; reintento incierto no repite efectos.
+
+- [ ] 4.4 [M] Verificar confirmación y recuperación con el nuevo origen mediante el validador común. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb`. Origen: D-07, RQ-07. Verificación: FI-11 plan nuevo confirmado/reanudado no se recalcula desde reloj o versión actual y no modifica expedientes existentes.
+
+## 5. Editor del perfil
+
+- [ ] 5.1 [M] Ofrecer el nuevo origen únicamente para fecha inicial y normalizar sus controles. Área/archivos: `js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js`. Origen: D-08, RQ-08. Verificación: FI-03 interacciones reales del DOM generan FECHA/PREFLIGHT/COMPLETO/yyyy-MM-dd/10 sin datos incompatibles ni cambios de otras fuentes.
+
+- [ ] 5.2 [S] Mostrar obligatoriedad efectiva de fecha inicial preservando el valor histórico de Obligatoria. Área/archivos: `js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js`. Origen: D-08, RQ-08. Verificación: FI-12 abrir una regla histórica Obligatoria=false no ensucia el formulario ni cambia payload/huella y deja visible que es requerida.
+
+- [ ] 5.3 [M] Ampliar las pruebas del editor y ensayo para el nuevo origen y sus regresiones de acceso. Área/archivos: `tests/doc110-perfil-importacion-editor.test.cjs`, `tests/doc110-perfil-importacion-client.test.cjs`. Origen: D-08, RQ-08. Verificación: FI-03/FI-12 preservan grupos contraídos, agregar visible, foco, teclado y publicación de solo lectura.
+
+## 6. Ventana de importación
+
+- [ ] 6.1 [M] Añadir calendario vacío, etiqueta, ayuda y error asociado solo para el perfil del nuevo modo. Área/archivos: `js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js`, `js/gestion/ImportacionCarpetas/ImportacionCarpetas.css`. Origen: D-09, RQ-09. Verificación: FI-12 teclado/móvil permiten elegir fecha; el perfil histórico no exige calendario.
+
+- [ ] 6.2 [M] Copiar la única fecha elegida al manifiesto sin conversiones UTC ni propiedades vacías para perfiles antiguos. Área/archivos: `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js`. Origen: D-09, RQ-09. Verificación: FI-04/FI-05 cada raíz lleva la fecha exacta y el payload antiguo omite la clave.
+
+- [ ] 6.3 [M] Invalidar plan y consentimiento al cambiar fecha/perfil/inventario con nueva preparación y clave. Área/archivos: `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js`, `js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js`. Origen: D-09, RQ-09. Verificación: FI-09 respuestas tardías no habilitan confirmar y las partes previas permanecen intactas.
+
+- [ ] 6.4 [M] Mostrar fecha revisada o recuperada y distinguir selección local sin persistir. Área/archivos: `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js`, `js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js`, `js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js`. Origen: D-06, RQ-06. Verificación: FI-08 recuperación con/sin partes muestra el estado correcto sin fecha como autoridad en localStorage, sesión o globales.
+
+- [ ] 6.5 [M] Ampliar regresión de ventana contra calendarios, invalidación y respuestas tardías. Área/archivos: `tests/doc111-importacion-carpetas-client.test.cjs`, `tests/doc120-segmentada-browser.test.cjs`. Origen: D-09, RQ-09. Verificación: FI-08/FI-09/FI-12 se prueban por acciones y respuestas observables, incluido lote confirmado sin edición.
+
+## 7. Integración y pruebas
+
+- [ ] 7.1 [M] Ampliar los casos de particionado y recuperación conservando límites actuales. Área/archivos: `tests/doc120-preparacion-segmentada.test.cjs`, `tests/doc120-preparacion-tamano.test.cjs`. Origen: D-05, RQ-05. Verificación: FI-06/FI-07/FI-08 incluyen partes distantes, presupuesto de tamaño con la nueva propiedad y pérdida de respuesta sin replay.
+
+- [ ] 7.2 [M] Ampliar negativos de autoridad, recurso ajeno y JSON cerrado en el arnés existente. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasRequestGuard.vb`. Origen: D-10, RQ-10. Verificación: FI-13 rechaza permiso/propietario/ámbito/CSRF/tipo desconocido y consulta sin efectos.
+
+- [ ] 7.3 [M] Integrar los escenarios FI en las suites E2E de perfiles e importación existentes. Área/archivos: `tools/e2e/tests/doc110-perfil-importacion.spec.cjs`, `tools/e2e/tests/doc111-importacion-carpetas.spec.cjs`, `tools/e2e/tests/support/doc111-importacion-carpetas.cjs`, `tools/e2e/tests/support/doc114-plan-importacion.cjs`. Origen: D-11, RQ-11. Verificación: se seleccionan escenarios de fecha con autenticación, configuración, controles SELECT y reporteros existentes, sin login/runner/.env paralelos.
+
+- [ ] 7.4 [S] Versionar únicamente recursos cliente modificados mediante las referencias de la página existente. Área/archivos: `Gestion/WebFormProducionDocumental.aspx`. Origen: D-12, RQ-12. Verificación: referencias sirven editor, calendario y preparación compatibles con el backend de la misma entrega.
+
+- [ ] 7.5 [M] Compilar el proyecto real net461 con MSBuild y configuración del proyecto. Área/archivos: `GestionDocumental-Docuarchi.net.vbproj`. Origen: D-11, RQ-11. Verificación: build Debug|AnyCPU completo con salidas aisladas; ningún VB nuevo sin Compile explícito, sin reemplazar bin/DLL de IIS activo.
+
+- [ ] 7.6 [M] Ejecutar sintaxis JavaScript y suites de comportamiento afectadas y registrar resultados. Área/archivos: `tests/doc110-perfil-importacion-behavior.test.cjs`, `tests/doc110-perfil-importacion-editor.test.cjs`, `tests/doc110-perfil-importacion-client.test.cjs`, `tests/doc111-importacion-carpetas-client.test.cjs`, `tests/doc120-preparacion-segmentada.test.cjs`, `tests/doc120-preparacion-tamano.test.cjs`, `tests/doc120-segmentada-browser.test.cjs`. Origen: D-11, RQ-11. Verificación: node --check en cada JS modificado y node --test con resultados FI identificados, sin equivalencia artificial entre mocks e integración.
+
+- [ ] 7.7 [M] Ejecutar aceptación E2E autenticada y regresión real únicamente con autorización específica. Área/archivos: `tools/e2e/AGENT-RUNBOOK.md`, `suites E2E existentes`. Origen: D-11, RQ-11. Verificación: FI-01–FI-14 con ambiente/cuentas/datos/efectos autorizados, SELECT antes/después y evidencia saneada; mantener esta tarea abierta mientras no exista ventana.
+
+## 8. Documentación y entrega
+
+- [ ] 8.1 [S] Actualizar contrato final y tabla de funciones en la documentación vigente. Área/archivos: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md`, `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Exploracion/14-fecha-inicial-por-importacion.md`. Origen: D-12, RQ-12. Verificación: cada función creada/modificada incluye ruta, ubicación, parámetros y responsabilidad/retorno; inventario único enlazado.
+
+- [ ] 8.2 [S] Documentar publicación coordinada y retorno conservando lectores de operaciones nuevas. Área/archivos: `Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/01-ResumenTecnico.md`, `Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/04-ContratosIntegracion.md`. Origen: D-12, RQ-12. Verificación: la guía impide retorno incompatible con preparaciones/lotes abiertos sin migración o conversión silenciosa.
+
+- [ ] 8.3 [S] Consolidar evidencia por FI con estado, comando, resultado y límite real. Área/archivos: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/`, `Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/05-PruebasEvidencia.md`. Origen: D-11, RQ-11. Verificación: matriz distingue EJECUTADO_OK/FALLIDO/NO_EJECUTADO y conserva datos de ejecución y secretos fuera de Git.
+
+- [ ] 8.4 [S] Validar artefactos y congelación final antes del cierre. Área/archivos: `openspec/changes/doc-128-importacion-actualiza-fecha-inicial/`, `tools/diagnostico/verify-radicacion-storage-freeze.cjs`. Origen: D-01, RQ-01. Verificación: openspec validate --strict, auditoría opsxj de refinement, git diff --check y D-RI-07 correctos; no archivar con integración exigida sin verificar.

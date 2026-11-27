@@ -5,7 +5,10 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "manual_qa",
+    "build",
+    "e2e",
+    "documentation"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/01-ResumenTecnico.md",
@@ -116,5 +119,10 @@
     "state": "approved",
     "taskOriginFormat": "Origen: D-XX, RQ-XX",
     "enforcement": "Cada decision debe llegar a design, spec y tasks; no se admiten reglas de framework ajeno al perfil tecnologico."
+  },
+  "technologyProfile": {
+    "name": "legacy-webforms-vb",
+    "version": 1,
+    "description": "ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual."
   }
 }
