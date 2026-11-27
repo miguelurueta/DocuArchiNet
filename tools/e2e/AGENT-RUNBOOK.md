@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: PLAN-FI-NEG detenido en HTTP500 — 2026-11-27
+
+Ventana autorizadac9bec3942ff111a80057d8b98555ce5c: cuenta141/empresa2/nivel7/gabinete10, fuentes30/47 EXPEDIENTE y24/38 LOTE, DLL/seis assets coincidentes. Única alta: perfil31/version48 PARCIAL. Casos1–12 PASS con SELECT sin nuevos planes/efectos; caso13 object-date FALLIDO por HTTP500 sin envoltura controlada. Array y tres casos posteriores NO_EJECUTADO; postflight final no realizado. Cero cabeceras segmentadas/confirmaciones/cargas por este recorrido. Credenciales liberadas, sin retry. [Resultado y reproducción del binding ASP.NET](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-plan-fi-neg).
+
+Conservar31/48 y los recursos anteriores. No repetir el conjunto ni crear otra copia. Se consumieron13 intentos clásicos;4 casos no intentados quedan para una continuación revisada. La reproducción local con DTO de la DLL activa muestra objeto/array rechazados por JavaScriptSerializer antes del método/guard: no aceptar ese500 como PASS. Corrección del producto/despliegue no realizados ni autorizados por esta ventana;7.7 permanece abierta. Los apartados siguientes son cortes históricos.
+
 ## DOC128: negativos restantes preparados, sin nueva ejecución real — 2026-11-27
 
 PLAN-FI-NEG amplía exclusivamente DOC114 existente:17 rechazos de contrato, parcial clásico/segmentado y propiedad ajena a perfil histórico. Antes del primer POST, SELECT verifica origen/política de las tres publicaciones; resultado exige17 rechazos/cero planes. Una aceptación inesperada conserva referencia y detiene todo sin retry. Selectores PLAN-FI/PLAN-FI-NEG distinguidos por título final; descubrimiento real --list1/1 cada uno. Regresión local185/185 PASS; ningún login/SELECT/escritura real nuevo en esta preparación. [Matriz de reutilización, comando --check y alcance propuesto](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#preparacion-restante-77).

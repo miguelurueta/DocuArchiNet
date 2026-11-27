@@ -196,3 +196,28 @@ Manifiesto y enlaces de ejecución en .tmp/doc128-fi-neg-window, excluidos de Gi
 El usuario autorizó expresamente el bloque. La ventana857aecbd549e124208dc5059d5ab5af7 autenticó141/empresa2 y se detuvo en READONLY_PREFLIGHT con DOC128_SOURCE_POLICY_CHANGED, antes de cualquier creación de perfil o preparación. Se liberaron las credenciales. El fixture exigía ámbito EXPEDIENTE también para la publicación histórica24/38; la evidencia previa [DOC111](doc111-flujo-autorizacion-compatibilidad-20261101.md) ya documenta38 como COMPLETO_OBLIGATORIO/LOTE. El perfil nuevo30/47 sí usa EXPEDIENTE. Es una suposición incorrecta de la prueba, no un defecto del producto ni autorización para modificar el perfil histórico.
 
 PLAN-FI-NEG admite ahora como control histórico completo EXPEDIENTE o LOTE y compara la publicación con el modo exacto del recurso revisado. El ejemplo usa LOTE; el ensayo local recorre sus17 negativos y también prueba que cambiar ese ámbito publicado impide cualquier POST. Las tres suites de soporte pasaron84/84 después del ajuste, cero fallos/omitidas; resultado en .tmp/doc128-neg-legacy-policy-regression.log. La continuación conserva los límites autorizados íntegros: el intento detenido no creó recursos ni ejecutó los17 casos.
+
+<a id="resultado-plan-fi-neg"></a>
+### Resultado real PLAN-FI-NEG: detenido en objeto JSON
+
+La continuaciónc9bec3942ff111a80057d8b98555ce5c confirmó por lectura fresca cuenta141/empresa2/nivel7/gabinete10, publicaciones30/47 EXPEDIENTE y24/38 LOTE, DLL activa03939595393aa3f01838bfccc1da653e6b4dbfa9edbd8c1e16f3303e6caecff8 y seis assets coincidentes. Línea base:30 perfiles,47 versiones,12 preparaciones y101 partes; fuente47 con8 planes/2 lotes. Los planes95–102, lotes58/59 y fechas físicas de698–701 se fijaron mediante SELECT y huellas antes de escribir.
+
+Se creó y publicó únicamente la copia parcial perfil31/version48; su configuración/reglas coincidieron con30/47 salvo política de integridad e identidades nuevas. El control inmediato verificó +1 perfil/+1 versión y publicaciones fuente intactas. El runner DOC114 existente ejecutó el test e7be96eae04740efb0981aac7dbf2f87 desde HEAD20dedd5bd76e4db3547a06eb840d61f758712e5d.
+
+| Casos | Resultado real |
+| --- | --- |
+|1–12: ausencia, null, vacío, blancos inicial/final, imposible, años0999/10000, hora/zona, número/booleano | EJECUTADO_OK: rechazo con código previsto y controles SELECT antes/después sin nuevos planes/lotes/expedientes/documentos. |
+|13 object-date | FALLIDO: HTTP500, domainEnvelope=false, code=null, hasData=false; DOC114_EXPECTED_REJECTION_NOT_VERIFIED. No equivale al rechazo CONFIGURACION_INVALIDA exigido. |
+|14 array-date | NO_EJECUTADO por detención al primer fallo; solo hay reproducción local del problema de binding. |
+|15–17: mezcla parcial clásica/segmentada y propiedad inesperada en histórico | NO_EJECUTADO por la misma detención. La publicación parcial creada no demuestra esos rechazos. |
+| Postflight final del conjunto | NO_EJECUTADO: la parada ocurrió antes de esa fase. Las huellas/conteos finales globales requieren una continuación de lectura; no se presentan como comprobados después del HTTP500. |
+
+Checkpoint tools/e2e/artifacts/doc114-e7be96eae04740efb0981aac7dbf2f87.json: STOPPED_REVIEW_REQUIRED, progress object-date/PREPARATION, sin referencias de plan. Estado/manifest/discovery/runtime en .tmp/doc128-fi-neg-c9bec3942ff111a80057d8b98555ce5c, excluidos de Git. La ventana se cerró el2026-11-27T17:17:26.696Z y liberó las credenciales. Se efectuaron13 intentos clásicos; quedaron4 casos sin intentar. No se inició preparación segmentada, confirmación, recepción, creación de expedientes o almacenamiento. No se repitió la solicitud ni se descartaron recursos. Conservar perfil31/version48 para una futura continuación; no crear otra copia por esta autorización.
+
+#### Diagnóstico local con el DTO de la DLL activa
+
+Se cargó la clase GestionDocumental_Docuarchi.net.PrepararPlanImportacionSolicitud de bin/GestionDocumental-Docuarchi.net.dll en un proceso PowerShell/.NET independiente y se llamó System.Web.Script.Serialization.JavaScriptSerializer.Deserialize(json, tipo) con los casos del fixture, sin HTTP/SQL. Vacío, número y booleano se enlazan como System.String; objeto produce System.MissingMethodException y array System.InvalidOperationException antes de obtener la solicitud tipada. Solo se conservaron tipo de excepción y estado del enlace, sin mensajes/stack/cabeceras/cuerpo privado. Resultado saneado local: .tmp/doc128-neg-asmx-binding-reproduction.json.
+
+La firma tipada PrepararPlan(solicitud As PrepararPlanImportacionSolicitud), en webservice/WebServiceImportacionCarpetas.asmx.vb:43, fuerza ese enlace antes de EjecutarEntradaOperativa y de ImportacionCarpetasRequestGuard.LeerJson. La reproducción explica el HTTP500 real; las pruebas locales que invocan el servicio o simulan HTTP no acreditaban ese paso del dispatcher ASP.NET. RegistrarPartePreparacion también recibe un DTO con raíces tipadas: debe incluirse al diseñar la corrección del borde HTTP, sin afirmar que ya fue probado realmente con objetos/arrays.
+
+El hallazgo sigue abierto: preparar una corrección que mantenga el JSON cerrado, sesión/CSRF/origen/límites y el contrato de respuesta controlado antes de ejecutar negocio. No relajar la prueba para aceptar un500 sin envoltura, alterar el escritor o desplegar por esta autorización, cuyo máximo de despliegues es0. La corrección del producto no está implementada ni compilada en este corte. La E2E actual es FALLIDA; el resultado anterior de los dos lotes sigue conservado como evidencia independiente.7.7 continúa abierta.

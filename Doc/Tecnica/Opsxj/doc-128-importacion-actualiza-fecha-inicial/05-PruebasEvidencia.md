@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: implementación local verificada y ventana E2E autorizada completada; aceptación integral de DOC-128 pendiente.
+- Estado: implementación local y ventana inicial verificadas; PLAN-FI-NEG fallido por HTTP500 en object-date; aceptación integral pendiente.
 
 ## Evidencia requerida
 
@@ -25,3 +25,5 @@ La ventana real autorizada terminó en IIS local HTTPS/GESTOR, cuenta141/empresa
 La ventana conserva SQL exclusivamente SELECT y efectos de negocio por los endpoints existentes. Cero cambios de permisos, borrados o despliegues. Los resultados locales complementan la integración real y no la sustituyen. D-11/RQ-11 conservan esa obligación.
 
 Continuación de7.7 preparada: PLAN-FI-NEG en DOC114 existente,17 rechazos de contrato/parcial/histórico y preflight SELECT de origen/política. Cuatro ensayos locales nuevos; regresión final185/185 PASS. El --list real separa exactamente un test por selector PLAN-FI/PLAN-FI-NEG. No hubo nueva integración real en esta preparación. [Auditoría de reutilización, casos y ventana propuesta](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#preparacion-restante-77): manifiesto PREPARED_NOT_AUTHORIZED, máximo1 publicación parcial nueva,17 intentos y cero efectos documentales. Este bloque no cubre por sí solo los demás pendientes de7.7.
+
+Resultado posterior autorizado PLAN-FI-NEG: FALLIDO en el caso13 object-date por HTTP500 sin envoltura de dominio; doce rechazos anteriores PASS con controles SELECT. Se conserva la copia parcial31/48. Array y tres casos posteriores, además del postflight final, no se ejecutaron tras la parada. Reproducción local con DTO de la DLL activa: objeto/array fallan en JavaScriptSerializer antes del método y su guard cerrado. [Detalle y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-plan-fi-neg). Credenciales liberadas, sin retry ni despliegue. Soporte84/84 tras corregir el supuesto histórico LOTE; ese PASS local no sustituye el fallo real del dispatcher.7.7 sigue abierta.
