@@ -21,7 +21,7 @@ function importDatePlan(root,args){
   if(!sample)throw Error('DOC110_IMPORT_DATE_SAMPLE_REQUIRED');
   validateProfile({...profile,fechaInicialImportacion:sample.FechaInicialImportacion});
   const values={DOC110_E2E_BASE_URL:profile.baseUrl,DOC110_E2E_MODULE:profile.module,DOC110_E2E_FIXTURE_PATH:parsed['--fixture'],DOC110_E2E_FIXTURE_SHA256:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),DOC110_E2E_ODBC_DSN:profile.odbcDsn,DOC10_E2E_IGNORE_HTTPS_ERRORS:String(profile.ignoreHttpsErrors===true)};
-  const childArgs=[path.join(root,'node_modules/@playwright/test/cli.js'),'test','tests/doc110-perfil-importacion.spec.cjs','--grep','^FI-03:','--reporter=list','--retries=0','--workers=1'];
+  const childArgs=[path.join(root,'node_modules/@playwright/test/cli.js'),'test','tests/doc110-perfil-importacion.spec.cjs','--grep','FI-03:','--reporter=list','--retries=0','--workers=1'];
   if(parsed['--headed'])childArgs.push('--headed');
   return {profile,values,childArgs,check:!!parsed['--check']};
 }

@@ -30,7 +30,9 @@ test('DOC128: consola DOC110 selecciona FI-03, DSN compartido, cero retries y re
   const args=['--import-date','--profile',examplePath,'--fixture',file];let childEnv;
   try{
     const plan=selector.importDatePlan(root,args);assert.equal(plan.values.DOC110_E2E_ODBC_DSN,'dsn-ra-pruebas');assert.equal(plan.values.DOC110_E2E_MYSQL_URL,undefined);
-    for(const flag of ['^FI-03:','--retries=0','--workers=1'])assert.ok(plan.childArgs.includes(flag));
+    for(const flag of ['FI-03:','--retries=0','--workers=1'])assert.ok(plan.childArgs.includes(flag));
+    const discovered=require('node:child_process').execFileSync(process.execPath,[...plan.childArgs,'--list'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    assert.match(discovered,/Total: 1 test in 1 file/);assert.match(discovered,/FI-03: publicar origen IMPORTACION/);assert.doesNotMatch(discovered,/PER-0[123]:/);
     assert.throws(()=>selector.importDatePlan(root,[...args,'--publish']),/ARGUMENT_INVALID/);
     await selector.runImportDate(root,[...args,'--check'],{requireInteractiveConsole(){throw Error('NO_TTY');}});
     const runtime={requireInteractiveConsole(){},collectConfirmation:async(o,k)=>o[k]='true',collectValue:async(o,k)=>o[k]='PRIVATE',runChild:async(_cmd,_args,_cwd,env,options)=>{
