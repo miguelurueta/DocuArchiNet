@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: corrección de binding local lista, sin despliegue — 2026-11-27
+
+PrepararPlan/RegistrarPartePreparacion reciben contenedor Object y conservan XML tipado con XmlElement; el guard existente relee el cuerpo como DTO cerrado, con autoridad/CSRF/origen/límites. Objetos/arrays devuelven CONFIGURACION_INVALIDA/400 en los ensayos locales del dispatcher; esquema y serialización XML de ambas entradas conservados.185/185 locales PASS (2 nativos+183 restantes), build real net461 cero errores/308 advertencias y D-RI-07 intacto. WSDL completo no acreditado: reflexión NotSupportedException tanto en activa como en candidata.
+
+Candidata SHA14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512; activa conserva03939595393aa3f01838bfccc1da653e6b4dbfa9edbd8c1e16f3303e6caecff8. Paquete/respaldo/plan en .tmp/doc128-binding-delivery-712e8f626b47db992d95cc42f5becd0c: PREPARED_NOT_AUTHORIZED. Propuesta: una DLL en IIS local y7 rechazos,6 preparaciones iniciales/2 cabeceras segmentadas,2 partes aceptadas esperadas; cero altas de perfiles/publicaciones/lotes/expedientes/documentos/cargas/permisos/borrados. Conservar31/48 y recursos anteriores. [Corrección, pruebas y límites revisables](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#correccion-binding-local). No publicar por la autorización anterior de0 despliegues. E2E real anterior sigue FALLIDA, candidata NO_EJECUTADO;7.7 abierta. Los apartados siguientes son históricos.
+
 ## DOC128: PLAN-FI-NEG detenido en HTTP500 — 2026-11-27
 
 Ventana autorizadac9bec3942ff111a80057d8b98555ce5c: cuenta141/empresa2/nivel7/gabinete10, fuentes30/47 EXPEDIENTE y24/38 LOTE, DLL/seis assets coincidentes. Única alta: perfil31/version48 PARCIAL. Casos1–12 PASS con SELECT sin nuevos planes/efectos; caso13 object-date FALLIDO por HTTP500 sin envoltura controlada. Array y tres casos posteriores NO_EJECUTADO; postflight final no realizado. Cero cabeceras segmentadas/confirmaciones/cargas por este recorrido. Credenciales liberadas, sin retry. [Resultado y reproducción del binding ASP.NET](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-plan-fi-neg).

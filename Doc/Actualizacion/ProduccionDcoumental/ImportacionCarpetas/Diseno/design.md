@@ -265,8 +265,8 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb | Verificar sin modificar escritor o firma | Consume ValoresPlan y validador común; adaptador de creación. | D-07 |
 | Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasRequestGuard.vb | Verificar sin relajar controles | JSON cerrado/CSRF/límites; entrada ASMX. | D-10 |
 | webservice/WebServiceImportacionCarpetas.asmx | Verificar sin nueva entrada | Servicio existente; clientes perfil/importación. | D-10 |
-| webservice/WebServiceImportacionCarpetas.asmx.vb | Modificar proyección de las tres respuestas; sin nuevo endpoint | datos As Object omite fecha ausente con proyección localizada; JsonProperty no garantiza omisión HTTP; guard/envoltura existentes. | D-03/D-06/D-10 |
-| webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | Verificar sin nuevo endpoint | Entradas segmentadas y consultas; cliente de preparación. | D-05/D-10 |
+| webservice/WebServiceImportacionCarpetas.asmx.vb | Modificar proyección y enlace de PrepararPlan; sin nuevo endpoint | Contenedor JSON Object con XmlElement del DTO para XML; presencia tipada y cuerpo releído por guard cerrado existente; proyección localizada de respuesta. | D-03/D-06/D-10 |
+| webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | Modificar enlace de RegistrarPartePreparacion | Evita convertir objetos/arrays de fecha antes del guard; mantiene DTO interno, XML tipado, límites y ejecución existentes. | D-05/D-10 |
 | webservice/WebServiceImportacionCarpetas.Composicion.vb | Verificar sin cambiar activación | Composición de servicios; ASMX. | D-10 |
 | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | Modificar existente | Nuevo origen, normalización, ejemplo y obligatoriedad efectiva; administración. | D-08 |
 | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css | Verificar; ajustar solo si accesibilidad lo exige | Presentación del editor conservada; administración. | D-08 |
@@ -283,7 +283,7 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | tests/PerfilImportacionReglasBehaviorTests.cs | Ampliar existente | Casos .NET de compatibilidad y nueva fuente; runner de comportamiento DOC110. | D-01/D-02/D-03 |
 | tests/PerfilImportacionServiceBehaviorTests.cs | Ampliar existente | Copia tipada del ensayo con clasificación, publicación y ausencia de escrituras en ensayo. | D-02/D-08 |
 | tests/ImportacionCarpetasPreparacionSegmentadaBehaviorTests.cs | Ampliar existente | Casos .NET de preparación, recuperación, consumidores y respuestas; runner DOC110. | D-04–D-07/D-10 |
-| tests/ImportacionCarpetasBehaviorTests.cs | Ajustar aserción de respuesta existente | Aserción de proyección ASMX sin cast al DTO interno; conserva comprobación de cuerpo cerrado y destino. | D-06/D-10 |
+| tests/ImportacionCarpetasBehaviorTests.cs | Ampliar arnés existente | Binding JavaScriptSerializer con firmas reales, rechazo HTTP de objetos/arrays, guard/CSRF/sesión/límites y equivalencia de esquema XML de entrada. | D-03/D-06/D-10 |
 | tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json | Nuevo sintético; capturado antes de ampliar modelos | Expectativas sintéticas capturadas antes de ampliar modelos; arnés de comportamiento. | D-01 |
 | tests/doc110-perfil-importacion-editor.test.cjs | Ampliar existente | Editor/normalización/obligatoriedad/accesibilidad. | D-08 |
 | tests/doc110-perfil-importacion-client.test.cjs | Ampliar existente | Contrato del ensayo/errores/cliente. | D-08 |
@@ -344,8 +344,16 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 | RegistrarParte | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 120 | contexto, id, revision, parte | Comprueba candidatas RAICES bajo bloqueo antes del INSERT; conserva idempotencia. |
 | GuardarValidacionParte | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 150 | contexto, id, revision, tipo, numero, sello, fragmentos | Control global bajo bloqueo de cabecera antes de guardar resultados; conserva CAS. |
 | SellarPreparacion | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 206 | contexto, id, revision, clave, original | Comprueba fecha en partes bloqueadas antes de comparar inventario y guardar plan. |
-| EjecutarEntradaOperativa | webservice/WebServiceImportacionCarpetas.asmx.vb | 145 | solicitud, accion | Usa la proyección localizada de las tres respuestas; conserva guard, envoltura y códigos HTTP. |
-| ProyectarFechaPreparacion | webservice/WebServiceImportacionCarpetas.asmx.vb | 424 | datos | Helper nuevo; omite solo fechaInicialImportacion ausente en tres DTOs, preservando demás campos. |
+| PrepararPlan | webservice/WebServiceImportacionCarpetas.asmx.vb | 43 | solicitud As Object, XmlElement del DTO original | El contenedor enlazado solo acredita presencia; LeerJson sigue leyendo el cuerpo como DTO cerrado antes de preparar. |
+| RegistrarPartePreparacion | webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | 17 | solicitud As Object, XmlElement del DTO original | Mismo tratamiento para partes RAICES; conserva política, revisión, límites y persistencia existentes. |
+| EjecutarEntradaOperativa | webservice/WebServiceImportacionCarpetas.asmx.vb | 148 | solicitud, accion | Usa la proyección localizada de las tres respuestas; conserva guard, envoltura y códigos HTTP. |
+| Doc128InputMapping | tests/ImportacionCarpetasBehaviorTests.cs | 2076 | method, baseline opcional | Importa metadatos reales XML de entrada y la firma tipada anterior para comparación. |
+| Doc128InputSchema | tests/ImportacionCarpetasBehaviorTests.cs | 2082 | mapping | Exporta el esquema XML de los parámetros, sin servicio HTTP o SQL. |
+| Doc128XmlRequest | tests/ImportacionCarpetasBehaviorTests.cs | 2086 | mapping, dto | Serializa la solicitud XML para comparar bytes y deserializar al DTO original. |
+| Doc128AsmxBindingCases | tests/ImportacionCarpetasBehaviorTests.cs | 2090 | sin parámetros | Binding .NET con firmas reales, guard/400 cerrado, negativos de autoridad y equivalencia XML; no es E2E IIS. |
+| Run | tests/ImportacionCarpetasBehaviorTests.cs | 2901 | sin parámetros | Ejecuta también el caso de binding dentro del arnés de comportamiento existente. |
+| compileBehaviorHarness | tests/doc110-perfil-importacion-behavior.test.cjs | 17 | directory | Referencia Framework System.Xml para comprobar esquema/serialización y exige la salida del caso nuevo. |
+| ProyectarFechaPreparacion | webservice/WebServiceImportacionCarpetas.asmx.vb | 427 | datos | Helper nuevo; omite solo fechaInicialImportacion ausente en tres DTOs, preservando demás campos. |
 | fechaImportacionValida | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 8 | value | Helper nuevo; valida fecha civil sin conversiones Date/UTC. |
 | requiereFechaImportacion | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 14 | profile | Helper nuevo; detecta la regla publicada exclusiva de fecha inicial. |
 | crear | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 17 | inventory | Estado por ventana: selección de fecha, época de revisión y copia por raíz; no altera inventario. |

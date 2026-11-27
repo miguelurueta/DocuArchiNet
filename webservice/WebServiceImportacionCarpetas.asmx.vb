@@ -40,8 +40,11 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
-    Public Function PrepararPlan(solicitud As PrepararPlanImportacionSolicitud) As RespuestaPerfilImportacion
-        Return EjecutarOperativo(solicitud, Function(s, r) s.Preparar(r))
+    Public Function PrepararPlan(<System.Xml.Serialization.XmlElement(Type:=GetType(PrepararPlanImportacionSolicitud))> solicitud As Object) As RespuestaPerfilImportacion
+        'ASMX no debe convertir valores JSON a String antes del guard cerrado.
+        'El atributo conserva XML tipado; solo el cuerpo releído aporta datos.
+        Dim presencia As PrepararPlanImportacionSolicitud = If(solicitud Is Nothing, Nothing, New PrepararPlanImportacionSolicitud())
+        Return EjecutarOperativo(presencia, Function(s, r) s.Preparar(r))
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
