@@ -2,7 +2,14 @@
 const crypto=require('node:crypto');
 const {validateProfile}=require('./doc111-importacion-carpetas.cjs');
 const {safePost}=require('./doc110-safe-request.cjs');
-const SCENARIOS=Object.freeze(['PLAN-01','PLAN-02','PLAN-03','PLAN-FI']);
+const SCENARIOS=Object.freeze(['PLAN-01','PLAN-02','PLAN-03','PLAN-FI','PLAN-FI-NEG']);
+const DATE_NEGATIVES=Object.freeze({
+  'missing-date':undefined,'null-date':null,'empty-date':'','leading-space':' 2024-02-29','trailing-space':'2024-02-29 ',
+  'impossible-date':'2023-02-29','below-range':'0999-12-31','above-range':'10000-01-01',
+  'date-with-time':'2024-02-29T00:00:00','date-with-zone':'2024-02-29T00:00:00Z',
+  'numeric-date':20240229,'boolean-date':true,'object-date':{value:'2024-02-29'},'array-date':['2024-02-29']
+});
+const DATE_NEGATIVE_KEYS=Object.freeze([...Object.keys(DATE_NEGATIVES),'mixed-partial','mixed-partial-segmented','unexpected-legacy-date']);
 const check=(ok,code)=>{if(!ok)throw Error('DOC114_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -59,7 +66,7 @@ function createPreparationClient(auth,profile,scope,onReference=()=>{},options={
   check(object(options)&&Object.keys(options).every(k=>['readOnly','segmented'].includes(k))&&['readOnly','segmented'].every(k=>options[k]===undefined||typeof options[k]==='boolean')&&!(options.readOnly&&options.segmented),'CLIENT_OPTIONS_INVALID');
   if(options.readOnly){validateProfile(profile);check(scope?.environment===true&&scope.account===true&&scope.effects!==true&&scope.discardable!==true&&(!profile.ignoreHttpsErrors||scope.tls===true),'READ_AUTHORIZATION_REQUIRED');}
   else authorize(profile,scope);
-  if(options.segmented)check(scope.scenario==='PLAN-FI','SEGMENTED_SCENARIO_REQUIRED');
+  if(options.segmented)check(['PLAN-FI','PLAN-FI-NEG'].includes(scope.scenario),'SEGMENTED_SCENARIO_REQUIRED');
   let token,attempts=0,uncertain=false,preparationId,planId,calls=0;
   async function refreshToken(){token=await auth.page.locator('#doc111-importacion').getAttribute('data-token');check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');}
   async function request(operation,payload,expectedCodes=[]){
@@ -260,6 +267,44 @@ function validateResumePlan(session,resume){
   check(object(resume)&&Object.keys(resume).length===3&&((session.scenario==='PLAN-01'&&resume.caseKey==='valid-format-a')||(session.scenario==='PLAN-03'&&resume.caseKey==='baseline'))&&id(resume.planId)&&/^[a-f0-9]{64}$/.test(resume.planHash)&&session.cases[0].key===resume.caseKey&&!session.cases[0].rejectCodes,'RESUME_SCOPE_INVALID');
   return resume;
 }
+function validateDateNegatives(session){
+  check(session.profiles.length===3&&new Set(session.profiles.map(p=>p.versionId)).size===3&&session.profiles.every(p=>p.nivelRef===session.profiles[0].nivelRef),'DATE_NEGATIVE_PROFILES_REQUIRED');
+  check(session.profiles.map(p=>p.mode).join(',')==='EXPEDIENTE,PARCIAL,EXPEDIENTE','DATE_NEGATIVE_POLICY_REQUIRED');
+  check(session.cases.length===DATE_NEGATIVE_KEYS.length&&DATE_NEGATIVE_KEYS.every(k=>session.cases.some(c=>c.key===k)),'DATE_NEGATIVE_COVERAGE_REQUIRED');
+  for(const c of session.cases){
+    const partial=c.key.startsWith('mixed-partial'),legacy=c.key==='unexpected-legacy-date',segmented=c.key==='mixed-partial-segmented';
+    check(c.profile===(partial?1:legacy?2:0)&&c.transport===(segmented?'SEGMENTADO':'CLASICO'),'DATE_NEGATIVE_CASE_SCOPE_INVALID');
+    check(c.request.raices.length===(segmented?3:2)&&c.request.archivos.length===c.request.raices.length,'DATE_NEGATIVE_MANIFEST_REQUIRED');
+    const wrongType=['numeric-date','boolean-date','object-date','array-date'].includes(c.key);
+    check(stable(c.rejectCodes)===stable([wrongType?'CONFIGURACION_INVALIDA':'SOLICITUD_INVALIDA'])&&c.expected===undefined,'DATE_NEGATIVE_REJECTION_REQUIRED');
+    if(partial){
+      check(segmented?c.rejectPart===3:c.rejectPart===undefined,'DATE_REJECT_PART_REQUIRED');
+      const dates=c.request.raices.map(r=>r.fechaInicialImportacion);
+      check(dates.slice(0,-1).every(d=>d==='2024-02-29')&&dates.at(-1)==='2025-04-01','DISTANT_DATE_PART_REQUIRED');
+    }else{
+      check(c.rejectPart===undefined,'DATE_NEGATIVE_CASE_SCOPE_INVALID');
+      const expected=legacy?'2024-02-29':DATE_NEGATIVES[c.key];
+      check(c.request.raices.every(r=>expected===undefined?!Object.hasOwn(r,'fechaInicialImportacion'):Object.hasOwn(r,'fechaInicialImportacion')&&stable(r.fechaInicialImportacion)===stable(expected)),'DATE_NEGATIVE_VALUE_REQUIRED');
+    }
+    // Bind every file to one complete root; an unrelated inventory error must
+    // not satisfy a date rejection before the date contract is reached.
+    check(new Set(c.request.raices.map(r=>r.idCliente)).size===c.request.raices.length&&new Set(c.request.archivos.map(a=>a.idCliente)).size===c.request.archivos.length,'DATE_NEGATIVE_MANIFEST_REQUIRED');
+    for(const [i,r]of c.request.raices.entries()){
+      const f=c.request.archivos[i];
+      check(r.idCliente==='r'+(i+1)&&r.seleccionId==='s'+(i+1)&&typeof r.nombre==='string'&&/^[A-Za-z0-9_-]{1,45}$/.test(r.nombre)&&f.idCliente==='a'+(i+1)&&f.raizIdCliente===r.idCliente&&f.nombre==='evidencia.pdf'&&f.rutaRelativa===r.nombre+'/evidencia.pdf'&&f.bytes==='677'&&f.ultimaModificacionLocal==='0','DATE_NEGATIVE_MANIFEST_REQUIRED');
+      check(Object.keys(r).every(k=>['idCliente','seleccionId','nombre','fechaInicialImportacion'].includes(k))&&Object.keys(f).length===6,'DATE_NEGATIVE_MANIFEST_REQUIRED');
+    }
+    check(Object.keys(c.request).length===4,'DATE_NEGATIVE_MANIFEST_REQUIRED');
+  }
+}
+function assertDateNegativePublication(serialized,profile,index){
+  let publication,configuration,rules;
+  try{publication=JSON.parse(serialized);configuration=JSON.parse(publication.version.configuracion_doc);rules=publication.rules.map(r=>JSON.parse(r.regla_doc));}catch{throw Error('DOC114_DATE_PUBLICATION_INVALID');}
+  const initial=rules.filter(r=>r?.DestinoTipo==='CAMPO_EXPEDIENTE'&&r.DestinoRef==='FECHA_INICIAL');
+  check(String(publication.version.version_id)===profile.versionId&&initial.length===1,'DATE_PUBLICATION_INVALID');
+  check(configuration.ModoIntegridad===(index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO')&&configuration.AmbitoIntegridad===(index===1?'NO_APLICA':'EXPEDIENTE'),'DATE_PUBLICATION_POLICY_CHANGED');
+  check(index===2?['CONSTANTE','CARPETA'].includes(initial[0].FuenteTipo)&&!rules.some(r=>r.FuenteTipo==='IMPORTACION'):initial[0].FuenteTipo==='IMPORTACION'&&initial[0].TipoValor==='FECHA'&&initial[0].EtapaResolucion==='PREFLIGHT','DATE_PUBLICATION_SOURCE_CHANGED');
+}
 function validateSession(session){
   const closed=(v,keys)=>check(object(v)&&Object.keys(v).every(k=>keys.includes(k)),'SESSION_CONTRACT_INVALID');
   closed(session,['version','scenario','identity','profiles','cases','foreignLevel','invalidVersion','runtimeRoot']);
@@ -277,8 +322,8 @@ function validateSession(session){
   check(session.cases.every(object),'CASE_INVALID');
   check(new Set(session.cases.map(c=>c.key)).size===session.cases.length,'DUPLICATE_CASE');
   for(const c of session.cases){
-    closed(c,['key','profile','request','expected','rejectCodes',...(session.scenario==='PLAN-FI'?['transport','rejectPart']:[])]);
-    if(session.scenario==='PLAN-FI')check(['CLASICO','SEGMENTADO'].includes(c.transport),'DATE_TRANSPORT_REQUIRED');
+    closed(c,['key','profile','request','expected','rejectCodes',...(['PLAN-FI','PLAN-FI-NEG'].includes(session.scenario)?['transport','rejectPart']:[])]);
+    if(['PLAN-FI','PLAN-FI-NEG'].includes(session.scenario))check(['CLASICO','SEGMENTADO'].includes(c.transport),'DATE_TRANSPORT_REQUIRED');
     check(typeof c.key==='string'&&/^[a-z][a-z0-9-]{1,63}$/.test(c.key)&&Number.isInteger(c.profile)&&c.profile>=0&&c.profile<session.profiles.length,'CASE_INVALID');
     const p=session.profiles[c.profile],reject=Array.isArray(c.rejectCodes)&&c.rejectCodes.length>0;
     check(c.rejectCodes===undefined||reject&&c.rejectCodes.every(k=>['SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE'].includes(k)),'REJECTION_CODES_INVALID');
@@ -295,8 +340,9 @@ function validateSession(session){
   }
   const keys=new Set(session.cases.map(c=>c.key)),find=k=>session.cases.find(c=>c.key===k);
   const fixtures=require('../../fixtures/doc114-plan-cases.json');
-  const required=session.scenario==='PLAN-FI'?['date-a-classic','date-b-classic','date-a-segmented','date-b-segmented','missing-date','invalid-date','typed-date','mixed-date','mixed-segmented']:session.scenario==='PLAN-01'?fixtures.plan01.map(c=>c.key):session.scenario==='PLAN-02'?fixtures.plan02.map(c=>c.key):fixtures.plan03.map(c=>c.key);
+  const required=session.scenario==='PLAN-FI-NEG'?DATE_NEGATIVE_KEYS:session.scenario==='PLAN-FI'?['date-a-classic','date-b-classic','date-a-segmented','date-b-segmented','missing-date','invalid-date','typed-date','mixed-date','mixed-segmented']:session.scenario==='PLAN-01'?fixtures.plan01.map(c=>c.key):session.scenario==='PLAN-02'?fixtures.plan02.map(c=>c.key):fixtures.plan03.map(c=>c.key);
   check(required.every(k=>keys.has(k)),'SCENARIO_COVERAGE_INCOMPLETE');
+  if(session.scenario==='PLAN-FI-NEG')validateDateNegatives(session);
   if(session.scenario==='PLAN-FI'){
     const a=find('date-a-classic'),b=find('date-b-classic');
     check(a.profile===b.profile&&a.transport==='CLASICO'&&b.transport==='CLASICO'&&!a.rejectCodes&&!b.rejectCodes,'DATE_PAIR_REQUIRED');
@@ -354,7 +400,11 @@ async function runPlanSession(auth,session,authorization,query,onReference=()=>{
   const resume=validateResumePlan(session,options.resumePlan);
   if(session.scenario==='PLAN-03')check(authorization.revocation===true,'REVOCATION_AUTHORIZATION_REQUIRED');
   let attempts=0,preparations=0,rejections=0,resumedPlans=0,restored=false;const saved=[],publications=new Map();
-  if(session.scenario==='PLAN-FI')for(const p of session.profiles){const controls=createPlanControls(query,p,session.identity);publications.set(p.versionId,{controls,before:await controls.publication()});}
+  if(['PLAN-FI','PLAN-FI-NEG'].includes(session.scenario))for(const [index,p]of session.profiles.entries()){
+    const controls=createPlanControls(query,p,session.identity),before=await controls.publication();
+    if(session.scenario==='PLAN-FI-NEG')assertDateNegativePublication(before,p,index);
+    publications.set(p.versionId,{controls,before});
+  }
   for(const c of session.cases){
     const progress=phase=>options.onProgress?.({caseKey:c.key,versionId:session.profiles[c.profile].versionId,phase});
     progress('CONTROL_BEFORE');
@@ -407,6 +457,6 @@ async function runPlanSession(auth,session,authorization,query,onReference=()=>{
   for(const item of saved)await item.controls.verifyPlan(item.data,item.request);
   for(const {controls,before}of publications.values())check(await controls.publication()===before,'DATE_PUBLICATION_CHANGED');
   check(session.scenario!=='PLAN-03'||restored,'RESTORATION_NOT_CONFIRMED');
-  return {scenario:session.scenario,status:'PASS',attempts,preparations,rejections,...(resume?{resumedPlans}:{}),...(session.scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{}),confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:session.scenario==='PLAN-03'?restored:null};
+  return {scenario:session.scenario,status:'PASS',attempts,preparations,rejections,...(resume?{resumedPlans}:{}),...(session.scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{}),...(session.scenario==='PLAN-FI-NEG'?{dateContractRejected:true,partialDateRejected:true,legacyDateRejected:true,publicationUnchanged:true}:{}),confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:session.scenario==='PLAN-03'?restored:null};
 }
 module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation};

@@ -1,0 +1,908 @@
+{
+  "version": 1,
+  "scenario": "PLAN-FI-NEG",
+  "runtimeRoot": "C:/REEMPLAZAR/DocuArchiNet",
+  "identity": {
+    "userRef": "1",
+    "ambitoRef": "2"
+  },
+  "profiles": [
+    {
+      "baseUrl": "https://test.invalid/app/",
+      "module": "GESTOR",
+      "odbcDsn": "dsn-ra-pruebas",
+      "docuarchiOdbcDsn": "dsn-da-pruebas",
+      "ignoreHttpsErrors": false,
+      "timeoutMilliseconds": 900000,
+      "nivelRef": "7",
+      "versionId": "5",
+      "mode": "EXPEDIENTE",
+      "pdfFixture": "doc110-carga-individual.pdf",
+      "rootNames": [
+        "DOC111-PRUEBA-1",
+        "DOC111-PRUEBA-2"
+      ],
+      "expectations": [
+        {
+          "codigo": "DOC111-PRUEBA-1",
+          "nombre": "DOC111-PRUEBA-1",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        },
+        {
+          "codigo": "DOC111-PRUEBA-2",
+          "nombre": "DOC111-PRUEBA-2",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "baseUrl": "https://test.invalid/app/",
+      "module": "GESTOR",
+      "odbcDsn": "dsn-ra-pruebas",
+      "docuarchiOdbcDsn": "dsn-da-pruebas",
+      "ignoreHttpsErrors": false,
+      "timeoutMilliseconds": 900000,
+      "nivelRef": "7",
+      "versionId": "6",
+      "mode": "PARCIAL",
+      "pdfFixture": "doc110-carga-individual.pdf",
+      "rootNames": [
+        "DOC111-PRUEBA-1",
+        "DOC111-PRUEBA-2"
+      ],
+      "expectations": [
+        {
+          "codigo": "DOC111-PRUEBA-1",
+          "nombre": "DOC111-PRUEBA-1",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        },
+        {
+          "codigo": "DOC111-PRUEBA-2",
+          "nombre": "DOC111-PRUEBA-2",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "baseUrl": "https://test.invalid/app/",
+      "module": "GESTOR",
+      "odbcDsn": "dsn-ra-pruebas",
+      "docuarchiOdbcDsn": "dsn-da-pruebas",
+      "ignoreHttpsErrors": false,
+      "timeoutMilliseconds": 900000,
+      "nivelRef": "7",
+      "versionId": "7",
+      "mode": "EXPEDIENTE",
+      "pdfFixture": "doc110-carga-individual.pdf",
+      "rootNames": [
+        "DOC111-PRUEBA-1",
+        "DOC111-PRUEBA-2"
+      ],
+      "expectations": [
+        {
+          "codigo": "DOC111-PRUEBA-1",
+          "nombre": "DOC111-PRUEBA-1",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        },
+        {
+          "codigo": "DOC111-PRUEBA-2",
+          "nombre": "DOC111-PRUEBA-2",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "key": "missing-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "null-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": null
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": null
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "empty-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": ""
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": ""
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "leading-space",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": " 2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": " 2024-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "trailing-space",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29 "
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2024-02-29 "
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "impossible-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2023-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2023-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "below-range",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "0999-12-31"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "0999-12-31"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "above-range",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "10000-01-01"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "10000-01-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "date-with-time",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29T00:00:00"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2024-02-29T00:00:00"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "date-with-zone",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29T00:00:00Z"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2024-02-29T00:00:00Z"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "numeric-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": 20240229
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": 20240229
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "CONFIGURACION_INVALIDA"
+      ]
+    },
+    {
+      "key": "boolean-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": true
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": true
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "CONFIGURACION_INVALIDA"
+      ]
+    },
+    {
+      "key": "object-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": {
+              "value": "2024-02-29"
+            }
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": {
+              "value": "2024-02-29"
+            }
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "CONFIGURACION_INVALIDA"
+      ]
+    },
+    {
+      "key": "array-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": [
+              "2024-02-29"
+            ]
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": [
+              "2024-02-29"
+            ]
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "CONFIGURACION_INVALIDA"
+      ]
+    },
+    {
+      "key": "mixed-partial",
+      "profile": 1,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "6",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "mixed-partial-segmented",
+      "profile": 1,
+      "transport": "SEGMENTADO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "6",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r3",
+            "seleccionId": "s3",
+            "nombre": "DOC128_NEG_3",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a3",
+            "raizIdCliente": "r3",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_3/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ],
+      "rejectPart": 3
+    },
+    {
+      "key": "unexpected-legacy-date",
+      "profile": 2,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "7",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC128_NEG_1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC128_NEG_2",
+            "fechaInicialImportacion": "2024-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_1/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "evidencia.pdf",
+            "rutaRelativa": "DOC128_NEG_2/evidencia.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    }
+  ]
+}

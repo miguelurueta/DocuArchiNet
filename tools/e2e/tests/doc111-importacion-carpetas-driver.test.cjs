@@ -146,6 +146,67 @@ test('DOC128: fragmento alterado o publicación cambiada impiden PASS del recorr
   }
 });
 
+function dateNegativeRuntime(session){
+  const f=doc128PlanRuntime(session),read=f.query;
+  f.query=async(origin,sql,args)=>{
+    const index=session.profiles.findIndex(p=>p.versionId===args[0]);
+    if(sql.startsWith('SELECT version_id'))return [{version_id:args[0],estado:'PUBLICADA',revision:1,configuracion_doc:JSON.stringify({ModoIntegridad:index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO',AmbitoIntegridad:index===1?'NO_APLICA':'EXPEDIENTE'}),huella:'a'.repeat(64)}];
+    if(sql.startsWith('SELECT destino_tipo'))return [{destino_tipo:'CAMPO_EXPEDIENTE',destino_ref:'FECHA_INICIAL',regla_doc:JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:index===2?'CONSTANTE':'IMPORTACION',TipoValor:'FECHA',EtapaResolucion:'PREFLIGHT'})}];
+    return read(origin,sql,args);
+  };
+  return f;
+}
+
+test('DOC128: negativos independientes recorren 17 rechazos con parcial e histórico sin planes ni efectos (dobles)',async()=>{
+  const {validateSession,runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+  const s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s);
+  assert.equal(validateSession(s),s);
+  const r=await runPlanSession(f.auth,s,f.authorization,f.query,v=>f.references.push(v));
+  assert.equal(r.attempts,17);assert.equal(r.preparations,0);assert.equal(r.rejections,17);
+  for(const key of ['dateContractRejected','partialDateRejected','legacyDateRejected','publicationUnchanged','noDocumentEffects'])assert.equal(r[key],true);
+  assert.equal(f.plans.length,0);assert.equal(f.preps.length,1);assert.equal(f.preps[0].parts.length,2);
+  assert.deepEqual([...new Set(f.calls.map(c=>c.operation))].sort(),['ConsultarPreparacionPlan','IniciarPreparacionPlan','PrepararPlan','RegistrarPartePreparacion']);
+  for(const mutate of [x=>x.cases.pop(),x=>x.profiles[1].mode='EXPEDIENTE',x=>x.cases[0].request.raices.forEach(r=>r.fechaInicialImportacion='2024-02-29'),x=>x.cases[10].rejectCodes=['SOLICITUD_INVALIDA'],x=>x.cases.at(-2).rejectPart=2,x=>x.cases.at(-1).profile=0,x=>x.cases[0].request.archivos[0].rutaRelativa='../evidencia.pdf',x=>x.cases[0].request.raices[0].extra=true]){
+    const bad=structuredClone(s);mutate(bad);assert.throws(()=>validateSession(bad),/DOC114_/);
+  }
+});
+
+test('DOC128: negativos detienen todo ante una aceptación inesperada y conservan la referencia sin replay',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs'),s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s);
+  let posts=0;f.auth.context.request.post=async()=>{posts++;return {status:()=>200,json:async()=>({ok:true,datos:{planId:'999'}})};};
+  await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query,v=>f.references.push(v)),/EXPECTED_REJECTION_NOT_VERIFIED/);
+  assert.equal(posts,1);assert.deepEqual(f.references,[{planId:'999'}]);
+});
+
+test('DOC128: publicación de origen o política discordante detiene negativos antes del primer POST',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+  for(const tamper of ['source','policy']){
+    const s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s),read=f.query;
+    f.query=async(origin,sql,args)=>{const rows=await read(origin,sql,args);if(tamper==='source'&&sql.startsWith('SELECT destino_tipo'))rows[0].regla_doc=JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE'});if(tamper==='policy'&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc='{}';return rows;};
+    await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query),/DATE_PUBLICATION_(SOURCE|POLICY)_CHANGED/);assert.equal(f.calls.length,0);
+  }
+});
+
+test('DOC128: selectores reales separan PLAN-FI de PLAN-FI-NEG y saneamiento exige prueba de los 17 rechazos',async()=>{
+  const selector=require('../scripts/run-doc114-plan-importacion.cjs'),cp=require('node:child_process');
+  for(const [scenario,file]of [['PLAN-FI','doc114-import-date-session.profile.example.json'],['PLAN-FI-NEG','doc114-import-date-negatives.profile.example.json']]){
+    const sessionPath=path.resolve(__dirname,'../profiles',file),s=require(sessionPath);
+    const r={scenario,status:'PASS',attempts:s.cases.length,preparations:scenario==='PLAN-FI'?4:0,rejections:scenario==='PLAN-FI'?5:17,confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:null,head:'a'.repeat(40),codeSha256:'b'.repeat(64),backendSha256:'c'.repeat(64),...(scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{dateContractRejected:true,partialDateRejected:true,legacyDateRejected:true,publicationUnchanged:true})};
+    let discovered=false;
+    await selector.main(['--session',sessionPath,'--scenario',scenario],{requireInteractiveConsole(){},backendFingerprint:()=>r.backendSha256,collectConfirmation:async(v,k)=>{v[k]='true';},collectValue:async(v,k)=>{v[k]='synthetic-private-input';},runChild:async(command,args,cwd,env,options)=>{
+      const output=cp.execFileSync(command,[...args,'--list'],{cwd,encoding:'utf8',env:Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^DOC11[0-4]_/.test(k)))});
+      assert.match(output,/Total: 1 test in 1 file/);assert.ok(output.includes('DOC114 '+scenario));discovered=true;
+      options.redactOutput('DOC114_PLAN_RESULT='+JSON.stringify(r));return {code:0};
+    }});
+    assert.equal(discovered,true);
+    if(scenario==='PLAN-FI-NEG'){
+      for(const field of ['dateContractRejected','partialDateRejected','legacyDateRejected','publicationUnchanged'])assert.equal(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,[field]:false}),scenario),null);
+      assert.equal(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,attempts:18,preparations:1}),scenario),null);
+      assert.equal(JSON.stringify(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,password:'PRIVATE'}),scenario)).includes('PRIVATE'),false);
+    }
+  }
+});
+
 test('DOC128: cliente segmentado acota identidad y se detiene ante respuesta incierta sin reenviar',async()=>{
   const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),p=profile();let posts=0;
   const scope={scenario:'PLAN-FI',environment:true,account:true,select:true,effects:true,discardable:true,maximumPreparations:1};

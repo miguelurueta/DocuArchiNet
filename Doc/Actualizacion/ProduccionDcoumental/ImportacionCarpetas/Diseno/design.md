@@ -300,6 +300,7 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | Ampliar existente | Guardas locales de configuración/contratos E2E opcionales de fecha; sin credenciales o red. | D-11 |
 | tools/e2e/scripts/run-doc110-profile-session.cjs | Ampliar existente | Selección FI-03, consola y DSN SELECT compartidos. | D-11 |
 | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | Ampliar existente | Conserva y exige evidencia de fecha del recorrido real. | D-11 |
+| tools/e2e/profiles/doc114-import-date-negatives.profile.example.json | Nuevo fixture ilustrativo | PLAN-FI-NEG en DOC114 existente: contrato de fecha, rechazo global parcial y propiedad ajena al perfil histórico; sin lotes o documentos. | D-11 |
 | tools/e2e/scripts/run-doc114-plan-importacion.cjs | Ampliar existente | Selector PLAN-FI y referencias saneadas de preparación/plan. | D-11 |
 | tools/e2e/tests/doc114-plan-importacion.spec.cjs | Ampliar existente | PLAN-FI con autenticación y huellas del alcance segmentado. | D-11 |
 | tools/e2e/profiles/doc114-import-date-session.profile.example.json | Nuevo fixture en infraestructura existente | Ejemplo sintético PLAN-FI; no contiene autorización ni credenciales. | D-11 |
@@ -376,16 +377,19 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 | runCompletedVerification | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | 457 | driver, controls, profile, bytes, loteId | Verifica un lote completado EXPEDIENTE o LOTE por lectura; comprueba fecha física antes/después de reabrir, sin repetir efectos. |
 | safeCompletedVerification | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 130 | line, mode, requireImportDate | Conserva y exige la prueba de fecha del lote completado cuando el perfil la declara. |
 | main | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 54 | args, runtime | Permite --verify-lot en EXPEDIENTE/LOTE con efectos desactivados; usa consola privada y reporte existentes. |
-| createPreparationClient | tools/e2e/tests/support/doc114-plan-importacion.cjs | 58 | auth, profile, scope, onReference, options | Cliente clásico o segmentado acotado; vincula IDs, limita solicitudes y detiene incertidumbre. |
-| assertPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 107 | data, request, expected | Comprueba fecha, fuente y tipo; exige omisión fuera del modo. |
-| prepareSegmented | tools/e2e/tests/support/doc114-plan-importacion.cjs | 136 | client, c, onReference | Múltiples partes, consulta antes/después de raíces, validación, sellado y revisión paginada real. |
-| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 196 | data, request | SELECT del plan; reconstruye fragmentos del esquema 2 y verifica sus hashes, manifiesto y resultado. |
-| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 234 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
-| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 239 | sin parámetros | Huella por lectura de versión y reglas antes/después del conjunto PLAN-FI. |
-| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 244 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
-| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 263 | session | PLAN-FI exige parejas de fechas/transportes y negativos concretos; conserva matrices históricas. |
-| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 352 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores entre transportes y publicación intacta. |
-| safeLine | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 15 | line, scenario | Conserva IDs de preparación y exige los indicadores de fecha de PLAN-FI. |
+| createPreparationClient | tools/e2e/tests/support/doc114-plan-importacion.cjs | 65 | auth, profile, scope, onReference, options | Cliente clásico o segmentado acotado para PLAN-FI/PLAN-FI-NEG; vincula IDs, limita solicitudes y detiene incertidumbre. |
+| assertPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 114 | data, request, expected | Comprueba fecha, fuente y tipo; exige omisión fuera del modo. |
+| prepareSegmented | tools/e2e/tests/support/doc114-plan-importacion.cjs | 143 | client, c, onReference | Múltiples partes, consulta antes/después de raíces, validación, sellado y revisión paginada real. |
+| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 203 | data, request | SELECT del plan; reconstruye fragmentos del esquema 2 y verifica sus hashes, manifiesto y resultado. |
+| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 241 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
+| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 246 | sin parámetros | Huella por lectura de versión y reglas antes/después de PLAN-FI/PLAN-FI-NEG. |
+| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 251 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
+| validateDateNegatives | tools/e2e/tests/support/doc114-plan-importacion.cjs | 270 | session | Helper nuevo: exige17 negativos concretos, tres publicaciones y manifiestos válidos salvo el dato de fecha bajo prueba. |
+| assertDateNegativePublication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 300 | serialized, profile, index | Helper nuevo: comprueba por SELECT origen IMPORTACION/histórico y política completa/parcial antes del primer POST. |
+| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 308 | session | Exige parejas y negativos de PLAN-FI o la matriz cerrada PLAN-FI-NEG; conserva matrices históricas. |
+| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 398 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores, rechazos, publicación intacta y ausencia de efectos documentales. |
+| safeLine | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 15 | line, scenario | Conserva IDs e indicadores; PLAN-FI-NEG exige17 rechazos, cero planes e indicadores de contrato/parcial/histórico. |
+| main | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 32 | args, runtime | Consola y selectores existentes; ancla el título final para separar PLAN-FI de PLAN-FI-NEG; --check no autentica. |
 | validateOptions | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 8 | profile, options | Valida dos fechas civiles y bloquea el antiguo alcance de confirmación antes del login. |
 | assertAuthorization | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 23 | options, auth, profile | Exige autorización de dos preparaciones para UI-FECHA. |
 | allowedOperation | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 30 | operation, options | Permite preparación en UI-FECHA; rechaza confirmación y efectos documentales. |
