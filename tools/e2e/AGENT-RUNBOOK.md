@@ -1,6 +1,12 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
-## DOC128: reutilización E2E preparada, sin autorización real — 2026-11-27
+## DOC128: ventana autorizada completada — 2026-11-27
+
+IIS local HTTPS/GESTOR, cuenta141/empresa2/nivel7/gabinete10: FI-03 publicó perfil30/version47; PLAN-FI verificó cuatro planes clásicos/segmentados, dos fechas y cinco rechazos por tramos; UI-FECHA PASS. Dos lotes58/59, cuatro expedientes/documentos, fechas físicas2024-02-29 y2025-04-01 verificadas por SELECT. Lote58 terminó sus escrituras y falló en la reapertura del test: la continuación lo verificó solo por lectura, sin repetir efectos. Segundo REC PASS con replay/reapertura. Publicación24/38 intacta. Cero borrados/permisos/despliegues. Credenciales liberadas y consola cerrada naturalmente. [Resultado, fallos conservados y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-e2e-autorizada).
+
+Regresión local final181/181 PASS y build net461 previo cero errores/308 advertencias. Autorización consumida: no repetir altas/importaciones ni ampliar la ventana.35/36 tareas;7.7 sigue abierta por cobertura integral FI-01–FI-14 pendiente, sin declaración de QA humana. Los apartados siguientes conservan cortes históricos.
+
+## DOC128: reutilización E2E preparada, corte anterior a la autorización — 2026-11-27
 
 Selectores existentes ampliados: DOC110 --import-date ejecuta exclusivamente FI-03 con consola/DSN SELECT compartidos; DOC114 PLAN-FI contiene parejas clásica/segmentada con dos fechas, recuperación con/sin raíces y rechazo de la tercera parte discordante sin insertarla; DOC113 UI-FECHA verifica calendario, foco, móvil y dos revisiones. DOC111 conserva y exige importDateVerified cuando el perfil declara fecha. Cero reintentos en estos recorridos. El antiguo --confirm de DOC113 queda bloqueado antes del login: Confirmar e importar inicia recepción/creación/almacenamiento y excede el alcance histórico; usar DOC111 con su autorización específica para ese recorrido.
 

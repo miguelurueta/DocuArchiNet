@@ -10,7 +10,7 @@ ResolvedorReglasPerfilImportacion admite IMPORTACION solo para CAMPO_EXPEDIENTE:
 
 CalcularPlan/CalcularRaicesSegmentadas/ResolverRaiz conservan fecha por raíz y Resultado.Elementos RAIZ. Comprobación global rechaza falta, invalidez o discrepancia aun en modo parcial; fuera del modo rechaza dato no nulo. Validar segmentado comprueba todas las partes antes del subconjunto o retorno idempotente y Sellar revalida con revisión/bloqueo existentes.
 
-ComandoCreacionExpedienteImportacion continúa leyendo campos("FECHA_INICIAL").Valor de ValoresPlan. No recalcular desde reloj/proveedor; mantener herencia de índices y fecha inicial <= final. El inventario único distingue archivos a modificar de consumidores solo a verificar. D-02–D-07/RQ-02–RQ-07 están implementados y verificados localmente con VB de producción y puertos sintéticos; MySQL y efectos documentales reales no se ejecutaron.
+ComandoCreacionExpedienteImportacion continúa leyendo campos("FECHA_INICIAL").Valor de ValoresPlan. No recalcular desde reloj/proveedor; mantener herencia de índices y fecha inicial <= final. El inventario único distingue archivos a modificar de consumidores solo a verificar. D-02–D-07/RQ-02–RQ-07 están implementados y verificados localmente con VB de producción y puertos sintéticos. La ventana autorizada también verificó planes persistidos clásicos/segmentados, rechazo de una tercera parte discordante y fecha física del lote58 mediante SELECT. La herencia física del índice y la contención concurrente MySQL siguen pendientes; consultar la evidencia vigente para el resto del recorrido documental.
 
 ## Verificación local de la entrega
 

@@ -12,7 +12,7 @@ La ventana de importación muestra calendario vacío con etiqueta «Fecha inicia
 
 ## Validacion visual
 
-FI-12 debe comprobar teclado, móvil, error asociado al calendario, foco, grupos contraídos, botón agregar visible y publicados de solo lectura; FI-09 cubre respuestas tardías y ausencia de edición tras confirmar. La QA local de DOM/Chromium cubre estos controles con servicios sintéticos y pasó; no sustituye la QA del producto servido con cuentas reales, que sigue NO_EJECUTADO. Origen D-08/D-09 y RQ-08/RQ-09.
+FI-12 debe comprobar teclado, móvil, error asociado al calendario, foco, grupos contraídos, botón agregar visible y publicados de solo lectura; FI-09 cubre respuestas tardías y ausencia de edición tras confirmar. La QA local de DOM/Chromium pasó con servicios sintéticos. UI-FECHA también pasó contra IIS con la cuenta autorizada: calendario vacío, error asociado/foco, viewport375px, dos revisiones y primer plan conservado. La aceptación integral conserva sus casos pendientes en la evidencia; estos resultados automatizados no declaran QA humana. Origen D-08/D-09 y RQ-08/RQ-09.
 
 ## Verificación local de la entrega
 

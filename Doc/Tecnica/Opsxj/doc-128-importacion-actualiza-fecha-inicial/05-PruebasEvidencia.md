@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: implementación local verificada; aceptación autenticada de DOC-128 no ejecutada.
+- Estado: implementación local verificada y ventana E2E autorizada completada; aceptación integral de DOC-128 pendiente.
 
 ## Evidencia requerida
 
@@ -20,6 +20,6 @@ Ampliación posterior a9f0c80e4:179/179 pruebas locales PASS (incluye los dos en
 
 Suites existentes conectadas: DOC110 --import-date selecciona FI-03 con consola/DSN SELECT compartidos; DOC111 conserva y exige importDateVerified, además de comprobar ValoresPlan, fecha física y replay; DOC114 PLAN-FI selecciona las parejas clásica/segmentada, dos fechas y negativos con fragmentos persistidos verificados; DOC113 UI-FECHA comprueba calendario, foco, móvil y dos revisiones. Todos sin retries. El antiguo --confirm de DOC113 se bloquea antes del login porque el botón moderno inicia efectos documentales completos. Se reutilizan autenticación, configuración, validadores, SELECT y reporteros actuales, sin runner/Playwright/.env paralelo. La revisión local detectó y corrigió el foco del calendario; recurso cliente versionado a doc128-fecha-inicial-20261127-2.
 
-NO_EJECUTADO: aceptación autenticada y regresión documental real FI-01–FI-14. Falta autorización explícita de ambiente, cuentas, datos y efectos conforme a AGENTS.md y al runbook vigente. Las ventanas de otros tickets no se heredan; no se activaron gates. Mantener7.7 abierta y bloquear archivo/declaración operativa hasta contar con esa evidencia.
+La ventana real autorizada terminó en IIS local HTTPS/GESTOR, cuenta141/empresa2/nivel7/gabinete10: perfil30/version47. FI-03, preparación clásica/segmentada y calendario tienen resultados reales. Dos lotes58/59 y cuatro expedientes/documentos: fechas físicas2024-02-29 y2025-04-01 correctas; publicación24/38 conservada. El primer REC falló después de sus escrituras/replay al reabrir el lote58; su continuación --verify-lot pasó solo por lectura. El segundo REC pasó con replay/reapertura. Se conservan los fallos originales de selección/tiempo/navegación y la procedencia de las continuaciones. [Resultado y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-e2e-autorizada). Credenciales liberadas, consola cerrada y autorización consumida. Regresión final181/181 PASS. Las ventanas de otros tickets no se heredan. La cobertura integral FI-01–FI-14 sigue pendiente: mantener7.7 abierta y bloquear archivo/declaración operativa integral.
 
-No se ejecutaron SQL real, cargas, cambios de permisos o despliegue. Los resultados locales complementan la integración requerida y no la sustituyen. D-11/RQ-11 conservan esa obligación.
+La ventana conserva SQL exclusivamente SELECT y efectos de negocio por los endpoints existentes. Cero cambios de permisos, borrados o despliegues. Los resultados locales complementan la integración real y no la sustituyen. D-11/RQ-11 conservan esa obligación.

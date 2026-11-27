@@ -44,7 +44,7 @@ Desde la raíz:
 - npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-128 --sync — PASS.
 - node .tmp/doc128-delivery-audit.cjs y git diff --check — auditoría local de entrega; script/datos excluidos de Git.
 
-## Cobertura FI y límites
+## Cobertura FI y límites — corte local anterior a la autorización
 
 | ID | Evidencia local EJECUTADO_OK | Integración real NO_EJECUTADO |
 | --- | --- | --- |
@@ -67,9 +67,9 @@ Desde la raíz:
 
 No quedan fallos abiertos en las comprobaciones locales. Durante el desarrollo se corrigieron un cast de prueba al DTO interno (ahora verifica la proyección ASMX), fixtures incompletos de fecha canónica/confirmación y la ubicación visible de la fecha en el render final de la vista. Los resultados informados corresponden a las ejecuciones finales correctas.
 
-## NO_EJECUTADO — autorización y publicación
+## NO_EJECUTADO — corte anterior a la autorización
 
-No se ejecutaron login/autenticación, consultas MySQL reales, E2E real, carga de documentos, cambios de permisos, DDL o despliegue. AGENTS.md y tools/e2e/AGENT-RUNBOOK.md exigen autorización explícita del ambiente, cuentas, datos y efectos de DOC-128; las ventanas de otros tickets no se heredan. Por eso 7.7 permanece abierta.
+En este corte todavía no se habían ejecutado login/autenticación, consultas MySQL reales, E2E real o carga de documentos. Los apartados de ejecución autorizada posteriores actualizan esa evidencia. AGENTS.md y tools/e2e/AGENT-RUNBOOK.md exigen autorización explícita del ambiente, cuentas, datos y efectos de DOC-128; las ventanas de otros tickets no se heredan. La tarea7.7 exige la cobertura integral, además del alcance focalizado autorizado.
 
 Para preparar la ventana: concretar URL/runtime y backend compatible, cuentas y ámbitos autorizados, publicaciones/destinos descartables y efectos máximos; reutilizar los perfiles/runners/SELECT existentes. El perfil DOC111 acepta fechaInicialImportacion opcional solo como fecha civil exacta; el driver comprueba ValoresPlan, fecha física de los expedientes y replay. DOC114 conserva la propiedad en sus comparaciones del manifiesto. La suite FI-03 DOC110 requiere fixture explícito con IMPORTACION y ejemplo tipado; no añade ese escenario a fixtures históricos.
 
@@ -110,7 +110,7 @@ node tools/e2e/scripts/run-doc114-plan-importacion.cjs --session tools/e2e/profi
 
 Selectores futuros, únicamente tras revisar recursos y autorizar ambiente/cuentas/efectos: test:doc110:session -- --import-date --profile RUTA_PERFIL_LOCAL --fixture RUTA_FIXTURE_LOCAL; test:doc114:plan -- --session RUTA_SESION_LOCAL --scenario PLAN-FI; test:doc113:ui -- --profile RUTA_PERFIL_LOCAL_CON_FECHA --scenario UI-FECHA --alternate-date FECHA_CIVIL_DISTINTA. Se invocan mediante npm.cmd --prefix tools/e2e run y reutilizan la consola actual. No hay comando de ejecución real acreditado en esta entrega.
 
-NO_EJECUTADO: autenticación, SQL real, aceptación de los casos preparados contra IIS/MySQL, carga, concurrencia real, cambios de permisos o despliegue. Estado35/36;7.7 bloquea el archivo y la declaración operativa de extremo a extremo.
+Al cerrar esta ampliación local, todavía no se habían ejecutado autenticación, SQL real, aceptación contra IIS/MySQL o carga. La ejecución autorizada descrita a continuación actualiza esos resultados. Estado35/36;7.7 bloquea el archivo y la declaración operativa integral. Concurrencia real, cambios de permisos y despliegue no se acreditan por estas pruebas locales.
 
 ## Ejecución autorizada: control de selección
 
@@ -127,3 +127,29 @@ UI-FECHA se detuvo antes de preparar su primer plan por DOC113_MOBILE_OVERFLOW: 
 La ventana3133537baa60d75d35a29e26242e0949 obtuvo UI-FECHA PASS contra IIS y los seis assets coincidentes: planes99/100, calendario vacío, error asociado/foco, móvil375px, cambio de fecha y primer plan conservado. El primer REC creó plan101/lote58 y completó recepción, creación de dos expedientes, almacenamiento de dos documentos, verificación física y replay de sus comandos; después falló en la reapertura por DOC111_REOPEN_FAILED. No es un REC PASS original. El helper esperaba el campo de referencia antes de abrir el menú moderno.
 
 Se corrigió reopen reutilizando consult de DOC119, con espera explícita del acceso moderno y navegación domcontentloaded. --verify-lot admite ahora EXPEDIENTE además de LOTE con efectos/descarte desactivados; preserva y exige importDateVerified cuando corresponde. La prueba local reproduce que el campo no existe hasta abrir el menú y consultar:74/74 pruebas de soporte PASS y4/4 comprobaciones dirigidas tras la espera de inicialización. El ejemplo PLAN-FI declara900000ms para los controles SELECT, sin ampliar tiempos del servidor. La continuación debe verificar el lote58 exclusivamente por lectura y ejecutar solo el lote de fecha2025-04-01. Queda1 preparación/plan/lote y2 expedientes/documentos; no repetir las escrituras de58.
+
+<a id="resultado-e2e-autorizada"></a>
+## Resultado vigente: ventana E2E autorizada completada
+
+La continuación2f0043bf70c90d9deb9df1f872f563d3 terminó REAL_PASS/FINISHED. Se ejecutaron los runners existentes contra https://localhost/GestionDocumental-Docuarchi.net/, módulo GESTOR, cuenta141/empresa2/nivel7/gabinete10. HEAD de los recorridos finales765f256fa384fdacb866e5971800bd5ca8f4a86f. Se mantuvieron los recursos ya creados y se consumieron únicamente los efectos restantes. Credenciales liberadas al terminar y consola cerrada naturalmente; ninguna contraseña, cookie o cadena de conexión forma parte de la evidencia.
+
+| Recorrido autorizado | Resultado y evidencia real |
+| --- | --- |
+| FI-03 / DOC110 | PASS en53ab: perfil30/version47 publicado y ensayado; fecha tipada válida, ausencia rechazada y publicación base24/38 conservada. |
+| PLAN-FI / DOC114 | Verificado por tramos53ab/4f: cuatro planes95–98, dos fechas por transporte clásico/segmentado y cinco rechazos. Continuación releyó los cuatro planes; preparación12 rechazó la tercera parte discordante sin insertarla ni cambiar revisión. La invocación original conserva timedOut; no se presenta como un test original PASS. |
+| UI-FECHA / DOC113 | PASS en3133: planes99/100, calendario vacío, error asociado/foco, móvil375px, dos fechas y primera revisión intacta; cero confirmaciones. Se contrastaron los seis assets servidos. |
+| DOC111 primer lote | Plan101/lote58: dos expedientes/documentos y fecha2024-02-29. La invocación original conserva REOPEN_FAILED tras completar efectos y replay. --verify-lot58 en2f00 pasó exclusivamente por lectura: completedVerified, reopenUnchanged e importDateVerified. No se repitieron escrituras. |
+| DOC111 segundo lote | PASS en2f00: plan102/lote59, dos expedientes/documentos y fecha2025-04-01; REC01/02, barrera, IDs/índices, replay y reapertura correctos; importDateVerified=true. |
+| Control final SELECT |8 planes,2 lotes,4 expedientes y4 documentos distintos. Expedientes698/699 del lote58 tienen2024-02-29;700/701 del59 tienen2025-04-01. Documentos19264–19267. Publicación base24/38 intacta. |
+
+Efectos totales dentro del máximo autorizado:1 perfil/publicación,13 intentos de preparación,8 planes,3 preparaciones segmentadas,2 lotes,4 expedientes y4 documentos. Cero borrados, cambios de permisos o despliegues. No reutilizar esta autorización consumida para nuevas altas/importaciones. Los manifiestos, checkpoints, estados y datos de ejecución permanecen en .tmp/doc128-e2e-* y tools/e2e/artifacts, excluidos de Git; esta tabla conserva solo referencias saneadas y conclusiones verificadas.
+
+DLL activa observada SHA25603939595393aa3f01838bfccc1da653e6b4dbfa9edbd8c1e16f3303e6caecff8. Se comprobó compatibilidad del runtime antes de la ventana. El build aislado no reemplazó esa DLL y no se afirma despliegue del binario candidato.
+
+Regresión final después de corregir la reapertura:181/181 PASS, cero fallos/omitidas, con el mismo comando de once suites registrado en la ampliación anterior; log .tmp/doc128-authenticated-followup-regression.log,119528ms. Incluye los dos ensayos nativos, sin sumarlos otra vez. Build real net461 previo reutilizable: fuentes compiladas sin cambios posteriores, cero errores/308 advertencias. OpenSpec estricto, refinement15 comprobaciones, D-RI-0710 archivos/24 funciones, fixture histórico e inventario/enlaces verificados al consolidar la evidencia.
+
+### Cobertura real y pendientes de7.7
+
+FI-03 está ejecutado en la publicación de prueba. FI-04 y FI-11 cuentan con dos importaciones reales de la misma publicación, fechas físicas, replay y reapertura, conservando la recuperación por lectura del primer lote. FI-05/06/07/08/09/12 tienen comprobaciones reales concretas de fechas, ambos transportes, parte discordante, recuperación y calendario descritas arriba; eso no acredita todas sus variantes.
+
+La aceptación integral FI-01–FI-14 sigue pendiente: perfiles/planes históricos reales FI-01/02; todas las variantes HTTP de rango/hora/tipo FI-05; modo parcial y contención concurrente FI-06; pérdidas reales de respuesta/carreras FI-08/09; índice heredado físico y rango inicial/final FI-10; matriz de otro usuario/ámbito/CSRF FI-13; egresos y carga individual reales FI-14. Esta ventana usó COMPLETO_OBLIGATORIO/EXPEDIENTE y no configuró un índice heredado de la fecha. No se inventa QA humana. Estado35/36:7.7 permanece abierta y no se archiva el cambio ni se declara aceptación operativa integral.
