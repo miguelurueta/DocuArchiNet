@@ -24,8 +24,8 @@ function safeLine(line,scenario){
   if(v.preparations!==(['UI-02','UI-FECHA'].includes(scenario)?2:0)||v.confirmations!==0||v.opens!==(scenario==='UI-03'?3:1))return null;
   const dateFlags=scenario==='UI-FECHA'?['importDateVerified','previousPlanUnchanged','calendarVerified']:scenario==='UI-HISTORICO'?['historicalCalendarAbsent','importCalendarIsolated']:[];
   if(!dateFlags.every(k=>v[k]===true))return null;
-  if(scenario==='UI-HISTORICO'&&v.profileChanges!==4)return null;
-  return {prefix,value:Object.fromEntries(['scenario','status','preparations','confirmations','opens',...dateFlags,...(scenario==='UI-HISTORICO'?['profileChanges']:[]),'readOnlyControls','noDocumentEffects','domVerified','head','codeSha256','servedScriptSha256'].map(k=>[k,v[k]]))};
+  if(scenario==='UI-HISTORICO'&&(v.profileChanges!==4||!Number.isInteger(v.catalogReads)||v.catalogReads<1||v.catalogReads>32))return null;
+  return {prefix,value:Object.fromEntries(['scenario','status','preparations','confirmations','opens',...dateFlags,...(scenario==='UI-HISTORICO'?['profileChanges','catalogReads']:[]),'readOnlyControls','noDocumentEffects','domVerified','head','codeSha256','servedScriptSha256'].map(k=>[k,v[k]]))};
 }
 async function main(args=process.argv.slice(2),runtime={}){
   const parsed=parseArgs(args),profile=JSON.parse(fs.readFileSync(path.resolve(parsed.profile),'utf8').replace(/^\uFEFF/,''));

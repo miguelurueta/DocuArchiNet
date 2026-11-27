@@ -3,6 +3,18 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
 
+test('DOC128: guard UI-HISTORICO conserva el contador de contexto y bloquea mutaciones antes del transporte',()=>fixture(async page=>{
+ const {guardRequests}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
+ await page.unroute('https://doc120.local/**');let counted=0;
+ await page.context().route('https://doc120.local/**',async route=>{counted++;await route.fulfill({status:200,contentType:'application/json',body:'{"ok":true,"datos":{}}'});});
+ const guard=await guardRequests(page,{scenario:'UI-HISTORICO'},{nivelRef:'7'});
+ try{
+  const request=operation=>page.evaluate(async operation=>{try{const response=await fetch('/webservice/WebServiceImportacionCarpetas.asmx/'+operation,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({solicitud:{nivelRef:'7'}})});return response.status;}catch{return 0;}},operation);
+  assert.equal(await request('AbrirImportacion'),200);assert.equal(counted,1);assert.equal(guard.calls.length,1);
+  assert.equal(await request('PrepararPlan'),0);assert.equal(counted,1);assert.deepEqual(guard.violations,['OPERATION_NOT_ALLOWED']);
+ }finally{await guard.close();}
+},{segmented:true}));
+
 test('DOC128: UI-HISTORICO reutilizado alterna CONSTANTE/CARPETA e IMPORTACION sin preparar',()=>fixture(async page=>{
  const {runHistoricalUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
  for(const source of ['CONSTANTE','CARPETA']){

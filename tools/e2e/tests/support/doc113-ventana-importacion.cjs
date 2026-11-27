@@ -35,7 +35,7 @@ async function guardRequests(page,options,profile){
   const pattern=/\/(?:webservice\/WebServiceImportacionCarpetas\.asmx(?:\/|$)|generic_control\/ImportacionCarpetasUpload\.ashx(?:\?|$))/i;
   const handler=async route=>{
     const request=route.request(),url=new URL(request.url());
-    if(request.method()!=='POST')return route.continue();
+    if(request.method()!=='POST')return options.scenario==='UI-HISTORICO'?route.fallback():route.continue();
     const operation=url.pathname.split('/').pop();
     if(!allowedOperation(operation,options)){violations.push('OPERATION_NOT_ALLOWED');return route.abort('blockedbyclient');}
     let payload;try{payload=JSON.parse(request.postData()).solicitud;}catch{violations.push('REQUEST_INVALID');return route.abort('blockedbyclient');}
@@ -48,7 +48,7 @@ async function guardRequests(page,options,profile){
     if(invalidOpening&&operation==='AbrirImportacion'){
       invalidOpening=false;return route.continue({postData:JSON.stringify({solicitud:{nivelRef:'0'}})});
     }
-    return route.continue();
+    return options.scenario==='UI-HISTORICO'?route.fallback():route.continue();
   };
   await page.route(pattern,handler);
   return {calls,violations,rejectNextOpening(){check(options.scenario==='UI-03','PROBE_SCOPE_INVALID');invalidOpening=true;},close:()=>page.unroute(pattern,handler)};
@@ -208,7 +208,7 @@ async function runUi(page,profile,options,auth,controls,fixtures,onReference=()=
     check(guard.violations.length===0,'FORBIDDEN_REQUEST');
     const opens=guard.calls.filter(c=>c.operation==='AbrirImportacion').length;
     check(opens===(options.scenario==='UI-03'?3:1),'DUPLICATE_REQUEST');
-    return {scenario:options.scenario,status:'PASS',preparations,confirmations,opens,...historical,...(options.scenario==='UI-FECHA'?{importDateVerified:true,previousPlanUnchanged:true,calendarVerified:true}:{}),readOnlyControls:true,noDocumentEffects:true,domVerified:true};
+    return {scenario:options.scenario,status:'PASS',preparations,confirmations,opens,...historical,...(options.scenario==='UI-HISTORICO'?{catalogReads:guard.calls.length}:{}),...(options.scenario==='UI-FECHA'?{importDateVerified:true,previousPlanUnchanged:true,calendarVerified:true}:{}),readOnlyControls:true,noDocumentEffects:true,domVerified:true};
   }finally{await guard.close();}
 }
-module.exports={CASES,validateOptions,assertAuthorization,allowedOperation,createFixtures,createUiControls,focusWithinDialog,runUi,runDateUi,runHistoricalUi,selectLevel};
+module.exports={CASES,validateOptions,assertAuthorization,allowedOperation,guardRequests,createFixtures,createUiControls,focusWithinDialog,runUi,runDateUi,runHistoricalUi,selectLevel};

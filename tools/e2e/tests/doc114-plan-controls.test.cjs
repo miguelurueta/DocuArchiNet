@@ -159,3 +159,39 @@ test('lector HTTP: fallo, aceptación inesperada o filtración de datos detiene 
   await assert.rejects(reader.request('ConsultarRevisionPlan',payload),/UNCERTAIN_OPERATION_REQUIRES_REVIEW/);assert.equal(posts,1);
  }
 });
+
+test('lector HTTP: rechazo de revisión conserva HTTP/código/ID diagnóstico sin cuerpo o credenciales',async()=>{
+ const {createPreparationClient,safePlanObservation}=require('./support/doc114-plan-importacion.cjs');
+ for(const operation of ['ConsultarRevisionPlan','ConsultarPreparacionPlan']){
+  let posts=0;const auth={page:{locator:()=>({getAttribute:async()=>'PRIVATE_TOKEN'})},context:{request:{post:async()=>{
+   posts++;return {status:()=>503,json:async()=>({d:{ok:false,codigo:'CAPACIDAD_NO_DISPONIBLE',operacionId:'a'.repeat(32),datos:null,mensaje:'PRIVATE_CONNECTION',incidencias:[{private:'PRIVATE_DATA'}]}})};
+  }}}};
+  const client=createPreparationClient(auth,profile,{environment:true,account:true,maximumReadCalls:3},()=>{},{readOnly:true,review:{plans:[{planId:'95',revision:1}],preparations:['13']}});await client.refreshToken();
+  const payload=operation==='ConsultarRevisionPlan'?{planId:'95',revision:1,tipo:'RESUMEN',pagina:1}:{preparacionId:'13',tipo:'RESUMEN',pagina:1};
+  const expected={operation,httpStatus:503,code:'CAPACIDAD_NO_DISPONIBLE',domainEnvelope:true,hasData:false,operationId:'a'.repeat(32)};
+  await assert.rejects(client.request(operation,payload),e=>{assert.deepEqual(e.observation,expected);assert.doesNotMatch(JSON.stringify(e),/PRIVATE/);assert.equal(e.cause,undefined);return true;});
+  assert.deepEqual(client.observation,expected);client.observation.code='PRIVATE';assert.deepEqual(client.observation,expected);
+  await assert.rejects(client.request(operation,payload),/UNCERTAIN_OPERATION_REQUIRES_REVIEW/);assert.equal(posts,1);
+ }
+ assert.equal(safePlanObservation({operation:'ForeignMethod',httpStatus:500,domainEnvelope:false,hasData:false}),null);
+});
+
+test('lector HTTP: respuesta no JSON y código desconocido conservan únicamente la observación segura',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs');
+ for(const malformed of [true,false]){
+  const auth={page:{locator:()=>({getAttribute:async()=>'PRIVATE_TOKEN'})},context:{request:{post:async()=>({status:()=>502,json:async()=>{if(malformed)throw Error('PRIVATE_COOKIE');return {ok:false,codigo:'PRIVATE_CODE',operacionId:'PRIVATE_ID',datos:{inventory:'PRIVATE_DATA'}};}})}}};
+  const client=createPreparationClient(auth,profile,{environment:true,account:true,maximumReadCalls:1},()=>{},{readOnly:true,review:{plans:[{planId:'95',revision:1}],preparations:[]}});await client.refreshToken();
+  await assert.rejects(client.request('ConsultarRevisionPlan',{planId:'95',revision:1,tipo:'RESUMEN',pagina:1}),e=>{
+   assert.deepEqual(e.observation,{operation:'ConsultarRevisionPlan',httpStatus:502,code:null,domainEnvelope:!malformed,hasData:!malformed});assert.doesNotMatch(JSON.stringify(e),/PRIVATE/);return true;
+  });
+ }
+});
+
+test('lector HTTP: éxito también deja observación de contrato para diagnosticar una aserción posterior',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs');
+ const auth={page:{locator:()=>({getAttribute:async()=>'PRIVATE_TOKEN'})},context:{request:{post:async()=>({status:()=>200,json:async()=>({ok:true,codigo:'OK',operacionId:'b'.repeat(32),datos:{planId:'95'},mensaje:'PRIVATE_MESSAGE'})})}}};
+ const client=createPreparationClient(auth,profile,{environment:true,account:true,maximumReadCalls:1},()=>{},{readOnly:true,review:{plans:[{planId:'95',revision:1}],preparations:[]}});await client.refreshToken();
+ assert.deepEqual(await client.request('ConsultarRevisionPlan',{planId:'95',revision:1,tipo:'RESUMEN',pagina:1}),{planId:'95'});
+ assert.deepEqual(client.observation,{operation:'ConsultarRevisionPlan',httpStatus:200,code:'OK',domainEnvelope:true,hasData:true,operationId:'b'.repeat(32)});
+ assert.doesNotMatch(JSON.stringify(client.observation),/PRIVATE/);
+});

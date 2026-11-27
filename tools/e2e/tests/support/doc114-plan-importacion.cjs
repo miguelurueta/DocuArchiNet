@@ -14,9 +14,15 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC114_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function safePlanObservation(value){
-  if(!object(value)||value.operation!=='PrepararPlan'||!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599||typeof value.domainEnvelope!=='boolean'||typeof value.hasData!=='boolean')return null;
-  const codes=['OK','SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','ERROR_INTERNO'];
-  return {operation:'PrepararPlan',httpStatus:value.httpStatus,code:codes.includes(value.code)?value.code:null,domainEnvelope:value.domainEnvelope,hasData:value.hasData};
+  if(!object(value)||!['PrepararPlan','ConsultarRevisionPlan','ConsultarPreparacionPlan'].includes(value.operation)||!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599||typeof value.domainEnvelope!=='boolean'||typeof value.hasData!=='boolean')return null;
+  const codes=['OK','SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','ERROR_INTERNO','ORIGEN_CAMBIADO','ORIGEN_NO_DISPONIBLE','ESQUEMA_FUENTES_INCOMPLETO'];
+  return {operation:value.operation,httpStatus:value.httpStatus,code:codes.includes(value.code)?value.code:null,domainEnvelope:value.domainEnvelope,hasData:value.hasData,...(/^[a-f0-9]{32}$/.test(value.operationId||'')?{operationId:value.operationId}:{})};
+}
+function planResponseError(code,operation,response,body){
+  const error=Error('DOC114_'+code);
+  const observation=safePlanObservation({operation,httpStatus:response?.status?.(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null,operationId:body?.operacionId});
+  if(observation)error.observation=observation;
+  return error;
 }
 const stable=v=>JSON.stringify(canonical(v));
 function canonical(v){
@@ -86,7 +92,7 @@ function createPreparationClient(auth,profile,scope,onReference=()=>{},options={
   if(options.segmented)check(['PLAN-FI','PLAN-FI-NEG'].includes(scope.scenario),'SEGMENTED_SCENARIO_REQUIRED');
   const review=options.review===undefined?null:validateReviewResources(options.review);
   if(review)check(Number.isInteger(scope.maximumReadCalls)&&scope.maximumReadCalls>=1&&scope.maximumReadCalls<=64&&(scope.securityProbes===undefined||typeof scope.securityProbes==='boolean'),'READ_BUDGET_REQUIRED');
-  let token,attempts=0,uncertain=false,preparationId,planId,calls=0;
+  let token,attempts=0,uncertain=false,preparationId,planId,calls=0,lastObservation=null;
   async function refreshToken(){token=await auth.page.locator('#doc111-importacion').getAttribute('data-token');check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');}
   async function request(operation,payload,expectedCodes=[],probe){
     check(!uncertain,'UNCERTAIN_OPERATION_REQUIRES_REVIEW');
@@ -125,7 +131,11 @@ function createPreparationClient(auth,profile,scope,onReference=()=>{},options={
     try{
       response=await safePost(auth.context.request,new URL('webservice/WebServiceImportacionCarpetas.asmx/'+operation,profile.baseUrl).href,{maxRedirects:0,headers,data:{solicitud:wirePayload}},operation);
       const raw=await response.json();body=raw?.d??raw;
-    }catch{if(mutation||review)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    }catch{
+      if(mutation||review)uncertain=true;
+      const error=planResponseError('RESULT_NOT_CONFIRMED',operation,response,body);lastObservation=error.observation||null;throw error;
+    }
+    lastObservation=safePlanObservation({operation,httpStatus:response.status(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null,operationId:body?.operacionId});
     // Conservar referencia antes de comprobar los demás datos de la respuesta.
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))onReference({planId:body.datos.planId});
     if(operation==='IniciarPreparacionPlan'&&id(body?.datos?.preparacionId)){preparationId=body.datos.preparacionId;onReference({preparacionId:preparationId});}
@@ -133,13 +143,13 @@ function createPreparationClient(auth,profile,scope,onReference=()=>{},options={
     if(expectedCodes.length){
       const rejected=(probe?response.status()===(probe==='UNKNOWN_JSON'?400:403):[400,401,403,409,413,503].includes(response.status()))&&body?.ok===false&&body.datos==null&&expectedCodes.includes(body.codigo);
       if(!rejected&&(mutation||review))uncertain=true;
-      if(!rejected){const error=Error('DOC114_EXPECTED_REJECTION_NOT_VERIFIED');error.observation=safePlanObservation({operation,httpStatus:response.status(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null});throw error;}
+      if(!rejected)throw planResponseError('EXPECTED_REJECTION_NOT_VERIFIED',operation,response,body);
       return {status:response.status(),code:body.codigo,rejected:true};
     }
-    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(mutation||review)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(mutation||review)uncertain=true;throw planResponseError('RESULT_NOT_CONFIRMED',operation,response,body);}
     return body.datos;
   }
-  return {refreshToken,request,get attempts(){return attempts;},get calls(){return calls;},get uncertain(){return uncertain;}};
+  return {refreshToken,request,get attempts(){return attempts;},get calls(){return calls;},get uncertain(){return uncertain;},get observation(){return lastObservation?{...lastObservation}:null;}};
 }
 function assertPreparation(data,request,expected){
   check(object(data)&&id(data.planId)&&Number.isInteger(data.revision)&&data.revision>0&&/^[a-f0-9]{64}$/.test(data.planHash)&&data.nivelRef===request.nivelRef,'PLAN_INVALID');
