@@ -62,19 +62,44 @@ function authorize(profile,scope){
   if(scope.foreignLevel!==undefined)check(id(scope.foreignLevel)&&scope.foreignLevel!==profile.nivelRef,'FOREIGN_LEVEL_INVALID');
   if(scope.invalidVersion!==undefined)check(id(scope.invalidVersion)&&scope.invalidVersion!==profile.versionId,'INVALID_VERSION_INVALID');
 }
+function validateReviewResources(resources){
+  check(object(resources)&&Object.keys(resources).every(k=>['plans','preparations'].includes(k))&&Array.isArray(resources.plans)&&Array.isArray(resources.preparations),'REVIEW_RESOURCES_REQUIRED');
+  check(resources.plans.length<=4&&resources.preparations.length<=2&&resources.plans.length+resources.preparations.length>0,'REVIEW_RESOURCE_BUDGET');
+  check(resources.plans.every(p=>object(p)&&Object.keys(p).length===2&&id(p.planId)&&Number.isInteger(p.revision)&&p.revision>0&&p.revision<=4294967295)&&new Set(resources.plans.map(p=>p.planId)).size===resources.plans.length,'REVIEW_PLAN_INVALID');
+  check(resources.preparations.every(id)&&new Set(resources.preparations).size===resources.preparations.length,'REVIEW_PREPARATION_INVALID');
+  return structuredClone(resources);
+}
+function validateReviewRequest(operation,payload,resources){
+  check(object(payload),'REVIEW_REQUEST_INVALID');
+  if(operation==='ConsultarRevisionPlan'){
+    check(Object.keys(payload).every(k=>['planId','revision','tipo','pagina','ambito'].includes(k))&&resources.plans.some(p=>p.planId===payload.planId&&p.revision===payload.revision),'REVIEW_PLAN_NOT_AUTHORIZED');
+    check(['RESUMEN','VALORES','INCIDENCIAS'].includes(payload.tipo)&&Number.isInteger(payload.pagina)&&payload.pagina>=1&&payload.pagina<=4&&(payload.ambito===undefined||['RAIZ','ARCHIVO'].includes(payload.ambito)),'REVIEW_PAGE_INVALID');
+  }else{
+    check(operation==='ConsultarPreparacionPlan'&&Object.keys(payload).length===3&&Object.keys(payload).every(k=>['preparacionId','tipo','pagina'].includes(k))&&resources.preparations.includes(payload.preparacionId)&&payload.tipo==='RESUMEN'&&payload.pagina===1,'REVIEW_PREPARATION_NOT_AUTHORIZED');
+  }
+}
 function createPreparationClient(auth,profile,scope,onReference=()=>{},options={}){
-  check(object(options)&&Object.keys(options).every(k=>['readOnly','segmented'].includes(k))&&['readOnly','segmented'].every(k=>options[k]===undefined||typeof options[k]==='boolean')&&!(options.readOnly&&options.segmented),'CLIENT_OPTIONS_INVALID');
+  check(object(options)&&Object.keys(options).every(k=>['readOnly','segmented','review'].includes(k))&&['readOnly','segmented'].every(k=>options[k]===undefined||typeof options[k]==='boolean')&&!(options.readOnly&&options.segmented)&&(options.review===undefined||options.readOnly===true),'CLIENT_OPTIONS_INVALID');
+  options={...options};scope=object(scope)?{...scope}:scope;profile=object(profile)?{...profile}:profile;
   if(options.readOnly){validateProfile(profile);check(scope?.environment===true&&scope.account===true&&scope.effects!==true&&scope.discardable!==true&&(!profile.ignoreHttpsErrors||scope.tls===true),'READ_AUTHORIZATION_REQUIRED');}
   else authorize(profile,scope);
   if(options.segmented)check(['PLAN-FI','PLAN-FI-NEG'].includes(scope.scenario),'SEGMENTED_SCENARIO_REQUIRED');
+  const review=options.review===undefined?null:validateReviewResources(options.review);
+  if(review)check(Number.isInteger(scope.maximumReadCalls)&&scope.maximumReadCalls>=1&&scope.maximumReadCalls<=64&&(scope.securityProbes===undefined||typeof scope.securityProbes==='boolean'),'READ_BUDGET_REQUIRED');
   let token,attempts=0,uncertain=false,preparationId,planId,calls=0;
   async function refreshToken(){token=await auth.page.locator('#doc111-importacion').getAttribute('data-token');check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');}
-  async function request(operation,payload,expectedCodes=[]){
+  async function request(operation,payload,expectedCodes=[],probe){
     check(!uncertain,'UNCERTAIN_OPERATION_REQUIRES_REVIEW');
     const segmented=['IniciarPreparacionPlan','RegistrarPartePreparacion','ValidarPartePreparacion','SellarPreparacionPlan','ConsultarPreparacionPlan','ConsultarRevisionPlan'];
-    check((options.segmented?segmented:['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan']).includes(operation),'OPERATION_NOT_ALLOWED');
+    check((options.segmented?segmented:['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan',...(review?['ConsultarPreparacionPlan','ConsultarRevisionPlan']:[])]).includes(operation),'OPERATION_NOT_ALLOWED');
     if(options.readOnly)check(operation!=='PrepararPlan','READONLY_OPERATION_REQUIRED');
-    check(object(payload)&&Array.isArray(expectedCodes)&&expectedCodes.every(c=>['SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE'].includes(c)),'REQUEST_INVALID');
+    check(object(payload)&&Array.isArray(expectedCodes)&&expectedCodes.every(c=>['SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE',...(review&&scope.securityProbes?['SOLICITUD_NO_VERIFICADA']:[])].includes(c)),'REQUEST_INVALID');
+    check(probe===undefined||review&&scope.securityProbes===true&&['MISSING_CSRF','BAD_CSRF','FOREIGN_ORIGIN','UNKNOWN_JSON'].includes(probe)&&expectedCodes.length===1&&expectedCodes[0]===(probe==='UNKNOWN_JSON'?'CONFIGURACION_INVALIDA':'SOLICITUD_NO_VERIFICADA'),'READ_PROBE_NOT_AUTHORIZED');
+    if(review){
+      check(calls<scope.maximumReadCalls&&JSON.stringify({solicitud:payload}).length<=65536,'READ_REQUEST_BUDGET');
+      if(['ConsultarPreparacionPlan','ConsultarRevisionPlan'].includes(operation))validateReviewRequest(operation,payload,review);
+      else check(probe===undefined,'READ_PROBE_NOT_AUTHORIZED');
+    }
     const initial=['PrepararPlan','IniciarPreparacionPlan','AbrirImportacion','ListarPerfilesImportacion'].includes(operation);
     if(initial)check(payload.nivelRef===profile.nivelRef||expectedCodes.length>0&&payload.nivelRef===scope.foreignLevel,'LEVEL_NOT_AUTHORIZED');
     if(options.segmented){
@@ -91,25 +116,30 @@ function createPreparationClient(auth,profile,scope,onReference=()=>{},options={
       attempts++;
     }
     check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');
+    const headers={'X-Importacion-Carpetas-CSRF':token,Origin:new URL(profile.baseUrl).origin};
+    if(probe==='MISSING_CSRF')delete headers['X-Importacion-Carpetas-CSRF'];
+    if(probe==='BAD_CSRF')headers['X-Importacion-Carpetas-CSRF']='doc128-invalid-token';
+    if(probe==='FOREIGN_ORIGIN')headers.Origin='https://doc128-origin.invalid';
+    const wirePayload=probe==='UNKNOWN_JSON'?{...payload,usuarioRef:'0'}:payload;
     let response,body;calls++;
     try{
-      response=await safePost(auth.context.request,new URL('webservice/WebServiceImportacionCarpetas.asmx/'+operation,profile.baseUrl).href,{maxRedirects:0,headers:{'X-Importacion-Carpetas-CSRF':token,Origin:new URL(profile.baseUrl).origin},data:{solicitud:payload}},operation);
+      response=await safePost(auth.context.request,new URL('webservice/WebServiceImportacionCarpetas.asmx/'+operation,profile.baseUrl).href,{maxRedirects:0,headers,data:{solicitud:wirePayload}},operation);
       const raw=await response.json();body=raw?.d??raw;
-    }catch{if(mutation)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    }catch{if(mutation||review)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
     // Conservar referencia antes de comprobar los demás datos de la respuesta.
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))onReference({planId:body.datos.planId});
     if(operation==='IniciarPreparacionPlan'&&id(body?.datos?.preparacionId)){preparationId=body.datos.preparacionId;onReference({preparacionId:preparationId});}
     if(operation==='SellarPreparacionPlan'&&id(body?.datos?.planId)){planId=body.datos.planId;onReference({planId,preparacionId:preparationId});}
     if(expectedCodes.length){
-      const rejected=[400,401,403,409,413,503].includes(response.status())&&body?.ok===false&&body.datos==null&&expectedCodes.includes(body.codigo);
-      if(!rejected&&mutation)uncertain=true;
+      const rejected=(probe?response.status()===(probe==='UNKNOWN_JSON'?400:403):[400,401,403,409,413,503].includes(response.status()))&&body?.ok===false&&body.datos==null&&expectedCodes.includes(body.codigo);
+      if(!rejected&&(mutation||review))uncertain=true;
       if(!rejected){const error=Error('DOC114_EXPECTED_REJECTION_NOT_VERIFIED');error.observation=safePlanObservation({operation,httpStatus:response.status(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null});throw error;}
       return {status:response.status(),code:body.codigo,rejected:true};
     }
-    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(mutation)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(mutation||review)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
     return body.datos;
   }
-  return {refreshToken,request,get attempts(){return attempts;},get uncertain(){return uncertain;}};
+  return {refreshToken,request,get attempts(){return attempts;},get calls(){return calls;},get uncertain(){return uncertain;}};
 }
 function assertPreparation(data,request,expected){
   check(object(data)&&id(data.planId)&&Number.isInteger(data.revision)&&data.revision>0&&/^[a-f0-9]{64}$/.test(data.planHash)&&data.nivelRef===request.nivelRef,'PLAN_INVALID');

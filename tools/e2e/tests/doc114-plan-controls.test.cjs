@@ -94,3 +94,68 @@ test('histórico segmentado: hash, numeración, grupo faltante, conteo y referen
 test('histórico: referencia inválida se detiene antes de SELECT',async()=>{
  const f=historicalPlan(1);await assert.rejects(f.controls.readExisting('12','private-hash'),/RESUME_REFERENCE_INVALID/);assert.equal(f.queries.length,0);
 });
+
+test('lector HTTP: recursos y revisiones quedan fijados; mutaciones y referencias ajenas no salen al transporte',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),calls=[];
+ const resources={plans:[{planId:'95',revision:1}],preparations:['13','14']};
+ const p={...profile},scope={environment:true,account:true,effects:false,discardable:false,maximumReadCalls:3},options={readOnly:true,review:resources};
+ const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async(url,options)=>{calls.push({url,options});return {status:()=>200,json:async()=>({ok:true,datos:{planId:'95'}})};}}}};
+ const client=createPreparationClient(auth,p,scope,()=>assert.fail('unexpected mutation'),options);
+ await client.refreshToken();resources.plans[0].planId='96';resources.preparations.push('15');scope.maximumReadCalls=64;options.readOnly=false;p.baseUrl='https://outside.invalid/';
+ const request={planId:'95',revision:1,tipo:'RESUMEN',pagina:1};
+ for(const [op,payload]of [['PrepararPlan',{}],['IniciarPreparacionPlan',{}],['RegistrarPartePreparacion',{}],['ValidarPartePreparacion',{}],['SellarPreparacionPlan',{}],['ConfirmarPlan',{}],['AvanzarLote',{}],['ConsultarRevisionPlan',{...request,planId:'96'}],['ConsultarRevisionPlan',{...request,revision:2}],['ConsultarRevisionPlan',{...request,usuarioRef:'9'}],['ConsultarRevisionPlan',{...request,pagina:5}],['ConsultarPreparacionPlan',{preparacionId:'15',tipo:'RESUMEN',pagina:1}]])await assert.rejects(client.request(op,payload),/^Error: DOC114_/);
+ assert.equal(calls.length,0);
+ await client.request('ConsultarRevisionPlan',request);
+ await client.request('ConsultarPreparacionPlan',{preparacionId:'13',tipo:'RESUMEN',pagina:1});
+ await client.request('ConsultarPreparacionPlan',{preparacionId:'14',tipo:'RESUMEN',pagina:1});
+ await assert.rejects(client.request('ConsultarRevisionPlan',request),/READ_REQUEST_BUDGET/);
+ assert.equal(calls.length,3);assert.equal(client.attempts,0);assert.equal(client.calls,3);
+ for(const c of calls){assert.ok(c.url.startsWith(profile.baseUrl));assert.equal(c.options.maxRetries,0);assert.equal(c.options.maxRedirects,0);assert.equal(c.options.timeout,30000);}
+});
+
+test('lector HTTP: CSRF/origen/JSON alterados son probes explícitos con rechazo exacto y datos nulos',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),calls=[];
+ const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async(url,options)=>{
+  calls.push({url,options});const unknown=Object.hasOwn(options.data.solicitud,'usuarioRef');
+  return {status:()=>unknown?400:403,json:async()=>({d:{ok:false,codigo:unknown?'CONFIGURACION_INVALIDA':'SOLICITUD_NO_VERIFICADA',datos:null}})};
+ }}}};
+ const scope={environment:true,account:true,maximumReadCalls:8,securityProbes:true},review={plans:[{planId:'95',revision:1}],preparations:['13']};
+ const client=createPreparationClient(auth,profile,scope,()=>{},{readOnly:true,review});await client.refreshToken();
+ for(const [op,payload]of [['ConsultarRevisionPlan',{planId:'95',revision:1,tipo:'RESUMEN',pagina:1}],['ConsultarPreparacionPlan',{preparacionId:'13',tipo:'RESUMEN',pagina:1}]]){
+  for(const probe of ['MISSING_CSRF','BAD_CSRF','FOREIGN_ORIGIN','UNKNOWN_JSON']){
+   const expected=probe==='UNKNOWN_JSON'?'CONFIGURACION_INVALIDA':'SOLICITUD_NO_VERIFICADA';
+   const r=await client.request(op,payload,[expected],probe);assert.equal(r.rejected,true);assert.equal(r.status,probe==='UNKNOWN_JSON'?400:403);
+   const options=calls.at(-1).options;
+   assert.equal(Object.hasOwn(options.headers,'X-Importacion-Carpetas-CSRF'),probe!=='MISSING_CSRF');
+   if(probe==='BAD_CSRF')assert.notEqual(options.headers['X-Importacion-Carpetas-CSRF'],'synthetic-token');
+   assert.equal(options.headers.Origin,probe==='FOREIGN_ORIGIN'?'https://doc128-origin.invalid':new URL(profile.baseUrl).origin);
+   assert.equal(Object.hasOwn(options.data.solicitud,'usuarioRef'),probe==='UNKNOWN_JSON');assert.equal(Object.hasOwn(payload,'usuarioRef'),false);
+  }
+ }
+ assert.equal(calls.length,8);assert.equal(client.uncertain,false);
+});
+
+test('lector HTTP: presupuesto y probes requieren contrato cerrado antes del transporte',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs');let posts=0;
+ const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async()=>posts++}}};
+ const scope={environment:true,account:true,maximumReadCalls:8},review={plans:[{planId:'95',revision:1}],preparations:[]};
+ for(const bad of [{...review,extra:true},{plans:[{planId:'95',revision:0}],preparations:[]},{plans:[],preparations:['13','13']},{plans:[],preparations:[]}])assert.throws(()=>createPreparationClient(auth,profile,scope,()=>{},{readOnly:true,review:bad}),/^Error: DOC114_/);
+ for(const n of [undefined,0,65])assert.throws(()=>createPreparationClient(auth,profile,{...scope,maximumReadCalls:n},()=>{},{readOnly:true,review}),/READ_BUDGET_REQUIRED/);
+ const reader=createPreparationClient(auth,profile,scope,()=>{},{readOnly:true,review});await reader.refreshToken();
+ await assert.rejects(reader.request('ConsultarRevisionPlan',{planId:'95',revision:1,tipo:'RESUMEN',pagina:1},['CONFIGURACION_INVALIDA'],'UNKNOWN_JSON'),/READ_PROBE_NOT_AUTHORIZED/);
+ assert.equal(posts,0);
+});
+
+test('lector HTTP: fallo, aceptación inesperada o filtración de datos detiene sin retry',async()=>{
+ const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs');
+ for(const outcome of ['transport','500','accepted','wrong-status','leaked-data']){
+  let posts=0;const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async()=>{
+   posts++;if(outcome==='transport')throw Error('PRIVATE_COOKIE');
+   return {status:()=>outcome==='500'?500:outcome==='accepted'?200:outcome==='wrong-status'?400:403,json:async()=>({ok:outcome==='accepted',codigo:'SOLICITUD_NO_VERIFICADA',datos:outcome==='leaked-data'?{private:'MUST_NOT_ESCAPE'}:null})};
+  }}}};
+  const reader=createPreparationClient(auth,profile,{environment:true,account:true,maximumReadCalls:3,securityProbes:true},()=>{},{readOnly:true,review:{plans:[{planId:'95',revision:1}],preparations:[]}});await reader.refreshToken();
+  const payload={planId:'95',revision:1,tipo:'RESUMEN',pagina:1};
+  await assert.rejects(reader.request('ConsultarRevisionPlan',payload,['SOLICITUD_NO_VERIFICADA'],'MISSING_CSRF'),e=>{assert.doesNotMatch(String(e),/PRIVATE_COOKIE|MUST_NOT_ESCAPE/);return true;});
+  await assert.rejects(reader.request('ConsultarRevisionPlan',payload),/UNCERTAIN_OPERATION_REQUIRES_REVIEW/);assert.equal(posts,1);
+ }
+});

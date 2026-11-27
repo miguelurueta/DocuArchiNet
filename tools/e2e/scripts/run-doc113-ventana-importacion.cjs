@@ -22,9 +22,10 @@ function safeLine(line,scenario){
   if(prefix==='DOC113_UI_FAILURE=')return ['PRECHECK','LOGIN','SOURCE','UI'].includes(v.stage)&&/^DOC113_[A-Z0-9_]{3,70}$/.test(v.code)?{prefix,value:{scenario,stage:v.stage,code:v.code}}:null;
   if(v.status!=='PASS'||!['readOnlyControls','noDocumentEffects','domVerified'].every(k=>v[k]===true)||!/^[a-f0-9]{40}$/.test(v.head)||!['codeSha256','servedScriptSha256'].every(k=>/^[a-f0-9]{64}$/.test(v[k]))||!Number.isInteger(v.preparations)||!Number.isInteger(v.confirmations)||!Number.isInteger(v.opens))return null;
   if(v.preparations!==(['UI-02','UI-FECHA'].includes(scenario)?2:0)||v.confirmations!==0||v.opens!==(scenario==='UI-03'?3:1))return null;
-  const dateFlags=scenario==='UI-FECHA'?['importDateVerified','previousPlanUnchanged','calendarVerified']:[];
+  const dateFlags=scenario==='UI-FECHA'?['importDateVerified','previousPlanUnchanged','calendarVerified']:scenario==='UI-HISTORICO'?['historicalCalendarAbsent','importCalendarIsolated']:[];
   if(!dateFlags.every(k=>v[k]===true))return null;
-  return {prefix,value:Object.fromEntries(['scenario','status','preparations','confirmations','opens',...dateFlags,'readOnlyControls','noDocumentEffects','domVerified','head','codeSha256','servedScriptSha256'].map(k=>[k,v[k]]))};
+  if(scenario==='UI-HISTORICO'&&v.profileChanges!==4)return null;
+  return {prefix,value:Object.fromEntries(['scenario','status','preparations','confirmations','opens',...dateFlags,...(scenario==='UI-HISTORICO'?['profileChanges']:[]),'readOnlyControls','noDocumentEffects','domVerified','head','codeSha256','servedScriptSha256'].map(k=>[k,v[k]]))};
 }
 async function main(args=process.argv.slice(2),runtime={}){
   const parsed=parseArgs(args),profile=JSON.parse(fs.readFileSync(path.resolve(parsed.profile),'utf8').replace(/^\uFEFF/,''));
@@ -47,7 +48,7 @@ async function main(args=process.argv.slice(2),runtime={}){
     for(const prefix of ['DOC111_E2E','DOC111_DA_E2E'])Object.assign(environment,{[prefix+'_MYSQL_USER']:secrets.dbUser,[prefix+'_MYSQL_PASSWORD']:secrets.dbPassword});
     for(const [key]of scopes){if(authorization[key]!=='true')throw Error('DOC113_AUTHORIZATION_REQUIRED');environment['DOC113_AUTH_'+key.toUpperCase()]='true';}
     const results=[];
-    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc113-ventana-importacion.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1'],path.resolve(__dirname,'..'),environment,{nonInteractiveChild:true,redactOutput:text=>String(text).split(/\r?\n/).map(line=>{const safe=safeLine(line,options.scenario);if(!safe)return '';if(safe.prefix==='DOC113_UI_RESULT=')results.push(safe.value);return safe.prefix+JSON.stringify(safe.value)+'\n';}).join('')});
+    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc113-ventana-importacion.spec.cjs','--grep','DOC113 '+options.scenario+'$','--retries=0','--workers=1'],path.resolve(__dirname,'..'),environment,{nonInteractiveChild:true,redactOutput:text=>String(text).split(/\r?\n/).map(line=>{const safe=safeLine(line,options.scenario);if(!safe)return '';if(safe.prefix==='DOC113_UI_RESULT=')results.push(safe.value);return safe.prefix+JSON.stringify(safe.value)+'\n';}).join('')});
     if(child.code!==0||results.length!==1||results[0].confirmations!==(options.confirm?1:0))throw Error('DOC113_SESSION_STOPPED');
   }finally{for(const key of Object.keys(secrets))delete secrets[key];if(environment)for(const key of Object.keys(environment))if(/^DOC11[13]_/.test(key))delete environment[key];}
 }

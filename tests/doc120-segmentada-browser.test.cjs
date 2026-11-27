@@ -3,6 +3,24 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
 
+test('DOC128: UI-HISTORICO reutilizado alterna CONSTANTE/CARPETA e IMPORTACION sin preparar',()=>fixture(async page=>{
+ const {runHistoricalUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
+ for(const source of ['CONSTANTE','CARPETA']){
+  await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.evaluate(source=>{
+   const configuration={NombreVisible:'Histórico',GabineteId:10,ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE',PoliticaCoincidencias:'PERMITIR'};
+   window.doc128HistoricalProfiles=[{VersionId:'42',PerfilId:'27',NumeroVersion:1,Configuracion:{...configuration},Reglas:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:source,Obligatoria:false}]},{VersionId:'43',PerfilId:'28',NumeroVersion:1,Configuracion:{...configuration,NombreVisible:'Importación'},Reglas:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',Obligatoria:false}]}];
+   window.doc120ExtraReply=(op)=>op==='AbrirImportacion'?{nivelRef:'7',rutaCanonica:'PRUEBA-IMPORT',perfiles:doc128HistoricalProfiles,paginaPerfiles:{puedeHaberMas:false}}:undefined;
+  },source);
+  const before=await page.evaluate(()=>JSON.stringify(doc128HistoricalProfiles));
+  await page.locator('[data-doc111-open]').click();await page.getByLabel('Perfil publicado').waitFor();
+  const result=await runHistoricalUi(page,{versionId:'42'},{alternateVersion:'43'});
+  assert.deepEqual(result,{historicalCalendarAbsent:true,importCalendarIsolated:true,profileChanges:4});
+  assert.equal(await page.evaluate(()=>JSON.stringify(doc128HistoricalProfiles)),before);
+ }
+ assert.equal(await page.evaluate(()=>calls.some(c=>c.operation!=='AbrirImportacion')),false);
+},{importDate:true}));
+
 test('DOC128: recorrido UI-FECHA reutilizado ejecuta calendario y dos revisiones contra transporte local',()=>fixture(async page=>{
  const {createFixtures,createUiControls,runDateUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
  const profile={...structuredClone(require('../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json')),versionId:'43',fechaInicialImportacion:'2024-02-29'};

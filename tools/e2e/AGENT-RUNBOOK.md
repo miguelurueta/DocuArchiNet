@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: UI histórica/lecturas/guardas HTTP preparadas — 2026-11-27
+
+Ventana487550e9a6670a6e10e32fba2003b7c0 PREPARED_NOT_AUTHORIZED: IIS local HTTPS/GESTOR, cuenta141/empresa2/nivel7/gabinete10, DSN MembershipUsers RA/DA. Una sesión/15 minutos, máximo64 SELECT,600 peticiones totales y32 POST ASMX de lectura; cero preparaciones/confirmaciones/cargas/permisos/borrados/despliegues. Se permiten login/sesión/diagnóstico normales. Credenciales solo en consola enmascarada. Publicaciones38/47, planes93/94/95, preparaciones13/14; preservar los demás recursos existentes.14 casos: UI-HISTORICO, tres revisiones, dos recuperaciones y ocho rechazos CSRF/origen/JSON. Las preparaciones vencidas pueden proyectar EXPIRADA sin modificar BORRADOR persistido. Primer fallo detiene, sin retry. [Alcance y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#preparacion-lectura-http).
+
+DOC113/DOC114 y Chromium existente reutilizados;100/100 pruebas afectadas locales PASS (94 soporte+6 navegador), --check sin login y --list1/1. No hay HTTP autenticado o SQL real nuevos. La ventana SELECT60101393 está consumida; no usarla para este alcance.7.7 abierta: fuente CARPETA real, otro propietario/empresa/sin permiso y demás escenarios conservan sus pendientes. Manifiesto en .tmp/doc128-readonly-http-window; no iniciar sin autorización específica. Los apartados siguientes conservan resultados/cortes anteriores.
+
 ## DOC128: lectura histórica real2/2 PASS — 2026-11-27
 
 Ventana60101393a79af964429e5d134d05c310 autorizada y consumida,58 SELECT/cero HTTP/escrituras/reintentos. Planes94 esquema1 y93 esquema2, ambos versión38 CONSTANTE/LOTE y confirmados/expirados: lector compilado de DLL14305e7f...307512 conserva documentos, fragmentos, clon y huellas; una raíz/dos archivos cada uno. Postflight preserva publicaciones38/47/48, planes95–102, lotes58/59, fechas y conteos físicos. Credenciales liberadas, consola cerrada exitCode0. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-lectura-historica).

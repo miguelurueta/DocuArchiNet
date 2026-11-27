@@ -428,6 +428,21 @@ test('DOC113: selector y alcance UI mantienen cerrado el perfil y las mutaciones
   assert.equal(ui.allowedOperation('PrepararPlan',options),false);
 });
 
+test('DOC128: UI-HISTORICO exige dos versiones, cero efectos y evidencia específica',()=>{
+ const ui=require('./support/doc113-ventana-importacion.cjs'),selector=require('../scripts/run-doc113-ventana-importacion.cjs');
+ const p=profile(),options={scenario:'UI-HISTORICO',alternateVersion:'6',confirm:false};
+ assert.equal(ui.validateOptions(p,options),options);
+ for(const bad of [{...options,alternateVersion:p.versionId},{...options,alternateLevel:'8'}])assert.throws(()=>ui.validateOptions(p,bad),/^Error: DOC113_/);
+ assert.throws(()=>ui.validateOptions({...p,fechaInicialImportacion:'2024-02-29'},options),/HISTORICAL_SCOPE_INVALID/);
+ const auth={environment:true,account:true,select:true};ui.assertAuthorization(options,auth,p);
+ assert.throws(()=>ui.assertAuthorization(options,{...auth,effects:true},p),/HISTORICAL_READONLY_REQUIRED/);
+ for(const op of ['PrepararPlan','ConfirmarPlan','ConsultarLote','RegistrarPartePreparacion','RecibirArchivo'])assert.equal(ui.allowedOperation(op,options),false);
+ const pass={scenario:'UI-HISTORICO',status:'PASS',preparations:0,confirmations:0,opens:1,readOnlyControls:true,noDocumentEffects:true,domVerified:true,head:'a'.repeat(40),codeSha256:'b'.repeat(64),servedScriptSha256:'c'.repeat(64),historicalCalendarAbsent:true,importCalendarIsolated:true,profileChanges:4,private:'MUST_NOT_ESCAPE'};
+ assert.ok(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(pass),'UI-HISTORICO'));
+ for(const bad of [{...pass,historicalCalendarAbsent:false},{...pass,importCalendarIsolated:undefined},{...pass,profileChanges:3},{...pass,preparations:1}])assert.equal(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(bad),'UI-HISTORICO'),null);
+ assert.doesNotMatch(JSON.stringify(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(pass),'UI-HISTORICO')),/MUST_NOT_ESCAPE/);
+});
+
 test('DOC113: fixtures reutilizan PDF válido y conservan dos raíces homónimas',()=>{
   const {createFixtures}=require('./support/doc113-ventana-importacion.cjs');
   const parent=path.resolve(__dirname,'../../../.tmp');fs.mkdirSync(parent,{recursive:true});
