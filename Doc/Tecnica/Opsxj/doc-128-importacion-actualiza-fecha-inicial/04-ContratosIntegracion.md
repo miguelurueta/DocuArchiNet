@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: corrección local de binding verificada; ventana inicial real conservada y validación integral/candidata pendiente.
+- Estado: corrección de binding publicada y continuación real7/7 PASS; ventana inicial conservada y validación integral restante pendiente.
 
 ## Contratos e integraciones
 
@@ -16,4 +16,4 @@ FI-02 exige hashes históricos iguales; FI-07 round-trip y FI-08 recuperación. 
 
 ## Verificación local de la entrega
 
-Build real net461 correcto,185 pruebas locales aprobadas y D-RI-07 intacto. La tabla de funciones y el inventario únicos están en el diseño vigente. La tarea7.7 continúa abierta: la ventana negativa real anterior falló en object-date; la corrección candidata aún requiere publicar con autorización específica y comprobar el HTTP servido, conservando perfil31/version48 y los recursos previos. No hay nuevo despliegue. Ver [evidencia por FI](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#correccion-binding-local).
+Build real net461 correcto,185 pruebas locales aprobadas y D-RI-07 intacto. La tabla de funciones y el inventario únicos están en el diseño vigente. La corrección se publicó con autorización y pasó7/7 contra el HTTP servido, conservando perfil31/version48 y los recursos previos mediante SELECT final. El fallo original en object-date queda registrado por separado.7.7 continúa abierta por la aceptación integral restante. Ver [evidencia vigente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#publicacion-binding-validada).

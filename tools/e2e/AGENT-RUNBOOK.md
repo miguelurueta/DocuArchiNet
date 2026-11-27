@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: DLL publicada y continuación7/7 PASS — 2026-11-27
+
+Publicación autorizada del paquete712e8f626b47db992d95cc42f5becd0c: una DLL sustituida efectivamente, hash activo14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512, respaldo03939595...ecff8 conservado y arranque HTTP200. Sin cambios de configuración/dependencias/IISReset/permisos/borrados. El primer comando se detuvo por argumento de respaldo de PowerShell antes de cambiar la activa; revisión de hashes y corrección documentadas.
+
+Ventana523be381c264cbfdcf154066ceedc05e REAL_PASS: siete rechazos HTTP400 correctos, seis preparaciones iniciales, cabeceras13/14 y dos partes RAICES. Objeto/array en PrepararPlan y RegistrarPartePreparacion controlados; mezcla parcial clásica/segmentada y valor ajeno al perfil histórico correctos. Postflight SELECT conserva las tres publicaciones, perfil31/48, ocho planes, lotes58/59, conteos físicos y fechas2024-02-29/2025-04-01. Cero nuevos perfiles/versiones/planes/lotes/expedientes/documentos/cargas. Credenciales liberadas y consola cerrada. [Resultado y procedencia](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#publicacion-binding-validada).
+
+Matriz17 verificada por tramos (12 previos+5 continuados), más dos probes segmentados; no reclasificar la invocación original FAIL_HTTP500 ni afirmar17 repetidos sobre la DLL nueva.185/185 locales y build real net461 cero errores/308 advertencias corresponden a las fuentes publicadas ad82a08a. Autorización consumida: conservar cabeceras, publicaciones y respaldos, sin repetir o ampliar efectos.35/36 tareas;7.7 sigue abierta por el resto de aceptación integral. Los apartados siguientes son históricos.
+
 ## DOC128: corrección de binding local lista, sin despliegue — 2026-11-27
 
 PrepararPlan/RegistrarPartePreparacion reciben contenedor Object y conservan XML tipado con XmlElement; el guard existente relee el cuerpo como DTO cerrado, con autoridad/CSRF/origen/límites. Objetos/arrays devuelven CONFIGURACION_INVALIDA/400 en los ensayos locales del dispatcher; esquema y serialización XML de ambas entradas conservados.185/185 locales PASS (2 nativos+183 restantes), build real net461 cero errores/308 advertencias y D-RI-07 intacto. WSDL completo no acreditado: reflexión NotSupportedException tanto en activa como en candidata.

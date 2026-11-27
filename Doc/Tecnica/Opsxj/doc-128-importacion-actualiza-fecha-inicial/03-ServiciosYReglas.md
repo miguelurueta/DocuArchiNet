@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: implementación local verificada; aceptación autenticada de DOC-128 no ejecutada.
+- Estado: implementación y ventanas reales acotadas verificadas; corrección ASMX publicada, aceptación integral restante pendiente.
 
 ## Servicios y reglas
 
@@ -14,4 +14,4 @@ ComandoCreacionExpedienteImportacion continúa leyendo campos("FECHA_INICIAL").V
 
 ## Verificación local de la entrega
 
-Build real net461 correcto, 166 pruebas locales aprobadas, sintaxis JavaScript y D-RI-07 intactos. La tabla de funciones y el inventario únicos están en el diseño vigente. La tarea 7.7 continúa abierta: falta aceptación real con autorización específica de ambiente, cuentas, datos y efectos. No hay despliegue. Ver [evidencia por FI](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md).
+Build real net461 correcto,185 pruebas locales aprobadas y D-RI-07 intacto. La corrección ASMX se publicó con autorización en IIS local y su continuación pasó7/7 con SELECT final sin nuevos efectos documentales. Se conservan los fallos originales y la procedencia de cada tramo. La tabla de funciones y el inventario únicos están en el diseño vigente.7.7 continúa abierta por el resto de la aceptación integral. Ver [evidencia vigente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#publicacion-binding-validada).
