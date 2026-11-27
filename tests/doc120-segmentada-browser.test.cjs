@@ -3,6 +3,33 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
 
+test('DOC128: recorrido UI-FECHA reutilizado ejecuta calendario y dos revisiones contra transporte local',()=>fixture(async page=>{
+ const {createFixtures,createUiControls,runDateUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
+ const profile={...structuredClone(require('../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json')),versionId:'43',fechaInicialImportacion:'2024-02-29'};
+ const fixtures=createFixtures(out,profile),references=[];
+ try{
+  await page.getByLabel('Perfil publicado').selectOption('43');
+  await page.evaluate(()=>{
+   window.doc128UiPlans=[];
+   window.doc120ExtraReply=(op,request)=>{
+    if(op!=='PrepararPlan')return undefined;
+    const data={planId:String(45+doc128UiPlans.length),nivelRef:'7',revision:1,planHash:'a'.repeat(64),fechaInicialImportacion:request.raices[0].fechaInicialImportacion,resultado:{PuedeConfirmar:true,UnidadesElegibles:request.raices.map(r=>r.idCliente),Incidencias:[],Elementos:request.raices.map(r=>({Ambito:'RAIZ',RaizIdCliente:r.idCliente,Valores:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',TipoValor:'FECHA',Valor:r.fechaInicialImportacion,Diferido:false}]}))}};
+    const manifest={Raices:request.raices.map(r=>({IdCliente:r.idCliente,FechaInicialImportacion:r.fechaInicialImportacion}))};
+    doc128UiPlans.push({data,row:{estado:'REVISABLE',nivel_ref:'7',version_id:'43',manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(data.resultado),config_doc:'{}'}});return data;
+   };
+  });
+  const controls=createUiControls(async(_origin,sql,args)=>{
+   assert.match(sql,/^SELECT /);return page.evaluate(planId=>doc128UiPlans.filter(p=>p.data.planId===planId).map(p=>p.row),args[0]);
+  },profile);
+  const preparations=await runDateUi(page,profile,{alternateDate:'2025-04-01'},controls,fixtures,{calls:[]},r=>references.push(r),{responseFor:async(_page,operation,action)=>{
+   assert.equal(operation,'PrepararPlan');const before=await page.evaluate(()=>doc128UiPlans.length);await action();
+   await page.waitForFunction(count=>doc128UiPlans.length===count+1,before);return {status:200,body:{ok:true,datos:await page.evaluate(()=>doc128UiPlans.at(-1).data)}};
+  }});
+  assert.equal(preparations,2);assert.deepEqual(references,[{planId:'45'},{planId:'46'}]);
+  assert.equal(await page.evaluate(()=>calls.some(c=>['ConfirmarPlan','AvanzarLote','RECEPCION'].includes(c.operation))),false);
+ }finally{fixtures.close();}
+},{importDate:true}));
+
 test('DOC128: calendario vacío, fecha segmentada revisada y recuperada, nueva revisión al cambiar',()=>fixture(async page=>{
  await install(page);await selectFiles(page,127);
  const date=page.getByLabel('Fecha inicial de los expedientes',{exact:true});assert.equal(await date.inputValue(),'');

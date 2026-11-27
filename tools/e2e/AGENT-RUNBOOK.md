@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: reutilización E2E preparada, sin autorización real — 2026-11-27
+
+Selectores existentes ampliados: DOC110 --import-date ejecuta exclusivamente FI-03 con consola/DSN SELECT compartidos; DOC114 PLAN-FI contiene parejas clásica/segmentada con dos fechas, recuperación con/sin raíces y rechazo de la tercera parte discordante sin insertarla; DOC113 UI-FECHA verifica calendario, foco, móvil y dos revisiones. DOC111 conserva y exige importDateVerified cuando el perfil declara fecha. Cero reintentos en estos recorridos. El antiguo --confirm de DOC113 queda bloqueado antes del login: Confirmar e importar inicia recepción/creación/almacenamiento y excede el alcance histórico; usar DOC111 con su autorización específica para ese recorrido.
+
+Ejemplo sintético: tools/e2e/profiles/doc114-import-date-session.profile.example.json; test.invalid y sus IDs no son datos aprobados. --check y --list no autentican.179/179 pruebas locales y build real net461 PASS; ningún login, SQL, envío o despliegue real ejecutado para DOC128. La tarea7.7 permanece abierta. [Comandos, cobertura y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#reutilizacion-e2e). No reutilizar las autorizaciones/ventanas históricas de otros tickets.
+
 ## DOC127: revisión de cierre, sin nueva E2E — 2026-11-26
 
 [Revisión integral](../../Doc/Actualizacion/Importacion/Validacion/doc127-revision-integral-20261126.md) aprobada con advertencias:33/33 tareas. [QA real de escritorio delegada](../../Doc/Actualizacion/Importacion/Validacion/doc127-qa-delegada-20261126.md)4/4 PASS, realizada por Codex ante «hazlo por mi»: abrir/Escape/Cerrar/navegar/reabrir, sin cargar archivos ni guardar. Sesión existente del usuario, sin afirmar identidad194/196. Regresión actual22/22 PASS; build8d1f2159 reutilizado por fuentes compiladas intactas. No hay nueva suite Playwright, SQL, importaciones, despliegue o declaración humana inventada. Gates por SHA de entrega; advertencia ALL sin índice y variantes físicas preservadas. No reutilizar ventanas de cargas consumidas.

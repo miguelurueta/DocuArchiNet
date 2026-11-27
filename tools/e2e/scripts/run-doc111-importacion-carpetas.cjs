@@ -22,13 +22,14 @@ function parseArgs(args) {
   }
   return result;
 }
-function safeResult(line, mode) {
+function safeResult(line, mode, requireImportDate=false) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
   if(!line.startsWith('DOC111_REC_RESULT='))return null;
   let r;try{r=JSON.parse(line.slice('DOC111_REC_RESULT='.length));}catch{return null;}
   const flags=['rec01','rec02','barrierPreserved','idsAndIndicesVerified','replayAndReopenUnchanged'];
+  if(requireImportDate&&r.importDateVerified!==true)return null;
   if(r.status!=='PASS'||r.mode!==mode||r.roots!==2||r.documents!==2||r.originalFiles!==(mode==='PARCIAL'?3:2)||!flags.every(k=>r[k]===true)||!(/^[a-f0-9]{40}$/.test(r.head)&&/^[a-f0-9]{64}$/.test(r.codeSha256)&&/^[a-f0-9]{64}$/.test(r.driverSha256)))return null;
-  return {status:'PASS',mode,roots:2,documents:2,originalFiles:r.originalFiles,...Object.fromEntries(flags.map(k=>[k,true])),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
+  return {status:'PASS',mode,roots:2,documents:2,originalFiles:r.originalFiles,...Object.fromEntries(flags.map(k=>[k,true])),...(r.importDateVerified===true?{importDateVerified:true}:{}),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
 }
 function safeReference(line, mode) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
@@ -90,7 +91,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
     const results=[];
     const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1','--reporter=list'],path.resolve(__dirname,'..'),environment,
       {nonInteractiveChild:true,redactOutput:value=>String(value).split(/\r?\n/).map(line=>{
-        const r=safeResult(line,options.scenario),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
+        const r=safeResult(line,options.scenario,profile.fechaInicialImportacion!==undefined),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
         const diagnostic=safeDiagnostic(line,options.scenario);
         const degradation=safeDegradationResult(line,options.scenario);
         if(degradation&&degradationProfile){results.push(degradation);return 'DOC111_DEGRADATION_RESULT='+JSON.stringify(degradation)+'\n';}

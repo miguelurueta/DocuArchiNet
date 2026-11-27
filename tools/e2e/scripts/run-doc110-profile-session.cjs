@@ -4,6 +4,55 @@ const path=require('node:path');
 const {collectValue,collectConfirmation,requireInteractiveConsole,runChild}=require('./support/interactive-e2e-console.cjs');
 const {sourceFixture}=require('../tests/support/doc110-source-fixture.cjs');
 
+function importDatePlan(root,args){
+  const parsed={};
+  for(let i=0;i<args.length;i++){
+    const flag=args[i];
+    if(['--import-date','--headed','--check'].includes(flag)&&!parsed[flag]){parsed[flag]=true;continue;}
+    if(['--profile','--fixture'].includes(flag)&&!parsed[flag]&&args[i+1]&&!args[i+1].startsWith('--')){parsed[flag]=path.resolve(args[++i]);continue;}
+    throw Error('DOC110_IMPORT_DATE_ARGUMENT_INVALID');
+  }
+  if(!parsed['--import-date']||!parsed['--profile']||!parsed['--fixture'])throw Error('DOC110_IMPORT_DATE_RESOURCES_REQUIRED');
+  const {validateProfile}=require('../tests/support/doc111-importacion-carpetas.cjs');
+  const profile=validateProfile(JSON.parse(fs.readFileSync(parsed['--profile'],'utf8').replace(/^\uFEFF/,'')));
+  const bytes=fs.readFileSync(parsed['--fixture']),fixture=JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));
+  if(!fixture.configuracion||!Array.isArray(fixture.reglas)||!Array.isArray(fixture.ejemplos)||fixture.ejemplos.length<2||!fixture.reglas.some(r=>r.FuenteTipo==='IMPORTACION'&&r.DestinoTipo==='CAMPO_EXPEDIENTE'&&r.DestinoRef==='FECHA_INICIAL'))throw Error('DOC110_IMPORT_DATE_FIXTURE_INVALID');
+  const sample=fixture.ejemplos.find(e=>typeof e.FechaInicialImportacion==='string');
+  if(!sample)throw Error('DOC110_IMPORT_DATE_SAMPLE_REQUIRED');
+  validateProfile({...profile,fechaInicialImportacion:sample.FechaInicialImportacion});
+  const values={DOC110_E2E_BASE_URL:profile.baseUrl,DOC110_E2E_MODULE:profile.module,DOC110_E2E_FIXTURE_PATH:parsed['--fixture'],DOC110_E2E_FIXTURE_SHA256:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),DOC110_E2E_ODBC_DSN:profile.odbcDsn,DOC10_E2E_IGNORE_HTTPS_ERRORS:String(profile.ignoreHttpsErrors===true)};
+  const childArgs=[path.join(root,'node_modules/@playwright/test/cli.js'),'test','tests/doc110-perfil-importacion.spec.cjs','--grep','^FI-03:','--reporter=list','--retries=0','--workers=1'];
+  if(parsed['--headed'])childArgs.push('--headed');
+  return {profile,values,childArgs,check:!!parsed['--check']};
+}
+async function runImportDate(root,args,runtime={}){
+  const plan=importDatePlan(root,args),values=plan.values;let environment;
+  if(plan.check){console.log('DOC110_IMPORT_DATE_CHECK=PASS; REAL_EXECUTION=false');return;}
+  (runtime.requireInteractiveConsole||requireInteractiveConsole)();
+  const confirm=runtime.collectConfirmation||collectConfirmation,collect=runtime.collectValue||collectValue;
+  try{
+    for(const [key,label]of [['environment','Autoriza el ambiente DOC128 '+plan.profile.baseUrl+' / '+plan.profile.module],['account','Autoriza la cuenta administrativa de pruebas'],['effects','Autoriza crear, guardar y publicar un perfil descartable y ensayar con/sin fecha; conservar el perfil, cero importaciones'],['select','Autoriza controles de la publicación mediante DSN y cuenta exclusivamente SELECT'],...(plan.profile.ignoreHttpsErrors?[['tls','Autoriza el certificado de pruebas de este ambiente']]:[])]){
+      const authorization={};await confirm(authorization,key,label);if(authorization[key]!=='true')throw Error('DOC110_IMPORT_DATE_AUTHORIZATION_REQUIRED');
+    }
+    for(const [key,label,secret]of [['DOC110_E2E_USER','Cuenta administrativa autorizada',false],['DOC110_E2E_PASSWORD','Contraseña',true],['DOC110_E2E_MYSQL_USER','Cuenta MySQL exclusivamente SELECT',true],['DOC110_E2E_MYSQL_PASSWORD','Contraseña MySQL de lectura',true]])await collect(values,key,label,{secret});
+    values.DOC110_E2E_AUTHORIZED='YES';
+    environment={...Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^DOC110_/.test(k))),...values};
+    const results=[];
+    const child=await (runtime.runChild||runChild)(process.execPath,plan.childArgs,root,environment,{nonInteractiveChild:true,redactOutput:output=>String(output).split(/\r?\n/).map(line=>{
+      if(line.startsWith('DOC110_IMPORT_DATE_REFERENCE=')){
+        let r;try{r=JSON.parse(line.slice('DOC110_IMPORT_DATE_REFERENCE='.length));}catch{return '';}
+        if(!['perfilId','versionId'].every(k=>typeof r[k]==='string'&&/^[1-9][0-9]{0,9}$/.test(r[k])&&BigInt(r[k])<=4294967295n))return '';
+        return 'DOC110_IMPORT_DATE_REFERENCE='+JSON.stringify({perfilId:r.perfilId,versionId:r.versionId})+'\n';
+      }
+      if(!line.startsWith('DOC110_IMPORT_DATE_RESULT='))return '';
+      let result;try{result=JSON.parse(line.slice('DOC110_IMPORT_DATE_RESULT='.length));}catch{return '';}
+      if(result.status!=='PASS'||!['publicationUnchanged','importDateVerified','missingDateRejected'].every(k=>result[k]===true))return '';
+      const safe={status:'PASS',publicationUnchanged:true,importDateVerified:true,missingDateRejected:true};results.push(safe);return 'DOC110_IMPORT_DATE_RESULT='+JSON.stringify(safe)+'\n';
+    }).join('')});
+    if(child.code!==0||results.length!==1)throw Error('DOC110_IMPORT_DATE_RESULT_REQUIRED');
+  }finally{for(const key of Object.keys(values)){delete values[key];if(environment)delete environment[key];}}
+}
+
 function excelCapacityPlan(root,profile,args,environment=process.env){
  if(args.filter(x=>x==='--excel-capacity').length!==1||args.some(x=>!['--excel-capacity','--headed'].includes(x)))throw Error('DOC127_MODE_CONFLICT');
  if(environment.DOC127_CAPACITY_E2E_AUTHORIZED!=='YES')throw Error('DOC127_AUTHORIZATION_REQUIRED');
@@ -228,6 +277,7 @@ async function runExcelProfileSession(root,profile,args){
   }
 }
 async function main(){
+  if(process.argv.includes('--import-date'))return runImportDate(path.resolve(__dirname,'..'),process.argv.slice(2));
   if(process.argv.includes('--excel-capacity')){
     const root=path.resolve(__dirname,'..'),file=process.env.DOC127_E2E_PROFILE_PATH||path.join(root,'profiles/doc88-production-document-upload.local.runtime.json');
     const profile=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));return runExcelCapacity(root,profile,process.argv.slice(2));
@@ -378,7 +428,7 @@ async function main(){
     for(const name of Object.keys(values)){delete values[name];delete environment[name];}
   }
 }
-module.exports={excelProfilePlan,excelPreparationPlan,excelConfirmationPlan,excelUiPlan,runExcelUi,startExcelExternalWriter,excelCapacityPlan,runExcelCapacity};
+module.exports={importDatePlan,runImportDate,excelProfilePlan,excelPreparationPlan,excelConfirmationPlan,excelUiPlan,runExcelUi,startExcelExternalWriter,excelCapacityPlan,runExcelCapacity};
 if(require.main===module)main().catch(error=>{
   console.error(/^DOC12[24567]_[A-Z_]+$/.test(error.message)?error.message:
     'DOC110_SESSION_BLOCKED: faltan credenciales efímeras. Ejecute este comando en su consola interactiva para ingresarlas; no se inició login.');

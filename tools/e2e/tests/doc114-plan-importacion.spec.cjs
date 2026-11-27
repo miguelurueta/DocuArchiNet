@@ -28,7 +28,7 @@ for(const scenario of SCENARIOS)test('DOC114 '+scenario,async({browser})=>{
     ownsCheckpoint=true;
     test.setTimeout(Math.max(...session.profiles.map(p=>p.timeoutMilliseconds)));
     stage='LOGIN';auth=await openSession(browser,session.profiles[0],process.env,authorization);
-    const code=captureCodeEvidence({files:['Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb','webservice/WebServiceImportacionCarpetas.asmx.vb','tools/e2e/tests/doc114-plan-importacion.spec.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/run-doc114-plan-importacion.cjs','tools/e2e/fixtures/doc114-plan-cases.json','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/scripts/support/doc110-permission-db.ps1']});
+    const code=captureCodeEvidence({files:['Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb','Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb','Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb','webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb','webservice/WebServiceImportacionCarpetas.asmx.vb','tools/e2e/tests/doc114-plan-importacion.spec.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/run-doc114-plan-importacion.cjs','tools/e2e/fixtures/doc114-plan-cases.json','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/scripts/support/doc110-permission-db.ps1']});
     stage='PLAN';
     const query=(origin,sql,args)=>queryRows(sql,args,process.env,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E');
     checkpoint.status='RUNNING';save();

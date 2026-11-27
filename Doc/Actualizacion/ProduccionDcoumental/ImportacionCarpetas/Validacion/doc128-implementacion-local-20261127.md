@@ -4,7 +4,7 @@
 
 Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 35/36; 7.7 aceptación autenticada permanece abierta. No se declara capacidad operativa de extremo a extremo ni archivo.
 
-El [inventario único y tabla de 38 funciones](../Diseno/design.md#doc128-inventario) detalla responsabilidades, consumidores, rutas, líneas, parámetros y retornos. No hay archivos VB nuevos ni DDL. Se ampliaron los arneses de prueba existentes; no se creó otro runner, autenticación, configuración Playwright o .env.
+El [inventario único y tabla de funciones](../Diseno/design.md#doc128-inventario) detalla responsabilidades, consumidores, rutas, líneas, parámetros y retornos. No hay archivos VB nuevos ni DDL. Se ampliaron los arneses de prueba existentes; no se creó otro runner, autenticación, configuración Playwright o .env. La ampliación E2E posterior a9f0c80e4 se documenta al final; los resultados iniciales siguientes conservan su alcance histórico.
 
 ## Contrato final
 
@@ -76,3 +76,38 @@ Para preparar la ventana: concretar URL/runtime y backend compatible, cuentas y 
 Publicar backend y los seis recursos versionados conjuntamente según el proceso existente. No habilitar perfiles IMPORTACION antes de esa compatibilidad. Mientras existan preparaciones/lotes del nuevo modo abiertos, conservar lector compatible; no volver a código que rechaza el JSON, ni convertir fechas/reglas silenciosamente. No se autoriza esa publicación por tener un build local.
 
 Evidencia saneada en esta carpeta; logs, salidas y datos de ejecución en .tmp excluido. Ningún secreto o dato operativo se incorpora a Git.
+
+<a id="reutilizacion-e2e"></a>
+## Ampliación: reutilización E2E existente
+
+La revisión quirúrgica detectó que FI-03 no estaba conectado a la consola DOC110, que safeResult descartaba importDateVerified y que DOC113 usaba botones anteriores. Se reabrió7.3 durante la corrección y se vuelve a completar por integración/verificación local;7.7 permanece abierta. No se hereda autorización de otros tickets.
+
+| Recorrido | Integración preparada | Límite de la evidencia |
+| --- | --- | --- |
+| DOC110 --import-date | Selecciona exclusivamente FI-03; consola privada, DSN SELECT y Playwright existentes, huella del fixture, referencias de perfil/versión, cero retries/redirecciones y resultado obligatorio. | Publica un perfil descartable al autorizarlo; el --check local no concede ese efecto ni prueba HTTP real. |
+| DOC111 REC | safeResult conserva la evidencia de fecha y la exige cuando el perfil la declara. El driver ya comprueba fecha física y replay. | Ejecución real y herencia del índice requieren recursos/cuentas/efectos propios. |
+| DOC114 PLAN-FI | Dos fechas, misma publicación y parejas clásica/segmentada; nueve intentos, cuatro planes y cinco rechazos. Consulta con/sin raíces, fragmentos con hashes y comparación de valores; parte RAICES3 discordante rechazada sin inserción/revisión nueva. Publicación y efectos documentales se comparan mediante SELECT. | Solo metadatos; deja tres preparaciones segmentadas (dos selladas y una con dos partes), sin confirmar lotes o enviar PDF. No acredita contención/concurrencia MySQL real. |
+| DOC113 UI-FECHA | Dos revisiones clásicas, calendario vacío, error asociado/foco, móvil, fecha revisada e invariabilidad del primer plan; máximo dos solicitudes y cero confirmaciones. Se verifican los seis assets servidos. | Recorrido ejercitado localmente con Chromium/transporte sintético; IIS y cuenta real pendientes. |
+| DOC113 --confirm | Rechazo previo al login. Confirmar e importar puede recibir, crear y almacenar; supera el alcance antiguo de solo confirmar. | Usar el recorrido DOC111 y su autorización específica para los efectos documentales completos. |
+
+El ejemplo [PLAN-FI](../../../../../tools/e2e/profiles/doc114-import-date-session.profile.example.json) usa test.invalid, DSN e IDs sintéticos. Antes de una ventana se prepara una copia local excluida con URL/runtime, identidad, publicación compatible, destino e inventarios revisados. La misma matriz admite una publicación completa o parcial; ejecutar ambos modos exige sus recursos y límites explícitos. Los casos de concurrencia, pérdidas de respuesta y regresiones FI-01/02/10/11/13/14 conservan las obligaciones de7.7; los nueve intentos no equivalen a cubrir esos catorce criterios completos.
+
+La prueba local reutiliza runDateUi de DOC113 dentro del fixture Chromium existente. Detectó que render restauraba el foco al botón después de enfocar el calendario inválido. Se corrigió la prioridad de restauración y se versionó únicamente ImportacionCarpetasVista.js a doc128-fecha-inicial-20261127-2. El recorrido completo pasa con foco, error asociado, dos fechas y primer plan intacto.
+
+EJECUTADO_OK en esta ampliación:
+
+- Regresión local179/179, cero fallos/omitidas: node --test --test-concurrency=1 tests/doc110-perfil-importacion-behavior.test.cjs tests/doc110-perfil-importacion-editor.test.cjs tests/doc110-perfil-importacion-client.test.cjs tests/doc111-importacion-carpetas-client.test.cjs tests/doc120-preparacion-segmentada.test.cjs tests/doc120-preparacion-tamano.test.cjs tests/doc120-segmentada-browser.test.cjs tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs tools/e2e/tests/doc114-plan-controls.test.cjs tools/e2e/tests/doc114-plan-serialization.test.cjs tools/e2e/tests/doc110-safe-request.test.cjs. Log .tmp/doc128-e2e-reuse-regression.log. Incluye los dos ensayos nativos; no sumarlos otra vez.
+- MSBuild real Debug/AnyCPU net461, cero errores y308 advertencias. Salidas/intermedios .tmp/doc128-e2e-build/bin y obj; log .tmp/doc128-e2e-build.log. No se reemplazó la DLL de IIS.
+- Descubrimiento Playwright --list de las cuatro suites:16 tests, incluidos FI-03, PLAN-FI y UI-FECHA; no se ejecutaron sus cuerpos.
+- --check de PLAN-FI valida el ejemplo y sus nueve intentos sin consola, autenticación o base de datos. Las pruebas locales también validan el --check de DOC110.
+- Sintaxis de los JS/CJS modificados, OpenSpec --strict, auditoría de refinement, diff e inventario y D-RI-07 verificados al cerrar la entrega.
+
+Preparación local reproducible desde la raíz, sin conexión a la aplicación:
+
+```powershell
+node tools/e2e/scripts/run-doc114-plan-importacion.cjs --session tools/e2e/profiles/doc114-import-date-session.profile.example.json --scenario PLAN-FI --check
+```
+
+Selectores futuros, únicamente tras revisar recursos y autorizar ambiente/cuentas/efectos: test:doc110:session -- --import-date --profile RUTA_PERFIL_LOCAL --fixture RUTA_FIXTURE_LOCAL; test:doc114:plan -- --session RUTA_SESION_LOCAL --scenario PLAN-FI; test:doc113:ui -- --profile RUTA_PERFIL_LOCAL_CON_FECHA --scenario UI-FECHA --alternate-date FECHA_CIVIL_DISTINTA. Se invocan mediante npm.cmd --prefix tools/e2e run y reutilizan la consola actual. No hay comando de ejecución real acreditado en esta entrega.
+
+NO_EJECUTADO: autenticación, SQL real, aceptación de los casos preparados contra IIS/MySQL, carga, concurrencia real, cambios de permisos o despliegue. Estado35/36;7.7 bloquea el archivo y la declaración operativa de extremo a extremo.

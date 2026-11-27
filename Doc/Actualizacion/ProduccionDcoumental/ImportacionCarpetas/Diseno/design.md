@@ -298,6 +298,14 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | Ampliar existente | Fixtures/operaciones y controles SELECT; suite actual. | D-11 |
 | tools/e2e/tests/support/doc114-plan-importacion.cjs | Ampliar existente | Preparación/revisión y comprobaciones del plan; suites existentes. | D-11 |
 | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | Ampliar existente | Guardas locales de configuración/contratos E2E opcionales de fecha; sin credenciales o red. | D-11 |
+| tools/e2e/scripts/run-doc110-profile-session.cjs | Ampliar existente | Selección FI-03, consola y DSN SELECT compartidos. | D-11 |
+| tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | Ampliar existente | Conserva y exige evidencia de fecha del recorrido real. | D-11 |
+| tools/e2e/scripts/run-doc114-plan-importacion.cjs | Ampliar existente | Selector PLAN-FI y referencias saneadas de preparación/plan. | D-11 |
+| tools/e2e/tests/doc114-plan-importacion.spec.cjs | Ampliar existente | PLAN-FI con autenticación y huellas del alcance segmentado. | D-11 |
+| tools/e2e/profiles/doc114-import-date-session.profile.example.json | Nuevo fixture en infraestructura existente | Ejemplo sintético PLAN-FI; no contiene autorización ni credenciales. | D-11 |
+| tools/e2e/scripts/run-doc113-ventana-importacion.cjs | Ampliar existente | Selector UI-FECHA y efectos de preparación acotados. | D-09/D-11 |
+| tools/e2e/tests/doc113-ventana-importacion.spec.cjs | Ampliar existente | Fecha en interfaz servida, con assets verificados. | D-09/D-11 |
+| tools/e2e/tests/support/doc113-ventana-importacion.cjs | Ampliar existente | Calendario, invalidación, revisión y controles SELECT; sin confirmación automática. | D-09/D-11 |
 | tools/e2e/AGENT-RUNBOOK.md | Leer; autorización independiente obligatoria | Ventana específica ambiente/cuentas/datos/efectos; ejecución real. | D-11 |
 | tools/diagnostico/verify-radicacion-storage-freeze.cjs | Intocable; ejecutar | Verificación D-RI-07; refinamiento e implementación. | D-01 |
 | Doc/Diagnostico/radicacion-interna/almacenamiento-intocable-baseline.json | Intocable; leer | Baseline de 10 archivos y 24 funciones; verificador. | D-01 |
@@ -343,7 +351,7 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 | refresh | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 395 | session | Descarta motor con ticket inválido y calcula visibilidad del calendario. |
 | action | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 702 | session, name, value | Fecha/perfil/inventario invalidan plan; consulta fecha guardada y compara eco del plan. |
 | change | js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | 143 | event | Propaga selección del calendario por el controlador existente. |
-| render | js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | 256 | model | Calendario etiquetado/obligatorio, error asociado y fecha visible con distinción de persistencia. |
+| render | js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | 256 | model | Calendario etiquetado/obligatorio, error asociado y fecha visible; la restauración final prioriza el calendario inválido. |
 | render | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 326 | profile | Ensayo con fecha tipada opcional, independiente de la configuración. |
 | addRule | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 451 | rule, expanded | Origen restringido, sync normaliza nuevos controles y resumen muestra obligatoriedad efectiva sin cambiar la regla histórica. |
 | crear | js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | 37 | options | Rechaza diferencias de fecha del cliente y conserva eco de fecha en resultado de revisión. |
@@ -357,4 +365,34 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 | updateSummary | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 571 | sin parámetros | Muestra obligatoriedad efectiva sin alterar Obligatoria histórica. |
 | readRevision | js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | 75 | sin parámetros | Exige eco de la fecha seleccionada y lo conserva en el resultado agregado. |
 
-Compilación real net461 y regresión local completadas; aceptación autenticada y regresión documental real NO_EJECUTADO. No hay despliegue o sustitución de DLL del IIS. Contrato, comandos y cobertura en [evidencia local](../Validacion/doc128-implementacion-local-20261127.md).
+| importDatePlan | tools/e2e/scripts/run-doc110-profile-session.cjs | 7 | root, args | Valida recursos y selecciona FI-03 en el Playwright existente; --check no autentica. |
+| runImportDate | tools/e2e/scripts/run-doc110-profile-session.cjs | 28 | root, args, runtime | Consola compartida, DSN SELECT, resultado obligatorio, referencias saneadas y secretos efímeros. |
+| fixture | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 17 | sin parámetros | Valida la huella del fixture revisado antes de crear recursos. |
+| create | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 38 | browser | Abre la navegación vigente antes de crear el perfil descartable. |
+| call | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 58 | auth, method, payload | POST compartido sin redirecciones ni reintentos. |
+| snapshot | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 74 | versionId | Reutiliza DSN SELECT; conserva la conexión histórica para otras invocaciones. |
+| safeResult | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 25 | line, mode, requireImportDate | Conserva importDateVerified y lo exige en perfiles con fecha. |
+| createPreparationClient | tools/e2e/tests/support/doc114-plan-importacion.cjs | 58 | auth, profile, scope, onReference, options | Cliente clásico o segmentado acotado; vincula IDs, limita solicitudes y detiene incertidumbre. |
+| assertPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 107 | data, request, expected | Comprueba fecha, fuente y tipo; exige omisión fuera del modo. |
+| prepareSegmented | tools/e2e/tests/support/doc114-plan-importacion.cjs | 136 | client, c, onReference | Múltiples partes, consulta antes/después de raíces, validación, sellado y revisión paginada real. |
+| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 196 | data, request | SELECT del plan; reconstruye fragmentos del esquema 2 y verifica sus hashes, manifiesto y resultado. |
+| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 234 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
+| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 239 | sin parámetros | Huella por lectura de versión y reglas antes/después del conjunto PLAN-FI. |
+| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 244 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
+| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 263 | session | PLAN-FI exige parejas de fechas/transportes y negativos concretos; conserva matrices históricas. |
+| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 352 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores entre transportes y publicación intacta. |
+| safeLine | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 15 | line, scenario | Conserva IDs de preparación y exige los indicadores de fecha de PLAN-FI. |
+| validateOptions | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 8 | profile, options | Valida dos fechas civiles y bloquea el antiguo alcance de confirmación antes del login. |
+| assertAuthorization | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 23 | options, auth, profile | Exige autorización de dos preparaciones para UI-FECHA. |
+| allowedOperation | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 30 | operation, options | Permite preparación en UI-FECHA; rechaza confirmación y efectos documentales. |
+| guardRequests | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 31 | page, options, profile | Máximo dos preparaciones y fechas autorizadas en cada raíz. |
+| createUiControls | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 97 | query, profile | SELECT comprueba fecha de manifiesto y ValoresPlan; huella para conservar la primera revisión. |
+| runDateUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 125 | page, profile, options, controls, fixtures, guard, onReference, runtime | Calendario vacío, error asociado/foco, móvil, dos fechas y primer plan inalterado; testeado con Chromium local. |
+| runUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 153 | page, profile, options, auth, controls, fixtures, onReference | Reutiliza apertura/inventario y deriva UI-FECHA sin confirmar ni enviar PDF. |
+| parseArgs | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 6 | args | Añade --alternate-date al selector existente. |
+| safeLine | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 16 | line, scenario | Exige evidencia de calendario y planes en UI-FECHA; cero confirmaciones. |
+| main | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 29 | args, runtime | Solicita el alcance de dos preparaciones y pasa configuración/secretos efímeros al spec. |
+
+Ampliación E2E del 2026-11-27: se reutilizan los runners DOC110/111/113/114. PLAN-FI recorre cuatro preparaciones válidas (dos fechas por ambos transportes) y cinco rechazos; una preparación rechazada conserva las dos partes de raíces anteriores y no persiste la tercera. Solo metadatos, sin confirmaciones o envíos PDF. UI-FECHA prepara dos revisiones con fechas diferentes y conserva la primera; el antiguo --confirm de DOC113 se rechaza porque la acción moderna autoriza más efectos. El recorrido de ejecución documental permanece en DOC111. El ejemplo de sesión usa test.invalid y recursos sintéticos, sin autorización operativa.
+
+Compilación real net461 y regresión local completadas; aceptación autenticada y regresión documental real NO_EJECUTADO. No hay despliegue o sustitución de DLL del IIS. Contrato, comandos, cobertura y límites en [evidencia local](../Validacion/doc128-implementacion-local-20261127.md).

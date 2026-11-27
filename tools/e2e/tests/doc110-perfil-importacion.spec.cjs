@@ -8,13 +8,16 @@ const {safePost}=require('./support/doc110-safe-request.cjs');
 
 // Usa runner, navegador, autenticación y reportero existentes. Sin rastros de login/tokens.
 test.use({screenshot:'off',trace:'off',video:'off'});
+test.describe.configure({retries:0});
 test.skip(process.env.DOC110_E2E_AUTHORIZED!=='YES','NO_EJECUTADO: requiere autorización específica de ambiente, cuentas y datos descartables.');
 function required(name) {
   if(!process.env[name])throw new Error('Falta configuración de pruebas: '+name);
   return process.env[name];
 }
 function fixture() {
-  const result=JSON.parse(fs.readFileSync(required('DOC110_E2E_FIXTURE_PATH'),'utf8'));
+  const bytes=fs.readFileSync(required('DOC110_E2E_FIXTURE_PATH'));
+  if(process.env.DOC110_E2E_FIXTURE_SHA256&&crypto.createHash('sha256').update(bytes).digest('hex')!==process.env.DOC110_E2E_FIXTURE_SHA256)throw Error('DOC110_FIXTURE_CHANGED');
+  const result=JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));
   if(!result.configuracion || !Array.isArray(result.reglas) || !Array.isArray(result.ejemplos) || result.ejemplos.length<2)
     throw new Error('El fixture autorizado debe contener configuración, reglas y dos ejemplos con resultados esperados.');
   return result;
@@ -35,6 +38,7 @@ async function session(browser,restricted=false) {
 async function create(browser) {
   const auth=await session(browser);
   try {
+    if(!await auth.page.locator('[data-doc110=abrir]').isVisible()&&await auth.page.locator('#doc110-navigation-toggle').count())await auth.page.locator('#doc110-navigation-toggle').click();
     await expect(auth.page.locator('[data-doc110=abrir]')).toBeVisible();
     const first=auth.page.waitForRequest(r=>r.url().endsWith('/ListarPerfiles') && r.method()==='POST');
     await auth.page.locator('[data-doc110=abrir]').click();
@@ -53,7 +57,7 @@ async function create(browser) {
 }
 async function call(auth,method,payload) {
   const response=await safePost(auth.context.request,new URL('webservice/WebServiceImportacionCarpetas.asmx/'+method,auth.baseUrl).href,{
-    headers:{'X-Importacion-Perfil-CSRF':auth.token},data:{solicitud:payload}
+    headers:{'X-Importacion-Perfil-CSRF':auth.token},data:{solicitud:payload},maxRedirects:0
   },method);
   let body;try{body=await response.json();}catch(_){throw new Error('El endpoint del perfil no devolvió JSON.');}
   return {status:response.status(),body:body.d};
@@ -68,6 +72,13 @@ async function publish(auth,profile) {
     revisionPerfilEsperada:profile.Revision,revisionVersionEsperada:profile.Version.Revision});
 }
 async function snapshot(versionId) {
+  if(process.env.DOC110_E2E_ODBC_DSN){
+    const {queryRows}=require('../scripts/support/doc32-e2e-odbc.cjs');
+    const rows=await queryRows('SELECT version_id,estado,revision,modo_integridad,ambito_integridad,configuracion_doc,HEX(config_hash) AS huella FROM ra_integracion_perfil_version WHERE version_id=?',[versionId],process.env,'DOC110_E2E');
+    if(rows.length!==1)throw Error('DOC110_PROFILE_CONTROL_INVALID');
+    const rules=await queryRows('SELECT destino_tipo,destino_ref,regla_doc FROM ra_integracion_perfil_regla WHERE version_id=? ORDER BY destino_tipo,destino_ref',[versionId],process.env,'DOC110_E2E');
+    return {version:rows[0],rules};
+  }
   let connection;
   try {
     connection=await mysql.createConnection(required('DOC110_E2E_MYSQL_URL'));
@@ -89,6 +100,7 @@ test('FI-03: publicar origen IMPORTACION sin fecha de lote y ensayar fecha tipad
   const sample=f.ejemplos.find(e=>typeof e.FechaInicialImportacion==='string');
   if(!sample)throw new Error('DOC128_EXPLICIT_SAMPLE_DATE_REQUIRED');
   const auth=await create(browser);
+  console.log('DOC110_IMPORT_DATE_REFERENCE='+JSON.stringify({perfilId:auth.profile.PerfilId,versionId:auth.profile.Version.VersionId}));
   try {
     const p=await save(auth,auth.profile,f.configuracion,f.reglas),published=await publish(auth,p);
     expect(published.status).toBe(200);expect(published.body.ok).toBe(true);
@@ -101,6 +113,7 @@ test('FI-03: publicar origen IMPORTACION sin fecha de lote y ensayar fecha tipad
     const rejected=await call(auth,'EnsayarReglas',{...input,ejemplos:[missing]});
     expect(rejected.body.datos[0].Incidencias.some(i=>i.Campo==='CAMPO_EXPEDIENTE:FECHA_INICIAL'&&i.Codigo==='VALOR_REQUERIDO')).toBe(true);
     expect(await snapshot(profile.Version.VersionId)).toEqual(prior);
+    console.log('DOC110_IMPORT_DATE_RESULT='+JSON.stringify({status:'PASS',publicationUnchanged:true,importDateVerified:true,missingDateRejected:true}));
   }finally{await auth.context.close();}
 });
 

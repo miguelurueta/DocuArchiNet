@@ -2,7 +2,7 @@
 const crypto=require('node:crypto');
 const {validateProfile}=require('./doc111-importacion-carpetas.cjs');
 const {safePost}=require('./doc110-safe-request.cjs');
-const SCENARIOS=Object.freeze(['PLAN-01','PLAN-02','PLAN-03']);
+const SCENARIOS=Object.freeze(['PLAN-01','PLAN-02','PLAN-03','PLAN-FI']);
 const check=(ok,code)=>{if(!ok)throw Error('DOC114_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -56,37 +56,50 @@ function authorize(profile,scope){
   if(scope.invalidVersion!==undefined)check(id(scope.invalidVersion)&&scope.invalidVersion!==profile.versionId,'INVALID_VERSION_INVALID');
 }
 function createPreparationClient(auth,profile,scope,onReference=()=>{},options={}){
-  check(object(options)&&Object.keys(options).every(k=>k==='readOnly')&&(options.readOnly===undefined||typeof options.readOnly==='boolean'),'CLIENT_OPTIONS_INVALID');
+  check(object(options)&&Object.keys(options).every(k=>['readOnly','segmented'].includes(k))&&['readOnly','segmented'].every(k=>options[k]===undefined||typeof options[k]==='boolean')&&!(options.readOnly&&options.segmented),'CLIENT_OPTIONS_INVALID');
   if(options.readOnly){validateProfile(profile);check(scope?.environment===true&&scope.account===true&&scope.effects!==true&&scope.discardable!==true&&(!profile.ignoreHttpsErrors||scope.tls===true),'READ_AUTHORIZATION_REQUIRED');}
   else authorize(profile,scope);
-  let token,attempts=0,uncertain=false;
+  if(options.segmented)check(scope.scenario==='PLAN-FI','SEGMENTED_SCENARIO_REQUIRED');
+  let token,attempts=0,uncertain=false,preparationId,planId,calls=0;
   async function refreshToken(){token=await auth.page.locator('#doc111-importacion').getAttribute('data-token');check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');}
   async function request(operation,payload,expectedCodes=[]){
     check(!uncertain,'UNCERTAIN_OPERATION_REQUIRES_REVIEW');
-    check(['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan'].includes(operation),'OPERATION_NOT_ALLOWED');
+    const segmented=['IniciarPreparacionPlan','RegistrarPartePreparacion','ValidarPartePreparacion','SellarPreparacionPlan','ConsultarPreparacionPlan','ConsultarRevisionPlan'];
+    check((options.segmented?segmented:['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan']).includes(operation),'OPERATION_NOT_ALLOWED');
     if(options.readOnly)check(operation!=='PrepararPlan','READONLY_OPERATION_REQUIRED');
     check(object(payload)&&Array.isArray(expectedCodes)&&expectedCodes.every(c=>['SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE'].includes(c)),'REQUEST_INVALID');
-    check(payload.nivelRef===profile.nivelRef||expectedCodes.length>0&&payload.nivelRef===scope.foreignLevel,'LEVEL_NOT_AUTHORIZED');
-    if(operation==='PrepararPlan'){
+    const initial=['PrepararPlan','IniciarPreparacionPlan','AbrirImportacion','ListarPerfilesImportacion'].includes(operation);
+    if(initial)check(payload.nivelRef===profile.nivelRef||expectedCodes.length>0&&payload.nivelRef===scope.foreignLevel,'LEVEL_NOT_AUTHORIZED');
+    if(options.segmented){
+      check(calls<64,'SEGMENTED_REQUEST_BUDGET_EXHAUSTED');
+      check(JSON.stringify({solicitud:payload}).length<=65536,'SEGMENTED_REQUEST_TOO_LARGE');
+      if(operation==='IniciarPreparacionPlan')check(preparationId===undefined,'PREPARATION_ALREADY_STARTED');
+      else if(operation==='ConsultarRevisionPlan')check(id(planId)&&payload.planId===planId,'PLAN_NOT_AUTHORIZED');
+      else check(id(preparationId)&&payload.preparacionId===preparationId,'PREPARATION_NOT_AUTHORIZED');
+    }
+    const mutation=['PrepararPlan','IniciarPreparacionPlan','RegistrarPartePreparacion','ValidarPartePreparacion','SellarPreparacionPlan'].includes(operation);
+    if(operation==='PrepararPlan'||operation==='IniciarPreparacionPlan'){
       check(attempts<scope.maximumPreparations,'PREPARATION_BUDGET_EXHAUSTED');
       check(payload.versionId===profile.versionId||expectedCodes.length>0&&payload.versionId===scope.invalidVersion,'VERSION_NOT_AUTHORIZED');
       attempts++;
     }
     check(typeof token==='string'&&token.length>0,'TOKEN_UNAVAILABLE');
-    let response,body;
+    let response,body;calls++;
     try{
       response=await safePost(auth.context.request,new URL('webservice/WebServiceImportacionCarpetas.asmx/'+operation,profile.baseUrl).href,{maxRedirects:0,headers:{'X-Importacion-Carpetas-CSRF':token,Origin:new URL(profile.baseUrl).origin},data:{solicitud:payload}},operation);
       const raw=await response.json();body=raw?.d??raw;
-    }catch{if(operation==='PrepararPlan')uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    }catch{if(mutation)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
     // Conservar referencia antes de comprobar los demás datos de la respuesta.
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))onReference({planId:body.datos.planId});
+    if(operation==='IniciarPreparacionPlan'&&id(body?.datos?.preparacionId)){preparationId=body.datos.preparacionId;onReference({preparacionId:preparationId});}
+    if(operation==='SellarPreparacionPlan'&&id(body?.datos?.planId)){planId=body.datos.planId;onReference({planId,preparacionId:preparationId});}
     if(expectedCodes.length){
       const rejected=[400,401,403,409,413,503].includes(response.status())&&body?.ok===false&&body.datos==null&&expectedCodes.includes(body.codigo);
-      if(!rejected&&operation==='PrepararPlan')uncertain=true;
+      if(!rejected&&mutation)uncertain=true;
       if(!rejected){const error=Error('DOC114_EXPECTED_REJECTION_NOT_VERIFIED');error.observation=safePlanObservation({operation,httpStatus:response.status(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null});throw error;}
       return {status:response.status(),code:body.codigo,rejected:true};
     }
-    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(operation==='PrepararPlan')uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
+    if(response.status()!==200||body?.ok!==true||!object(body.datos)){if(mutation)uncertain=true;throw Error('DOC114_RESULT_NOT_CONFIRMED');}
     return body.datos;
   }
   return {refreshToken,request,get attempts(){return attempts;},get uncertain(){return uncertain;}};
@@ -102,7 +115,9 @@ function assertPreparation(data,request,expected){
   const importDates=request.raices.filter(r=>r.fechaInicialImportacion!==undefined).map(r=>r.fechaInicialImportacion);
   if(importDates.length){
     check(importDates.length===request.raices.length&&importDates.every(d=>d===importDates[0])&&data.fechaInicialImportacion===importDates[0],'IMPORT_DATE_CHANGED');
-    for(const root of request.raices){const values=result.Elementos.find(e=>e.Ambito==='RAIZ'&&e.RaizIdCliente===root.idCliente)?.Valores;check(Array.isArray(values)&&values.some(v=>v.DestinoTipo==='CAMPO_EXPEDIENTE'&&v.DestinoRef==='FECHA_INICIAL'&&v.FuenteTipo==='IMPORTACION'&&v.Valor===root.fechaInicialImportacion),'IMPORT_DATE_NOT_RESOLVED');}
+    for(const root of request.raices){const values=result.Elementos.find(e=>e.Ambito==='RAIZ'&&e.RaizIdCliente===root.idCliente)?.Valores;check(Array.isArray(values)&&values.some(v=>v.DestinoTipo==='CAMPO_EXPEDIENTE'&&v.DestinoRef==='FECHA_INICIAL'&&v.FuenteTipo==='IMPORTACION'&&v.TipoValor==='FECHA'&&v.Valor===root.fechaInicialImportacion),'IMPORT_DATE_NOT_RESOLVED');}
+  }else{
+    check(!Object.hasOwn(data,'fechaInicialImportacion'),'UNEXPECTED_IMPORT_DATE');
   }
   check(result.UnidadesElegibles.every(r=>roots.has(r))&&new Set(result.UnidadesElegibles).size===result.UnidadesElegibles.length,'ELIGIBILITY_INVALID');
   check(result.Elementos.length===roots.size+files.size&&result.Elementos.every(e=>object(e)&&Array.isArray(e.Valores)&&e.Valores.every(object)&&(e.Ambito==='RAIZ'?roots.has(e.RaizIdCliente):e.Ambito==='ARCHIVO'&&files.has(e.RaizIdCliente+':'+e.ArchivoIdCliente))),'INVENTORY_RESULT_INVALID');
@@ -117,6 +132,42 @@ function assertPreparation(data,request,expected){
     if(value.deferred)check(found.Valor===null&&typeof found.PropiedadPendiente==='string'&&found.PropiedadPendiente.length>0,'DEFERRED_SOURCE_INVALID');
   }
   return crypto.createHash('sha256').update(stable({snapshot:data.snapshot,resultado:data.resultado})).digest('hex');
+}
+async function prepareSegmented(client,c,onReference=()=>{}){
+  const request=c.request,key=crypto.randomBytes(16).toString('hex');
+  // Una entrada por parte: fuerza múltiples partes sin aumentar el corpus o los límites.
+  check(request.raices.length>=2&&request.raices.length<=8&&request.archivos.length>=2&&request.archivos.length<=8,'SEGMENTED_FIXTURE_LIMIT');
+  const parts=['RAICES','ARCHIVOS'].flatMap(tipo=>(tipo==='RAICES'?request.raices:request.archivos).map((row,i)=>({tipo,numero:i+1,raices:tipo==='RAICES'?[row]:[],archivos:tipo==='ARCHIVOS'?[row]:[]})));
+  let state=await client.request('IniciarPreparacionPlan',{nivelRef:request.nivelRef,versionId:request.versionId,clavePreparacion:key,totalRaices:request.raices.length,totalArchivos:request.archivos.length,totalBytes:request.archivos.reduce((sum,a)=>(BigInt(sum)+BigInt(a.bytes)).toString(),'0'),partesRaices:request.raices.length,partesArchivos:request.archivos.length});
+  check(id(state.preparacionId)&&!Object.hasOwn(state,'fechaInicialImportacion'),'EMPTY_PREPARATION_HAS_DATE');
+  const initial=await client.request('ConsultarPreparacionPlan',{preparacionId:state.preparacionId,tipo:'RESUMEN',pagina:1});
+  check(initial.revision===state.revision&&!Object.hasOwn(initial,'fechaInicialImportacion'),'EMPTY_PREPARATION_HAS_DATE');
+  for(const part of parts){
+    const expected=c.rejectCodes&&part.tipo==='RAICES'&&part.numero===c.rejectPart?c.rejectCodes:[];
+    const before={preparacionId:state.preparacionId,revision:state.revision};
+    state=await client.request('RegistrarPartePreparacion',{preparacionId:state.preparacionId,revisionEsperada:state.revision,...part},expected);
+    if(expected.length){check(state.rejected,'SEGMENTED_REJECTION_REQUIRED');return {...state,...before};}
+  }
+  check(!c.rejectCodes,'SEGMENTED_REJECTION_REQUIRED');
+  const recovered=await client.request('ConsultarPreparacionPlan',{preparacionId:state.preparacionId,tipo:'RESUMEN',pagina:1});
+  check(recovered.revision===state.revision&&recovered.fechaInicialImportacion===request.raices[0].fechaInicialImportacion,'RECOVERED_IMPORT_DATE_CHANGED');
+  for(const part of parts)state=await client.request('ValidarPartePreparacion',{preparacionId:state.preparacionId,revisionEsperada:state.revision,tipo:part.tipo,numero:part.numero});
+  const summary=await client.request('SellarPreparacionPlan',{preparacionId:state.preparacionId,revisionEsperada:state.revision,claveCierre:key});
+  onReference({planId:summary.planId,preparacionId:state.preparacionId});
+  const readSummary=await client.request('ConsultarRevisionPlan',{planId:summary.planId,revision:summary.revision,tipo:'RESUMEN',pagina:1});
+  check(stable(readSummary)===stable(summary),'SEGMENTED_SUMMARY_CHANGED');
+  const values=[],eligible=[],incidences=[];
+  for(const tipo of ['VALORES','INCIDENCIAS']){
+    for(let pagina=1;pagina<=4;pagina++){
+      const page=await client.request('ConsultarRevisionPlan',{planId:summary.planId,revision:summary.revision,tipo,pagina});
+      check(page.planId===summary.planId&&page.planHash===summary.planHash&&page.revision===summary.revision&&page.fechaInicialImportacion===summary.fechaInicialImportacion&&page.tipo===tipo&&page.pagina===pagina,'SEGMENTED_PAGE_CHANGED');
+      const rows=tipo==='VALORES'?page.valores:page.incidencias;check(Array.isArray(rows)&&rows.length<=25&&typeof page.puedeHaberMas==='boolean','SEGMENTED_PAGE_INVALID');
+      (tipo==='VALORES'?values:incidences).push(...rows);if(tipo==='VALORES')eligible.push(...page.unidadesElegiblesPagina);
+      if(!page.puedeHaberMas)break;check(rows.length>0&&pagina<4,'SEGMENTED_PAGE_BUDGET');
+    }
+  }
+  check(values.length===request.raices.length+request.archivos.length&&incidences.length===summary.totalIncidencias&&new Set(eligible).size===summary.unidadesElegibles,'SEGMENTED_TOTAL_CHANGED');
+  return {planId:summary.planId,revision:summary.revision,planHash:summary.planHash,nivelRef:summary.nivelRef,expiraUtc:summary.expiraUtc,fechaInicialImportacion:summary.fechaInicialImportacion,resultado:{PuedeConfirmar:summary.puedeConfirmar,UnidadesElegibles:[...new Set(eligible)],Incidencias:incidences,Elementos:values}};
 }
 function createPlanControls(query,profile,identity){
   validateProfile(profile);check(object(identity)&&id(identity.userRef)&&id(identity.ambitoRef),'CONTROL_IDENTITY_REQUIRED');
@@ -146,6 +197,19 @@ function createPlanControls(query,profile,identity){
     const row=one(await read('STORED_PLAN','RA',"SELECT estado,revision,HEX(plan_hash) AS huella,contexto_doc,config_doc,manifiesto_doc,resultado_doc,DATE_FORMAT(creado_utc,'%Y-%m-%dT%H:%i:%sZ') AS creado_utc,DATE_FORMAT(expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc FROM ra_integracion_plan WHERE plan_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?",[data.planId,...parameters]));
     check(['REVISABLE','BLOQUEADO'].includes(row.estado)&&Number(row.revision)===data.revision&&String(row.huella).toLowerCase()===data.planHash,'STORED_PLAN_INVALID');
     let context,snapshot,manifest,result;try{context=JSON.parse(row.contexto_doc);snapshot=JSON.parse(row.config_doc);manifest=JSON.parse(row.manifiesto_doc);result=JSON.parse(row.resultado_doc);}catch{throw Error('DOC114_STORED_JSON_INVALID');}
+    if(manifest.Esquema===2){
+      check(id(manifest.PreparacionId)&&result.Esquema===2&&result.PreparacionId===manifest.PreparacionId&&manifest.Huella===data.planHash&&result.Huella===data.planHash,'STORED_SEGMENT_REFERENCE_INVALID');
+      const fragments=await read('FRAGMENTS','RA',"SELECT f.tipo,f.numero,f.contenido_doc,HEX(f.contenido_hash) AS huella FROM ra_integracion_preparacion_resultado f INNER JOIN ra_integracion_preparacion p ON p.preparacion_id=f.preparacion_id WHERE p.plan_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? AND f.tipo IN ('RAICES','ARCHIVOS','ELEMENTOS','INCIDENCIAS','ELEGIBLES','CONFIRMABLE') ORDER BY f.tipo,f.numero",[data.planId,...parameters]);
+      const groups=Object.fromEntries(['RAICES','ARCHIVOS','ELEMENTOS','INCIDENCIAS','ELEGIBLES','CONFIRMABLE'].map(k=>[k,[]]));
+      check(fragments.length>=6&&fragments.length<=32,'STORED_FRAGMENT_COUNT_INVALID');
+      for(const f of fragments){
+        check(Object.hasOwn(groups,f.tipo)&&Number(f.numero)===groups[f.tipo].length+1&&typeof f.contenido_doc==='string'&&crypto.createHash('sha256').update(f.contenido_doc).digest('hex')===String(f.huella).toLowerCase(),'STORED_FRAGMENT_INVALID');
+        const values=JSON.parse(f.contenido_doc);check(Array.isArray(values)&&values.length<=100,'STORED_FRAGMENT_INVALID');groups[f.tipo].push(values);
+      }
+      check(Object.values(groups).every(g=>g.length>0)&&groups.CONFIRMABLE.length===1&&groups.CONFIRMABLE[0].length===1,'STORED_FRAGMENT_MISSING');
+      manifest={Raices:groups.RAICES.flat(),Archivos:groups.ARCHIVOS.flat()};
+      result={PuedeConfirmar:groups.CONFIRMABLE[0][0],UnidadesElegibles:groups.ELEGIBLES.flat(),Elementos:groups.ELEMENTOS.flat(),Incidencias:groups.INCIDENCIAS.flat()};
+    }
     check(context.UsuarioRef===identity.userRef&&context.AmbitoRef===identity.ambitoRef&&context.NivelRef===profile.nivelRef,'STORED_CONTEXT_INVALID');
     const comparison=comparePreparationDocuments(snapshot,data.snapshot,result,data.resultado);
     check(comparison.snapshotEqual&&comparison.resultEqual,'STORED_RESULT_CHANGED');
@@ -167,7 +231,29 @@ function createPlanControls(query,profile,identity){
     check(Number.isInteger(preparations)&&preparations>=0&&BigInt(after.plans)-BigInt(before.plans)===BigInt(preparations),'PLAN_COUNT_CHANGED');
     check(['lots','roots','documents'].every(k=>after[k]===before[k]),'DOCUMENT_EFFECT_FOUND');return true;
   }
-  return {snapshot,verifyPlan,unchanged,readExisting};
+  async function readSnapshot(planId){
+    check(id(planId),'PLAN_INVALID');
+    const row=one(await read('SNAPSHOT','RA','SELECT config_doc FROM ra_integracion_plan WHERE plan_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?',[planId,...parameters]));
+    return JSON.parse(row.config_doc);
+  }
+  async function publication(){
+    const version=one(await read('PUBLICATION','RA','SELECT version_id,estado,revision,configuracion_doc,HEX(config_hash) AS huella FROM ra_integracion_perfil_version WHERE version_id=?',[profile.versionId]));
+    const rules=await read('PUBLICATION_RULES','RA','SELECT destino_tipo,destino_ref,regla_doc FROM ra_integracion_perfil_regla WHERE version_id=? ORDER BY destino_tipo,destino_ref',[profile.versionId]);
+    check(version.estado==='PUBLICADA'&&rules.length>0,'PUBLICATION_REQUIRED');return stable({version,rules});
+  }
+  async function verifyRejectedPreparation(response,c){
+    check(id(response.preparacionId),'PREPARATION_INVALID');
+    const args=[response.preparacionId,...parameters];
+    const header=one(await read('REJECTED_PREPARATION','RA','SELECT revision,estado,plan_id FROM ra_integracion_preparacion WHERE preparacion_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?',args));
+    check(Number(header.revision)===response.revision&&header.estado==='BORRADOR'&&header.plan_id==null,'REJECTED_PREPARATION_CHANGED');
+    const parts=await read('REJECTED_PARTS','RA','SELECT f.tipo,f.numero,f.contenido_doc FROM ra_integracion_preparacion_parte f INNER JOIN ra_integracion_preparacion p ON p.preparacion_id=f.preparacion_id WHERE p.preparacion_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? ORDER BY f.tipo,f.numero',args);
+    check(parts.length===c.rejectPart-1,'REJECTED_PART_PERSISTED');
+    for(const [i,part]of parts.entries()){
+      const r=c.request.raices[i];
+      check(part.tipo==='RAICES'&&Number(part.numero)===i+1&&stable(JSON.parse(part.contenido_doc))===stable([{SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion}]),'REJECTED_PART_CHANGED');
+    }
+  }
+  return {snapshot,verifyPlan,unchanged,readExisting,readSnapshot,publication,verifyRejectedPreparation};
 }
 function validateResumePlan(session,resume){
   if(resume===undefined)return null;
@@ -191,7 +277,8 @@ function validateSession(session){
   check(session.cases.every(object),'CASE_INVALID');
   check(new Set(session.cases.map(c=>c.key)).size===session.cases.length,'DUPLICATE_CASE');
   for(const c of session.cases){
-    closed(c,['key','profile','request','expected','rejectCodes']);
+    closed(c,['key','profile','request','expected','rejectCodes',...(session.scenario==='PLAN-FI'?['transport','rejectPart']:[])]);
+    if(session.scenario==='PLAN-FI')check(['CLASICO','SEGMENTADO'].includes(c.transport),'DATE_TRANSPORT_REQUIRED');
     check(typeof c.key==='string'&&/^[a-z][a-z0-9-]{1,63}$/.test(c.key)&&Number.isInteger(c.profile)&&c.profile>=0&&c.profile<session.profiles.length,'CASE_INVALID');
     const p=session.profiles[c.profile],reject=Array.isArray(c.rejectCodes)&&c.rejectCodes.length>0;
     check(c.rejectCodes===undefined||reject&&c.rejectCodes.every(k=>['SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE'].includes(k)),'REJECTION_CODES_INVALID');
@@ -208,8 +295,29 @@ function validateSession(session){
   }
   const keys=new Set(session.cases.map(c=>c.key)),find=k=>session.cases.find(c=>c.key===k);
   const fixtures=require('../../fixtures/doc114-plan-cases.json');
-  const required=session.scenario==='PLAN-01'?fixtures.plan01.map(c=>c.key):session.scenario==='PLAN-02'?fixtures.plan02.map(c=>c.key):fixtures.plan03.map(c=>c.key);
+  const required=session.scenario==='PLAN-FI'?['date-a-classic','date-b-classic','date-a-segmented','date-b-segmented','missing-date','invalid-date','typed-date','mixed-date','mixed-segmented']:session.scenario==='PLAN-01'?fixtures.plan01.map(c=>c.key):session.scenario==='PLAN-02'?fixtures.plan02.map(c=>c.key):fixtures.plan03.map(c=>c.key);
   check(required.every(k=>keys.has(k)),'SCENARIO_COVERAGE_INCOMPLETE');
+  if(session.scenario==='PLAN-FI'){
+    const a=find('date-a-classic'),b=find('date-b-classic');
+    check(a.profile===b.profile&&a.transport==='CLASICO'&&b.transport==='CLASICO'&&!a.rejectCodes&&!b.rejectCodes,'DATE_PAIR_REQUIRED');
+    const date=r=>r.fechaInicialImportacion;
+    for(const c of session.cases){
+      check(c.request.raices.length>=2&&c.request.raices.length<=8&&c.request.archivos.length>=2&&c.request.archivos.length<=8,'DATE_MANIFEST_REQUIRED');
+      if(c.rejectCodes){
+        check(c.rejectCodes.length===1&&c.rejectCodes[0]===(c.key==='typed-date'?'CONFIGURACION_INVALIDA':'SOLICITUD_INVALIDA'),'DATE_REJECTION_REQUIRED');
+        if(c.transport==='SEGMENTADO')check(Number.isInteger(c.rejectPart)&&c.rejectPart>=1&&c.rejectPart<=c.request.raices.length,'DATE_REJECT_PART_REQUIRED');
+      }else{
+        const dates=c.request.raices.map(date);validateProfile({...session.profiles[c.profile],fechaInicialImportacion:dates[0]});
+        check(dates.every(d=>d===dates[0])&&c.expected.confirmable&&c.expected.eligible.length===c.request.raices.length,'DATE_ASSERTION_REQUIRED');
+      }
+    }
+    check(date(a.request.raices[0])!==date(b.request.raices[0]),'TWO_IMPORT_DATES_REQUIRED');
+    for(const prefix of ['date-a','date-b']){const classic=find(prefix+'-classic'),segmented=find(prefix+'-segmented');check(segmented.transport==='SEGMENTADO'&&!segmented.rejectCodes&&segmented.profile===classic.profile&&stable(segmented.request)===stable(classic.request)&&session.cases.indexOf(classic)<session.cases.indexOf(segmented),'DATE_TRANSPORT_PAIR_REQUIRED');}
+    const missing=find('missing-date'),invalid=find('invalid-date'),typed=find('typed-date'),mixed=find('mixed-date'),seg=find('mixed-segmented');
+    check([missing,invalid,typed,mixed,seg].every(c=>c.rejectCodes?.length)&&missing.request.raices.some(r=>!Object.hasOwn(r,'fechaInicialImportacion'))&&invalid.request.raices.some(r=>r.fechaInicialImportacion==='2023-02-29')&&typed.request.raices.some(r=>typeof r.fechaInicialImportacion==='number')&&new Set(mixed.request.raices.map(date)).size>1,'DATE_NEGATIVES_REQUIRED');
+    check(seg.transport==='SEGMENTADO'&&seg.rejectPart>=3&&seg.request.raices.slice(0,seg.rejectPart-1).every(r=>date(r)===date(seg.request.raices[0]))&&date(seg.request.raices[seg.rejectPart-1])!==date(seg.request.raices[0]),'DISTANT_DATE_PART_REQUIRED');
+    for(const c of [mixed,seg])for(const r of c.request.raices)validateProfile({...session.profiles[c.profile],fechaInicialImportacion:date(r)});
+  }
   if(session.scenario==='PLAN-01'){
     const a=find('valid-format-a'),b=find('valid-format-b');
     check(session.profiles[a.profile].versionId!==session.profiles[b.profile].versionId,'TWO_PUBLISHED_FORMATS_REQUIRED');
@@ -245,13 +353,14 @@ async function runPlanSession(auth,session,authorization,query,onReference=()=>{
   validateSession(session);
   const resume=validateResumePlan(session,options.resumePlan);
   if(session.scenario==='PLAN-03')check(authorization.revocation===true,'REVOCATION_AUTHORIZATION_REQUIRED');
-  let attempts=0,preparations=0,rejections=0,resumedPlans=0,restored=false;const saved=[];
+  let attempts=0,preparations=0,rejections=0,resumedPlans=0,restored=false;const saved=[],publications=new Map();
+  if(session.scenario==='PLAN-FI')for(const p of session.profiles){const controls=createPlanControls(query,p,session.identity);publications.set(p.versionId,{controls,before:await controls.publication()});}
   for(const c of session.cases){
     const progress=phase=>options.onProgress?.({caseKey:c.key,versionId:session.profiles[c.profile].versionId,phase});
     progress('CONTROL_BEFORE');
     const p=session.profiles[c.profile],scope={...authorization,scenario:session.scenario,maximumPreparations:1,foreignLevel:session.foreignLevel,invalidVersion:session.invalidVersion};
     const controls=createPlanControls(query,p,session.identity),before=await controls.snapshot();
-    const client=createPreparationClient(auth,p,scope,onReference);await client.refreshToken();
+    const client=createPreparationClient(auth,p,scope,onReference,{segmented:c.transport==='SEGMENTADO'});await client.refreshToken();
     let response;
     const reused=resume?.caseKey===c.key;
     progress(reused?'READ_EXISTING_PLAN':'PREPARATION');
@@ -270,25 +379,34 @@ async function runPlanSession(auth,session,authorization,query,onReference=()=>{
         finally{await bridge.close();}
       }
       await client.request('AbrirImportacion',{nivelRef:p.nivelRef});
+    }else if(c.transport==='SEGMENTADO'){
+      response=await prepareSegmented(client,c,onReference);
+      if(!c.rejectCodes)response.snapshot=await controls.readSnapshot(response.planId);
     }else response=await client.request('PrepararPlan',c.request,c.rejectCodes||[]);
     attempts+=client.attempts;
-    if(c.rejectCodes)rejections++;
+    if(c.rejectCodes){if(c.transport==='SEGMENTADO')await controls.verifyRejectedPreparation(response,c);rejections++;}
     else{
       progress('VERIFY_PLAN');
       const fingerprint=assertPreparation(response,c.request,c.expected),configuration=response.snapshot.Configuracion;
       const policy=p.mode==='PARCIAL'?['PARCIAL_PERMITIDO','NO_APLICA']:['COMPLETO_OBLIGATORIO',p.mode];
       check(configuration?.ModoIntegridad===policy[0]&&configuration?.AmbitoIntegridad===policy[1],'PUBLISHED_POLICY_CHANGED');
       await controls.verifyPlan(response,c.request);if(!reused)preparations++;
+      if(session.scenario==='PLAN-FI')for(const previous of saved.filter(s=>s.profile===c.profile))check(comparePublishedSnapshot(previous.data.snapshot,response.snapshot),'DATE_PUBLICATION_SNAPSHOT_CHANGED');
+      if(session.scenario==='PLAN-FI'&&c.transport==='SEGMENTADO'){
+        const classic=saved.find(s=>s.request&&stable(s.request)===stable(c.request)&&s.transport!=='SEGMENTADO');
+        check(classic&&comparePreparationDocuments(classic.data.snapshot,response.snapshot,classic.data.resultado,response.resultado).resultEqual,'DATE_TRANSPORT_VALUES_CHANGED');
+      }
       options.onPlanVerified?.({caseKey:c.key,planId:response.planId,planHash:response.planHash});
       if(c.key==='determinism-control'){
         const previous=saved.find(x=>x.profile===c.profile&&stable(x.request)===stable(c.request));check(previous&&previous.fingerprint===fingerprint,'DETERMINISM_NOT_VERIFIED');
       }
-      saved.push({data:response,request:c.request,controls,fingerprint,profile:c.profile});
+      saved.push({data:response,request:c.request,controls,fingerprint,profile:c.profile,transport:c.transport});
     }
     progress('CONTROL_AFTER');controls.unchanged(before,await controls.snapshot(),reused||c.rejectCodes?0:1);
   }
   for(const item of saved)await item.controls.verifyPlan(item.data,item.request);
+  for(const {controls,before}of publications.values())check(await controls.publication()===before,'DATE_PUBLICATION_CHANGED');
   check(session.scenario!=='PLAN-03'||restored,'RESTORATION_NOT_CONFIRMED');
-  return {scenario:session.scenario,status:'PASS',attempts,preparations,rejections,...(resume?{resumedPlans}:{}),confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:session.scenario==='PLAN-03'?restored:null};
+  return {scenario:session.scenario,status:'PASS',attempts,preparations,rejections,...(resume?{resumedPlans}:{}),...(session.scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{}),confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:session.scenario==='PLAN-03'?restored:null};
 }
-module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation};
+module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation};
