@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: diagnóstico93 capturado403 y postflight verificado — 2026-11-27
+
+Ventana58fec75d... autorizada y CONSUMED_DIAGNOSTIC_CAPTURED: UI-HISTORICO PASS/catalogReads1; única consulta RESUMEN93 HTTP403 ACCESO_DENEGADO, datos nulos, operacionId452bd40cb2c74392a51da5dae9f47589. Captura diagnóstica completa, lectura positiva no acreditada.62 SELECT/251 HTTP/2 ASMX/una sesión; cero mutaciones o retry. SELECT final expresamente autorizado aun ante rechazo: planes/documentos, preparaciones/partes, publicaciones, lotes58/59, fechas y conteos intactos. Credenciales liberadas, consola exitCode0. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-diagnostico-93).
+
+No continuar los12 casos pendientes por esta autorización. La rama concreta de autoridad/destino/gabinete aún debe aislarse; no relajar comprobaciones o cambiar permisos para forzar200. La corrida487550e9 permanece FALLIDA; este diagnóstico no se clasifica como E2E PASS.7.7 abierta35/36, sin producto/DLL nuevos. Los apartados siguientes conservan cortes anteriores.
+
 ## DOC128: UI histórica PASS, lectura93 detenida; diagnóstico preparado — 2026-11-27
 
 Ventana487550e9... autorizada y CONSUMED_STOPPED: UI-HISTORICO PASS, primera consulta RESUMEN93 fallida sin HTTP/código capturado;12 casos y postflight NO_EJECUTADO.35 SELECT/una sesión, cero preparaciones/confirmaciones/cargas/retry.248 HTTP/1 ASMX son contadores parciales: guard de página omitía el contador exterior. Credenciales liberadas y consola exitCode2. No atribuir causa ni afirmar conservación posterior sin postflight. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-http-detenido).
