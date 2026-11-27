@@ -730,11 +730,29 @@ test('DOC111: controles SELECT verifican destino, Archivo Gestion dinamico, nomb
 test('DOC111: ambos formatos se verifican por alias distintos y ninguno se pierde por mayusculas',async()=>{
   for(const field of ['inventory_format','index_format']){const f=selectFixture();f.physical[0][field]='.TIF';await assert.rejects(f.controls.verify('20',f.p),/DOCUMENT_VALUES_INVALID/);}
 });
-test('DOC111: verificacion de lote completo solo consulta y reabre sin invocar fases',async()=>{
-  const f=selectFixture();f.p.mode='LOTE';const config=JSON.parse(f.lot.config_doc);config.Configuracion.AmbitoIntegridad='LOTE';f.lot.config_doc=JSON.stringify(config);
+for(const mode of ['LOTE','EXPEDIENTE'])test('DOC111 '+mode+': verificacion de lote completo solo consulta y reabre sin invocar fases',async()=>{
+  const f=selectFixture();f.p.mode=mode;const config=JSON.parse(f.lot.config_doc);config.Configuracion.AmbitoIntegridad=mode;f.lot.config_doc=JSON.stringify(config);
   let reopened=0;const calls=[];const driver={refreshToken:async()=>{},request:async(op,r)=>{calls.push(op);assert.equal(op,'ConsultarLote');return {loteId:r.loteId,nivelRef:f.p.nivelRef,estado:'COMPLETADO',totalRaices:2,totalArchivos:2,totalBytes:'14'};},reopen:async()=>reopened++};
   const result=await runCompletedVerification(driver,f.controls,f.p,Buffer.alloc(7),'20');assert.equal(result.completedVerified,true);assert.equal(result.reopenUnchanged,true);assert.equal(result.rec01,undefined);assert.equal(reopened,1);assert.deepEqual(calls,['ConsultarLote','ConsultarLote']);
   let reads=0;f.controls.verify=async()=>({fingerprint:String(++reads),roots:2,documents:2});await assert.rejects(runCompletedVerification(driver,f.controls,f.p,Buffer.alloc(7),'20'),/REOPEN_CHANGED_DATA/);
+});
+
+test('DOC128: reapertura compartida entra por el menú de consulta antes de acceder a la referencia',async()=>{
+  const events=[];let menu=false,opened=false,consulted=false,respond,predicate;
+  const page={reload:async options=>{assert.equal(options.waitUntil,'domcontentloaded');events.push('reload');},waitForResponse:fn=>{predicate=fn;return new Promise(resolve=>respond=resolve);},waitForFunction:async()=>assert.equal(consulted,true),getByRole:(role,options)=>({waitFor:async()=>{assert.equal(role,'button');assert.equal(options.name,'Actualizar estado');assert.equal(consulted,true);}}),locator:selector=>({
+    count:async()=>1,getAttribute:async()=>'synthetic-token',isVisible:async()=>menu,waitFor:async options=>{assert.equal(selector,'[data-doc111-query-open]');assert.equal(options.state,'attached');events.push('ready');},
+    fill:async value=>{assert.equal(opened,true);assert.equal(value,'20');events.push('fill');},
+    click:async()=>{
+      if(selector==='#doc110-navigation-toggle'){menu=true;events.push('menu');return;}
+      if(selector==='[data-doc111-query-open]'){assert.equal(menu,true);opened=true;events.push('open');return;}
+      assert.equal(selector,'[data-doc111-consultar]');assert.equal(opened,true);consulted=true;events.push('query');
+      const response={url:()=> 'https://test.invalid/app/webservice/WebServiceImportacionCarpetas.asmx/ConsultarRecursosLote',status:()=>200,json:async()=>({ok:true,datos:{loteId:'20'}}),request:()=>({method:()=> 'POST',postData:()=>JSON.stringify({solicitud:{tipo:'ARCHIVOS'}})})};
+      assert.equal(await predicate(response),true);respond(response);
+    }
+  })};
+  const authorization={environment:true,account:true,select:true,effects:false,discardable:false};
+  const driver=createDriver({page},profile(),authorization,{readOnly:true});
+  await driver.reopen('20');assert.deepEqual(events,['reload','ready','menu','open','fill','query']);
 });
 test('DOC111: driver de lectura rechaza fases, reconciliacion y recepcion antes del transporte',async()=>{
   let posts=0;const auth={page:{locator:()=>({getAttribute:async()=>'fixture-token'})},context:{request:{post:async()=>{posts++;return {status:()=>200,json:async()=>({d:{ok:true,datos:{}}})};}}}};
@@ -751,6 +769,10 @@ test('DOC111: selector de verificacion no autoriza efectos y solo acepta su resu
     await runner.main(args,{requireInteractiveConsole(){},collectConfirmation:async(a,k)=>{confirmations.push(k);a[k]='true';},collectValue:async(s,k)=>{s[k]='EPHEMERAL';},runChild:async(command,args,cwd,env,options)=>{seen=env;assert.equal(env.DOC111_AUTH_EFFECTS,'false');assert.equal(env.DOC111_AUTH_DISCARDABLE,'false');assert.equal(env.DOC111_AUTH_SELECT,'true');assert.equal(env.DOC111_E2E_VERIFY_LOT,'2');assert.ok(options.redactOutput('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify({...result,secret:'PRIVATE'})).includes('completedVerified'));return {code:0};}});
     assert.deepEqual(confirmations,['environment','account','select']);assert.equal(seen.DOC111_E2E_PASSWORD,undefined);assert.equal(runner.safeResult('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(result),'LOTE'),null);
     assert.throws(()=>runner.parseArgs([...args,'--resume-lot','2','--close-attempt','5']),/VERIFY_ARGUMENT_INVALID/);
+    assert.equal(runner.parseArgs(['--profile',file,'--scenario','EXPEDIENTE','--verify-lot','2'])['verify-lot'],'2');
+    const exp={...result,mode:'EXPEDIENTE',importDateVerified:true};
+    assert.equal(runner.safeCompletedVerification('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(exp),'EXPEDIENTE',true).importDateVerified,true);
+    delete exp.importDateVerified;assert.equal(runner.safeCompletedVerification('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(exp),'EXPEDIENTE',true),null);
   }finally{fs.unlinkSync(file);}
 });
 test('DOC111: nombre invisible admite solo vacio/NULL y mantiene los nombres canonicos obligatorios',async()=>{

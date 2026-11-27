@@ -222,11 +222,11 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function reopen(loteId) {
     try {
-      await auth.page.reload(); await refreshToken();
-      await auth.page.locator('[data-doc111-lote]').fill(loteId);
-      await auth.page.locator('[data-doc111-consultar]').click();
-      await auth.page.getByRole('dialog').waitFor();
-      await auth.page.waitForFunction(lot => document.querySelector('.doc111-content')?.textContent.includes('Lote ' + lot), loteId);
+      await auth.page.reload({waitUntil:'domcontentloaded',timeout:Math.min(profile.timeoutMilliseconds,60000)});await refreshToken();
+      await auth.page.locator('[data-doc111-query-open]').waitFor({state:'attached',timeout:30000});
+      // DOC119 ya abre el menú moderno y comprueba la lectura ARCHIVOS antes
+      // de esperar controles disponibles; consultar no reanuda la importación.
+      await require('./doc119-seguimiento.cjs').consult(auth.page,loteId);
     } catch { fail('REOPEN_FAILED'); }
   }
   return {refreshToken, request, pages, receive, reopen};
@@ -455,7 +455,7 @@ async function finishPendingDocuments(driver,controls,profile,loteId,intentoId,f
   return {mode:profile.mode,loteId,intentoId,...flags,existingExpeditionsPreserved:true,idsAndIndicesVerified:true,replayAndReopenUnchanged:true,roots:2,documents:2};
 }
 async function runCompletedVerification(driver,controls,profile,bytes,loteId){
-  check(profile.mode==='LOTE'&&id(loteId),'RESUME_SCOPE_INVALID');
+  check(['LOTE','EXPEDIENTE'].includes(profile.mode)&&id(loteId),'RESUME_SCOPE_INVALID');
   await driver.refreshToken();
   const state=await driver.request('ConsultarLote',{loteId});
   check(state.loteId===loteId&&state.nivelRef===profile.nivelRef&&state.estado==='COMPLETADO'&&state.totalRaices===2&&state.totalArchivos===2&&state.totalBytes===String(bytes.length*2),'FINAL_STATE_INVALID');
@@ -464,7 +464,7 @@ async function runCompletedVerification(driver,controls,profile,bytes,loteId){
   check((await driver.request('ConsultarLote',{loteId})).estado==='COMPLETADO','FINAL_STATE_INVALID');
   const after=await controls.verify(loteId,profile);
   check(before.fingerprint===after.fingerprint,'REOPEN_CHANGED_DATA');
-  return {mode:profile.mode,loteId,roots:after.roots,documents:after.documents,completedVerified:true,reopenUnchanged:true};
+  return {mode:profile.mode,loteId,roots:after.roots,documents:after.documents,completedVerified:true,reopenUnchanged:true,...(profile.fechaInicialImportacion!==undefined?{importDateVerified:true}:{})};
 }
 async function runRec(driver, controls, profile, bytes, onReference = () => {}) {
   const commands = []; await driver.refreshToken();

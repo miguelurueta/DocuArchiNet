@@ -13,7 +13,7 @@
       "odbcDsn": "dsn-ra-pruebas",
       "docuarchiOdbcDsn": "dsn-da-pruebas",
       "ignoreHttpsErrors": false,
-      "timeoutMilliseconds": 300000,
+      "timeoutMilliseconds": 900000,
       "nivelRef": "7",
       "versionId": "5",
       "mode": "EXPEDIENTE",
