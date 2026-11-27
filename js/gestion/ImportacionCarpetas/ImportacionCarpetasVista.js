@@ -141,6 +141,7 @@
             action(name, value);
         }
         function change(event) { if (event.type === "change" && event.target.getAttribute("data-doc111-profile") === "1") { action("perfil", event.target.value); }
+            if(event.type==="change" && event.target.hasAttribute("data-doc128-fecha")){action("fecha-importacion",event.target.value);}
             if (event.target.hasAttribute("data-doc111-filter")) { var group = event.target.closest("[data-doc111-filtros]"), key = group.getAttribute("data-doc111-filtros"); filterDrafts[key] = filterDrafts[key] || {}; Array.prototype.forEach.call(group.querySelectorAll("[data-doc111-filter]"), function (field) { filterDrafts[key][field.getAttribute("data-doc111-filter")] = field.value; }); }
         }
         function key(event) {
@@ -328,6 +329,13 @@
                 model.perfiles.forEach(function (p) { var option = node("option",(p.Configuracion.NombreVisible || "Perfil " + p.PerfilId) + " · versión " + p.NumeroVersion); option.value = p.VersionId; option.selected = profile && profile.VersionId === p.VersionId; select.appendChild(option); }); add(profileField,select,node("small","Define cómo se interpretan los nombres y los datos del documento."));
                 if (model.masPerfiles) { var more = button("Más perfiles","mas-perfiles",null,ocupado(model)); more.className = "subtle doc111-profile-more"; profileField.appendChild(more); }
                 var destField = node("div","Destino de los expedientes","field"); add(destField,add(node("div",undefined,"read-value"),icon("lock"),node("span",model.contexto.rutaCanonica)),node("small","Corresponde al nivel que elegiste antes de abrir la importación.")); add(form,profileField,destField); content.appendChild(form);
+                if(model.requiereFechaImportacion){
+                    var dateField=node("label","Fecha inicial de los expedientes","field doc128-import-date"),dateInput=node("input"),dateHelp=node("small","Se aplicará a todos los expedientes nuevos de esta importación");
+                    dateInput.type="date";dateInput.min="1000-01-01";dateInput.max="9999-12-31";dateInput.value=model.fechaInicialImportacion || "";dateInput.required=true;dateInput.disabled=ocupado(model);dateInput.setAttribute("data-doc128-fecha","1");dateInput.setAttribute("aria-label","Fecha inicial de los expedientes");dateInput.setAttribute("aria-required","true");
+                    dateHelp.id="doc128-fecha-ayuda";dateInput.setAttribute("aria-describedby",dateHelp.id+(model.fechaImportacionError?" doc128-fecha-error":""));
+                    dateInput.setAttribute("aria-invalid",model.fechaImportacionError?"true":"false");add(dateField,dateInput,dateHelp);form.appendChild(dateField);
+                    if(model.fechaImportacionError){var dateError=node("span",model.fechaImportacionError,"doc128-date-error");dateError.id="doc128-fecha-error";dateError.setAttribute("role","alert");dateField.appendChild(dateError);dateInput.focus();}
+                }
                 var selection = node("section",undefined,"selection"), selectionTitle = node("div",undefined,"selection-title"), folderButton=button("Agregar carpeta","agregar",null,ocupado(model) || !profile || !model.selectorDisponible); selection.setAttribute("aria-label","Carpetas seleccionadas");folderButton.setAttribute('aria-describedby','doc120-permiso-carpeta');add(selectionTitle,add(node("h4"),node("span","Carpetas seleccionadas "),badge(inventory.raices.length)),folderButton);selection.appendChild(selectionTitle);
                 var consentHelp=node('p','El navegador puede pedir permiso con el botón «Subir». Ese permiso permite leer la carpeta seleccionada. El contenido de los PDF se enviará al pulsar «Confirmar e importar».','doc120-folder-permission');consentHelp.id='doc120-permiso-carpeta';selection.appendChild(consentHelp);
                 if (!inventory.raices.length) { selection.appendChild(add(node("div",undefined,"empty"),icon("folder"),node("strong","Agrega tu primera carpeta"),node("p","Selecciona una carpeta en este equipo. Puedes agregar varias, una por selección."))); }
@@ -450,6 +458,12 @@
             Array.prototype.forEach.call(footer.querySelectorAll("button"), function (b) { if (["preparar", "continuar-preparacion", "confirmar", "confirmar-importar"].indexOf(b.getAttribute("data-doc111-action")) !== -1) { b.className = "primary doc111-primary"; } });
             summary.textContent = "";
             var configValues = [["Destino",model.contexto ? model.contexto.rutaCanonica : "Consulta una referencia autorizada"],["Perfil",profile ? (config.NombreVisible || "Perfil " + profile.PerfilId) + " · versión " + profile.NumeroVersion : "Configuración del lote confirmado"]];
+            var dateNotes=node("div",undefined,"doc128-date-summary");
+            if(model.fechaImportacionPersistida){dateNotes.appendChild(node("p","Fecha inicial de los expedientes: "+model.fechaImportacionPersistida+" · guardada en el plan"));}
+            else if(model.fechaInicialImportacion){dateNotes.appendChild(node("p","Fecha inicial seleccionada: "+model.fechaInicialImportacion+" · sin guardar en una revisión"));}
+            if(model.fechaImportacionConsultada){dateNotes.appendChild(node("p","Fecha inicial recuperada de la revisión consultada: "+model.fechaImportacionConsultada));}
+            if(model.fechaImportacionSinPersistir){dateNotes.appendChild(node("p","Esta preparación todavía no tiene raíces guardadas. Elige una fecha antes de preparar una nueva revisión."));}
+            if(dateNotes.childNodes.length){content.prepend(dateNotes);}
             if (config) { configValues.push(["Gabinete",config.GabineteId],["Integridad",config.ModoIntegridad === "PARCIAL_PERMITIDO" ? "Se permiten resultados parciales" : config.AmbitoIntegridad === "LOTE" ? "Completa por lote" : "Completa por expediente"],["Clasificación",[config.FondoRef,config.InstrumentoRef,config.AreaRef,config.SerieRef,config.SubserieRef].filter(Boolean).join(" / ")]); }
             else if (model.estado) { configValues.push(["Integridad",[model.estado.modoIntegridad,model.estado.ambitoIntegridad].filter(Boolean).join(" / ") || "Definida por el perfil confirmado"]); }
             if(model.plan){configValues.push(['Referencia de revisión','plan '+model.plan.planId]);}

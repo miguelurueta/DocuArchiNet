@@ -84,6 +84,26 @@ async function reloadUI(auth) {
   await auth.page.locator('[data-doc110=recargar]').click();
   await expect(auth.page.locator('[data-doc110=estado]')).toContainText('Operación completada');
 }
+test('FI-03: publicar origen IMPORTACION sin fecha de lote y ensayar fecha tipada sin mutación',async({browser})=>{
+  const f=fixture();test.skip(!f.reglas.some(r=>r.FuenteTipo==='IMPORTACION'),'El fixture autorizado no solicita el escenario DOC128.');
+  const sample=f.ejemplos.find(e=>typeof e.FechaInicialImportacion==='string');
+  if(!sample)throw new Error('DOC128_EXPLICIT_SAMPLE_DATE_REQUIRED');
+  const auth=await create(browser);
+  try {
+    const p=await save(auth,auth.profile,f.configuracion,f.reglas),published=await publish(auth,p);
+    expect(published.status).toBe(200);expect(published.body.ok).toBe(true);
+    const profile=published.body.datos,prior=await snapshot(profile.Version.VersionId);
+    const input={perfilId:profile.PerfilId,versionId:profile.Version.VersionId,configuracion:profile.Version.Configuracion,reglas:profile.Version.Reglas};
+    const result=await call(auth,'EnsayarReglas',{...input,ejemplos:[sample]});expect(result.body.ok).toBe(true);
+    const value=result.body.datos[0].Valores.find(v=>v.DestinoTipo==='CAMPO_EXPEDIENTE'&&v.DestinoRef==='FECHA_INICIAL');
+    expect(value?.Valor).toBe(sample.FechaInicialImportacion);expect(value?.FuenteTipo).toBe('IMPORTACION');
+    const missing={...sample};delete missing.FechaInicialImportacion;
+    const rejected=await call(auth,'EnsayarReglas',{...input,ejemplos:[missing]});
+    expect(rejected.body.datos[0].Incidencias.some(i=>i.Campo==='CAMPO_EXPEDIENTE:FECHA_INICIAL'&&i.Codigo==='VALOR_REQUERIDO')).toBe(true);
+    expect(await snapshot(profile.Version.VersionId)).toEqual(prior);
+  }finally{await auth.context.close();}
+});
+
 test('PER-01: ámbito obligatorio, publicación EXPEDIENTE y recarga persistida',async({browser})=>{
   const f=fixture(),auth=await create(browser);
   try {

@@ -5,8 +5,17 @@
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
     // Estado local de revisión. El servidor vuelve a autorizar y validar el plan.
+    function fechaImportacionValida(value) {
+        if(typeof value!=="string" || !/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(value)){return false;}
+        var year=Number(value.slice(0,4)),month=Number(value.slice(5,7)),day=Number(value.slice(8,10));
+        var days=[31,year%4===0&&(year%100!==0||year%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+        return month>=1 && month<=12 && day>=1 && day<=days[month-1];
+    }
+    function requiereFechaImportacion(profile) {
+        return !!(profile && Array.isArray(profile.Reglas) && profile.Reglas.some(function(r){return r.FuenteTipo==="IMPORTACION" && r.DestinoTipo==="CAMPO_EXPEDIENTE" && r.DestinoRef==="FECHA_INICIAL";}));
+    }
     function crear(inventory) {
-        var version = null, epoch = 0, pending = null, prepared = null, disposed = false;
+        var version = null, date = null, epoch = 0, pending = null, prepared = null, disposed = false;
         function invalidar() { epoch += 1; pending = null; prepared = null; }
         var unsubscribe = inventory.alCambiar(invalidar);
         function vigente(ticket) { return !disposed && ticket === pending && ticket.epoch === epoch && ticket.revision === inventory.revision() && ticket.versionId === version; }
@@ -14,13 +23,20 @@
             seleccionarPerfil:function (versionId) {
                 if (disposed) { throw new Error("IMPORTACION_CERRADA"); }
                 if (typeof versionId !== "string" || !/^[1-9][0-9]*$/.test(versionId)) { throw new Error("VERSION_INVALIDA"); }
-                if (version !== versionId) { version = versionId; invalidar(); }
+                if (version !== versionId) { version = versionId; date = null; invalidar(); }
             },
-            limpiarPerfil:function () { version = null; invalidar(); },
+            limpiarPerfil:function () { version = null; date = null; invalidar(); },
+            seleccionarFechaImportacion:function(value) {
+                if(disposed){throw new Error("IMPORTACION_CERRADA");}
+                if(value!=null && value!=="" && !fechaImportacionValida(value)){throw new Error("FECHA_IMPORTACION_INVALIDA");}
+                value=value || null;if(date!==value){date=value;invalidar();}
+            },
             iniciarPreparacion:function () {
                 if (disposed || !version) { throw new Error("PERFIL_REQUERIDO"); }
                 invalidar();
-                pending = {epoch:epoch, revision:inventory.revision(), versionId:version, manifiesto:inventory.manifiesto()};
+                var manifest=inventory.manifiesto();
+                if(date!==null){manifest.raices=manifest.raices.map(function(r){var copy=Object.assign({},r);copy.fechaInicialImportacion=date;return copy;});}
+                pending = {epoch:epoch, revision:inventory.revision(), versionId:version, fechaInicialImportacion:date, manifiesto:manifest};
                 return pending;
             },
             registrarPreparacion:function (ticket, result) {
@@ -381,6 +397,7 @@
             session.model.reseleccionCarpetaDisponible=!!(segmentado && ["1","2"].indexOf(host.getAttribute("data-consulta-focal"))!==-1 && session.view && session.view.reselectorCarpeta && "webkitdirectory" in session.view.reselectorCarpeta);
             if (active !== session) { return; }
             var model = session.model; model.controles = politicaControles(model); model.manifiesto = model.consulta ? {raices:[], archivos:[]} : session.inventory.manifiesto();
+            model.requiereFechaImportacion=requiereFechaImportacion(model.perfil);
             if(session.preparacionSegmentada&&(!session.ticketPreparacion||!session.operation.vigente(session.ticketPreparacion))){session.preparacionSegmentada.destruir();session.preparacionSegmentada=null;session.ticketPreparacion=null;model.progresoPreparacion=null;}
             model.puedeContinuarPreparacion=!!(!model.consulta&&session.preparacionSegmentada&&session.ticketPreparacion&&session.operation.vigente(session.ticketPreparacion)&&model.progresoPreparacion);
             model.describirIncidencia = session.api.detalleIncidencia;
@@ -709,6 +726,9 @@
                 if(!segmentado || !validId(host.doc120PreparacionPendiente)){return;}
                 run(session,function(){return session.api.invocar('ConsultarPreparacionPlan',{preparacionId:host.doc120PreparacionPendiente,tipo:'RESUMEN',pagina:1}).then(function(value){
                     if(!value || value.preparacionId!==host.doc120PreparacionPendiente || !Number.isInteger(value.partesValidadas)){throw new Error('RESPUESTA_INVALIDA');}
+                    if(value.fechaInicialImportacion!=null && !fechaImportacionValida(value.fechaInicialImportacion)){throw new Error('RESPUESTA_INVALIDA');}
+                    model.fechaImportacionConsultada=value.fechaInicialImportacion || null;
+                    model.fechaImportacionSinPersistir=value.fechaInicialImportacion==null && value.partesRecibidas===0;
                     if(value.estado==='SELLADA' && validId(value.planId)){return session.api.invocar('ConsultarConfirmacionLote',{planId:value.planId}).then(function(found){
                         if(!found || found.planId!==value.planId || typeof found.confirmada!=='boolean' || found.confirmada&&!validId(found.loteId)){throw new Error('RESPUESTA_INVALIDA');}
                         if(found.confirmada===true && validId(found.loteId)){host.doc111UltimoLote={loteId:found.loteId};host.doc120PreparacionPendiente=null;save();sync();model.mensaje='Esta revisión ya tiene el lote '+found.loteId+'. Usa Consultar último lote para revisar y continuar sus pendientes; no prepares otra importación para recuperarlo.';}
@@ -766,7 +786,13 @@
             if (name === "perfil") {
                 if (!validId(value)) { session.operation.limpiarPerfil(); model.perfil = null; }
                 else { session.operation.seleccionarPerfil(value); model.perfil = model.perfiles.filter(function (p) { return p.VersionId === value; })[0]; }
+                model.fechaInicialImportacion=null;model.fechaImportacionPersistida=null;model.fechaImportacionError=null;
                 model.plan = null; model.confirmable = false; refresh(session); return;
+            }
+            if(name==="fecha-importacion" && !model.loteId && requiereFechaImportacion(model.perfil)){
+                if(value && !fechaImportacionValida(value)){model.fechaImportacionError="Elige una fecha inicial válida.";refresh(session);return;}
+                session.operation.seleccionarFechaImportacion(value);model.fechaInicialImportacion=value || null;model.fechaImportacionPersistida=null;model.fechaImportacionError=null;
+                model.plan=null;model.confirmable=false;model.etapa=1;refresh(session);return;
             }
             if (name === "agregar") { session.picker.abrir(); return; }
             if (name === "reseleccionar") {
@@ -786,6 +812,7 @@
                 }); }); return;
             }
             if (name === "preparar" || name === "continuar-preparacion") {
+                if(requiereFechaImportacion(model.perfil) && !fechaImportacionValida(model.fechaInicialImportacion)){model.fechaImportacionError="Elige la fecha inicial de los expedientes antes de revisar.";refresh(session);return false;}
                 var resumablePreparation=!!(session.preparacionSegmentada&&session.ticketPreparacion&&session.operation.vigente(session.ticketPreparacion));
                 if(name==='continuar-preparacion'&&!resumablePreparation){return false;}
                 if(name==='preparar'&&resumablePreparation){name='continuar-preparacion';}
@@ -801,7 +828,8 @@
                     var pending=session.preparacionSegmentada?session.preparacionSegmentada.iniciar():session.api.invocar('PrepararPlan',request);
                     return pending.then(function(plan){
                         if(active!==session||!session.operation.vigente(ticket)){return;}
-                        if(!preparation(plan,model.contexto.nivelRef)){throw new Error('RESPUESTA_INVALIDA');}
+                        if(!preparation(plan,model.contexto.nivelRef) || requiereFechaImportacion(model.perfil) && plan.fechaInicialImportacion!==ticket.fechaInicialImportacion){throw new Error('RESPUESTA_INVALIDA');}
+                        model.fechaImportacionPersistida=plan.fechaInicialImportacion || null;
                         model.confirmable=session.operation.registrarPreparacion(ticket,plan);model.plan=plan;model.etapa=2;model.paginaIncidencias=model.paginaValores=model.paginaRaicesRevision=1;model.progresoPreparacion=null;
                         if(session.preparacionSegmentada){session.preparacionSegmentada.destruir();session.preparacionSegmentada=null;}
                         model.tipoMensaje=model.confirmable?'EXITO':'AVISO';model.mensaje=(model.confirmable?'Revisión preparada. Comprueba las carpetas y sus datos antes de importar.':'La revisión necesita correcciones. Consulta las incidencias de cada carpeta o archivo.')+' Todavía no se enviaron archivos ni se crearon expedientes.';
@@ -939,7 +967,7 @@
                     session.view = deps.ImportacionCarpetasVista.crear(host, function (name, value) { return action(session, name, value); });
                     try { session.picker = deps.InventarioImportacion.vincularSelector(session.view.picker, session.inventory, function (error) { session.model.mensaje = message(error); refresh(session); }); session.model.selectorDisponible = true; }
                     catch (_) { session.model.selectorDisponible = false; session.model.mensaje = "Este navegador no permite seleccionar carpetas."; }
-                    session.unsubscribe = session.inventory.alCambiar(function () { session.model.plan = null; session.model.confirmable = false; refresh(session); }); refresh(session);
+                    session.unsubscribe = session.inventory.alCambiar(function () { session.model.plan = null; session.model.confirmable = false; session.model.fechaImportacionPersistida=null; refresh(session); }); refresh(session);
                     function reselect() {
                         try {
                             if (active !== session || session.model.busy || !session.view.reselector.files.length) { return; }

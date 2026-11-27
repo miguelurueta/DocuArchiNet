@@ -83,7 +83,7 @@ Public Class ServicioPerfilImportacion
             Dim preparados As New List(Of EjemploPerfilImportacion)()
             For Each ejemplo In ejemplos
                 If ejemplo Is Nothing OrElse ejemplo.Expediente Is Nothing Then Throw SolicitudInvalida()
-                Dim copia As New EjemploPerfilImportacion With {.NombreCarpeta = ejemplo.NombreCarpeta, .NombreArchivo = ejemplo.NombreArchivo, .Expediente = New Dictionary(Of String, String)(ejemplo.Expediente, StringComparer.Ordinal)}
+                Dim copia As New EjemploPerfilImportacion With {.NombreCarpeta = ejemplo.NombreCarpeta, .NombreArchivo = ejemplo.NombreArchivo, .FechaInicialImportacion = ejemplo.FechaInicialImportacion, .Expediente = New Dictionary(Of String, String)(ejemplo.Expediente, StringComparer.Ordinal)}
                 'El cliente no puede sustituir la clasificacion autorizada por un supuesto expediente confirmado.
                 For Each propiedad In ResolvedorReglasPerfilImportacion.PropiedadesClasificacion
                     copia.Expediente.Remove(propiedad)

@@ -61,3 +61,7 @@ Las decisiones D-01–D-12 se desarrollan en design.md, se verifican mediante RQ
 No se ejecuta E2E autenticada ni carga por esta autorización. Su ejecución exige ambiente, cuentas, datos y efectos explícitos conforme al runbook existente, sin reutilizar ventanas de DOC127 u otros tickets. La integración y la compilación del producto nuevo se registran NO_EJECUTADO durante esta etapa documental.
 
 Comando de auditoría/sincronización: npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-128 --sync.
+
+## Seguimiento de implementación local
+
+Continuación autorizada del 2026-11-27: fuente, transporte, persistencia, recuperación y UI implementadas localmente, sin archivos VB nuevos. La comprobación de uniformidad se aplica también antes del INSERT de una parte bajo el bloqueo existente. Build real net461 y166 pruebas locales correctos; [evidencia por escenario](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md). La aprobación del diseño no concede autorización para E2E autenticada, cargas, SQL o despliegue; la aceptación real sigue abierta en 7.7.

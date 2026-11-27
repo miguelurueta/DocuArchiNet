@@ -30,6 +30,8 @@ Public Class PrepararPlanImportacionSolicitud
 End Class
 
 Public Class RaizManifiestoImportacionSolicitud
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property fechaInicialImportacion As String
     Public Property seleccionId As String
     Public Property idCliente As String
     Public Property nombre As String
@@ -183,6 +185,8 @@ Public Class AperturaImportacionResultado
 End Class
 
 Public Class PreparacionImportacionResultado
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property fechaInicialImportacion As String
     Public Property planId As String
     Public Property revision As UInteger
     Public Property planHash As String

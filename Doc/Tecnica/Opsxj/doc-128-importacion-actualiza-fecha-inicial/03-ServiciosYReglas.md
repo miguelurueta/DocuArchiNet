@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: refinamiento técnico; implementación de producto no ejecutada.
+- Estado: implementación local verificada; aceptación autenticada de DOC-128 no ejecutada.
 
 ## Servicios y reglas
 
@@ -10,4 +10,8 @@ ResolvedorReglasPerfilImportacion admite IMPORTACION solo para CAMPO_EXPEDIENTE:
 
 CalcularPlan/CalcularRaicesSegmentadas/ResolverRaiz conservan fecha por raíz y Resultado.Elementos RAIZ. Comprobación global rechaza falta, invalidez o discrepancia aun en modo parcial; fuera del modo rechaza dato no nulo. Validar segmentado comprueba todas las partes antes del subconjunto o retorno idempotente y Sellar revalida con revisión/bloqueo existentes.
 
-ComandoCreacionExpedienteImportacion continúa leyendo campos("FECHA_INICIAL").Valor de ValoresPlan. No recalcular desde reloj/proveedor; mantener herencia de índices y fecha inicial <= final. El inventario único distingue archivos a modificar de consumidores solo a verificar. D-02–D-07/RQ-02–RQ-07 son diseño por implementar, no prueba ejecutada.
+ComandoCreacionExpedienteImportacion continúa leyendo campos("FECHA_INICIAL").Valor de ValoresPlan. No recalcular desde reloj/proveedor; mantener herencia de índices y fecha inicial <= final. El inventario único distingue archivos a modificar de consumidores solo a verificar. D-02–D-07/RQ-02–RQ-07 están implementados y verificados localmente con VB de producción y puertos sintéticos; MySQL y efectos documentales reales no se ejecutaron.
+
+## Verificación local de la entrega
+
+Build real net461 correcto, 166 pruebas locales aprobadas, sintaxis JavaScript y D-RI-07 intactos. La tabla de funciones y el inventario únicos están en el diseño vigente. La tarea 7.7 continúa abierta: falta aceptación real con autorización específica de ambiente, cuentas, datos y efectos. No hay despliegue. Ver [evidencia por FI](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md).

@@ -84,6 +84,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     }
 
     sealed class SegmentedServiceFixture {
+        public string ImportDate;
         public readonly SegmentedMemoryPort Repo=new SegmentedMemoryPort();
         public readonly PublicationPort Profile=new PublicationPort();
         public ContextoImportacionCarpetas Identity=PlanFixture().Contexto;
@@ -105,7 +106,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Service=new ServicioPreparacionSegmentadaImportacion(()=>Identity,level=>PlanFixture().Contexto,(c,p)=>{if(!Identity.PuedeImportar)throw new PerfilImportacionException("ACCESO_DENEGADO","fixture");},Repo,profiles,calc,limits,()=>Now);
             Start=new IniciarPreparacionPlanSolicitud{nivelRef="3",versionId="5",clavePreparacion=new string('a',32),totalRaices=1,totalArchivos=1000,totalBytes="677000",partesRaices=1,partesArchivos=(uint)(1000/perPart)};
         }
-        public RegistrarPartePreparacionSolicitud Root(uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="RAICES",numero=1,raices=new List<RaizManifiestoImportacionSolicitud>{new RaizManifiestoImportacionSolicitud{seleccionId="s1",idCliente="r1",nombre="Egresos"}}};}
+        public RegistrarPartePreparacionSolicitud Root(uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="RAICES",numero=1,raices=new List<RaizManifiestoImportacionSolicitud>{new RaizManifiestoImportacionSolicitud{seleccionId="s1",idCliente="r1",nombre="Egresos",fechaInicialImportacion=ImportDate}}};}
         public RegistrarPartePreparacionSolicitud FilePart(int part,int perPart,uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="ARCHIVOS",numero=(uint)part,archivos=Enumerable.Range((part-1)*perPart,perPart).Select(i=>new ArchivoManifiestoImportacionSolicitud{idCliente="a"+i,raizIdCliente="r1",nombre=i+".pdf",rutaRelativa="Egresos/"+i+".pdf",bytes="677",ultimaModificacionLocal="1234"}).ToList()};}
         public RevisionPlanSegmentadoResultado Run(int perPart=100,bool duplicateAcrossParts=false){
             var state=Service.Iniciar(Start);state=Service.Registrar(Root(state.revision));
@@ -121,7 +122,66 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }
     }
 
+    static void EnableImportDate(SegmentedServiceFixture f,string date) {
+        f.ImportDate=date;var rule=f.Profile.Value.Reglas.Single(r=>r.DestinoTipo=="CAMPO_EXPEDIENTE"&&r.DestinoRef=="FECHA_INICIAL");
+        rule.FuenteTipo="IMPORTACION";rule.ValorConstante=null;rule.LongitudMaxima=10;
+        f.Profile.Value.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=f.Profile.Value.Configuracion,Reglas=f.Profile.Value.Reglas}));
+    }
+    static void ImportDatePreparationCases() {
+        var creation=new CreationCommandFixture();var creationRule=creation.Lot.Snapshot.Reglas.Single(r=>r.DestinoRef=="FECHA_INICIAL");creationRule.FuenteTipo="IMPORTACION";creationRule.ValorConstante=null;creationRule.LongitudMaxima=10;creationRule.FormatoFecha="yyyy-MM-dd";
+        var creationValue=creation.Root.ValoresPlan.Single(v=>v.DestinoRef=="FECHA_INICIAL");creationValue.FuenteTipo="IMPORTACION";creationValue.Valor="2024-02-29";creation.Rehash();
+        var createdBefore=PerfilImportacionJson.Escribir(new{creation.Lot,creation.Root});Check(creation.Prepare().FechaInicial=="2024-02-29"&&creation.Prepare().FechaInicial=="2024-02-29","DOC128 creator did not use fixed plan date");Check(PerfilImportacionJson.Escribir(new{creation.Lot,creation.Root})==createdBefore,"DOC128 creator mutated confirmed resources");
+        creationValue.Valor="9999-12-31";Rejected("CONFIGURACION_INVALIDA",()=>creation.Prepare());
+        var inherited=new ValuesFixture();var inheritedDate=inherited.Source.Lot.Snapshot.Reglas.Single(r=>r.DestinoRef=="FECHA_INICIAL");inheritedDate.FuenteTipo="IMPORTACION";inheritedDate.ValorConstante=null;inheritedDate.LongitudMaxima=10;inheritedDate.FormatoFecha="yyyy-MM-dd";
+        var fixedDate=inherited.Source.Root.ValoresPlan.Single(v=>v.DestinoRef=="FECHA_INICIAL");fixedDate.FuenteTipo="IMPORTACION";fixedDate.Valor="2024-02-29";
+        inherited.Source.Lot.Snapshot.Reglas.Add(new ReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="93",FuenteTipo="EXPEDIENTE",PropiedadExpediente="FECHA_INICIAL",EtapaResolucion="TRAS_EXPEDIENTE",TipoValor="FECHA",FormatoFecha="yyyy-MM-dd",LongitudMaxima=10});inherited.Source.Rehash();
+        inherited.View.Archivo.ValoresPlan.Add(new ValorReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="93",FuenteTipo="EXPEDIENTE",PropiedadPendiente="FECHA_INICIAL",TipoValor="FECHA",Diferido=true});
+        var materialized=inherited.Run();Check(materialized.ValoresEfectivos.Single(v=>v.DestinoRef=="93").Valor=="2024-02-29","DOC128 existing inherited index lost plan date");var reads=inherited.Engine.Calls;Check(inherited.Run().ValoresEfectivos.Single(v=>v.DestinoRef=="93").Valor=="2024-02-29"&&inherited.Engine.Calls==reads,"DOC128 retry re-resolved date");
+        var first=new SegmentedServiceFixture();EnableImportDate(first,"2024-02-29");
+        var before=PerfilImportacionJson.Escribir(first.Profile.Value);var summary=first.Run();
+        Check(summary.fechaInicialImportacion==first.ImportDate,"DOC128 segmented summary lost date");
+        Check(first.Service.Consultar(new ConsultarPreparacionPlanSolicitud{preparacionId="77",tipo="RESUMEN"}).fechaInicialImportacion==first.ImportDate,"DOC128 recovery lost stored date");
+        var plan=first.Repo.Plan;Check(plan.Manifiesto.Raices.Single().FechaInicialImportacion==first.ImportDate,"DOC128 root persistence lost date");
+        Check(plan.Resultado.Elementos.Single(e=>e.Ambito=="RAIZ").Valores.Single(v=>v.DestinoRef=="FECHA_INICIAL").Valor==first.ImportDate,"DOC128 root resolution lost date");
+        var fragments=PlanSegmentadoImportacionJson.Fragmentar(plan);var reconstructed=new PlanImportacionCarpetas{EsquemaDoc=2};PlanSegmentadoImportacionJson.Reconstruir(reconstructed,fragments);
+        Check(reconstructed.Manifiesto.Raices.Single().FechaInicialImportacion==first.ImportDate,"DOC128 reconstructed date lost");
+        Check(PerfilImportacionJson.Escribir(first.Profile.Value)==before,"DOC128 execution changed publication");
+        var confirmations=0;LoteImportacionCarpetas confirmed=null;
+        var receiver=new ServicioRecepcionImportacion(()=>ReceiptClone(first.Identity),(c,id)=>ReceiptClone(plan.Contexto),level=>ReceiptClone(plan.Contexto),(c,id)=>PlanSegmentadoImportacionJson.ClonarPlan(plan),(c,p)=>{},new AdaptadorPerfilImportacionOperativa(first.Profile,new OperativeCatalogPort(),null),(c,s,m,r)=>new List<IncidenciaImportacionCarpetas>(),(c,id,revision,hash,key)=>{
+            if(confirmed==null){confirmations++;confirmed=new LoteImportacionCarpetas{LoteId="20",PlanId=plan.PlanId,Contexto=ReceiptClone(plan.Contexto),Snapshot=ReceiptClone(plan.Snapshot),Estado="RECIBIENDO",Revision=1,TotalRaices=1,TotalArchivos=1000,TotalBytes="677000"};plan.Estado="CONFIRMADO";}
+            return confirmed;
+        },new LimitesImportacionCarpetas(10,2000,1000,1000000,786432,TimeSpan.FromMinutes(10),TimeSpan.FromHours(1)),()=>first.Now);
+        var confirmation=new ConfirmarPlanImportacionSolicitud{planId=plan.PlanId,revisionEsperada=plan.Revision,planHashEsperado=plan.Huella,claveConfirmacion="doc128-stable"};
+        Check(receiver.Confirmar(confirmation).loteId=="20","DOC128 new source cannot confirm");first.Now=first.Now.AddDays(2);first.Profile.Value.Huella=new string('b',64);
+        Check(receiver.Confirmar(confirmation).loteId=="20"&&confirmations==1&&plan.Manifiesto.Raices.Single().FechaInicialImportacion=="2024-02-29","DOC128 confirmed retry reselected publication, clock or date");
+        first.Identity.UsuarioRef="99";Rejected("ACCESO_DENEGADO",()=>first.Service.Consultar(new ConsultarPreparacionPlanSolicitud{preparacionId="77",tipo="RESUMEN"}));first.Identity.UsuarioRef="1";
+        var second=new SegmentedServiceFixture();EnableImportDate(second,"2025-04-01");
+        var request=new PrepararPlanImportacionSolicitud{nivelRef=second.Start.nivelRef,versionId=second.Start.versionId,raices=second.Root(1).raices,archivos=second.FilePart(1,1,1).archivos};
+        var classic=second.Calculation.CalcularPlan(request,1);Check(classic.Manifiesto.Raices.Single().FechaInicialImportacion==second.ImportDate&&plan.Manifiesto.Raices.Single().FechaInicialImportacion==first.ImportDate,"DOC128 independent dates mixed");
+        foreach(var date in new string[]{null,"","2023-02-29"," 2025-04-01"}){request.raices[0].fechaInicialImportacion=date;Rejected("SOLICITUD_INVALIDA",()=>second.Calculation.CalcularPlan(request,1));}
+        var old=new SegmentedServiceFixture();request.raices[0].fechaInicialImportacion="2025-04-01";Rejected("SOLICITUD_INVALIDA",()=>old.Calculation.CalcularPlan(request,1));
+        foreach(var partial in new[]{false,true}) {
+            var mixed=new SegmentedServiceFixture();EnableImportDate(mixed,"2024-02-29");mixed.Start.totalRaices=3;mixed.Start.partesRaices=3;
+            if(partial){mixed.Profile.Value.Configuracion.ModoIntegridad="PARCIAL_PERMITIDO";mixed.Profile.Value.Configuracion.AmbitoIntegridad="NO_APLICA";mixed.Profile.Value.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=mixed.Profile.Value.Configuracion,Reglas=mixed.Profile.Value.Reglas}));}
+            var state=mixed.Service.Iniciar(mixed.Start);Check(state.fechaInicialImportacion==null,"DOC128 ID invents unpersisted date");
+            for(uint n=1;n<=3;n++){var part=mixed.Root(state.revision);part.numero=n;part.raices[0].idCliente="r"+n;part.raices[0].seleccionId="s"+n;state=mixed.Service.Registrar(part);}
+            var corrupted=mixed.Repo.Parts.Single(p=>p.Tipo=="RAICES"&&p.Numero==3);var roots=PerfilImportacionJson.Leer<List<RaizManifiestoImportacion>>(corrupted.Contenido);roots[0].FechaInicialImportacion="2025-04-01";corrupted.Contenido=PerfilImportacionJson.Escribir(roots);corrupted.Huella=PlanSegmentadoImportacionJson.HuellaTexto(corrupted.Contenido);
+            foreach(var already in new[]{false,true}){mixed.Repo.Parts[0].Estado=already?"VALIDADA":"REGISTRADA";Rejected("SOLICITUD_INVALIDA",()=>mixed.Service.Validar(new ValidarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=state.revision,tipo="RAICES",numero=1}));}
+            mixed.Repo.Parts.Add(new PartePreparacionImportacion{Tipo="ARCHIVOS",Numero=1,Estado="REGISTRADA",Contenido="[]"});
+            Rejected("SOLICITUD_INVALIDA",()=>mixed.Service.Validar(new ValidarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=state.revision,tipo="ARCHIVOS",numero=1}));
+            Check(mixed.Repo.Seals==0&&mixed.Repo.Results.Count==0,"DOC128 mixed global dates produced plan/results");
+        }
+        var project=typeof(WebServiceImportacionCarpetas).GetMethod("ProyectarFechaPreparacion",BindingFlags.Static|BindingFlags.NonPublic);
+        var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+        foreach(var response in new object[]{new PreparacionImportacionResultado(),new EstadoPreparacionPlanResultado(),new RevisionPlanSegmentadoResultado()}) {
+            var wire=serializer.Serialize(project.Invoke(null,new[]{response}));Check(!wire.Contains("fechaInicialImportacion"),"DOC128 ASMX emits absent date");
+            response.GetType().GetProperty("fechaInicialImportacion").SetValue(response,"2024-02-29",null);
+            wire=serializer.Serialize(project.Invoke(null,new[]{response}));Check(wire.Contains("\"fechaInicialImportacion\":\"2024-02-29\""),"DOC128 ASMX loses selected date");
+        }
+        Console.WriteLine("DOC-128 date preparation, persisted recovery, global distant-part guards, historical mode and ASMX wire: passed (memory ports; no DB/HTTP)");
+    }
     static void SegmentedServiceCases(){
+        ImportDatePreparationCases();
         var f=new SegmentedServiceFixture();var start=f.Service.Iniciar(f.Start);
         var repeated=f.Service.Iniciar(f.Start);Check(start.preparacionId==repeated.preparacionId&&f.Repo.Starts==1,"DOC120 lost start ack creates another draft");
         var request=f.Root(start.revision);var saved=f.Service.Registrar(request);

@@ -153,4 +153,6 @@ Inventario único en Diseno/design.md, enlazado desde exploración. No se propon
 | FI-13 | D-10 | Autorización, JSON y consultas sin efectos. |
 | FI-14 | D-01, D-11, D-12 | D-RI-07 y regresión real autorizada. |
 
-Las 36 tareas de tasks.md tienen área, complejidad y verificación, con origen D/RQ. Etapa actual: refinamiento documental. No se ejecutó implementación, build de la capacidad, E2E autenticada, carga, SQL o despliegue.
+Las 36 tareas de tasks.md tienen área, complejidad y verificación, con origen D/RQ. Implementación local realizada el 2026-11-27: modelos/DTOs opcionales, fuente/resolución, validación global clásica/segmentada, comprobación bajo bloqueo al registrar/validar/sellar, recuperación y proyección ASMX, editor/calendario e invalidación. No se añadieron archivos VB o DDL. La comprobación al registrar se adelantó al INSERT bajo el bloqueo existente para no persistir una parte discordante y descubrirla solo al proyectar la respuesta.
+
+MSBuild real net461 completado con salida aislada, 166 pruebas locales aprobadas, sintaxis de 18 archivos JS/CJS correcta y D-RI-07 intacto. [Evidencia por FI](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md). E2E autenticada/carga, regresión documental real y despliegue no ejecutados: falta autorización específica de ambiente, cuentas, datos y efectos para DOC-128. La capacidad no se declara operativa de extremo a extremo ni se archiva con esa verificación abierta.

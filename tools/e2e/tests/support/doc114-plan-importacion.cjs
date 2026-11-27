@@ -99,6 +99,11 @@ function assertPreparation(data,request,expected){
   check(typeof result.PuedeConfirmar==='boolean'&&Array.isArray(result.UnidadesElegibles)&&Array.isArray(result.Incidencias)&&Array.isArray(result.Elementos),'RESULT_INVALID');
   check(result.Incidencias.every(object),'INCIDENCE_INVALID');
   const roots=new Set(request.raices.map(r=>r.idCliente)),files=new Set(request.archivos.map(a=>a.raizIdCliente+':'+a.idCliente));
+  const importDates=request.raices.filter(r=>r.fechaInicialImportacion!==undefined).map(r=>r.fechaInicialImportacion);
+  if(importDates.length){
+    check(importDates.length===request.raices.length&&importDates.every(d=>d===importDates[0])&&data.fechaInicialImportacion===importDates[0],'IMPORT_DATE_CHANGED');
+    for(const root of request.raices){const values=result.Elementos.find(e=>e.Ambito==='RAIZ'&&e.RaizIdCliente===root.idCliente)?.Valores;check(Array.isArray(values)&&values.some(v=>v.DestinoTipo==='CAMPO_EXPEDIENTE'&&v.DestinoRef==='FECHA_INICIAL'&&v.FuenteTipo==='IMPORTACION'&&v.Valor===root.fechaInicialImportacion),'IMPORT_DATE_NOT_RESOLVED');}
+  }
   check(result.UnidadesElegibles.every(r=>roots.has(r))&&new Set(result.UnidadesElegibles).size===result.UnidadesElegibles.length,'ELIGIBILITY_INVALID');
   check(result.Elementos.length===roots.size+files.size&&result.Elementos.every(e=>object(e)&&Array.isArray(e.Valores)&&e.Valores.every(object)&&(e.Ambito==='RAIZ'?roots.has(e.RaizIdCliente):e.Ambito==='ARCHIVO'&&files.has(e.RaizIdCliente+':'+e.ArchivoIdCliente))),'INVENTORY_RESULT_INVALID');
   check(new Set(result.Elementos.map(e=>e.Ambito+':'+e.RaizIdCliente+':'+(e.ArchivoIdCliente||''))).size===result.Elementos.length,'DUPLICATE_RESULT');
@@ -146,7 +151,7 @@ function createPlanControls(query,profile,identity){
     check(comparison.snapshotEqual&&comparison.resultEqual,'STORED_RESULT_CHANGED');
     check(row.expira_utc===data.expiraUtc&&Number.isFinite(Date.parse(row.creado_utc))&&Date.parse(row.expira_utc)>Date.parse(row.creado_utc),'STORED_EXPIRY_INVALID');
     const compare=(a,b)=>a<b?-1:a>b?1:0;
-    const expected={Raices:request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre})).sort((a,b)=>compare(a.IdCliente,b.IdCliente)),
+    const expected={Raices:request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,...(r.fechaInicialImportacion!==undefined?{FechaInicialImportacion:r.fechaInicialImportacion}:{})})).sort((a,b)=>compare(a.IdCliente,b.IdCliente)),
       Archivos:request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal})).sort((a,b)=>compare(a.RaizIdCliente,b.RaizIdCliente)||compare(a.IdCliente,b.IdCliente))};
     check(stable(manifest)===stable(expected),'STORED_MANIFEST_CHANGED');
     return {verified:true};

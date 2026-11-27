@@ -409,9 +409,14 @@
             var examples=node("fieldset");examples.appendChild(node("legend","Probar nombres sin cargar archivos"));content.appendChild(examples);
             var folder=input(examples,"Nombre de carpeta",""),file=input(examples,"Nombre de archivo","");
             folder.setAttribute("data-doc110","ejemplo-carpeta");file.setAttribute("data-doc110","ejemplo-archivo");
+            var importDate=input(examples,"Fecha inicial de los expedientes","","date");
+            importDate.setAttribute("data-doc110","ejemplo-fecha-importacion");importDate.min="1000-01-01";importDate.max="9999-12-31";
+            function syncExampleDate(){importDate.parentNode.hidden=!payload().reglas.some(function(r){return r.FuenteTipo==="IMPORTACION" && r.DestinoTipo==="CAMPO_EXPEDIENTE" && r.DestinoRef==="FECHA_INICIAL";});}
+            ruleBody.addEventListener("change",syncExampleDate);ruleBody.addEventListener("click",syncExampleDate);syncExampleDate();
             button(examples,"Probar reglas",function(){
                 resultArea.replaceChildren();
                 var data=payload();data.ejemplos=[{NombreCarpeta:folder.value,NombreArchivo:file.value,Expediente:{}}];
+                if(data.reglas.some(function(r){return r.FuenteTipo==="IMPORTACION";})){data.ejemplos[0].FechaInicialImportacion=importDate.value;}
                 request("EnsayarReglas",data,function(results){
                     var incidents=0,pending=0;
                     results.forEach(function(result){
@@ -467,7 +472,7 @@
             fillDestinations(rule.DestinoRef);
             destination.addEventListener("change",function(){fillDestinations(null);});
             row.refreshIndices=function(clear){if(destination.value==="INDICE_GABINETE"){fillDestinations(clear?null:ref.value);sync(false);}};
-            var source=select(cells[1],"Origen",[["CONSTANTE","Constante"],["CARPETA","Carpeta"],["ARCHIVO","Archivo"],["EXPEDIENTE","Expediente confirmado"],["PROVEEDOR","Proveedor de datos"]],rule.FuenteTipo);
+            var source=select(cells[1],"Origen",[["CONSTANTE","Constante"],["CARPETA","Carpeta"],["ARCHIVO","Archivo"],["EXPEDIENTE","Expediente confirmado"],["PROVEEDOR","Proveedor de datos"],["IMPORTACION","Fecha indicada al importar"]],rule.FuenteTipo);
             var savedProvider=rule.Proveedor || {},savedKey=savedProvider.Clave || {},providerEpoch=0,providerPage=1,providerItems=[];
             var providerBox=node("div");cells[1].appendChild(providerBox);
             var providerSelect=select(providerBox,"Proveedor y versión",[["","Seleccione…"]],""),providerProperty=select(providerBox,"Propiedad del proveedor",[["","Seleccione…"]],"");
@@ -533,15 +538,21 @@
             var required=check("Obligatoria",rule.Obligatoria),extension=check("Quitar extensión",rule.QuitarExtension),trim=check("Recortar espacios",rule.RecortarEspacios);
             var warning=node("small","",{"aria-live":"polite","data-doc110":"regla-aviso"});cells[0].appendChild(warning);
             function sync(changed){
+                var importTarget=destination.value==="CAMPO_EXPEDIENTE" && ref.value==="FECHA_INICIAL";
+                if(changed && source.value==="IMPORTACION" && !importTarget){source.value="";}
                 if(changed && ((destination.value==="CAMPO_EXPEDIENTE" && (source.value==="ARCHIVO" || source.value==="EXPEDIENTE")) || (destination.value!=="INDICE_GABINETE" && source.value==="PROVEEDOR"))){source.value="";providerEpoch++;}
                 var names=source.value==="CARPETA" || source.value==="ARCHIVO",inherited=source.value==="EXPEDIENTE";
                 if(changed && destination.value==="CAMPO_EXPEDIENTE" && ref.value){type.value={CODIGO:"TEXTO",NOMBRE:"TEXTO",FECHA_INICIAL:"FECHA",FECHA_FINAL:"FECHA",RESPONSABLE:"REFERENCIA"}[ref.value] || type.value;}
                 Array.prototype.forEach.call(source.options,function(o){o.disabled=(destination.value==="CAMPO_EXPEDIENTE" && (o.value==="ARCHIVO" || o.value==="EXPEDIENTE")) || (o.value==="PROVEEDOR" && destination.value!=="INDICE_GABINETE");});
                 providerBox.hidden=source.value!=="PROVEEDOR";
+                var importSource=source.value==="IMPORTACION";
+                Array.prototype.forEach.call(source.options,function(o){if(o.value==="IMPORTACION"){o.hidden=!importTarget;o.disabled=!importTarget;}});
+                if(changed && importSource){type.value="FECHA";format.value="yyyy-MM-dd";length.value="10";extraction.value="COMPLETO";constant.value="";property.value="";separator.value="";position.value="1";extension.checked=false;trim.checked=false;}
+                type.disabled=length.disabled=importSource;trim.disabled=importSource;
                 constant.disabled=source.value!=="CONSTANTE";property.disabled=!inherited;extraction.disabled=!names;
                 separator.disabled=position.disabled=!names || extraction.value!=="SEGMENTO";
                 extension.disabled=source.value!=="ARCHIVO";
-                format.disabled=type.value!=="FECHA";
+                format.disabled=type.value!=="FECHA" || importSource;
                 Array.prototype.forEach.call(format.options,function(o){o.disabled=type.value==="FECHA" && (source.value==="CONSTANTE" || inherited) && o.value!=="yyyy-MM-dd" || (type.value==="FECHA" && source.value==="PROVEEDOR" && ["yyyy-MM-dd","dd/MM/yyyy H:mm:ss"].indexOf(o.value)===-1);});
                 if(changed){
                     if(!names){extraction.value="COMPLETO";}
@@ -562,7 +573,8 @@
                 summaryTitle.textContent="Regla "+number+" · "+(ref.value?fieldName(destination.value+":"+ref.value):"Seleccione un campo");
                 var selected=source.options[source.selectedIndex],text=selected?selected.textContent:"Seleccione un origen";
                 if(source.value==="PROVEEDOR"){var p=providerSelect.options[providerSelect.selectedIndex];text+=" · "+(p?p.textContent:"Seleccione proveedor")+(providerProperty.value?" → "+providerProperty.value:"");}
-                summarySource.textContent=text+" · "+type.value+(required.checked?" · Obligatoria":" · Opcional");
+                var effectiveRequired=required.checked || destination.value==="CAMPO_EXPEDIENTE" && ["CODIGO","NOMBRE","FECHA_INICIAL"].indexOf(ref.value)!==-1;
+                summarySource.textContent=text+" · "+type.value+(effectiveRequired?" · Obligatoria":" · Opcional");
             };
             row.isExpanded=function(){return detail.open;};
             row.reveal=function(){detail.open=true;if(typeof detail.scrollIntoView==="function"){detail.scrollIntoView({block:"start"});}destination.focus({preventScroll:true});};

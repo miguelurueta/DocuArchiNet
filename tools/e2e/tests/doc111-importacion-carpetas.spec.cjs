@@ -57,11 +57,14 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
       profile=await require('./support/doc111-partial-profile.cjs').preparePartialProfile(auth,profile,JSON.parse(process.env.DOC111_E2E_PARTIAL_PROPOSAL),authorization,reference=>console.log('DOC111_PROFILE_REFERENCE='+JSON.stringify({mode,...reference})));
     }
     const controls = createSelectControls(query);
+    // El perfil autorizado puede declarar la fecha DOC128. El driver comprueba
+    // entrada, ValoresPlan, fecha física y replay usando las mismas guardas.
     stage=verifyLot?'VERIFY':'REC';
     const resumeLot=process.env.DOC111_E2E_RESUME_LOT;
     const driver=createDriver(auth,profile,authorization,{readOnly:Boolean(verifyLot)});
     const reconcileAttempt=process.env.DOC111_E2E_RECONCILE_ATTEMPT;
     const result = verifyLot?await runCompletedVerification(driver,controls,profile,bytes,verifyLot):reconcileAttempt?await runReconciliationResume(driver,controls,profile,bytes,resumeLot,reconcileAttempt):resumeLot?await runResume(driver,controls,profile,bytes,resumeLot,process.env.DOC111_E2E_CLOSE_ATTEMPT):await runRec(driver,controls,profile,bytes,reference=>console.log('DOC111_REC_REFERENCE='+JSON.stringify({mode,...reference})));
+    if(profile.fechaInicialImportacion!==undefined&&!verifyLot&&!resumeLot&&!result.importDateVerified)throw new Error('DOC128_DATE_EVIDENCE_REQUIRED');
     if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw new Error('DOC111_CODE_CHANGED');
     console.log((verifyLot?'DOC111_COMPLETED_VERIFICATION_RESULT=':reconcileAttempt?'DOC111_RECONCILE_RESUME_RESULT=':resumeLot?'DOC111_RESUME_RESULT=':'DOC111_REC_RESULT=') + JSON.stringify({status:'PASS',...result,head:code.head,codeSha256:code.scopeSha256,driverSha256}));
   }catch(error){

@@ -17,7 +17,7 @@ function request(count=1000,roots=1){return {nivelRef:'7',versionId:'43',raices:
 function fixture(body=request(),extra={}){
  const calls=[],parts=new Map();let rev=1,started=false,sealed=false,lost=false;const completed=new Set();
  const state=()=>({existe:true,preparacionId:'77',revision:rev,estado:sealed?'SELLADA':'BORRADOR',planId:sealed?'11':null,totalRaices:body.raices.length,totalArchivos:body.archivos.length,partesRecibidas:parts.size,partesValidadas:completed.size});
- function summary(type='RESUMEN',page=1){return{planId:'11',revision:1,planHash:'a'.repeat(64),nivelRef:body.nivelRef,puedeConfirmar:true,unidadesElegibles:body.raices.length,totalArchivos:body.archivos.length,totalIncidencias:0,tipo:type,pagina:page,puedeHaberMas:false,valores:[],incidencias:[],unidadesElegiblesPagina:[]};}
+ function summary(type='RESUMEN',page=1){return{...(body.raices[0].fechaInicialImportacion?{fechaInicialImportacion:body.raices[0].fechaInicialImportacion}:{}),planId:'11',revision:1,planHash:'a'.repeat(64),nivelRef:body.nivelRef,puedeConfirmar:true,unidadesElegibles:body.raices.length,totalArchivos:body.archivos.length,totalIncidencias:0,tipo:type,pagina:page,puedeHaberMas:false,valores:[],incidencias:[],unidadesElegiblesPagina:[]};}
  const api={invocar:async(op,input)=>{
   calls.push({op,input:structuredClone(input)});let output;
   if(op==='IniciarPreparacionPlan'){started=true;output=state();}
@@ -43,6 +43,16 @@ function fixture(body=request(),extra={}){
  }};
  const f={calls,parts,completed,api};f.engine=segmented.crear({api,solicitud:body,clave:'a'.repeat(32),maximoJson:102400,cambiar:value=>{if(extra.progress)extra.progress(value,f);},vigente:()=>f.live!==false});return f;
 }
+
+test('DOC128: partes conservan fecha tras pérdida de respuesta y no omiten diferencias',async()=>{
+ const body=request(130,3);body.raices.forEach(r=>r.fechaInicialImportacion='2024-02-29');
+ const f=fixture(body,{loss:'RegistrarPartePreparacion'});await assert.rejects(()=>f.engine.iniciar());
+ const plan=await f.engine.iniciar();assert.equal(plan.fechaInicialImportacion,'2024-02-29');
+ const parts=f.calls.filter(c=>c.op==='RegistrarPartePreparacion'&&c.input.tipo==='RAICES');assert.ok(parts.length>0);assert.ok(parts.flatMap(c=>c.input.raices).every(r=>r.fechaInicialImportacion==='2024-02-29'));
+ assert.equal(f.calls.filter(c=>c.op==='IniciarPreparacionPlan').length,1);
+ const different=request(3,3);different.raices.forEach(r=>r.fechaInicialImportacion='2024-02-29');different.raices[2].fechaInicialImportacion='2025-04-01';assert.throws(()=>fixture(different),/FECHA_IMPORTACION_INCONSISTENTE/);
+ const invalid=fixture(body,{alter:(op,value)=>op==='SellarPreparacionPlan'?{...value,fechaInicialImportacion:'2025-04-01'}:value});await assert.rejects(()=>invalid.engine.iniciar(),/RESPUESTA_INVALIDA/);
+});
 test('DOC120-SEGCLIENT01: mil metadatos, una preparación/revisión, sin recepción ni confirmación',async()=>{
  const f=fixture(),result=await f.engine.iniciar();assert.equal(result.resultado.Elementos.length,1001);assert.equal(result.resultado.UnidadesElegibles.length,1);
  assert.equal(f.calls.filter(c=>c.op==='IniciarPreparacionPlan').length,1);assert.equal(f.calls.filter(c=>c.op==='SellarPreparacionPlan').length,1);

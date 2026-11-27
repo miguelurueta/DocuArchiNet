@@ -30,4 +30,4 @@ Almacenamiento y D-RI-07 intocables; no cambiar SII, carga individual, radicaci�
 
 Ticket DOC-128; texto original en [jira-context.md](specs/importacion-actualiza-fecha-inicial/jira-context.md). Decisiones y evidencia técnica en [refinement.md](refinement.md). Inventario único en [Diseno/design.md](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario).
 
-Planificación refinada; implementación y verificaciones FI-01–FI-14 de la nueva capacidad aún no ejecutadas.
+Implementación local y compilación real net461 completadas; cobertura local por FI-01–FI-14 documentada en [evidencia](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md). La aceptación E2E autenticada y la regresión documental real siguen NO_EJECUTADO y bloquean la declaración operativa de extremo a extremo y el archivo.

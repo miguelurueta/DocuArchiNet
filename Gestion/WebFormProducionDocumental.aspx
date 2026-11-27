@@ -70,17 +70,17 @@
         <%-- Permite publicar Content antes de la DLL compatible, sin romper la página existente. --%>
         <% Dim excelRenderer = Me.GetType().GetMethod("RenderImportacionExcel", System.Reflection.BindingFlags.Instance Or System.Reflection.BindingFlags.NonPublic) %>
         <%= If(excelRenderer Is Nothing, String.Empty, DirectCast(excelRenderer.Invoke(Me, Nothing), String)) %>
-        <link href="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.css?v=doc120-consulta-visible-20261119-9" rel="stylesheet" />
+        <link href="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.css?v=doc128-fecha-inicial-20261127-1" rel="stylesheet" />
         <script src="../js/gestion/ImportacionCarpetas/InventarioImportacion.js?v=doc111-ui-20261028-1"></script>
-        <script src="../js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js?v=doc120-consulta-visible-20261119-9"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js?v=doc120-consulta-visible-20261119-9"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js?v=doc120-estado-visible-20261119-10"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc120-consulta-visible-20261119-9"></script>
+        <script src="../js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js?v=doc128-fecha-inicial-20261127-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js?v=doc128-fecha-inicial-20261127-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js?v=doc128-fecha-inicial-20261127-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc128-fecha-inicial-20261127-1"></script>
         <link href="../js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css?v=doc110-reglas-plegables-20261126-1" rel="stylesheet" />
         <script src="../js/gestion/ImportacionCarpetas/PerfilImportacionApi.js"></script>
         <script src="../js/gestion/ImportacionCarpetas/ProveedorAdminEditor.js?v=doc110-source-diagnostics-20261027-1"></script>
         <script src="../js/gestion/ImportacionCarpetas/FuenteAdminEditor.js"></script>
-        <script src="../js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js?v=doc110-detalle-tipologia-20261126-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js?v=doc128-fecha-inicial-20261127-1"></script>
         <link href="../Styles/ImportacionExcel.css?v=doc126-7" rel="stylesheet" />
         <script src="../js/gestion/ImportacionExcel/ImportacionExcelApi.js?v=doc126-7"></script>
         <script src="../js/gestion/ImportacionExcel/ImportacionExcelVista.js?v=doc127-1"></script>

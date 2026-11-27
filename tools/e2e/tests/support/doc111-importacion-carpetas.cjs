@@ -29,7 +29,11 @@ function recoveryResponse(value,request,code) {
   return Object.fromEntries(fields.map(k=>[k,value[k]]));
 }
 function validateProfile(p) {
-  closed(p, ['baseUrl', 'module', 'ignoreHttpsErrors', 'timeoutMilliseconds', 'odbcDsn', 'docuarchiOdbcDsn', 'nivelRef', 'versionId', 'mode', 'pdfFixture', 'rootNames', 'expectations']);
+  closed(p, ['baseUrl', 'module', 'ignoreHttpsErrors', 'timeoutMilliseconds', 'odbcDsn', 'docuarchiOdbcDsn', 'nivelRef', 'versionId', 'mode', 'pdfFixture', 'rootNames', 'expectations', 'fechaInicialImportacion']);
+  if(p.fechaInicialImportacion!==undefined){
+    const d=p.fechaInicialImportacion,year=Number(typeof d==='string'?d.slice(0,4):0),month=Number(typeof d==='string'?d.slice(5,7):0),day=Number(typeof d==='string'?d.slice(8,10):0),days=[31,year%4===0&&(year%100!==0||year%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+    check(typeof d==='string'&&/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(d)&&month>=1&&month<=12&&day>=1&&day<=days[month-1],'IMPORT_DATE_INVALID');
+  }
   check([p.odbcDsn,p.docuarchiOdbcDsn].every(d=>typeof d==='string'&&/^[A-Za-z0-9 _.-]{1,128}$/.test(d)), 'PROFILE_DSN_INVALID');
   let url; try { url = new URL(p.baseUrl); } catch { fail('PROFILE_INVALID'); }
   check(['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash && url.pathname.endsWith('/'), 'PROFILE_INVALID');
@@ -279,6 +283,10 @@ function createSelectControls(query) {
     closed(options,['singleRoot','fileNames','expectedDates']);
     check(options.singleRoot===undefined||options.singleRoot===true&&profile.mode==='EXPEDIENTE','CONTROL_SCOPE_INVALID');
     const rootCount=options.singleRoot?1:2, fileNames=options.fileNames||Array(rootCount).fill(FILE_NAME);
+    if(profile.fechaInicialImportacion!==undefined){
+      const dates=Array(rootCount).fill(profile.fechaInicialImportacion);
+      check(options.expectedDates===undefined||JSON.stringify(options.expectedDates)===JSON.stringify(dates),'IMPORT_DATE_CHANGED');options={...options,expectedDates:dates};
+    }
     check(profile.expectations.length===rootCount&&Array.isArray(fileNames)&&fileNames.length===rootCount&&fileNames.every(n=>typeof n==='string'&&n.length>0&&!/[\\/\x00-\x1f]/.test(n)),'CONTROL_SCOPE_INVALID');
     check(options.expectedDates===undefined||Array.isArray(options.expectedDates)&&options.expectedDates.length===rootCount&&options.expectedDates.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)),'CONTROL_SCOPE_INVALID');
     const view = await snapshot(loteId), snapshotProfile = json(view.lot.config_doc), c = snapshotProfile.Configuracion, ctx = json(view.lot.contexto_doc);
@@ -464,12 +472,17 @@ async function runRec(driver, controls, profile, bytes, onReference = () => {}) 
   check(opened.nivelRef === profile.nivelRef, 'DESTINATION_CHANGED');
   const mode = profile.mode === 'PARCIAL' ? 'PARCIAL_PERMITIDO' : 'COMPLETO_OBLIGATORIO', scope = profile.mode === 'PARCIAL' ? 'NO_APLICA' : profile.mode;
   const roots = profile.rootNames.map((nombre,i) => ({seleccionId:'s'+(i+1),idCliente:'r'+(i+1),nombre}));
+  if(profile.fechaInicialImportacion!==undefined)for(const root of roots)root.fechaInicialImportacion=profile.fechaInicialImportacion;
   const files = roots.map((r,i) => ({idCliente:'a'+(i+1),raizIdCliente:r.idCliente,nombre:FILE_NAME,rutaRelativa:r.nombre+'/'+FILE_NAME,bytes:String(bytes.length),ultimaModificacionLocal:'0'}));
   if (profile.mode === 'PARCIAL') files.push({...files[1],idCliente:'bad',nombre:'rechazado.tif',rutaRelativa:roots[1].nombre+'/rechazado.tif'});
   const plan = await driver.request('PrepararPlan', {nivelRef:profile.nivelRef,versionId:profile.versionId,raices:roots,archivos:files});
   check(id(plan.planId) && plan.nivelRef === profile.nivelRef && plan.snapshot?.VersionId === profile.versionId && plan.snapshot.Configuracion.ModoIntegridad === mode && plan.snapshot.Configuracion.AmbitoIntegridad === scope && plan.resultado?.PuedeConfirmar === true && plan.resultado.UnidadesElegibles.length === 2, 'PREFLIGHT_NOT_ELIGIBLE');
   for (let i=0;i<2;i++) {
     const values = one(plan.resultado.Elementos.filter(e => e.Ambito === 'RAIZ' && e.RaizIdCliente === roots[i].idCliente), 'PLAN_CORRELATION_INVALID').Valores;
+    if(profile.fechaInicialImportacion!==undefined){
+      const date=one(values.filter(v=>v.DestinoTipo==='CAMPO_EXPEDIENTE'&&v.DestinoRef==='FECHA_INICIAL'),'IMPORT_DATE_MISSING');
+      check(date.Valor===profile.fechaInicialImportacion&&date.FuenteTipo==='IMPORTACION'&&date.TipoValor==='FECHA'&&plan.fechaInicialImportacion===profile.fechaInicialImportacion,'IMPORT_DATE_CHANGED');
+    }
     for (const [field,key] of [['CODIGO','codigo'],['NOMBRE','nombre']]) check(one(values.filter(v=>v.DestinoRef===field),'PLAN_VALUES_INVALID').Valor === profile.expectations[i][key], 'PLAN_VALUES_INVALID');
   }
   const confirmation = {planId:plan.planId,revisionEsperada:plan.revision,planHashEsperado:plan.planHash,claveConfirmacion:crypto.randomBytes(16).toString('hex')};
@@ -504,7 +517,7 @@ async function runRec(driver, controls, profile, bytes, onReference = () => {}) 
   for(const entry of commands){const r=await driver.request('AvanzarLote',entry.request);check(r.estado==='CONFIRMADO'&&identitySignature(r)===identitySignature(entry.result),'REPLAY_NOT_CONFIRMED');}
   await driver.reopen(lot.loteId);
   const after = await controls.verify(lot.loteId,profile);check(before.fingerprint===after.fingerprint,'REPLAY_OR_REOPEN_CHANGED_DATA');
-  return {mode:profile.mode,rec01:true,rec02:true,barrierPreserved:true,idsAndIndicesVerified:true,replayAndReopenUnchanged:true,roots:after.roots,documents:after.documents,originalFiles:files.length};
+  return {mode:profile.mode,rec01:true,rec02:true,barrierPreserved:true,idsAndIndicesVerified:true,replayAndReopenUnchanged:true,roots:after.roots,documents:after.documents,originalFiles:files.length,...(profile.fechaInicialImportacion!==undefined?{importDateVerified:true}:{})};
 }
 // Bounded DOC-120 provisioning only. Uses the same official preparation,
 // receipt, creation and value-materialization driver; never calls ALMACENAR.

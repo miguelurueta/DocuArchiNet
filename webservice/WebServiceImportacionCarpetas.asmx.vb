@@ -159,7 +159,7 @@ Public Partial Class WebServiceImportacionCarpetas
             MedicionAlmacenamientoImportacion.Preparar(http, avanceDiagnostico)
             If avanceDiagnostico IsNot Nothing Then faseDiagnostico = If({"CREAR_EXPEDIENTE", "RETOMAR_CREACION"}.Contains(avanceDiagnostico.fase), "CREACION", "ALMACENAMIENTO")
             If solicitud Is Nothing Then Throw New PerfilImportacionException("SOLICITUD_INVALIDA", "La solicitud es obligatoria.")
-            salida.datos = accion(http, limites, entrada)
+            salida.datos = ProyectarFechaPreparacion(accion(http, limites, entrada))
             Dim fase = TryCast(salida.datos, AvanceLoteImportacionResultado)
             Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
             If recuperacion IsNot Nothing Then
@@ -420,6 +420,17 @@ Public Partial Class WebServiceImportacionCarpetas
     Private Shared Function Version(solicitud As GuardarPerfilSolicitud) As VersionPerfilImportacion
         Return New VersionPerfilImportacion With {.PerfilId = solicitud.perfilId, .VersionId = solicitud.versionId, .Revision = solicitud.revisionVersionEsperada, .Configuracion = solicitud.configuracion, .Reglas = solicitud.reglas}
     End Function
+    'Proyección localizada: ASMX no utiliza JsonProperty de Newtonsoft.
+    Friend Shared Function ProyectarFechaPreparacion(datos As Object) As Object
+        If Not (TypeOf datos Is PreparacionImportacionResultado OrElse TypeOf datos Is EstadoPreparacionPlanResultado OrElse TypeOf datos Is RevisionPlanSegmentadoResultado) Then Return datos
+        Dim salida As New System.Collections.Generic.Dictionary(Of String, Object)(StringComparer.Ordinal)
+        For Each propiedad In datos.GetType().GetProperties()
+            Dim valor = propiedad.GetValue(datos, Nothing)
+            If propiedad.Name <> "fechaInicialImportacion" OrElse valor IsNot Nothing Then salida.Add(propiedad.Name, valor)
+        Next
+        Return salida
+    End Function
+
     Friend Shared Function EstadoHttp(resultado As RespuestaPerfilImportacion) As Integer
         If resultado.ok Then Return 200
         Select Case resultado.codigo

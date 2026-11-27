@@ -2,6 +2,28 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
+
+test('DOC128: calendario vacío, fecha segmentada revisada y recuperada, nueva revisión al cambiar',()=>fixture(async page=>{
+ await install(page);await selectFiles(page,127);
+ const date=page.getByLabel('Fecha inicial de los expedientes',{exact:true});assert.equal(await date.inputValue(),'');
+ await click(page,'preparar');await page.getByText('Elige la fecha inicial de los expedientes antes de revisar.',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='IniciarPreparacionPlan').length),0);
+ await date.fill('2024-02-29');await date.press('Tab');await click(page,'preparar');await page.getByRole('button',{name:'Confirmar e importar',exact:true}).waitFor();
+ const registered=await page.evaluate(()=>calls.filter(c=>c.operation==='RegistrarPartePreparacion'&&c.request.tipo==='RAICES').flatMap(c=>c.request.raices));
+ assert.ok(registered.length>0);assert.ok(registered.every(r=>r.fechaInicialImportacion==='2024-02-29'));
+ await page.getByText('Fecha inicial de los expedientes: 2024-02-29 · guardada en el plan',{exact:true}).waitFor();
+ await click(page,'consultar-preparacion');await page.getByText('Fecha inicial recuperada de la revisión consultada: 2024-02-29',{exact:true}).waitFor();
+ await page.evaluate(()=>Array.from(document.querySelectorAll('[data-doc111-action="etapa"]')).find(b=>b.doc111Value===1).click());
+ await date.fill('2025-04-01');await date.press('Tab');assert.equal(await page.getByRole('button',{name:'Confirmar e importar',exact:true}).count(),0);
+ await page.getByText('Fecha inicial seleccionada: 2025-04-01 · sin guardar en una revisión',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='ConfirmarPlan').length),0);
+ await page.setViewportSize({width:390,height:844});assert.ok(await date.isVisible());const box=await date.boundingBox();assert.ok(box.width>0&&box.x+box.width<=390);
+ await click(page,'preparar');await page.getByRole('button',{name:'Confirmar e importar',exact:true}).waitFor();
+ const starts=await page.evaluate(()=>calls.filter(c=>c.operation==='IniciarPreparacionPlan').map(c=>c.request.clavePreparacion));assert.equal(starts.length,2);assert.notEqual(starts[0],starts[1]);
+ assert.ok(await page.evaluate(()=>doc128ArchivedPreps[0].parts.flatMap(p=>p.raices).every(r=>r.fechaInicialImportacion==='2024-02-29')));
+ await page.getByText('Fecha inicial de los expedientes: 2025-04-01 · guardada en el plan',{exact:true}).waitFor();
+ assert.ok(await page.evaluate(()=>Object.values(localStorage).every(value=>!value.includes('2024-02-29')&&!value.includes('2025-04-01'))));
+},{segmented:true,importDate:true}));
 test('DOC120-SEGUI01: mil archivos completan con inicio único, DOM acotado y consulta focal',()=>fixture(async page=>{
  await install(page);await selectFiles(page,1000);await click(page,'preparar');await page.getByRole('button',{name:'Confirmar e importar',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>calls.filter(c=>['ConfirmarPlan','AvanzarLote','RECEPCION'].includes(c.operation)).length),0);

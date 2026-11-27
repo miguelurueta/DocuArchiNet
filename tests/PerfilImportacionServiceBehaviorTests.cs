@@ -147,6 +147,13 @@ public static class PerfilImportacionServiceBehaviorTests {
         var forgedVersion=PerfilImportacionJson.Leer<VersionPerfilImportacion>(snapshot);forgedVersion.Reglas.Last().PropiedadExpediente="SUBSERIE_NOMBRE";
         projection=service.Ensayar(context,"1",forgedVersion,new List<EjemploPerfilImportacion>{spoof})[0].Valores.Single(v=>v.DestinoRef=="99");
         Check(projection.Valor=="0007" && PerfilImportacionJson.Escribir(repo.Profile.Version)==snapshot,"published classification uses persisted rules without mutation");
+        var importRule=repo.Profile.Version.Reglas.Single(r=>r.DestinoTipo=="CAMPO_EXPEDIENTE"&&r.DestinoRef=="FECHA_INICIAL");
+        importRule.FuenteTipo="IMPORTACION";importRule.ValorConstante=null;importRule.LongitudMaxima=10;spoof.FechaInicialImportacion="2024-02-29";
+        var unchanged=PerfilImportacionJson.Escribir(repo.Profile.Version);before=repo.Writes;
+        var importResult=service.Ensayar(context,"1",repo.Profile.Version,new List<EjemploPerfilImportacion>{spoof})[0];
+        Check(importResult.Incidencias.Count==0&&importResult.Valores.Single(v=>v.DestinoRef=="FECHA_INICIAL").Valor==spoof.FechaInicialImportacion,"DOC128 copied classification sample lost typed import date");
+        spoof.FechaInicialImportacion=null;Check(service.Ensayar(context,"1",repo.Profile.Version,new List<EjemploPerfilImportacion>{spoof})[0].Incidencias.Any(i=>i.Codigo=="VALOR_REQUERIDO"),"DOC128 rehearsal guessed missing date");
+        Check(repo.Writes==before&&PerfilImportacionJson.Escribir(repo.Profile.Version)==unchanged,"DOC128 rehearsal changed publication");
     }
     static ReglaPerfilImportacion Constant(string type,string field,string valueType,string value) {
         return new ReglaPerfilImportacion {DestinoTipo=type,DestinoRef=field,FuenteTipo="CONSTANTE",TipoValor=valueType,ValorConstante=value,FormatoFecha="yyyy-MM-dd"};

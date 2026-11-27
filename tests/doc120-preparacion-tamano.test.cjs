@@ -5,6 +5,12 @@ const {fixture}=require('./support/doc120-coordinacion-browser.cjs');
 const out=path.resolve(__dirname,'../.tmp/doc120-preparacion-tamano');fs.mkdirSync(out,{recursive:true});
 function transport(extra={}){const calls=[];const api=moduleApi.crear({url:'/test.asmx',uploadUrl:'/test.ashx',token:'synthetic',...extra,xhrFactory:()=>{const xhr={upload:{},open(){},setRequestHeader(){},send(body){this.body=body;},reply(status,body){this.status=status;this.responseText=typeof body==='string'?body:JSON.stringify(body);this.onload();}};calls.push(xhr);return xhr;}});return{api,calls};}
 const request=n=>({nivelRef:'7',versionId:'43',raices:[{seleccionId:'s1',idCliente:'r2',nombre:'Cantidad'}],archivos:Array.from({length:n},(_,i)=>({idCliente:'a'+(i+3),raizIdCliente:'r2',nombre:i+'.pdf',rutaRelativa:'Cantidad/'+i+'.pdf',bytes:'6',ultimaModificacionLocal:'0'}))});
+
+test('DOC128: el parámetro fecha cuenta en el límite JSON sin aumentarlo',async()=>{
+ const body=request(1),previous=JSON.stringify({solicitud:body}).length;body.raices[0].fechaInicialImportacion='2024-02-29';const current=JSON.stringify({solicitud:body}).length;
+ assert.ok(current>previous);const denied=transport({maximoJsonSolicitud:previous});await assert.rejects(denied.api.invocar('PrepararPlan',body),/REVISION_TAMANO_EXCEDIDO/);assert.equal(denied.calls.length,0);
+ const allowed=transport({maximoJsonSolicitud:current}),pending=allowed.api.invocar('PrepararPlan',body);assert.equal(JSON.parse(allowed.calls[0].body).solicitud.raices[0].fechaInicialImportacion,'2024-02-29');allowed.calls[0].reply(200,{ok:true,codigo:'OK',mensaje:'OK',incidencias:[],datos:{planId:'45'}});await pending;
+});
 test('DOC120-SIZE01: mil metadatos superan límite publicado y no crean XHR ni revisión',async()=>{
  const f=transport({maximoJsonSolicitud:102400}),body=request(1000);await assert.rejects(f.api.invocar('PrepararPlan',body),e=>{assert.equal(e.codigo,'REVISION_TAMANO_EXCEDIDO');assert.equal(e.resultadoIncierto,false);assert.equal(e.solicitudNoEnviada,true);assert.equal(e.cantidadArchivos,1000);assert.ok(e.caracteresSolicitud>e.limiteCaracteres);const text=f.api.describirError(e,{});assert.match(text,/revisión de 1\.000 PDF supera/);assert.match(text,/Máximo permitido: 102\.400/);assert.match(text,/Datos de revisión: .* caracteres/);assert.match(text,/antes de enviarla/);assert.match(text,/selección y perfil/);assert.doesNotMatch(text,/puede haber quedado guardada|respuesta.*no.*válida/);return true;});assert.equal(f.calls.length,0);
 });

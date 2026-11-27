@@ -5,6 +5,13 @@ const runner=require('../scripts/run-doc111-importacion-carpetas.cjs');
 const examplePath=path.resolve(__dirname,'../profiles/doc111-importacion-carpetas.profile.example.json');
 const profile=()=>structuredClone(JSON.parse(fs.readFileSync(examplePath,'utf8')));
 
+test('DOC128: perfil E2E opcional exige fecha civil explícita y conserva el contrato anterior',()=>{
+  const old=profile();assert.equal(validateProfile(old).fechaInicialImportacion,undefined);
+  for(const date of ['2024-02-29','1000-01-01','9999-12-31'])assert.equal(validateProfile({...profile(),fechaInicialImportacion:date}).fechaInicialImportacion,date);
+  for(const date of [null,42,'','2023-02-29','0999-12-31','2025-04-01T00:00:00Z',' 2025-04-01'])assert.throws(()=>validateProfile({...profile(),fechaInicialImportacion:date}),/IMPORT_DATE_INVALID/);
+  assert.throws(()=>validateProfile({...profile(),FechaInicialImportacion:'2024-02-29'}),/CONTRACT_INVALID/);
+});
+
 test('DOC114: preparacion acotada conserva referencia, rechaza efectos y no reenvia incertidumbre',async()=>{
   const plan=require('./support/doc114-plan-importacion.cjs'),p=profile();
   const scope={scenario:'PLAN-01',environment:true,account:true,select:true,effects:true,discardable:true,tls:true,maximumPreparations:1};
@@ -30,6 +37,14 @@ function doc114Result(){
   const data={planId:'100',revision:1,planHash:'a'.repeat(64),expiraUtc:'2030-01-01T00:01:00Z',nivelRef:p.nivelRef,snapshot:{VersionId:p.versionId},resultado:{PuedeConfirmar:true,UnidadesElegibles:['r1'],Incidencias:[],Elementos:[{Ambito:'RAIZ',RaizIdCliente:'r1',Valores:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'CODIGO',Valor:'000114',Diferido:false}]},{Ambito:'ARCHIVO',RaizIdCliente:'r1',ArchivoIdCliente:'a1',Valores:[{DestinoTipo:'INDICE_GABINETE',DestinoRef:'99',Valor:null,Diferido:true,PropiedadPendiente:'ID'}]}]}};
   return {p,request,data};
 }
+
+test('DOC128: control compartido de preparación verifica fecha por raíz y rechazo de pérdida',()=>{
+ const {assertPreparation}=require('./support/doc114-plan-importacion.cjs'),f=doc114Result();f.request.raices[0].fechaInicialImportacion='2024-02-29';f.data.fechaInicialImportacion='2024-02-29';
+ f.data.resultado.Elementos[0].Valores.push({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',TipoValor:'FECHA',Valor:'2024-02-29',Diferido:false});
+ assert.match(assertPreparation(f.data,f.request,{}),/^[a-f0-9]{64}$/);
+ const wrong=structuredClone(f.data);wrong.fechaInicialImportacion='2025-04-01';assert.throws(()=>assertPreparation(wrong,f.request,{}),/IMPORT_DATE_CHANGED/);
+ const lost=structuredClone(f.data);lost.resultado.Elementos[0].Valores.pop();assert.throws(()=>assertPreparation(lost,f.request,{}),/IMPORT_DATE_NOT_RESOLVED/);
+});
 
 test('DOC114: lector de publicaciones bloquea preparacion sin solicitar efectos o cuenta SQL',async()=>{
   const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),p=profile(),calls=[];

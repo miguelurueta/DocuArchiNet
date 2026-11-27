@@ -38,6 +38,8 @@
         var request = options.solicitud, parts = particionar(request, options.maximoJson), state = null, stage = 'INICIO', index = 0;
         var paused = false, disposed = false, running = null, summary = null, complete = null, uncertain = null;
         var key = options.clave, totalBytes = request.archivos.reduce(function (sum, row) { return sumar(sum, row.bytes); }, '0');
+        var importDate=request.raices[0].fechaInicialImportacion;
+        if(importDate!=null && request.raices.some(function(r){return r.fechaInicialImportacion!==importDate;})){throw error('FECHA_IMPORTACION_INCONSISTENTE');}
         if (!/^[a-f0-9]{32}$/.test(key || '') || !id(request.nivelRef) || !id(request.versionId)) { throw error('SOLICITUD_INVALIDA'); }
         function live() { return !disposed && (!options.vigente || options.vigente()); }
         function check() { if (!live()) { throw error('SOLICITUD_CANCELADA'); } if (paused) { throw error('PREPARACION_PAUSADA'); } }
@@ -76,6 +78,7 @@
             return initial.then(function (value) {
                 if (!value || !id(value.planId) || !Number.isInteger(value.revision) || value.revision < 1 || !/^[a-f0-9]{64}$/.test(value.planHash || '') || value.nivelRef !== request.nivelRef || typeof value.puedeConfirmar !== 'boolean' || !integer(value.unidadesElegibles) || value.totalArchivos !== request.archivos.length || !integer(value.totalIncidencias)) { throw error('RESPUESTA_INVALIDA'); }
                 summary = value; var elements = [], incidents = [], eligible = [];
+                if(importDate!=null && value.fechaInicialImportacion!==importDate){throw error('RESPUESTA_INVALIDA');}
                 return revisionPages('VALORES',elements,eligible,1).then(function () { return value.totalIncidencias ? revisionPages('INCIDENCIAS',incidents,null,1) : null; }).then(function () {
                     var keys = Object.create(null), roots = Object.create(null), files = Object.create(null);
                     request.raices.forEach(function(r){roots[r.idCliente] = true;}); request.archivos.forEach(function(f){files[f.raizIdCliente + ':' + f.idCliente] = true;});
@@ -84,6 +87,7 @@
                     if(elements.length !== request.raices.length + request.archivos.length || incidents.length !== value.totalIncidencias || eligible.length !== value.unidadesElegibles || eligible.some(function(r){return !roots[r];})){throw error('RESPUESTA_INVALIDA');}
                     complete = {planId:value.planId,revision:value.revision,planHash:value.planHash,nivelRef:value.nivelRef,expiraUtc:value.expiraUtc,
                         resultado:{PuedeConfirmar:value.puedeConfirmar,UnidadesElegibles:eligible,Elementos:elements,Incidencias:incidents}};
+                    if(value.fechaInicialImportacion!=null){complete.fechaInicialImportacion=value.fechaInicialImportacion;}
                     stage = 'COMPLETA'; notify(); return complete;
                 });
             });

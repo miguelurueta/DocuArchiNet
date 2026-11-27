@@ -2060,7 +2060,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(PerfilImportacionJson.Escribir(new SobreSolicitudPerfil<PrepararPlanImportacionSolicitud>{solicitud=request}))};
             var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
             var response=endpoint.PrepararPlan(new PrepararPlanImportacionSolicitud{nivelRef="999",versionId="999"});
-            Check(response.ok && ((PreparacionImportacionResultado)response.datos).nivelRef=="7" && http.Response.StatusCode==200,"DOC111 preparation trusts ASMX input instead of closed body");
+            Check(response.ok && (string)((IDictionary<string,object>)response.datos)["nivelRef"]=="7" && http.Response.StatusCode==200,"DOC111 preparation trusts ASMX input instead of closed body");
             var before=storedPlans.Count;
             var bad=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes("{\"solicitud\":{\"nivelRef\":\"7\",\"versionId\":\"5\",\"resultado\":{}}}")};var deniedHttp=SessionFixture(worker:bad);bad.Token=ImportacionCarpetasRequestGuard.Emitir(deniedHttp,RequestContext());HttpContext.Current=deniedHttp;
             response=endpoint.PrepararPlan(request);Check(!response.ok && response.datos==null && storedPlans.Count==before,"DOC111 client calculated result reaches persistence");
