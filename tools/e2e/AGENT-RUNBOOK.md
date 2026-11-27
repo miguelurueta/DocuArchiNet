@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: lectura histórica real2/2 PASS — 2026-11-27
+
+Ventana60101393a79af964429e5d134d05c310 autorizada y consumida,58 SELECT/cero HTTP/escrituras/reintentos. Planes94 esquema1 y93 esquema2, ambos versión38 CONSTANTE/LOTE y confirmados/expirados: lector compilado de DLL14305e7f...307512 conserva documentos, fragmentos, clon y huellas; una raíz/dos archivos cada uno. Postflight preserva publicaciones38/47/48, planes95–102, lotes58/59, fechas y conteos físicos. Credenciales liberadas, consola cerrada exitCode0. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-lectura-historica).
+
+Manifiesto CONSUMED_PASS y evidencia de ejecución privada en .tmp/doc128-historical-window. No repetir ni ampliar consultas por esta autorización. FI-02 tiene contraste de ambos esquemas sobre documentos CONSTANTE reales; no acredita CARPETA, FI-01 UI/HTTP o los demás escenarios integrales.35/36 tareas,7.7 abierta. No hubo nueva E2E HTTP autenticada, producto recompilado, despliegue o carga. Los apartados siguientes conservan los cortes anteriores.
+
 ## DOC128: siguiente bloque histórico preparado, solo SELECT — 2026-11-27
 
 Ventana60101393a79af964429e5d134d05c310 PREPARED_NOT_AUTHORIZED: máximo64 SELECT/15 minutos, dos planes históricos existentes (uno por esquema; plan_id<95/version_id<47), sujeto141/empresa2/nivel7/gabinete10, DSN MembershipUsers RA/DA. Cuenta MySQL exclusivamente SELECT por consola privada; cero login de aplicación, HTTP, escrituras o despliegues. Recursos/huellas descubiertos después de autorizar; si faltan o exceden el presupuesto, detener sin crear sustitutos. Proteger publicaciones38/47/48, planes95–102, lotes58/59, fechas y conteos. Sin retry; claim único, HEAD/fuentes/DLL fijados. Manifiesto/orquestación en .tmp/doc128-historical-window. [Alcance, comandos y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#compatibilidad-historica-preparada).
