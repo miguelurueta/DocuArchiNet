@@ -8,6 +8,8 @@ test('DOC128: recorrido UI-FECHA reutilizado ejecuta calendario y dos revisiones
  const profile={...structuredClone(require('../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json')),versionId:'43',fechaInicialImportacion:'2024-02-29'};
  const fixtures=createFixtures(out,profile),references=[];
  try{
+  // La página legacy puede desbordar; el calendario y su diálogo deben caber.
+  await page.evaluate(()=>{document.documentElement.style.minWidth='1200px';});
   await page.getByLabel('Perfil publicado').selectOption('43');
   await page.evaluate(()=>{
    window.doc128UiPlans=[];

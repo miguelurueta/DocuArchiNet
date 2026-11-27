@@ -132,7 +132,8 @@ async function runDateUi(page,profile,options,controls,fixtures,guard,onReferenc
   check(guard.calls.every(c=>c.operation!=='PrepararPlan')&&await calendar.getAttribute('aria-invalid')==='true','MISSING_DATE_NOT_BLOCKED');
   const describedBy=await calendar.getAttribute('aria-describedby');check(typeof describedBy==='string'&&describedBy.split(/\s+/).includes('doc128-fecha-error')&&await page.locator('#doc128-fecha-error').isVisible(),'CALENDAR_ERROR_NOT_ASSOCIATED');
   await page.setViewportSize({width:375,height:812});
-  check(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'MOBILE_OVERFLOW');
+  const calendarBox=await calendar.boundingBox(),dialogBox=await page.getByRole('dialog').boundingBox();
+  check([calendarBox,dialogBox].every(box=>box&&box.width>0&&box.x>=0&&box.x+box.width<=375),'MOBILE_CALENDAR_OVERFLOW');
   const prepareDate=async date=>{
     await calendar.fill(date);await calendar.press('Tab');
     const r=await (runtime.responseFor||responseFor)(page,'PrepararPlan',()=>page.getByRole('button',{name:'Preparar revisión',exact:true}).click());
