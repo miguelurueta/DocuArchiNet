@@ -200,27 +200,43 @@ function createPlanControls(query,profile,identity){
       documents:await count('DOCUMENTS','DA','SELECT COUNT(*) AS total FROM `'+cabinet.NOMBRE+'` g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE WHERE g.ID_USUARIO_GESTION=? AND r.ID_EMPRESA_DOCUMENTO=? AND r.NOMBRE_GABINETE=?',[...parameters.slice(0,2),cabinet.NOMBRE])
     };
   }
-  async function verifyPlan(data,request){
-    const row=one(await read('STORED_PLAN','RA',"SELECT estado,revision,HEX(plan_hash) AS huella,contexto_doc,config_doc,manifiesto_doc,resultado_doc,DATE_FORMAT(creado_utc,'%Y-%m-%dT%H:%i:%sZ') AS creado_utc,DATE_FORMAT(expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc FROM ra_integracion_plan WHERE plan_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?",[data.planId,...parameters]));
-    check(['REVISABLE','BLOQUEADO'].includes(row.estado)&&Number(row.revision)===data.revision&&String(row.huella).toLowerCase()===data.planHash,'STORED_PLAN_INVALID');
+  async function readStored(planId,expectedHash){
+    check(id(planId)&&/^[a-f0-9]{64}$/.test(expectedHash),'RESUME_REFERENCE_INVALID');
+    const row=one(await read('STORED_PLAN','RA',"SELECT esquema_doc,estado,revision,HEX(plan_hash) AS huella,contexto_doc,config_doc,manifiesto_doc,resultado_doc,DATE_FORMAT(creado_utc,'%Y-%m-%dT%H:%i:%sZ') AS creado_utc,DATE_FORMAT(expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc FROM ra_integracion_plan WHERE plan_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?",[planId,...parameters]));
+    check(String(row.huella).toLowerCase()===expectedHash,'RESUME_PLAN_HASH_CHANGED');
+    check(Number.isSafeInteger(Number(row.revision))&&Number(row.revision)>0&&typeof row.estado==='string','STORED_PLAN_INVALID');
     let context,snapshot,manifest,result;try{context=JSON.parse(row.contexto_doc);snapshot=JSON.parse(row.config_doc);manifest=JSON.parse(row.manifiesto_doc);result=JSON.parse(row.resultado_doc);}catch{throw Error('DOC114_STORED_JSON_INVALID');}
-    if(manifest.Esquema===2){
-      check(id(manifest.PreparacionId)&&result.Esquema===2&&result.PreparacionId===manifest.PreparacionId&&manifest.Huella===data.planHash&&result.Huella===data.planHash,'STORED_SEGMENT_REFERENCE_INVALID');
-      const fragments=await read('FRAGMENTS','RA',"SELECT f.tipo,f.numero,f.contenido_doc,HEX(f.contenido_hash) AS huella FROM ra_integracion_preparacion_resultado f INNER JOIN ra_integracion_preparacion p ON p.preparacion_id=f.preparacion_id WHERE p.plan_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? AND f.tipo IN ('RAICES','ARCHIVOS','ELEMENTOS','INCIDENCIAS','ELEGIBLES','CONFIRMABLE') ORDER BY f.tipo,f.numero",[data.planId,...parameters]);
+    check([context,snapshot,manifest,result].every(object),'STORED_JSON_INVALID');
+    const schema=Number(row.esquema_doc);
+    check([1,2].includes(schema)&&(schema===2)===(manifest.Esquema===2)&&(schema===2)===(result.Esquema===2),'STORED_SCHEMA_INVALID');
+    const fragments=[];
+    if(schema===2){
+      check(id(manifest.PreparacionId)&&result.PreparacionId===manifest.PreparacionId&&manifest.Huella===expectedHash&&result.Huella===expectedHash,'STORED_SEGMENT_REFERENCE_INVALID');
+      fragments.push(...await read('FRAGMENTS','RA',"SELECT f.tipo,f.numero,f.contenido_doc,HEX(f.contenido_hash) AS huella FROM ra_integracion_preparacion_resultado f INNER JOIN ra_integracion_preparacion p ON p.preparacion_id=f.preparacion_id WHERE p.preparacion_id=? AND p.plan_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? AND f.tipo IN ('RAICES','ARCHIVOS','ELEMENTOS','INCIDENCIAS','ELEGIBLES','CONFIRMABLE') ORDER BY f.tipo,f.numero LIMIT 33",[manifest.PreparacionId,planId,...parameters]));
       const groups=Object.fromEntries(['RAICES','ARCHIVOS','ELEMENTOS','INCIDENCIAS','ELEGIBLES','CONFIRMABLE'].map(k=>[k,[]]));
       check(fragments.length>=6&&fragments.length<=32,'STORED_FRAGMENT_COUNT_INVALID');
       for(const f of fragments){
         check(Object.hasOwn(groups,f.tipo)&&Number(f.numero)===groups[f.tipo].length+1&&typeof f.contenido_doc==='string'&&crypto.createHash('sha256').update(f.contenido_doc).digest('hex')===String(f.huella).toLowerCase(),'STORED_FRAGMENT_INVALID');
-        const values=JSON.parse(f.contenido_doc);check(Array.isArray(values)&&values.length<=100,'STORED_FRAGMENT_INVALID');groups[f.tipo].push(values);
+        let values;try{values=JSON.parse(f.contenido_doc);}catch{throw Error('DOC114_STORED_FRAGMENT_INVALID');}
+        check(f.contenido_doc.length<=262144&&Array.isArray(values)&&values.length<=100,'STORED_FRAGMENT_INVALID');groups[f.tipo].push(values);
       }
       check(Object.values(groups).every(g=>g.length>0)&&groups.CONFIRMABLE.length===1&&groups.CONFIRMABLE[0].length===1,'STORED_FRAGMENT_MISSING');
-      manifest={Raices:groups.RAICES.flat(),Archivos:groups.ARCHIVOS.flat()};
-      result={PuedeConfirmar:groups.CONFIRMABLE[0][0],UnidadesElegibles:groups.ELEGIBLES.flat(),Elementos:groups.ELEMENTOS.flat(),Incidencias:groups.INCIDENCIAS.flat()};
+      const reconstructed={Raices:groups.RAICES.flat(),Archivos:groups.ARCHIVOS.flat()},evaluation={PuedeConfirmar:groups.CONFIRMABLE[0][0],UnidadesElegibles:groups.ELEGIBLES.flat(),Elementos:groups.ELEMENTOS.flat(),Incidencias:groups.INCIDENCIAS.flat()};
+      check(manifest.Cantidad===reconstructed.Raices.length+reconstructed.Archivos.length&&result.Cantidad===evaluation.Elementos.length+evaluation.Incidencias.length+evaluation.UnidadesElegibles.length+1,'STORED_SEGMENT_COUNT_CHANGED');
+      manifest=reconstructed;result=evaluation;
     }
     check(context.UsuarioRef===identity.userRef&&context.AmbitoRef===identity.ambitoRef&&context.NivelRef===profile.nivelRef,'STORED_CONTEXT_INVALID');
+    check(snapshot.VersionId===profile.versionId,'STORED_VERSION_CHANGED');
+    check(Array.isArray(manifest.Raices)&&Array.isArray(manifest.Archivos)&&typeof result.PuedeConfirmar==='boolean'&&['Elementos','Incidencias','UnidadesElegibles'].every(k=>Array.isArray(result[k])),'STORED_RESULT_INVALID');
+    check(Number.isFinite(Date.parse(row.creado_utc))&&Date.parse(row.expira_utc)>Date.parse(row.creado_utc),'STORED_EXPIRY_INVALID');
+    return {planId,expectedHash,identity:{...identity},profile:{nivelRef:profile.nivelRef,versionId:profile.versionId},row,fragments,schema,context,snapshot,manifest,result};
+  }
+  async function verifyPlan(data,request){
+    const {row,snapshot,manifest,result}=await readStored(data.planId,data.planHash);
+    check(['REVISABLE','BLOQUEADO'].includes(row.estado)&&Number(row.revision)===data.revision,'STORED_PLAN_INVALID');
     const comparison=comparePreparationDocuments(snapshot,data.snapshot,result,data.resultado);
     check(comparison.snapshotEqual&&comparison.resultEqual,'STORED_RESULT_CHANGED');
-    check(row.expira_utc===data.expiraUtc&&Number.isFinite(Date.parse(row.creado_utc))&&Date.parse(row.expira_utc)>Date.parse(row.creado_utc),'STORED_EXPIRY_INVALID');
+    check(row.expira_utc===data.expiraUtc,'STORED_EXPIRY_INVALID');
     const compare=(a,b)=>a<b?-1:a>b?1:0;
     const expected={Raices:request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,...(r.fechaInicialImportacion!==undefined?{FechaInicialImportacion:r.fechaInicialImportacion}:{})})).sort((a,b)=>compare(a.IdCliente,b.IdCliente)),
       Archivos:request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal})).sort((a,b)=>compare(a.RaizIdCliente,b.RaizIdCliente)||compare(a.IdCliente,b.IdCliente))};
@@ -228,10 +244,7 @@ function createPlanControls(query,profile,identity){
     return {verified:true};
   }
   async function readExisting(planId,expectedHash){
-    check(id(planId)&&/^[a-f0-9]{64}$/.test(expectedHash),'RESUME_REFERENCE_INVALID');
-    const row=one(await read('RESUME_PLAN','RA',"SELECT revision,HEX(plan_hash) AS huella,config_doc,resultado_doc,DATE_FORMAT(expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc FROM ra_integracion_plan WHERE plan_id=? AND usuario_ref=? AND ambito_ref=? AND nivel_ref=? AND version_id=?",[planId,...parameters]));
-    check(String(row.huella).toLowerCase()===expectedHash,'RESUME_PLAN_HASH_CHANGED');
-    let snapshot,result;try{snapshot=JSON.parse(row.config_doc);result=JSON.parse(row.resultado_doc);}catch{throw Error('DOC114_STORED_JSON_INVALID');}
+    const {row,snapshot,result}=await readStored(planId,expectedHash);
     return {planId,revision:Number(row.revision),planHash:expectedHash,nivelRef:profile.nivelRef,expiraUtc:row.expira_utc,snapshot,resultado:result};
   }
   function unchanged(before,after,preparations){
@@ -260,7 +273,7 @@ function createPlanControls(query,profile,identity){
       check(part.tipo==='RAICES'&&Number(part.numero)===i+1&&stable(JSON.parse(part.contenido_doc))===stable([{SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion}]),'REJECTED_PART_CHANGED');
     }
   }
-  return {snapshot,verifyPlan,unchanged,readExisting,readSnapshot,publication,verifyRejectedPreparation};
+  return {snapshot,verifyPlan,unchanged,readStored,readExisting,readSnapshot,publication,verifyRejectedPreparation};
 }
 function validateResumePlan(session,resume){
   if(resume===undefined)return null;

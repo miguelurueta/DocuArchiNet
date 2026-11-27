@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: siguiente bloque histórico preparado, solo SELECT — 2026-11-27
+
+Ventana60101393a79af964429e5d134d05c310 PREPARED_NOT_AUTHORIZED: máximo64 SELECT/15 minutos, dos planes históricos existentes (uno por esquema; plan_id<95/version_id<47), sujeto141/empresa2/nivel7/gabinete10, DSN MembershipUsers RA/DA. Cuenta MySQL exclusivamente SELECT por consola privada; cero login de aplicación, HTTP, escrituras o despliegues. Recursos/huellas descubiertos después de autorizar; si faltan o exceden el presupuesto, detener sin crear sustitutos. Proteger publicaciones38/47/48, planes95–102, lotes58/59, fechas y conteos. Sin retry; claim único, HEAD/fuentes/DLL fijados. Manifiesto/orquestación en .tmp/doc128-historical-window. [Alcance, comandos y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#compatibilidad-historica-preparada).
+
+DOC114 readExisting comparte ahora reconstrucción verificada de ambos esquemas. Probe DOC120 --stored-plan usa lector/hash de la DLL real; entradas de ejecución solo en ubicaciones excluidas.89/89 pruebas Node afectadas PASS; probe sintético2 válidos/7 rechazos por cada DLL publicada/respaldo, e ida de1000 archivos preservada. No hubo nueva consulta real ni prueba autenticada.7.7 sigue abierta; el contraste histórico real requiere autorizar esta ventana concreta. Las autorizaciones anteriores siguen consumidas.
+
 ## DOC128: DLL publicada y continuación7/7 PASS — 2026-11-27
 
 Publicación autorizada del paquete712e8f626b47db992d95cc42f5becd0c: una DLL sustituida efectivamente, hash activo14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512, respaldo03939595...ecff8 conservado y arranque HTTP200. Sin cambios de configuración/dependencias/IISReset/permisos/borrados. El primer comando se detuvo por argumento de respaldo de PowerShell antes de cambiar la activa; revisión de hashes y corrección documentadas.

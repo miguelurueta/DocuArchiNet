@@ -82,7 +82,7 @@ function doc128PlanRuntime(session){
     const manifest={Raices:request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion})),Archivos:request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal}))};
     const data={planId,revision:1,planHash:crypto.createHash('sha256').update(c.key).digest('hex'),nivelRef:request.nivelRef,expiraUtc:'2030-01-01T00:01:00Z',snapshot:structuredClone(snapshot),resultado,fechaInicialImportacion:request.raices[0].fechaInicialImportacion};
     const ref={Esquema:2,PreparacionId:preps.at(-1)?.preparacionId,Huella:data.planHash,Cantidad:4};
-    const row={estado:'REVISABLE',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:request.nivelRef}),config_doc:JSON.stringify(snapshot),manifiesto_doc:JSON.stringify(c.transport==='SEGMENTADO'?ref:manifest),resultado_doc:JSON.stringify(c.transport==='SEGMENTADO'?ref:resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc};
+    const row={esquema_doc:c.transport==='SEGMENTADO'?2:1,estado:'REVISABLE',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:request.nivelRef}),config_doc:JSON.stringify(snapshot),manifiesto_doc:JSON.stringify(c.transport==='SEGMENTADO'?ref:manifest),resultado_doc:JSON.stringify(c.transport==='SEGMENTADO'?{...ref,Cantidad:resultado.Elementos.length+resultado.Incidencias.length+resultado.UnidadesElegibles.length+1}:resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc};
     const fragments=Object.entries({RAICES:manifest.Raices,ARCHIVOS:manifest.Archivos,ELEMENTOS:resultado.Elementos,INCIDENCIAS:resultado.Incidencias,ELEGIBLES:resultado.UnidadesElegibles,CONFIRMABLE:[true]}).map(([tipo,values])=>{const contenido_doc=JSON.stringify(values);return {tipo,numero:1,contenido_doc,huella:crypto.createHash('sha256').update(contenido_doc).digest('hex')};}).sort((a,b)=>a.tipo<b.tipo?-1:1);
     plans.push({data,row,fragments});return data;
   }
@@ -118,9 +118,9 @@ function doc128PlanRuntime(session){
     if(sql.startsWith('SELECT f.tipo,f.numero,f.contenido_doc FROM')){
       const p=preps.find(p=>p.preparacionId===args[0]);return p.parts.map(part=>({tipo:part.tipo,numero:part.numero,contenido_doc:JSON.stringify(part.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion})))}));
     }
-    const plan=plans.find(p=>p.data.planId===args[0]);assert.ok(plan);
+    const plan=plans.find(p=>p.data.planId===(sql.includes('SELECT f.tipo')?args[1]:args[0]));assert.ok(plan);
     if(sql.includes('SELECT f.tipo')){
-      assert.ok(sql.includes("f.tipo IN ('RAICES'"));assert.deepEqual(args.slice(1),[session.identity.userRef,session.identity.ambitoRef,session.profiles[0].nivelRef,session.profiles[0].versionId]);
+      assert.ok(sql.includes("f.tipo IN ('RAICES'"));assert.equal(args[0],JSON.parse(plan.row.manifiesto_doc).PreparacionId);assert.deepEqual(args.slice(2),[session.identity.userRef,session.identity.ambitoRef,session.profiles[0].nivelRef,session.profiles[0].versionId]);
       const rows=structuredClone(plan.fragments);if(corruptFragment)rows.find(f=>f.tipo==='RAICES').contenido_doc='[]';return rows;
     }
     return [structuredClone(plan.row)];
@@ -301,7 +301,7 @@ function doc114SyntheticRuntime(session){
     for(const a of c.request.archivos)data.resultado.Elementos.push({Ambito:'ARCHIVO',RaizIdCliente:a.raizIdCliente,ArchivoIdCliente:a.idCliente,Valores:[]});
     for(const v of c.expected.values)data.resultado.Elementos.find(e=>e.RaizIdCliente===v.root&&(v.file?e.ArchivoIdCliente===v.file:e.Ambito==='RAIZ')).Valores.push({DestinoTipo:v.type,DestinoRef:v.ref,Valor:v.value,Diferido:v.deferred,PropiedadPendiente:v.deferred?'ID':null});
     const manifest={Raices:c.request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre})),Archivos:c.request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal}))};
-    plans.push({data,profile:p,row:{estado:data.resultado.PuedeConfirmar?'REVISABLE':'BLOQUEADO',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:p.nivelRef}),config_doc:JSON.stringify(data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc}});
+    plans.push({data,profile:p,row:{esquema_doc:1,estado:data.resultado.PuedeConfirmar?'REVISABLE':'BLOQUEADO',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:p.nivelRef}),config_doc:JSON.stringify(data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc}});
     return {status:()=>200,json:async()=>({ok:true,datos:data})};
   }}}};
   const query=async(origin,sql,args)=>{
@@ -402,7 +402,7 @@ test('DOC114: aserciones conservan inventario, ceros, diferidos y detectan cambi
 test('DOC114: controles SELECT rechazan alteracion persistida y efectos sin guardar filas',async()=>{
   const {createPlanControls}=require('./support/doc114-plan-importacion.cjs'),f=doc114Result(),queries=[];
   const manifest={Raices:[{SeleccionId:'s1',IdCliente:'r1',Nombre:'000114'}],Archivos:[{IdCliente:'a1',RaizIdCliente:'r1',Nombre:'doc.pdf',RutaRelativa:'000114/doc.pdf',Bytes:'7',UltimaModificacionLocal:'0'}]};
-  let stored={estado:'REVISABLE',revision:1,huella:f.data.planHash.toUpperCase(),contexto_doc:JSON.stringify({UsuarioRef:'1',AmbitoRef:'2',NivelRef:f.p.nivelRef}),config_doc:JSON.stringify(f.data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(f.data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:f.data.expiraUtc};
+  let stored={esquema_doc:1,estado:'REVISABLE',revision:1,huella:f.data.planHash.toUpperCase(),contexto_doc:JSON.stringify({UsuarioRef:'1',AmbitoRef:'2',NivelRef:f.p.nivelRef}),config_doc:JSON.stringify(f.data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(f.data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:f.data.expiraUtc};
   const query=async(origin,sql,args)=>{assert.match(sql,/^SELECT /);queries.push({origin,sql,args});if(sql.includes('SELECT gabinete_id'))return [{gabinete_id:10}];if(sql.includes('SELECT NOMBRE'))return [{NOMBRE:'gabinete_test'}];if(sql.includes('COUNT(*)'))return [{total:'0'}];return [stored];};
   const controls=createPlanControls(query,f.p,{userRef:'1',ambitoRef:'2'});const before=await controls.snapshot();assert.equal(controls.unchanged(before,{...before,plans:'1'},1),true);
   assert.throws(()=>controls.unchanged(before,{...before,documents:'1'},0),/DOCUMENT_EFFECT/);

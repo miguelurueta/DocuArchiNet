@@ -297,6 +297,9 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | tools/e2e/tests/doc111-importacion-carpetas.spec.cjs | Ampliar existente | FI de importación/recuperación; suite E2E actual. | D-11 |
 | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | Ampliar existente | Fixtures/operaciones y controles SELECT; suite actual. | D-11 |
 | tools/e2e/tests/support/doc114-plan-importacion.cjs | Ampliar existente | Preparación/revisión y comprobaciones del plan; suites existentes. | D-11 |
+| tools/e2e/tests/doc114-plan-controls.test.cjs | Ampliar existente | Lectura histórica de ambos esquemas, aislamiento SELECT y rechazo de fragmentos alterados, sin HTTP. | D-01/D-11 |
+| tests/ImportacionCarpetasPlanCompatibilityProbe.cs | Ampliar existente | Modo offline de documento persistido con canonizador y reconstrucción de la DLL real; conserva el modo sintético DOC120. | D-01/D-11 |
+| tools/e2e/scripts/check-doc120-plan-compatibility.cjs | Ampliar existente | Compilar el probe existente contra una DLL con SHA explícito y revisar un documento local excluido de Git, sin SQL/HTTP/despliegue. | D-01/D-11 |
 | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | Ampliar existente | Guardas locales de configuración/contratos E2E opcionales de fecha; sin credenciales o red. | D-11 |
 | tools/e2e/scripts/run-doc110-profile-session.cjs | Ampliar existente | Selección FI-03, consola y DSN SELECT compartidos. | D-11 |
 | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | Ampliar existente | Conserva y exige evidencia de fecha del recorrido real. | D-11 |
@@ -388,14 +391,23 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 | createPreparationClient | tools/e2e/tests/support/doc114-plan-importacion.cjs | 65 | auth, profile, scope, onReference, options | Cliente clásico o segmentado acotado para PLAN-FI/PLAN-FI-NEG; vincula IDs, limita solicitudes y detiene incertidumbre. |
 | assertPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 114 | data, request, expected | Comprueba fecha, fuente y tipo; exige omisión fuera del modo. |
 | prepareSegmented | tools/e2e/tests/support/doc114-plan-importacion.cjs | 143 | client, c, onReference | Múltiples partes, consulta antes/después de raíces, validación, sellado y revisión paginada real. |
-| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 203 | data, request | SELECT del plan; reconstruye fragmentos del esquema 2 y verifica sus hashes, manifiesto y resultado. |
-| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 241 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
-| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 246 | sin parámetros | Huella por lectura de versión y reglas antes/después de PLAN-FI/PLAN-FI-NEG. |
-| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 251 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
-| validateDateNegatives | tools/e2e/tests/support/doc114-plan-importacion.cjs | 270 | session | Helper nuevo: exige17 negativos concretos, tres publicaciones y manifiestos válidos salvo el dato de fecha bajo prueba. |
-| assertDateNegativePublication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 300 | serialized, profile, index | Helper nuevo: comprueba por SELECT origen IMPORTACION/histórico y política completa/parcial antes del primer POST. |
-| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 308 | session | Exige parejas y negativos de PLAN-FI o la matriz cerrada PLAN-FI-NEG; conserva matrices históricas. |
-| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 398 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores, rechazos, publicación intacta y ausencia de efectos documentales. |
+| readStored | tools/e2e/tests/support/doc114-plan-importacion.cjs | 203 | planId, expectedHash | SELECT acotado por usuario/empresa/nivel/versión; devuelve documentos originales y reconstrucción verificada de ambos esquemas, sin exigir vigencia para lectura histórica. |
+| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 234 | data, request | Reutiliza readStored y compara manifiesto/resultado del plan recién preparado. |
+| readExisting | tools/e2e/tests/support/doc114-plan-importacion.cjs | 246 | planId, expectedHash | Reanuda por lectura usando la reconstrucción compartida, también para esquema2. |
+| StoredPlan | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 33 | input | Valida canonización/hash/roundtrip usando modelos y reconstrucción de producción; errores cerrados sin documentos privados. |
+| StoredSelfTest | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 72 | folder | Dos documentos sintéticos y siete corrupciones/identidades inválidas contra el lector compilado, sin consultas. |
+| Main | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 97 | args | Conserva ida sintética DOC120 y selecciona modos offline sin imprimir excepciones privadas en lectura persistida. |
+| historicalPlan | tools/e2e/tests/doc114-plan-controls.test.cjs | 40 | schema | Doble SELECT con documentos históricos y fragmentos, que verifica parámetros de aislamiento y permite corrupción controlada. |
+| doc128PlanRuntime | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | 76 | session | Doble HTTP/SELECT existente: esquema explícito, cantidad real de resultado y consulta por preparación más plan. |
+| doc114SyntheticRuntime | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | 292 | session | Doble anterior conserva esquema1 explícito al compartir el lector histórico. |
+| storedPlan | tools/e2e/scripts/check-doc120-plan-compatibility.cjs | 5 | values | Modo offline --stored-plan/--dll/--sha256; entradas locales excluidas y copia de DLL en .tmp, sin alterar IIS. |
+| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 254 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
+| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 259 | sin parámetros | Huella por lectura de versión y reglas antes/después de PLAN-FI/PLAN-FI-NEG. |
+| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 264 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
+| validateDateNegatives | tools/e2e/tests/support/doc114-plan-importacion.cjs | 283 | session | Helper nuevo: exige17 negativos concretos, tres publicaciones y manifiestos válidos salvo el dato de fecha bajo prueba. |
+| assertDateNegativePublication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 313 | serialized, profile, index | Helper nuevo: comprueba por SELECT origen IMPORTACION/histórico y política completa/parcial antes del primer POST. |
+| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 321 | session | Exige parejas y negativos de PLAN-FI o la matriz cerrada PLAN-FI-NEG; conserva matrices históricas. |
+| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 411 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores, rechazos, publicación intacta y ausencia de efectos documentales. |
 | safeLine | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 15 | line, scenario | Conserva IDs e indicadores; PLAN-FI-NEG exige17 rechazos, cero planes e indicadores de contrato/parcial/histórico. |
 | main | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 32 | args, runtime | Consola y selectores existentes; ancla el título final para separar PLAN-FI de PLAN-FI-NEG; --check no autentica. |
 | validateOptions | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 8 | profile, options | Valida dos fechas civiles y bloquea el antiguo alcance de confirmación antes del login. |
