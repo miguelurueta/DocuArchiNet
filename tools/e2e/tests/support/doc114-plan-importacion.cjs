@@ -269,7 +269,7 @@ function validateResumePlan(session,resume){
 }
 function validateDateNegatives(session){
   check(session.profiles.length===3&&new Set(session.profiles.map(p=>p.versionId)).size===3&&session.profiles.every(p=>p.nivelRef===session.profiles[0].nivelRef),'DATE_NEGATIVE_PROFILES_REQUIRED');
-  check(session.profiles.map(p=>p.mode).join(',')==='EXPEDIENTE,PARCIAL,EXPEDIENTE','DATE_NEGATIVE_POLICY_REQUIRED');
+  check(session.profiles[0].mode==='EXPEDIENTE'&&session.profiles[1].mode==='PARCIAL'&&['EXPEDIENTE','LOTE'].includes(session.profiles[2].mode),'DATE_NEGATIVE_POLICY_REQUIRED');
   check(session.cases.length===DATE_NEGATIVE_KEYS.length&&DATE_NEGATIVE_KEYS.every(k=>session.cases.some(c=>c.key===k)),'DATE_NEGATIVE_COVERAGE_REQUIRED');
   for(const c of session.cases){
     const partial=c.key.startsWith('mixed-partial'),legacy=c.key==='unexpected-legacy-date',segmented=c.key==='mixed-partial-segmented';
@@ -302,7 +302,7 @@ function assertDateNegativePublication(serialized,profile,index){
   try{publication=JSON.parse(serialized);configuration=JSON.parse(publication.version.configuracion_doc);rules=publication.rules.map(r=>JSON.parse(r.regla_doc));}catch{throw Error('DOC114_DATE_PUBLICATION_INVALID');}
   const initial=rules.filter(r=>r?.DestinoTipo==='CAMPO_EXPEDIENTE'&&r.DestinoRef==='FECHA_INICIAL');
   check(String(publication.version.version_id)===profile.versionId&&initial.length===1,'DATE_PUBLICATION_INVALID');
-  check(configuration.ModoIntegridad===(index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO')&&configuration.AmbitoIntegridad===(index===1?'NO_APLICA':'EXPEDIENTE'),'DATE_PUBLICATION_POLICY_CHANGED');
+  check(configuration.ModoIntegridad===(index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO')&&configuration.AmbitoIntegridad===(index===1?'NO_APLICA':profile.mode),'DATE_PUBLICATION_POLICY_CHANGED');
   check(index===2?['CONSTANTE','CARPETA'].includes(initial[0].FuenteTipo)&&!rules.some(r=>r.FuenteTipo==='IMPORTACION'):initial[0].FuenteTipo==='IMPORTACION'&&initial[0].TipoValor==='FECHA'&&initial[0].EtapaResolucion==='PREFLIGHT','DATE_PUBLICATION_SOURCE_CHANGED');
 }
 function validateSession(session){

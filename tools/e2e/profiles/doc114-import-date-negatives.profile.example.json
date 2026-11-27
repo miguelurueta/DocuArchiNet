@@ -100,7 +100,7 @@
       "timeoutMilliseconds": 900000,
       "nivelRef": "7",
       "versionId": "7",
-      "mode": "EXPEDIENTE",
+      "mode": "LOTE",
       "pdfFixture": "doc110-carga-individual.pdf",
       "rootNames": [
         "DOC111-PRUEBA-1",

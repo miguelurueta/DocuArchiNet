@@ -150,7 +150,7 @@ function dateNegativeRuntime(session){
   const f=doc128PlanRuntime(session),read=f.query;
   f.query=async(origin,sql,args)=>{
     const index=session.profiles.findIndex(p=>p.versionId===args[0]);
-    if(sql.startsWith('SELECT version_id'))return [{version_id:args[0],estado:'PUBLICADA',revision:1,configuracion_doc:JSON.stringify({ModoIntegridad:index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO',AmbitoIntegridad:index===1?'NO_APLICA':'EXPEDIENTE'}),huella:'a'.repeat(64)}];
+    if(sql.startsWith('SELECT version_id'))return [{version_id:args[0],estado:'PUBLICADA',revision:1,configuracion_doc:JSON.stringify({ModoIntegridad:index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO',AmbitoIntegridad:index===1?'NO_APLICA':session.profiles[index].mode}),huella:'a'.repeat(64)}];
     if(sql.startsWith('SELECT destino_tipo'))return [{destino_tipo:'CAMPO_EXPEDIENTE',destino_ref:'FECHA_INICIAL',regla_doc:JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:index===2?'CONSTANTE':'IMPORTACION',TipoValor:'FECHA',EtapaResolucion:'PREFLIGHT'})}];
     return read(origin,sql,args);
   };
@@ -180,9 +180,9 @@ test('DOC128: negativos detienen todo ante una aceptación inesperada y conserva
 
 test('DOC128: publicación de origen o política discordante detiene negativos antes del primer POST',async()=>{
   const {runPlanSession}=require('./support/doc114-plan-importacion.cjs');
-  for(const tamper of ['source','policy']){
+  for(const tamper of ['source','policy','legacy-policy']){
     const s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s),read=f.query;
-    f.query=async(origin,sql,args)=>{const rows=await read(origin,sql,args);if(tamper==='source'&&sql.startsWith('SELECT destino_tipo'))rows[0].regla_doc=JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE'});if(tamper==='policy'&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc='{}';return rows;};
+    f.query=async(origin,sql,args)=>{const rows=await read(origin,sql,args);if(tamper==='source'&&sql.startsWith('SELECT destino_tipo'))rows[0].regla_doc=JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE'});if(tamper==='policy'&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc='{}';if(tamper==='legacy-policy'&&args[0]===s.profiles[2].versionId&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc=JSON.stringify({ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE'});return rows;};
     await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query),/DATE_PUBLICATION_(SOURCE|POLICY)_CHANGED/);assert.equal(f.calls.length,0);
   }
 });
