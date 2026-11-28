@@ -705,3 +705,20 @@ Preflight SELECT verifica clasificación de siete columnas, relación/permisos, 
 Verificación local:42/42 tests existentes PASS (política de carga DOC88, controles físicos/canónicos DOC117 y longitud Egresos DOC120). Diez protocolos VM PASS: éxito, fallo de fuente, baseline cambiado, acuse perdido, segundo envío, metadato mutador, proyección fallida, nombre incorrecto, bytes distintos y expediente incorrecto. Todos los límites externos del protocolo se sustituyen y los no previstos fallan; sus controles físicos son simulados, mientras los42 tests ejercitan los helpers existentes. No equivale a prueba autenticada ni física nueva. Sintaxis y --check sin conexión PASS; no hubo SQL/HTTP real en esta preparación. Manifiesto/consola/logs/datos de ejecución excluidos en .tmp/doc128-document-regression-window.
 
 7.7 sigue abierta35/36 y la propuesta local diez acreditados/cinco pendientes no se aplica a tasks.md. Incluso si la próxima carga pasa, seguirán pendientes la importación real de Egresos y los otros tres recorridos indicados arriba. Sin producto/DLL/build nuevos; se conservan las paradas y resultados reales anteriores.
+
+<a id="regresion-documental-detenida"></a>
+
+### Calificación Egresos PASS; carga detenida antes del envío — 2026-11-28
+
+Autorización explícita posterior del usuario para c86002c53b6679d47bed520b9f28a993: una carga de677 bytes a467/8/1072/tipo50, cuenta141/empresa2 y Egresos exclusivamente SELECT, con los límites preparados. Ejecución HEAD3f6439923ebb2b7c0fa6a8a5e5aad1e51ad2fdf8, misma DLL14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512. Entrada privada completada20:57:56.856Z; ejecución terminada21:01:55.357Z,238501ms. No se superaron los15 minutos ni los presupuestos.
+
+| Comprobación | Resultado y límite |
+| --- | --- |
+| Calificación Egresos | EJECUTADO_OK, SELECT real: perfil28/publicación vigente45/gabinete10; regla y capacidad física255, máximo de fuente77 en25153 registros y cero excedentes. La referencia histórica43 no se impuso sobre la publicación vigente. No hay importación real ni documentos Egresos creados. |
+| Carga individual | NO_EJECUTADO. Primer fallo DOC128_READ_SINGLE_FILE_ALREADY_PRESENT en SINGLE_SELECT_PREFLIGHT: doc110-carga-individual.pdf ya estaba en expediente467/empresa2. Se detuvo antes de abrir navegador, autenticar en aplicación o enviar archivo. No cambiar el nombre/destino, reenviar ni borrar el archivo existente automáticamente. |
+| Control final | EJECUTADO_OK.89 SELECT totales,0 HTTP/ASMX/sesiones/POST de almacenamiento, sin retry ni violaciones; todos los deltas nuevos0. Recursos anteriores y metadatos Egresos conservados. Planes103/104/revisión1/fechas/huellas,publicaciones38/47/48,preparaciones13–16 y lotes58/59 preservados. Conteos físicos antes/después:10 planes/2 lotes/36 expedientes/3219 documentos. |
+| Salida | STOPPED_REVIEW_REQUIRED; primer fallo de archivo conservado. El código terminal DOC128_READ_REQUIRED_DOCUMENT_COVERAGE corresponde a cobertura requerida incompleta después del postflight exitoso; no indica que falló el control final. Credenciales liberadas y consola35724 cerrada naturalmente con exitCode2 a21:01:55.3938395Z. |
+
+Manifiesto CONSUMED_STOPPED. Original autorizado,claim,estado,salida,resumen y huellas de artefactos preservados fuera de Git en .tmp/doc128-document-regression-window. No volver a lanzar esta consola ni reutilizar la autorización para otro archivo. La próxima carga requiere concretar un nombre nuevo y autorizar su alcance; no se inició otra ventana. No hubo cambios de producto,DLL,permisos,perfiles o despliegues.
+
+7.7 permanece abierta35/36; propuesta local diez acreditados/cinco pendientes sin aplicar. Esta revisión acredita la compatibilidad actual de longitudes Egresos mediante SELECT, sin cerrar la importación real ni la carga individual. Los42 tests existentes y10 protocolos simulados de preparación conservan su procedencia; no se suman ni se reclasifican como nuevas pruebas autenticadas.
