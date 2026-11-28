@@ -14,7 +14,7 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC114_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function safePlanObservation(value){
-  if(!object(value)||!['PrepararPlan','ConsultarRevisionPlan','ConsultarPreparacionPlan'].includes(value.operation)||!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599||typeof value.domainEnvelope!=='boolean'||typeof value.hasData!=='boolean')return null;
+  if(!object(value)||!['PrepararPlan','RegistrarPartePreparacion','ConsultarRevisionPlan','ConsultarPreparacionPlan'].includes(value.operation)||!Number.isInteger(value.httpStatus)||value.httpStatus<100||value.httpStatus>599||typeof value.domainEnvelope!=='boolean'||typeof value.hasData!=='boolean')return null;
   const codes=['OK','SOLICITUD_INVALIDA','ACCESO_DENEGADO','CONFIGURACION_INVALIDA','CONFLICTO_REVISION','LIMITE_EXCEDIDO','CAPACIDAD_NO_DISPONIBLE','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','ERROR_INTERNO','ORIGEN_CAMBIADO','ORIGEN_NO_DISPONIBLE','ESQUEMA_FUENTES_INCOMPLETO'];
   return {operation:value.operation,httpStatus:value.httpStatus,code:codes.includes(value.code)?value.code:null,domainEnvelope:value.domainEnvelope,hasData:value.hasData,...(/^[a-f0-9]{32}$/.test(value.operationId||'')?{operationId:value.operationId}:{})};
 }
@@ -22,6 +22,7 @@ function planResponseError(code,operation,response,body){
   const error=Error('DOC114_'+code);
   const observation=safePlanObservation({operation,httpStatus:response?.status?.(),code:body?.codigo,domainEnvelope:typeof body?.ok==='boolean'&&typeof body?.codigo==='string',hasData:body?.datos!=null,operationId:body?.operacionId});
   if(observation)error.observation=observation;
+  if(body?.ok===false&&body.datos==null)error.domainRejected=true;
   return error;
 }
 const stable=v=>JSON.stringify(canonical(v));
@@ -535,4 +536,26 @@ function assertAuthorityReadDenial(value,rejected){
   }
   return observation;
 }
-module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation,assertOperationalPlanContext,assertAuthorityReadDenial};
+async function registerDatePartsConcurrently(clients,requests){
+  check(Array.isArray(clients)&&clients.length===2&&clients[0]!==clients[1]&&clients.every(c=>typeof c?.request==='function'),'DATE_RACE_CLIENTS_INVALID');
+  check(Array.isArray(requests)&&requests.length===2,'DATE_RACE_REQUESTS_INVALID');
+  const payloads=structuredClone(requests);
+  check(payloads.every(p=>object(p)&&Object.keys(p).length===6&&Object.keys(p).every(k=>['preparacionId','revisionEsperada','tipo','numero','raices','archivos'].includes(k))&&id(p.preparacionId)&&Number.isInteger(p.revisionEsperada)&&p.revisionEsperada>0&&p.revisionEsperada<4294967295&&p.tipo==='RAICES'&&Number.isInteger(p.numero)&&p.numero>0&&Array.isArray(p.raices)&&p.raices.length===1&&Array.isArray(p.archivos)&&p.archivos.length===0&&['2024-02-29','2025-04-01'].includes(p.raices[0]?.fechaInicialImportacion)),'DATE_RACE_REQUESTS_INVALID');
+  check(payloads[0].preparacionId===payloads[1].preparacionId&&payloads[0].revisionEsperada===payloads[1].revisionEsperada&&Math.abs(payloads[0].numero-payloads[1].numero)>1&&payloads[0].raices[0].fechaInicialImportacion!==payloads[1].raices[0].fechaInicialImportacion,'DATE_RACE_REQUESTS_INVALID');
+  let release,inFlight=0,peakInFlight=0;const gate=new Promise(resolve=>{release=resolve;});
+  const pending=clients.map((client,i)=>(async()=>{
+    await gate;inFlight++;peakInFlight=Math.max(peakInFlight,inFlight);
+    try{return await client.request('RegistrarPartePreparacion',payloads[i]);}finally{inFlight--;}
+  })());
+  release();const outcomes=await Promise.allSettled(pending),accepted=outcomes.map((x,i)=>x.status==='fulfilled'?i:-1).filter(i=>i>=0);
+  check(accepted.length===1&&peakInFlight===2,'DATE_RACE_NOT_SERIALIZED');
+  const winnerIndex=accepted[0],loserIndex=1-winnerIndex,failed=outcomes[loserIndex];
+  const observation=safePlanObservation(failed.reason?.observation);
+  if(failed.status!=='rejected'||failed.reason?.domainRejected!==true||observation?.operation!=='RegistrarPartePreparacion'||observation.httpStatus!==409||observation.code!=='CONFLICTO_REVISION'||!observation.domainEnvelope||observation.hasData){
+    const error=Error('DOC114_DATE_RACE_CONFLICT_NOT_VERIFIED');if(observation)error.observation=observation;throw error;
+  }
+  const state=outcomes[winnerIndex].value,expected=payloads[winnerIndex];
+  check(state?.preparacionId===expected.preparacionId&&state.revision===expected.revisionEsperada+1&&state.estado==='BORRADOR'&&state.partesRecibidas===1&&state.fechaInicialImportacion===expected.raices[0].fechaInicialImportacion,'DATE_RACE_STATE_INVALID');
+  return {preparacionId:state.preparacionId,revision:state.revision,fechaInicialImportacion:state.fechaInicialImportacion,winnerIndex,acceptedPart:expected.numero,rejectedPart:payloads[loserIndex].numero,peakInFlight,conflict:observation};
+}
+module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation,assertOperationalPlanContext,assertAuthorityReadDenial,registerDatePartsConcurrently};

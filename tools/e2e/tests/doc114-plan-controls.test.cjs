@@ -237,3 +237,35 @@ test('FI13 no acepta denegacion de sesion/CSRF, otro HTTP, datos o envoltura inc
  assert.throws(()=>assertAuthorityReadDenial(null),/DENIAL_NOT_VERIFIED/);
  for(const rejected of [undefined,false,1,'true'])assert.throws(()=>assertAuthorityReadDenial(valid,rejected),/DENIAL_NOT_VERIFIED/);
 });
+
+for(const winner of [0,1])test('FI06 carrera con clientes reales de soporte conserva un ganador y un conflicto, ganador'+winner,async()=>{
+ const {createPreparationClient,registerDatePartsConcurrently}=require('./support/doc114-plan-importacion.cjs');
+ const scope={environment:true,account:true,select:true,effects:true,discardable:true,maximumPreparations:1,scenario:'PLAN-FI'},clients=[];let sent=0,release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ for(let i=0;i<2;i++){
+  const auth={page:{locator:()=>({getAttribute:async()=>'PRIVATE_TOKEN_'+i})},context:{request:{post:async(url,options)=>{
+   assert.equal(options.maxRetries,0);assert.equal(options.maxRedirects,0);const p=options.data.solicitud;
+   if(url.endsWith('/IniciarPreparacionPlan'))return {status:()=>200,json:async()=>({ok:true,datos:{preparacionId:'200',revision:1}})};
+   assert.ok(url.endsWith('/RegistrarPartePreparacion'));if(++sent===2)release();await gate;
+   return i===winner?{status:()=>200,json:async()=>({ok:true,datos:{preparacionId:'200',revision:2,estado:'BORRADOR',partesRecibidas:1,fechaInicialImportacion:p.raices[0].fechaInicialImportacion}})}:{status:()=>409,json:async()=>({ok:false,codigo:'CONFLICTO_REVISION',datos:null,mensaje:'PRIVATE_MESSAGE'})};
+  }}}};
+  const c=createPreparationClient(auth,profile,scope,()=>{},{segmented:true});await c.refreshToken();await c.request('IniciarPreparacionPlan',{nivelRef:profile.nivelRef,versionId:profile.versionId});clients.push(c);
+ }
+ const requests=[0,1].map(i=>({preparacionId:'200',revisionEsperada:1,tipo:'RAICES',numero:i?3:1,raices:[{idCliente:'r'+i,seleccionId:'s'+i,nombre:'ROOT'+i,fechaInicialImportacion:i?'2025-04-01':'2024-02-29'}],archivos:[]}));
+ const before=structuredClone(requests),result=await registerDatePartsConcurrently(clients,requests);
+ assert.equal(result.winnerIndex,winner);assert.equal(result.peakInFlight,2);assert.equal(sent,2);assert.equal(clients[winner].uncertain,false);assert.equal(clients[1-winner].uncertain,true);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);assert.deepEqual(requests,before);
+});
+test('FI06 carrera rechaza payloads o clientes invalidos antes de enviar',async()=>{
+ const {registerDatePartsConcurrently}=require('./support/doc114-plan-importacion.cjs');let calls=0;const a={request:async()=>calls++},b={request:async()=>calls++};
+ await assert.rejects(registerDatePartsConcurrently([a,a],[]),/CLIENTS_INVALID/);await assert.rejects(registerDatePartsConcurrently([a,b],[]),/REQUESTS_INVALID/);assert.equal(calls,0);
+});
+test('FI06 carrera no convierte doble aceptacion o rechazo sin prueba de dominio en PASS',async()=>{
+ const {registerDatePartsConcurrently}=require('./support/doc114-plan-importacion.cjs');
+ const requests=[1,3].map((n,i)=>({preparacionId:'200',revisionEsperada:1,tipo:'RAICES',numero:n,raices:[{fechaInicialImportacion:i?'2025-04-01':'2024-02-29'}],archivos:[]}));
+ const ok=()=>({request:async()=>({preparacionId:'200',revision:2,estado:'BORRADOR',partesRecibidas:1,fechaInicialImportacion:'2024-02-29'})});
+ await assert.rejects(registerDatePartsConcurrently([ok(),ok()],requests),/NOT_SERIALIZED/);
+ for(const change of [{domainRejected:false},{httpStatus:503},{code:'ACCESO_DENEGADO'},{hasData:true}]){
+  const bad={request:async()=>{const error=Error('PRIVATE_BODY');error.domainRejected=change.domainRejected??true;error.observation={operation:'RegistrarPartePreparacion',httpStatus:409,code:'CONFLICTO_REVISION',domainEnvelope:true,hasData:false,...change};throw error;}};
+  await assert.rejects(registerDatePartsConcurrently([ok(),bad],requests),e=>{assert.equal(e.message,'DOC114_DATE_RACE_CONFLICT_NOT_VERIFIED');assert.doesNotMatch(JSON.stringify(e),/PRIVATE/);return true;});
+ }
+});
