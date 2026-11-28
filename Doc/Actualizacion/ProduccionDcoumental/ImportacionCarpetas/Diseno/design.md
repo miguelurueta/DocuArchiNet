@@ -285,7 +285,7 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 | tests/ImportacionCarpetasPreparacionSegmentadaBehaviorTests.cs | Ampliar existente | Casos .NET de preparación, recuperación, consumidores y respuestas; runner DOC110. | D-04–D-07/D-10 |
 | tests/ImportacionCarpetasBehaviorTests.cs | Ampliar arnés existente | Binding JavaScriptSerializer con firmas reales, rechazo HTTP de objetos/arrays, guard/CSRF/sesión/límites y equivalencia de esquema XML de entrada. | D-03/D-06/D-10 |
 | tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json | Nuevo sintético; capturado antes de ampliar modelos | Expectativas sintéticas capturadas antes de ampliar modelos; arnés de comportamiento. | D-01 |
-| tests/doc110-perfil-importacion-editor.test.cjs | Ampliar existente | Editor/normalización/obligatoriedad/accesibilidad. | D-08 |
+| tests/doc110-perfil-importacion-editor.test.cjs | Ampliar existente | Editor/normalización/obligatoriedad/accesibilidad; publicados comprueban bloqueo efectivo de todos los campos mediante :disabled, incluido fieldset. | D-08 |
 | tests/doc110-perfil-importacion-client.test.cjs | Ampliar existente | Contrato del ensayo/errores/cliente. | D-08 |
 | tests/doc111-importacion-carpetas-client.test.cjs | Ampliar existente | Calendario por perfil y revisión obsoleta. | D-09 |
 | tests/doc120-preparacion-segmentada.test.cjs | Ampliar existente | Partes, fecha única y recuperación/idempotencia. | D-05/D-06 |

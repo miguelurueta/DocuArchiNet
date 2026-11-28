@@ -338,7 +338,7 @@ test('Reglas plegables: barra bloqueada durante solicitud y publicada, disponibl
     const p=profile('PUBLICADA');p.Version.Reglas=[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'CODIGO',FuenteTipo:'CARPETA',TipoValor:'TEXTO',LongitudMaxima:45}];const original=JSON.stringify(p);open(published,p);
     assert.equal(published.w.document.querySelector('[data-doc110=agregar-regla]').disabled,true);
     const panel=published.w.document.querySelector('[data-doc110=regla]');panel.open=true;
-    assert.ok(panel.querySelector('input').matches(':disabled'));assert.equal(JSON.stringify(p),original);
+    const fields=Array.from(panel.querySelectorAll('input,select,textarea'));assert.ok(fields.length>0&&fields.every(el=>el.matches(':disabled')));assert.equal(JSON.stringify(p),original);
     assert.equal(published.calls.some(c=>['GuardarBorrador','PublicarVersion'].includes(c.operation)),false);
   }finally{published.dom.window.close();}
 });
