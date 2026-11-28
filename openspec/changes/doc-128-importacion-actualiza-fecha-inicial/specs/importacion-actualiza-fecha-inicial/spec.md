@@ -136,6 +136,8 @@ El sistema SHALL cumplir RQ-10 (D-10): Sin autorización o con recurso ajeno/JSO
 ### Requirement: RQ-11 Verificación y evidencia
 El sistema SHALL cumplir RQ-11 (D-11): El cierre exige resultados por escenario y mantiene abierta toda verificación real sin autorización o ambiente.
 
+Alcance de aceptación aclarado por el usuario: operación con una sola empresa, empresa2 en este ambiente. FI-13 real comprueba propietario y permiso con cuentas de esa empresa. El cruce real entre empresas se clasifica NO_EJECUTADO por estar fuera del alcance solicitado; no requiere otra empresa para cerrar esta instalación. Esto no modifica RQ-10 ni elimina las guardas de empresa o su regresión local.
+
 #### Scenario: Resultados comprobables
 - **WHEN** se prepara la evidencia de entrega
 - **THEN** se clasifica FI-01–FI-14 como EJECUTADO_OK, FALLIDO o NO_EJECUTADO con comando, alcance y motivo; los mocks no acreditan integración real

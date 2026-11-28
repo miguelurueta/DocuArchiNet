@@ -110,6 +110,8 @@ El ID local de preparación sirve solo como referencia. Las operaciones de resul
 
 Conservar ADMINISTRAR_PERFILES_IMPORTACION frente a IMPORTAR_CARPETAS y la autoridad por propietario/ámbito/nivel/recurso. El ASMX y RequestGuard existentes releen el JSON cerrado, verifican sesión/CSRF/origen/límites y delegan autorización. No agregar flags, listas de usuarios/grupos ni endpoints de prueba.
 
+Alcance operativo aclarado por el usuario: siempre una sola empresa, empresa2 en el ambiente DOC128. La aceptación real FI-13 usa otros usuarios/propietarios y falta de permiso dentro de esa empresa; no exige cuenta o E2E de otra empresa. El cruce entre empresas se registra NO_EJECUTADO por estar fuera del alcance solicitado y no como PASS o bloqueo pendiente de esta instalación. Se conservan los filtros y las comprobaciones de empresa del producto y su regresión local.
+
 Pruebas negativas deben comprobar ausencia de filtraciones/efectos y mismas reglas para la fecha. Consultar estado/revisión no cambia tarea, estado o auditoría ni llama adaptadores. Controles de integración únicamente SELECT; ningún SQL aplicado automáticamente.
 
 ### D-11 — Evidencia por escenario y verificación real (RQ-11)

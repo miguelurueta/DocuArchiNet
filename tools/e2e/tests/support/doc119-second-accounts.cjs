@@ -31,19 +31,19 @@ async function selectSecondAccount(query,lotId,choose){
   return {userRef:selected.userRef,login:selected.login,companyRef:catalog.companyRef};
 }
 function validateAuthorityReadAccount(row,role,owner){
-  check(['OTHER_OWNER','OTHER_COMPANY','NO_IMPORT_PERMISSION'].includes(role)&&id(owner?.userRef)&&id(owner?.ambitoRef),'AUTHORITY_ROLE_INVALID');
+  check(['OTHER_OWNER','NO_IMPORT_PERMISSION'].includes(role)&&id(owner?.userRef)&&id(owner?.ambitoRef),'AUTHORITY_ROLE_INVALID');
   check(row&&id(String(row.user_ref))&&id(String(row.company_ref))&&String(row.active)==='1'&&String(row.profile_count)==='1'&&String(row.login_count)==='1'&&['0','1'].includes(String(row.can_import)),'AUTHORITY_ACCOUNT_INVALID');
   const userRef=String(row.user_ref),companyRef=String(row.company_ref),canImport=String(row.can_import)==='1';
   check(userRef!==owner.userRef,'AUTHORITY_OWNER_NOT_DISTINCT');
-  check(role==='OTHER_COMPANY'?companyRef!==owner.ambitoRef:companyRef===owner.ambitoRef,'AUTHORITY_COMPANY_MISMATCH');
+  check(companyRef===owner.ambitoRef,'AUTHORITY_COMPANY_MISMATCH');
   check(canImport===(role!=='NO_IMPORT_PERMISSION'),'AUTHORITY_PERMISSION_MISMATCH');
   return {role,userRef,companyRef,active:true,canImport};
 }
 async function readAuthorityReadAccount(query,login,role,owner){
   check(typeof query==='function'&&typeof login==='string'&&login.trim().length>0&&login.trim().length<=128&&!/[\u0000-\u001f\u007f-\u009f]/.test(login)&&login.trim().toUpperCase()!=='CONSULTAPUBLICO','AUTHORITY_LOGIN_INVALID');
-  check(['OTHER_OWNER','OTHER_COMPANY','NO_IMPORT_PERMISSION'].includes(role)&&id(owner?.userRef)&&id(owner?.ambitoRef),'AUTHORITY_ROLE_INVALID');
+  check(['OTHER_OWNER','NO_IMPORT_PERMISSION'].includes(role)&&id(owner?.userRef)&&id(owner?.ambitoRef),'AUTHORITY_ROLE_INVALID');
   let rows;
-  try{rows=await query('SELECT u.id_Remit_Dest_Int AS user_ref,u.Empresa_Gestion_Documental_id_empresa AS company_ref,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS can_import,(SELECT COUNT(*) FROM remit_dest_interno_perfil_produccion p2 WHERE p2.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int) AS profile_count,(SELECT COUNT(*) FROM remit_dest_interno u2 WHERE TRIM(u2.Login_Usuario)=TRIM(u.Login_Usuario)) AS login_count FROM remit_dest_interno u INNER JOIN empresa_gestion_documental e ON e.ID_EMPRESA=u.Empresa_Gestion_Documental_id_empresa INNER JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE TRIM(u.Login_Usuario)=? LIMIT 2',[login.trim()]);}
+  try{rows=await query('SELECT u.id_Remit_Dest_Int AS user_ref,u.Empresa_Gestion_Documental_id_empresa AS company_ref,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS can_import,(SELECT COUNT(*) FROM remit_dest_interno_perfil_produccion p2 WHERE p2.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int) AS profile_count,(SELECT COUNT(*) FROM remit_dest_interno u2 WHERE TRIM(u2.Login_Usuario)=TRIM(u.Login_Usuario)) AS login_count FROM remit_dest_interno u INNER JOIN empresa_gestion_documental e ON e.ID_EMPRESA=u.Empresa_Gestion_Documental_id_empresa INNER JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.Empresa_Gestion_Documental_id_empresa=? AND TRIM(u.Login_Usuario)=? LIMIT 2',[owner.ambitoRef,login.trim()]);}
   catch{throw Error('DOC119_AUTHORITY_ACCOUNT_LOOKUP_FAILED');}
   check(Array.isArray(rows)&&rows.length===1,'AUTHORITY_ACCOUNT_NOT_UNIQUE');
   return validateAuthorityReadAccount(rows[0],role,owner);
