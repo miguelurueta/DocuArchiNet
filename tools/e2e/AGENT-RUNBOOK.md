@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: cuentas encontradas; FI-13 detenido antes del login — 2026-11-28
+
+Búsqueda solicitada d3fad917... FOUND_BOTH_ROLES: tres SELECT/empresa2, cero HTTP/sesiones/escrituras. Candidata con permiso ID136; al menos30 sin permiso, incluida194, límite30 alcanzado. Nombres solo en consola privada, archivos excluidos con IDs/roles; cero contraseñas de aplicación consultadas. Credenciales MySQL liberadas, consola9160 exitCode0. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-cuentas-encontradas).
+
+FI-13 revisión2/96adc57a CONSUMED_STOPPED: dos SELECT en QUALIFY_ACCOUNTS, segunda cuenta introducida sin una referencia única; DOC119_AUTHORITY_ACCOUNT_NOT_UNIQUE. Seis casos NO_EJECUTADO, cero login/HTTP/sesiones/retry/escrituras; sin baseline de recursos o postflight. No atribuir el fallo a contraseña o producto. Credenciales liberadas, consola35320 exitCode2 natural. Fijar IDs/cuentas verificadas y disponer de sus contraseñas antes de una continuación; no repetir la ventana consumida o cambiar permisos.7.7 abierta35/36, empresa2 exclusiva y14/14 real anterior preservado. Los apartados siguientes son cortes históricos.
+
 ## DOC128: FI-13 de autoridad preparado, sin ejecutar — 2026-11-27
 
 Por aclaración expresa del usuario, la operación es de una sola empresa: empresa2. No solicitar cuenta de otra empresa ni ejecutar cruce entre empresas; queda fuera del alcance operativo, sin contarlo como PASS. Las guardas existentes del producto siguen vigentes. Ventana96adc57ae116882916a4624ab27717c5 revisión2 PREPARED_NOT_AUTHORIZED: seis lecturas negativas (planes95/97 y preparación13) desde dos cuentas existentes de empresa2: otro propietario con permiso y otra sin IMPORTAR_CARPETAS. SELECT filtra empresa y login introducido, sin contraseñas, enumeración o permisos nuevos. openSession compartido conserva sesión sin control solo en modo explícito de prueba sin efectos; cada caso exige ok=false/403 ACCESO_DENEGADO/datos nulos.130/130 soporte local PASS, sin SQL/HTTP reales nuevos. [Preparación, reutilización y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-autoridad-preparada).
