@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: FI-13 lecturas6/6 PASS y ventana consumida — 2026-11-28
+
+f169f620.../revisión4 CONSUMED_PASS, HEADdad325d6/misma DLL14305e7f...307512: cuentas136/194 de empresa2 resueltas por SELECT y ambos logins acreditados tras confirmar disponibilidad de credenciales. Cada cuenta recibió403 ACCESO_DENEGADO/ok=false/datos nulos al leer planes95/97 y preparación13:6/6 PASS.136 como otro propietario con token propio;194 sin IMPORTAR_CARPETAS y sin control/token de importación.60 SELECT/496 HTTP/6 ASMX de lectura/dos sesiones; cero negocio escrito, retry o violaciones. Postflight completo, recursos/cuentas/fechas/conteos intactos. Credenciales liberadas, consola38448 exitCode0 natural. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-lecturas-pass).
+
+No repetir/ampliar esta autorización consumida. Conservar96adc57a/4687d01b y sus paradas sin reclasificarlas;14/14 real anterior y134 locales preservados.7.7 abierta35/36: este bloque acredita lecturas, no revocación/escrituras ajenas ni los otros escenarios integrales pendientes. Empresa2 exclusiva, sin producto/DLL/build nuevos. Evidencia privada en .tmp/doc128-fi13-valid-credentials. Los apartados siguientes son cortes históricos.
+
 ## DOC128: IDs136/194 validados, login136 rechazado y ventana consumida — 2026-11-28
 
 4687d01b.../revisión3 CONSUMED_STOPPED, HEADffcdcaee: SELECT resolvió136/194 y sus roles de empresa2; preflight correcto. Primer login136 rechazado con DOC111_LOGIN_CREDENTIALS_REJECTED. Seis casos FI-13 NO_EJECUTADO, sin login194, retry o llamadas a importación.60 SELECT/100 HTTP/0 ASMX de importación, un contexto de navegador/cero logins acreditados. SELECT final completo: cuentas, planes/publicaciones/preparaciones/partes, lotes58/59, fechas y conteos intactos. Credenciales liberadas, consola37412 exitCode2 natural. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-login-rechazado).
