@@ -512,4 +512,20 @@ async function runPlanSession(auth,session,authorization,query,onReference=()=>{
   check(session.scenario!=='PLAN-03'||restored,'RESTORATION_NOT_CONFIRMED');
   return {scenario:session.scenario,status:'PASS',attempts,preparations,rejections,...(resume?{resumedPlans}:{}),...(session.scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{}),...(session.scenario==='PLAN-FI-NEG'?{dateContractRejected:true,partialDateRejected:true,legacyDateRejected:true,publicationUnchanged:true}:{}),confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:session.scenario==='PLAN-03'?restored:null};
 }
-module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation};
+function assertOperationalPlanContext(context,opening,identity,nivelRef){
+  // Test resource qualification only; the server still authorizes every read.
+  const openingValid=object(opening)&&id(nivelRef)&&opening.nivelRef===nivelRef&&typeof opening.rutaCanonica==='string'&&opening.rutaCanonica.trim().length>0&&typeof opening.selloDestino==='string'&&/^[a-f0-9]{64}$/.test(opening.selloDestino);
+  const observation={
+    openingValid,
+    identityMatches:object(context)&&object(identity)&&id(identity.userRef)&&id(identity.ambitoRef)&&context.UsuarioRef===identity.userRef&&context.AmbitoRef===identity.ambitoRef,
+    levelMatches:object(context)&&id(nivelRef)&&context.NivelRef===nivelRef,
+    importAllowed:object(context)&&context.PuedeImportar===true,
+    routeMatches:openingValid&&object(context)&&context.RutaCanonica===opening.rutaCanonica,
+    stampMatches:openingValid&&object(context)&&context.SelloDestino===opening.selloDestino
+  };
+  if(!Object.values(observation).every(v=>v===true)){
+    const error=Error('DOC114_PLAN_CONTEXT_NOT_OPERATIONAL');error.contextObservation=observation;throw error;
+  }
+  return observation;
+}
+module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation,assertOperationalPlanContext};

@@ -1,7 +1,32 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {createPlanControls,runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+const {createPlanControls,runPlanSession,assertOperationalPlanContext}=require('./support/doc114-plan-importacion.cjs');
 const profile=require('../profiles/doc111-importacion-carpetas.profile.example.json');
+test('calificacion HTTP conserva contexto operativo coincidente sin normalizar o mutar',()=>{
+ const opening={nivelRef:'7',rutaCanonica:'Destino operativo',selloDestino:'a'.repeat(64)},identity={userRef:'141',ambitoRef:'2'};
+ const context={UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7',PuedeImportar:true,RutaCanonica:opening.rutaCanonica,SelloDestino:opening.selloDestino};
+ const before=structuredClone({context,opening,identity});
+ assert.deepEqual(assertOperationalPlanContext(context,opening,identity,'7'),{openingValid:true,identityMatches:true,levelMatches:true,importAllowed:true,routeMatches:true,stampMatches:true});
+ assert.deepEqual({context,opening,identity},before);
+});
+for(const [label,change]of Object.entries({synthetic:{RutaCanonica:'DOC-120 / E2E existente / nivel 7',SelloDestino:'b'.repeat(64)},owner:{UsuarioRef:'142'},company:{AmbitoRef:'3'},level:{NivelRef:'8'},permission:{PuedeImportar:false},routeWhitespace:{RutaCanonica:'Destino operativo '},stampCase:{SelloDestino:'A'.repeat(64)}}))test('calificacion HTTP rechaza '+label+' antes del transporte sin filtrar contexto',async()=>{
+ const opening={nivelRef:'7',rutaCanonica:'Destino operativo',selloDestino:'a'.repeat(64)},identity={userRef:'141',ambitoRef:'2'};
+ const context={UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7',PuedeImportar:true,RutaCanonica:opening.rutaCanonica,SelloDestino:opening.selloDestino,...change};
+ let posts=0;
+ await assert.rejects(async()=>{assertOperationalPlanContext(context,opening,identity,'7');posts++;},error=>{
+  assert.equal(error.message,'DOC114_PLAN_CONTEXT_NOT_OPERATIONAL');
+  assert.equal(Object.keys(error.contextObservation).length,6);assert.ok(Object.values(error.contextObservation).every(v=>typeof v==='boolean'));
+  assert.equal(Object.values(error.contextObservation).every(Boolean),false);
+  assert.doesNotMatch(JSON.stringify(error),/Destino|DOC-120|141|142|[ab]{64}/);return true;
+ });assert.equal(posts,0);
+});
+test('calificacion HTTP rechaza apertura o identidad ausente/invalida sin TypeError',()=>{
+ const opening={nivelRef:'7',rutaCanonica:'Destino operativo',selloDestino:'a'.repeat(64)},identity={userRef:'141',ambitoRef:'2'};
+ const context={UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7',PuedeImportar:true,RutaCanonica:opening.rutaCanonica,SelloDestino:opening.selloDestino};
+ for(const invalid of [null,[],{}, {...opening,nivelRef:'8'},{...opening,rutaCanonica:' '},{...opening,selloDestino:'invalid'}])assert.throws(()=>assertOperationalPlanContext(context,invalid,identity,'7'),/DOC114_PLAN_CONTEXT_NOT_OPERATIONAL/);
+ for(const invalid of [null,[],{}, {...identity,userRef:'0'}])assert.throws(()=>assertOperationalPlanContext(context,opening,invalid,'7'),/DOC114_PLAN_CONTEXT_NOT_OPERATIONAL/);
+ for(const invalid of [null,[],{}])assert.throws(()=>assertOperationalPlanContext(invalid,opening,identity,'7'),/DOC114_PLAN_CONTEXT_NOT_OPERATIONAL/);
+});
 test('control documental aplica empresa del inventario y vincula documento, inventario, expediente y gabinete',async()=>{
  const controls=createPlanControls(async(origin,sql,args)=>{
   assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/;|FOR UPDATE/);
