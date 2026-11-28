@@ -107,6 +107,8 @@ function loginReadFailure(error){
 }
 async function openSession(browser, profile, environment, authorization, runtime = {}) {
   check(authorization?.environment===true&&authorization?.account===true,'AUTHORIZATION_REQUIRED');
+  check(runtime.authorityReadOnlyDenied===undefined||typeof runtime.authorityReadOnlyDenied==='boolean','SESSION_OPTIONS_INVALID');
+  if(runtime.authorityReadOnlyDenied)check(authorization.select===true&&authorization.effects!==true&&authorization.discardable!==true,'READ_AUTHORIZATION_REQUIRED');
   let loginIssue=null,auth;
   const observation={postbackStatus:null,productionStatus:null,probeStatus:null,finish:'NOT_OBSERVED',body:'NOT_OBSERVED',unavailableAt:'NONE',category:'NONE',postedFields:'NOT_OBSERVED'};
   try{auth = await (runtime.createSession||createWorkflowLoginPageSession)(browser, {baseUrl: profile.baseUrl, environment,
@@ -141,7 +143,13 @@ async function openSession(browser, profile, environment, authorization, runtime
     check(response&&response.status()===200,'PRODUCTION_OPEN_FAILED');
     check(await auth.page.locator(LOGIN_SELECTORS.password).count()===0,'AUTHENTICATED_PAGE_UNAVAILABLE');
     const control=auth.page.locator('#doc111-importacion');
-    if(await control.count()!==1){
+    const controlCount=await control.count();
+    if(runtime.authorityReadOnlyDenied){
+      check(controlCount===0,'IMPORT_CONTROL_UNEXPECTED');
+      // This is session setup only. Each protected read must still prove403.
+      auth.importControlAbsent=true;auth.loginObservation=loginObservation(observation);return auth;
+    }
+    if(controlCount!==1){
       // Same read-only missing-host diagnosis used by DOC-110. No token is
       // fabricated: the server still applies authority, policy and CSRF guards.
       let diagnostic='IMPORT_CONTROL_UNAVAILABLE';
@@ -164,7 +172,7 @@ async function openSession(browser, profile, environment, authorization, runtime
   } catch(error) {
     await auth.context.close().catch(()=>{});
     error.loginObservation=loginObservation(observation);
-    if(['DOC111_PRODUCTION_OPEN_FAILED','DOC111_AUTHENTICATED_PAGE_UNAVAILABLE','DOC111_IMPORT_CONTROL_UNAVAILABLE','DOC111_TOKEN_UNAVAILABLE','DOC111_SESSION_NOT_ESTABLISHED','DOC111_IMPORT_ACCESS_DENIED','DOC111_IMPORT_CAPABILITY_UNAVAILABLE',...['LOGIN_CREDENTIALS_REJECTED','LOGIN_ACCOUNT_NOT_FOUND','LOGIN_ACCOUNT_BLOCKED','LOGIN_INPUT_REQUIRED','LOGIN_SECOND_FACTOR_REQUIRED','LOGIN_SERVICE_REJECTED','LOGIN_SERVER_REJECTED','LOGIN_POSTBACK_UNAVAILABLE','LOGIN_HTTP_REJECTED'].map(c=>'DOC111_'+c)].includes(error?.message))throw error;
+    if(['DOC111_PRODUCTION_OPEN_FAILED','DOC111_AUTHENTICATED_PAGE_UNAVAILABLE','DOC111_IMPORT_CONTROL_UNAVAILABLE','DOC111_IMPORT_CONTROL_UNEXPECTED','DOC111_TOKEN_UNAVAILABLE','DOC111_SESSION_NOT_ESTABLISHED','DOC111_IMPORT_ACCESS_DENIED','DOC111_IMPORT_CAPABILITY_UNAVAILABLE',...['LOGIN_CREDENTIALS_REJECTED','LOGIN_ACCOUNT_NOT_FOUND','LOGIN_ACCOUNT_BLOCKED','LOGIN_INPUT_REQUIRED','LOGIN_SECOND_FACTOR_REQUIRED','LOGIN_SERVICE_REJECTED','LOGIN_SERVER_REJECTED','LOGIN_POSTBACK_UNAVAILABLE','LOGIN_HTTP_REJECTED'].map(c=>'DOC111_'+c)].includes(error?.message))throw error;
     const sanitized=new Error('DOC111_PRODUCTION_OPEN_FAILED');sanitized.loginObservation=loginObservation(observation);throw sanitized;
   }
 }

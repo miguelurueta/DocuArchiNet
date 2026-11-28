@@ -706,6 +706,24 @@ test('DOC111: control ausente reutiliza diagnostico ASMX de lectura sin falsific
   }
 });
 
+test('FI13 sesion explicita sin permiso conserva login para comprobar lecturas, sin token ni diagnostico automatico',async()=>{
+ let posts=0,closed=0,attributes=0;
+ const auth={context:{close:async()=>closed++,request:{post:async()=>posts++}},page:{goto:async()=>({status:()=>200}),locator:()=>({count:async()=>0,getAttribute:async()=>attributes++})}};
+ const result=await openSession({},profile(),{},{environment:true,account:true,select:true,effects:false,discardable:false},{createSession:async()=>auth,authorityReadOnlyDenied:true});
+ assert.equal(result,auth);assert.equal(result.importControlAbsent,true);assert.equal(posts,0);assert.equal(closed,0);assert.equal(attributes,0);
+});
+test('FI13 sesion sin permiso exige ausencia exacta del control y conserva rechazo de login',async()=>{
+ for(const [controls,login,status,code]of [[1,false,200,'IMPORT_CONTROL_UNEXPECTED'],[2,false,200,'IMPORT_CONTROL_UNEXPECTED'],[0,true,200,'AUTHENTICATED_PAGE_UNAVAILABLE'],[0,false,500,'PRODUCTION_OPEN_FAILED']]){
+  let closed=0;const auth={context:{close:async()=>closed++},page:{goto:async()=>({status:()=>status}),locator:selector=>({count:async()=>selector==='#doc111-importacion'?controls:(login?1:0)})}};
+  await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true},{createSession:async()=>auth,authorityReadOnlyDenied:true}),new RegExp('^Error: DOC111_'+code+'$'));assert.equal(closed,1);
+ }
+});
+test('FI13 modo sin control no permite efectos ni inicia login sin SELECT autorizado',async()=>{
+ let sessions=0;const runtime={createSession:async()=>{sessions++;},authorityReadOnlyDenied:true};
+ for(const patch of [{select:false},{effects:true},{discardable:true}])await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true,...patch},runtime),/READ_AUTHORIZATION_REQUIRED/);
+ await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true},{...runtime,authorityReadOnlyDenied:'true'}),/SESSION_OPTIONS_INVALID/);assert.equal(sessions,0);
+});
+
 test('DOC111: diagnostico solo solicita aplicacion, no concede efectos ni acepta un PASS de carga',async()=>{
   const confirmations=[],secrets=[],args=['--diagnose','--profile',examplePath,'--scenario','EXPEDIENTE'];let seen;
   const runtime={requireInteractiveConsole(){},collectConfirmation:async(a,k)=>{confirmations.push(k);a[k]='true';},collectValue:async(s,k)=>{secrets.push(k);s[k]='PRIVATE_SENTINEL';},runChild:async(command,argv,cwd,env,options)=>{

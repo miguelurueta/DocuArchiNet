@@ -528,4 +528,11 @@ function assertOperationalPlanContext(context,opening,identity,nivelRef){
   }
   return observation;
 }
-module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation,assertOperationalPlanContext};
+function assertAuthorityReadDenial(value,rejected){
+  const observation=safePlanObservation(value);
+  if(rejected!==true||!observation||!['ConsultarRevisionPlan','ConsultarPreparacionPlan'].includes(observation.operation)||observation.httpStatus!==403||observation.code!=='ACCESO_DENEGADO'||!observation.domainEnvelope||observation.hasData){
+    const error=Error('DOC114_AUTHORITY_READ_DENIAL_NOT_VERIFIED');if(observation)error.observation=observation;throw error;
+  }
+  return observation;
+}
+module.exports={SCENARIOS,authorize,createPreparationClient,assertPreparation,createPlanControls,validateSession,runPlanSession,prepareSegmented,comparePreparationDocuments,comparePublishedSnapshot,validateResumePlan,safePlanObservation,assertOperationalPlanContext,assertAuthorityReadDenial};

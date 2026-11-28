@@ -220,3 +220,20 @@ test('lector HTTP: éxito también deja observación de contrato para diagnostic
  assert.deepEqual(client.observation,{operation:'ConsultarRevisionPlan',httpStatus:200,code:'OK',domainEnvelope:true,hasData:true,operationId:'b'.repeat(32)});
  assert.doesNotMatch(JSON.stringify(client.observation),/PRIVATE/);
 });
+
+test('FI13 denegacion de lectura exige403, codigo de autoridad y datos nulos sin conservar cuerpo',()=>{
+ const {assertAuthorityReadDenial}=require('./support/doc114-plan-importacion.cjs');
+ for(const operation of ['ConsultarRevisionPlan','ConsultarPreparacionPlan']){
+  const input={operation,httpStatus:403,code:'ACCESO_DENEGADO',domainEnvelope:true,hasData:false,operationId:'a'.repeat(32),body:'PRIVATE_BODY',headers:'PRIVATE_COOKIE'};
+  const result=assertAuthorityReadDenial(input,true);assert.equal(result.httpStatus,403);assert.doesNotMatch(JSON.stringify(result),/PRIVATE/);assert.notEqual(result,input);
+ }
+});
+test('FI13 no acepta denegacion de sesion/CSRF, otro HTTP, datos o envoltura incorrecta',()=>{
+ const {assertAuthorityReadDenial}=require('./support/doc114-plan-importacion.cjs');
+ const valid={operation:'ConsultarRevisionPlan',httpStatus:403,code:'ACCESO_DENEGADO',domainEnvelope:true,hasData:false};
+ for(const change of [{httpStatus:200},{httpStatus:401},{httpStatus:409},{httpStatus:503},{code:'SESION_REQUERIDA'},{code:'SOLICITUD_NO_VERIFICADA'},{code:'PRIVATE_CODE'},{hasData:true},{domainEnvelope:false},{operation:'PrepararPlan'},{operation:'PRIVATE_METHOD'}]){
+  assert.throws(()=>assertAuthorityReadDenial({...valid,...change,body:'PRIVATE_BODY'},true),error=>{assert.equal(error.message,'DOC114_AUTHORITY_READ_DENIAL_NOT_VERIFIED');assert.doesNotMatch(JSON.stringify(error),/PRIVATE/);return true;});
+ }
+ assert.throws(()=>assertAuthorityReadDenial(null),/DENIAL_NOT_VERIFIED/);
+ for(const rejected of [undefined,false,1,'true'])assert.throws(()=>assertAuthorityReadDenial(valid,rejected),/DENIAL_NOT_VERIFIED/);
+});
