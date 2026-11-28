@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: IDs136/194 validados, login136 rechazado y ventana consumida — 2026-11-28
+
+4687d01b.../revisión3 CONSUMED_STOPPED, HEADffcdcaee: SELECT resolvió136/194 y sus roles de empresa2; preflight correcto. Primer login136 rechazado con DOC111_LOGIN_CREDENTIALS_REJECTED. Seis casos FI-13 NO_EJECUTADO, sin login194, retry o llamadas a importación.60 SELECT/100 HTTP/0 ASMX de importación, un contexto de navegador/cero logins acreditados. SELECT final completo: cuentas, planes/publicaciones/preparaciones/partes, lotes58/59, fechas y conteos intactos. Credenciales liberadas, consola37412 exitCode2 natural. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-login-rechazado).
+
+No repetir o intentar contraseñas automáticamente, consultarlas en MySQL o cambiar permisos. Faltan credenciales de aplicación vigentes para continuar, empezando por136; su existencia/permiso no demuestra login válido. firstFailure es el rechazo de login; REQUIRED_READ_COVERAGE posterior solo registra cobertura incompleta.134/134 locales y14/14 real anterior preservados,7.7 abierta35/36. Sin producto/DLL/build nuevos. Los apartados siguientes conservan cortes históricos.
+
 ## DOC128: FI-13 con cuentas fijadas136/194 preparado — 2026-11-28
 
 Ventana nueva4687d01b1aa61a89b0863338f1cd7354 revisión3 PREPARED_NOT_AUTHORIZED, misma empresa2.136 con permiso/otro propietario y194 sin IMPORTAR_CARPETAS: SELECT por empresa/ID resuelve el login canónico en memoria. Primero credenciales MySQL SELECT y después solo dos contraseñas de aplicación; no pedir logins al operador ni consultarlos desde contraseñas. Prueba de cuenta separada del login efímero, sin nombres en manifiesto/estado.134/134 soporte PASS; sintaxis/--check sin conexión PASS. [Preparación concreta](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-ids-fijados).
