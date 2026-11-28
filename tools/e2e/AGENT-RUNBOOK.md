@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: FI-13 con cuentas fijadas136/194 preparado — 2026-11-28
+
+Ventana nueva4687d01b1aa61a89b0863338f1cd7354 revisión3 PREPARED_NOT_AUTHORIZED, misma empresa2.136 con permiso/otro propietario y194 sin IMPORTAR_CARPETAS: SELECT por empresa/ID resuelve el login canónico en memoria. Primero credenciales MySQL SELECT y después solo dos contraseñas de aplicación; no pedir logins al operador ni consultarlos desde contraseñas. Prueba de cuenta separada del login efímero, sin nombres en manifiesto/estado.134/134 soporte PASS; sintaxis/--check sin conexión PASS. [Preparación concreta](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-ids-fijados).
+
+Seis negativos sobre95/97/13, IIS local HTTPS/GESTOR/MembershipUsers: dos sesiones/15 minutos,64 SELECT/600 HTTP/8 ASMX máximos, cero negocio escrito, permisos, cargas o despliegues. Primer fallo detiene sin retry; SELECT final propuesto aun ante fallo. Fuentes/DLL/HEAD fijados y claim único en .tmp/doc128-fi13-pinned-window. Conservar96adc57a CONSUMED_STOPPED y búsqueda d3fad917; no repetirlos.7.7 abierta35/36 y14/14 anterior intacto. Los apartados siguientes conservan cortes históricos.
+
 ## DOC128: cuentas encontradas; FI-13 detenido antes del login — 2026-11-28
 
 Búsqueda solicitada d3fad917... FOUND_BOTH_ROLES: tres SELECT/empresa2, cero HTTP/sesiones/escrituras. Candidata con permiso ID136; al menos30 sin permiso, incluida194, límite30 alcanzado. Nombres solo en consola privada, archivos excluidos con IDs/roles; cero contraseñas de aplicación consultadas. Credenciales MySQL liberadas, consola9160 exitCode0. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#fi13-cuentas-encontradas).

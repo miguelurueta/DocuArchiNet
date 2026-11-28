@@ -48,4 +48,16 @@ async function readAuthorityReadAccount(query,login,role,owner){
   check(Array.isArray(rows)&&rows.length===1,'AUTHORITY_ACCOUNT_NOT_UNIQUE');
   return validateAuthorityReadAccount(rows[0],role,owner);
 }
-module.exports={sourceLot,findSecondAccounts,selectSecondAccount,validateAuthorityReadAccount,readAuthorityReadAccount};
+async function readAuthorityReadAccountById(query,userRef,role,owner){
+  check(typeof query==='function'&&id(userRef)&&['OTHER_OWNER','NO_IMPORT_PERMISSION'].includes(role)&&id(owner?.userRef)&&id(owner?.ambitoRef),'AUTHORITY_REFERENCE_INVALID');
+  let rows;
+  try{rows=await query('SELECT u.id_Remit_Dest_Int AS user_ref,u.Login_Usuario AS login,u.Empresa_Gestion_Documental_id_empresa AS company_ref,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS can_import,(SELECT COUNT(*) FROM remit_dest_interno_perfil_produccion p2 WHERE p2.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int) AS profile_count,(SELECT COUNT(*) FROM remit_dest_interno u2 WHERE TRIM(u2.Login_Usuario)=TRIM(u.Login_Usuario)) AS login_count FROM remit_dest_interno u INNER JOIN empresa_gestion_documental e ON e.ID_EMPRESA=u.Empresa_Gestion_Documental_id_empresa INNER JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.Empresa_Gestion_Documental_id_empresa=? AND u.id_Remit_Dest_Int=? LIMIT 2',[owner.ambitoRef,userRef]);}
+  catch{throw Error('DOC119_AUTHORITY_ACCOUNT_LOOKUP_FAILED');}
+  check(Array.isArray(rows)&&rows.length===1,'AUTHORITY_ACCOUNT_NOT_UNIQUE');
+  const account=validateAuthorityReadAccount(rows[0],role,owner),login=typeof rows[0].login==='string'?rows[0].login.trim():'';
+  check(account.userRef===userRef,'AUTHORITY_REFERENCE_CHANGED');
+  check(login.length>0&&login.length<=128&&!/[\u0000-\u001f\u007f-\u009f]/.test(login)&&login.toUpperCase()!=='CONSULTAPUBLICO','AUTHORITY_LOGIN_INVALID');
+  // The login is ephemeral session input; persist only the separate proof.
+  return {account,login};
+}
+module.exports={sourceLot,findSecondAccounts,selectSecondAccount,validateAuthorityReadAccount,readAuthorityReadAccount,readAuthorityReadAccountById};
