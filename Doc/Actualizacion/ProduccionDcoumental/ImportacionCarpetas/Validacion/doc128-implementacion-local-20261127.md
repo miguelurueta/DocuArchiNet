@@ -4,6 +4,8 @@
 
 Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 35/36; 7.7 aceptación autenticada permanece abierta. No se declara capacidad operativa de extremo a extremo ni archivo.
 
+Último resultado real: [ventana operativa2fe10584,14/14 PASS](#resultado-lectura-operativa), con63 SELECT/270 HTTP/23 ASMX de lectura y postflight completo, sin mutaciones de negocio o retry. Los contextos94/95/97 y13/14 coinciden con apertura actual; las fallas anteriores conservan su procedencia. No completa los escenarios integrales fuera de esa ventana.
+
 El [inventario único y tabla de funciones](../Diseno/design.md#doc128-inventario) detalla responsabilidades, consumidores, rutas, líneas, parámetros y retornos. No hay archivos VB nuevos ni DDL. Se ampliaron los arneses de prueba existentes; no se creó otro runner, autenticación, configuración Playwright o .env. La ampliación E2E posterior a9f0c80e4 se documenta al final; los resultados iniciales siguientes conservan su alcance histórico.
 
 ## Contrato final
@@ -421,3 +423,24 @@ Preserva documentos/revisiones/huellas93/94/95/97, los ocho planes95–102, publ
 Este bloque limita FI-01 al histórico CONSTANTE clásico y UI, FI-07 a lectura de la pareja95/97, recuperación FI-08 y guardas de contrato FI-13. No acredita histórico esquema2 por HTTP, CARPETA real, otro propietario/empresa, falta/revocación de permiso, concurrencia real, respuesta perdida, herencia física o egresos/carga individual.7.7 permanece abierta35/36 y E2E permanece FAIL hasta resolver los pendientes con evidencia de su alcance.
 
 Comprobación offline adicional con los contextos guardados:94 contra su propia referencia almacenada satisface los seis indicadores;93 conserva identidad/nivel/permiso pero falla ruta y sello. Resultado .tmp/doc128-cached-context-qualification.json; la referencia almacenada94 no se presenta como apertura actual ni prueba de autoridad vigente. OpenSpec estricto, refinamiento15/15, D-RI-07 diez archivos/24 funciones, enlaces/inventario/fixture y git diff --check PASS. No se ejecutó otra ventana real por este análisis.
+
+<a id="resultado-lectura-operativa"></a>
+## Ventana operativa autorizada:14/14 PASS y conservación completa
+
+El usuario autorizó2fe1058474340cb372e48465e7a30a14 mediante «autorizado», incluido SELECT final aun ante fallo. Ejecución sobre HEAD51ff92e4f013f4889f059ac185b62fb0563e92e2, DLL activa14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512 y seis assets servidos verificados. Cuenta141/empresa2/nivel7/gabinete10, IIS local HTTPS/GESTOR, MembershipUsers RA/DA exclusivamente SELECT. Claim2026-11-28T01:48:55.531Z; fin01:52:54.996Z,239,465 segundos. Fecha local de ejecución2026-11-27.
+
+| Casos reales | Resultado |
+| --- | --- |
+| UI-HISTORICO | 1/1 PASS: publicación38 CONSTANTE sin calendario,47 IMPORTACION vacío/requerido, cuatro cambios sin conservar selección temporal, regreso al histórico; una apertura/catalogReads1, cero preparaciones o confirmaciones. |
+| Lecturas de planes | 3/3 PASS:94/v38 clásico sin fecha de importación;95/v47 clásico y97/v47 segmentado con2024-02-29. RESUMEN/VALORES/INCIDENCIAS, revisiones/huellas, totales y documentos contrastados con persistencia SELECT. |
+| Recuperación de preparaciones | 2/2 PASS:13/revisión3/dos partes conserva2024-02-29;14/revisión1/sin partes omite fecha. Estado HTTP coincide con proyección de vencimiento sin modificar BORRADOR persistido. |
+| CSRF ausente, CSRF incorrecto y origen ajeno | 6/6 PASS: tres probes para cada operación ConsultarRevisionPlan/ConsultarPreparacionPlan; HTTP403 SOLICITUD_NO_VERIFICADA y datos nulos. |
+| JSON desconocido | 2/2 PASS: ambas operaciones rechazan HTTP400 CONFIGURACION_INVALIDA y datos nulos. |
+
+Antes de las lecturas positivas, una respuesta AbrirImportacion actual calificó los cinco contextos94/95/97/13/14: identidad, nivel, permiso, ruta y sello coincidentes. El plan93 no recibió petición API; se conservó por SELECT. Tras cada grupo de cuatro rechazos se hizo una lectura saludable distinta, ambas aceptadas; no son retries ni casos extra de los14. Total de ASMX: catálogo UI1, apertura de calificación1, páginas de planes9, preparaciones2, rechazos8 y comprobaciones saludables2 =23.
+
+Postflight completo y postflightVerified=true: documentos/revisiones/huellas93/94/95/97 iguales, ocho planes95–102 y publicaciones38/47/48 intactos; preparaciones13/14 y sus partes sin cambios. Lotes58/59 COMPLETADO, dos raíces/dos archivos cada uno; expedientes698/699 mantienen2024-02-29 y700/701 mantienen2025-04-01. Se preservan31 perfiles/48 versiones/14 preparaciones/103 partes y36 expedientes/3219 documentos del alcance. Cero preparaciones, confirmaciones, recepciones/cargas, cambios de permisos, borrados, despliegues o mutaciones de negocio; sin retry ni violaciones del guard.
+
+REAL_READONLY_HTTP_PASS,14/14,63 SELECT/270 HTTP/23 ASMX/una sesión dentro de64/600/32/15 minutos autorizados. Credenciales liberadas, navegador cerrado y consola15800 terminada naturalmente con exitCode0 a01:52:55.0197082Z. Manifiesto CONSUMED_PASS; autorización consumida, no repetir o ampliar. Originales claim/state/session/consola y manifiesto autorizado preservados con resumen/huellas en .tmp/doc128-operational-read-window, excluidos de Git.
+
+No se reclasifica la corrida487550e9 fallida ni el diagnóstico58fec75d403; se corrigió la selección del caso positivo y se ejecutó esta nueva ventana. Se complementan FI-01 CONSTANTE clásico/UI, FI-07 pareja clásica/segmentada, FI-08 recuperación con/sin raíces y FI-13 CSRF/origen/contrato. Permanecen fuera histórico esquema2 HTTP, CARPETA real, otro propietario/empresa, falta/revocación de permiso, concurrencia real, respuesta perdida, herencia física y egresos/carga individual.7.7 sigue abierta35/36 y la evidencia global E2E continúa incompleta;14/14 PASS corresponde a esta ventana acotada. Sin nuevo producto/DLL/build:106/106 soporte y las verificaciones locales anteriores se reutilizan, sin contarlos como ejecuciones nuevas.

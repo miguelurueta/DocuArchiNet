@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: ventana operativa14/14 PASS y consumida — 2026-11-27
+
+Ventana2fe1058474340cb372e48465e7a30a14 autorizada y CONSUMED_PASS, HEAD51ff92e4/DLL14305e7f...307512: UI histórica1/1, planes94/95/97 tres lecturas paginadas, recuperaciones13/14 y ocho rechazos CSRF/origen/JSON,14/14 PASS. Apertura actual califica los cinco contextos;93 sin consulta API y protegido por SELECT. Dos lecturas saludables adicionales tras los rechazos, sin retry.63 SELECT/270 HTTP/23 ASMX/una sesión; cero mutaciones de negocio o violaciones. Postflight completo: publicaciones, documentos/huellas, preparaciones/partes, lotes58/59, fechas y conteos intactos. Credenciales liberadas, consola15800 exitCode0, fin2026-11-28T01:52:55Z (fecha local27). [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#resultado-lectura-operativa).
+
+No repetir/ampliar por esta autorización consumida. Se preservan el fallo487550e9 y diagnóstico58fec75d403.7.7 abierta35/36 por escenarios integrales fuera de esta ventana; no declarar aceptación completa o QA humana. Sin código/DLL/build nuevos; fuentes y evidencia privada preservadas en .tmp/doc128-operational-read-window. Los apartados siguientes conservan cortes históricos.
+
 ## DOC128: selección del recurso corregida; ventana operativa preparada — 2026-11-27
 
 El plan93 procede del ensayo directo de repositorio DOC120: ruta y sello persistidos coinciden exactamente con su generador sintético. Fue un error elegirlo como lectura HTTP positiva por su esquema/antigüedad. Se conserva la compatibilidad nativa2/2 y el403 diagnóstico; no cambiar plan, permisos o guardas del producto. DOC114 califica ahora identidad/nivel/permiso/ruta/sello contra AbrirImportacion actual antes de consultar planes.106/106 pruebas de soporte PASS, sin HTTP/SQL reales nuevos ni cambio de DLL. [Prueba de procedencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#seleccion-operativa-e2e).
