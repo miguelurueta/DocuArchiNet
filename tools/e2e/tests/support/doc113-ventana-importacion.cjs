@@ -30,12 +30,13 @@ function assertAuthorization(options,auth,profile){
   if(profile.ignoreHttpsErrors)check(auth.tls===true,'TLS_AUTHORIZATION_REQUIRED');
 }
 function allowedOperation(operation,options){return (options.scenario==='UI-HISTORICO'?['AbrirImportacion','ListarPerfilesImportacion']:READS).includes(operation)||(['UI-02','UI-FECHA'].includes(options.scenario)&&operation==='PrepararPlan');}
-async function guardRequests(page,options,profile){
+async function guardRequests(page,options,profile,runtime={}){
+  check(!runtime.observePreparationResponse||options.scenario==='UI-FECHA'&&typeof runtime.observePreparationResponse==='function','RESPONSE_OBSERVER_SCOPE_INVALID');
   const calls=[],violations=[];let invalidOpening=false;
   const pattern=/\/(?:webservice\/WebServiceImportacionCarpetas\.asmx(?:\/|$)|generic_control\/ImportacionCarpetasUpload\.ashx(?:\?|$))/i;
   const handler=async route=>{
     const request=route.request(),url=new URL(request.url());
-    if(request.method()!=='POST')return options.scenario==='UI-HISTORICO'?route.fallback():route.continue();
+    if(request.method()!=='POST')return ['UI-HISTORICO','UI-FECHA'].includes(options.scenario)?route.fallback():route.continue();
     const operation=url.pathname.split('/').pop();
     if(!allowedOperation(operation,options)){violations.push('OPERATION_NOT_ALLOWED');return route.abort('blockedbyclient');}
     let payload;try{payload=JSON.parse(request.postData()).solicitud;}catch{violations.push('REQUEST_INVALID');return route.abort('blockedbyclient');}
@@ -48,10 +49,28 @@ async function guardRequests(page,options,profile){
     if(invalidOpening&&operation==='AbrirImportacion'){
       invalidOpening=false;return route.continue({postData:JSON.stringify({solicitud:{nivelRef:'0'}})});
     }
-    return options.scenario==='UI-HISTORICO'?route.fallback():route.continue();
+    if(operation==='PrepararPlan'&&runtime.observePreparationResponse){
+      try{
+        check(url.origin===new URL(profile.baseUrl).origin,'PREPARATION_ORIGIN_CHANGED');
+        await runtime.beforePreparationPost?.(payload);
+        const response=await route.fetch({maxRetries:0,maxRedirects:0,timeout:30000});
+        await runtime.observePreparationResponse({payload,response});
+        return await route.fulfill({response});
+      }catch{violations.push('PREPARATION_OBSERVATION_FAILED');return route.abort('blockedbyclient');}
+    }
+    return ['UI-HISTORICO','UI-FECHA'].includes(options.scenario)?route.fallback():route.continue();
   };
   await page.route(pattern,handler);
   return {calls,violations,rejectNextOpening(){check(options.scenario==='UI-03','PROBE_SCOPE_INVALID');invalidOpening=true;},close:()=>page.unroute(pattern,handler)};
+}
+async function inspectPendingDateUi(page,profile,payload,response,onReference=()=>{}){
+  check(response.status()===200,'PENDING_RESPONSE_INVALID');
+  const raw=await response.json(),body=raw?.d??raw,data=body?.datos;
+  check(body?.ok===true&&id(data?.planId)&&data.fechaInicialImportacion===profile.fechaInicialImportacion&&payload.versionId===profile.versionId&&Array.isArray(payload.raices)&&payload.raices.length===2&&payload.raices.every(r=>r.fechaInicialImportacion===profile.fechaInicialImportacion),'PENDING_RESPONSE_INVALID');
+  onReference({planId:data.planId});
+  check(await page.getByLabel('Fecha inicial de los expedientes',{exact:true}).isDisabled()&&await page.getByLabel('Perfil publicado').isDisabled()&&await page.getByRole('button',{name:'Preparar revisión',exact:true}).isDisabled(),'PENDING_EDIT_NOT_BLOCKED');
+  check(await page.getByRole('button',{name:'Confirmar e importar',exact:true}).count()===0,'PENDING_CONFIRMATION_AVAILABLE');
+  return {planId:data.planId,pendingDateEditBlocked:true,pendingProfileEditBlocked:true,pendingConfirmationAbsent:true};
 }
 async function selectLevel(page,level){
   await page.waitForFunction(level=>Array.isArray(window.ITEMS_DATOS)&&window.ITEMS_DATOS.some(i=>String(document.getElementById(i.id)?.title||'').split('\\')[0]===level),level);
@@ -169,9 +188,9 @@ async function runHistoricalUi(page,profile,options,runtime={}){
   check(await page.getByRole('button',{name:'Confirmar e importar',exact:true}).count()===0,'HISTORICAL_CONFIRMATION_AVAILABLE');
   return {historicalCalendarAbsent:true,importCalendarIsolated:true,profileChanges:4};
 }
-async function runUi(page,profile,options,auth,controls,fixtures,onReference=()=>{}){
+async function runUi(page,profile,options,auth,controls,fixtures,onReference=()=>{},runtime={}){
   validateOptions(profile,options);assertAuthorization(options,auth,profile);
-  const before=await controls.precheck(),guard=await guardRequests(page,options,profile);let preparations=0,confirmations=0,historical={};
+  const before=await controls.precheck(),guard=await guardRequests(page,options,profile,runtime);let preparations=0,confirmations=0,historical={};
   try{
     await selectLevel(page,profile.nivelRef);await openWindow(page);await chooseVersion(page,profile.versionId);
     if(options.scenario==='UI-01'){
@@ -211,4 +230,4 @@ async function runUi(page,profile,options,auth,controls,fixtures,onReference=()=
     return {scenario:options.scenario,status:'PASS',preparations,confirmations,opens,...historical,...(options.scenario==='UI-HISTORICO'?{catalogReads:guard.calls.length}:{}),...(options.scenario==='UI-FECHA'?{importDateVerified:true,previousPlanUnchanged:true,calendarVerified:true}:{}),readOnlyControls:true,noDocumentEffects:true,domVerified:true};
   }finally{await guard.close();}
 }
-module.exports={CASES,validateOptions,assertAuthorization,allowedOperation,guardRequests,createFixtures,createUiControls,focusWithinDialog,runUi,runDateUi,runHistoricalUi,selectLevel};
+module.exports={CASES,validateOptions,assertAuthorization,allowedOperation,guardRequests,inspectPendingDateUi,createFixtures,createUiControls,focusWithinDialog,runUi,runDateUi,runHistoricalUi,selectLevel};

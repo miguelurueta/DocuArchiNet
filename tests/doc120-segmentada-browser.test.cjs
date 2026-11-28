@@ -3,6 +3,46 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
 
+test('DOC128: respuesta retenida conserva barrera de edición y cambio posterior invalida confirmación',()=>fixture(async page=>{
+ const {createFixtures,createUiControls,runDateUi,inspectPendingDateUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
+ const profile={...structuredClone(require('../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json')),versionId:'43',fechaInicialImportacion:'2024-02-29'};
+ const fixtures=createFixtures(out,profile),references=new Set();let proof;
+ try{
+  await page.getByLabel('Perfil publicado').selectOption('43');
+  await page.evaluate(()=>{
+   window.doc128HeldPlans=[];
+   window.doc120ExtraReply=(op,request)=>{
+    if(op!=='PrepararPlan')return undefined;
+    const data={planId:String(45+doc128HeldPlans.length),nivelRef:'7',revision:1,planHash:'a'.repeat(64),fechaInicialImportacion:request.raices[0].fechaInicialImportacion,resultado:{PuedeConfirmar:true,UnidadesElegibles:request.raices.map(r=>r.idCliente),Incidencias:[],Elementos:request.raices.map(r=>({Ambito:'RAIZ',RaizIdCliente:r.idCliente,Valores:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',TipoValor:'FECHA',Valor:r.fechaInicialImportacion,Diferido:false}]}))}};
+    doc128HeldPlans.push({data,row:{estado:'REVISABLE',nivel_ref:'7',version_id:'43',manifiesto_doc:JSON.stringify({Raices:request.raices.map(r=>({IdCliente:r.idCliente,FechaInicialImportacion:r.fechaInicialImportacion}))}),resultado_doc:JSON.stringify(data.resultado),config_doc:'{}'}});
+    return doc128HeldPlans.length===1?new Promise(resolve=>{window.doc128Release=()=>resolve(data);}):data;
+   };
+  });
+  const controls=createUiControls(async(_origin,sql,args)=>{assert.match(sql,/^SELECT /);return page.evaluate(id=>doc128HeldPlans.filter(p=>p.data.planId===id).map(p=>p.row),args[0]);},profile);
+  const result=await runDateUi(page,profile,{alternateDate:'2025-04-01'},controls,fixtures,{calls:[]},r=>references.add(r.planId),{responseFor:async(_page,_operation,action)=>{
+   const before=await page.evaluate(()=>doc128HeldPlans.length);await action();await page.waitForFunction(n=>doc128HeldPlans.length===n+1,before);
+   const data=await page.evaluate(()=>doc128HeldPlans.at(-1).data),response={status:()=>200,json:async()=>({ok:true,datos:data})};
+   if(before===0){const payload=await page.evaluate(()=>calls.filter(c=>c.operation==='PrepararPlan').at(-1).request);proof=await inspectPendingDateUi(page,profile,payload,response,r=>references.add(r.planId));await page.evaluate(()=>doc128Release());}
+   return {status:200,body:{ok:true,datos:data}};
+  }});
+  assert.equal(result,2);assert.deepEqual([...references],['45','46']);
+  assert.deepEqual(proof,{planId:'45',pendingDateEditBlocked:true,pendingProfileEditBlocked:true,pendingConfirmationAbsent:true});
+  assert.equal(await page.evaluate(()=>calls.some(c=>['ConfirmarPlan','AvanzarLote','RECEPCION'].includes(c.operation))),false);
+ }finally{fixtures.close();}
+},{importDate:true}));
+
+for(const mode of ['PASS','INVALID_PAYLOAD','OBSERVER_FAILURE'])test('DOC128: observador de respuesta valida antes del transporte y no reintenta '+mode,async()=>{
+ const {guardRequests}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');let handler;const steps=[];
+ const profile={baseUrl:'https://test.invalid/',nivelRef:'7',versionId:'47',fechaInicialImportacion:'2024-02-29'};
+ const guard=await guardRequests({route:async(_pattern,h)=>{handler=h;}},{scenario:'UI-FECHA',alternateDate:'2025-04-01'},profile,{
+  beforePreparationPost:async()=>steps.push('count'),observePreparationResponse:async()=>{steps.push('observe');if(mode==='OBSERVER_FAILURE')throw Error('PRIVATE_BODY');}
+ });
+ const payload={nivelRef:'7',versionId:'47',raices:mode==='INVALID_PAYLOAD'?[]:[{fechaInicialImportacion:'2024-02-29'},{fechaInicialImportacion:'2024-02-29'}]};
+ const response={};await handler({request:()=>({url:()=> 'https://test.invalid/webservice/WebServiceImportacionCarpetas.asmx/PrepararPlan',method:()=> 'POST',postData:()=>JSON.stringify({solicitud:payload})}),fetch:async options=>{assert.deepEqual(options,{maxRetries:0,maxRedirects:0,timeout:30000});steps.push('fetch');return response;},fulfill:async options=>{assert.equal(options.response,response);steps.push('deliver');},abort:async()=>steps.push('abort')});
+ assert.deepEqual(steps,mode==='PASS'?['count','fetch','observe','deliver']:mode==='INVALID_PAYLOAD'?['abort']:['count','fetch','observe','abort']);
+ assert.deepEqual(guard.violations,mode==='PASS'?[]:mode==='INVALID_PAYLOAD'?['IMPORT_DATE_NOT_ALLOWED']:['PREPARATION_OBSERVATION_FAILED']);
+});
+
 test('DOC128: guard UI-HISTORICO conserva el contador de contexto y bloquea mutaciones antes del transporte',()=>fixture(async page=>{
  const {guardRequests}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
  await page.unroute('https://doc120.local/**');let counted=0;
