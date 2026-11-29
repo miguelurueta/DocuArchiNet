@@ -1,7 +1,10 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
-# Especificación DOC-128 — Fecha inicial por importación
+# importacion-actualiza-fecha-inicial Specification
 
-## ADDED Requirements
+## Purpose
+
+Permitir que cada importación por carpetas elija una fecha inicial civil explícita para todos sus expedientes nuevos, conservando la fecha del plan, la recuperación y la compatibilidad de las operaciones anteriores.
+
+## Requirements
 
 ### Requirement: RQ-01 Compatibilidad y límites
 El sistema SHALL cumplir RQ-01 (D-01): Los perfiles, partes y planes anteriores conservan bytes canónicos, huellas y lectura.

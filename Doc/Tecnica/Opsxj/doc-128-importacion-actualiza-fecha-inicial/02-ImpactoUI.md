@@ -4,7 +4,7 @@
 - Clasificacion: cross_cutting
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado: implementación y aceptación E2E aplicable completadas,36/36 tareas; QA manual visual local de Codex registrada PASS, gobierno local PASS y cambio activo listo para archivo.
+- Estado: implementación y aceptación E2E aplicable completadas,36/36 tareas; QA manual visual local de Codex registrada PASS, gobierno local PASS y cambio archivado con especificación principal sincronizada.
 
 ## Superficies UI
 

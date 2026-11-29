@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: cambio archivado y especificación sincronizada — 2026-11-29
+
+36/36 tareas completas; E2E aplicable por ventanas autorizadas, QA visual local de Codex y gobierno PASS. Siete archivos archivados en openspec/changes/archive/2026-11-29-doc-128-importacion-actualiza-fecha-inicial; especificación principal openspec/specs/importacion-actualiza-fecha-inicial/spec.md con12 requisitos/31 escenarios idénticos al delta normativo.15 enlaces relativos reajustados. [Archivo y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#archivo-local-doc128). No repetir ventanas consumidas ni borrar/convertir/confirmar sus recursos; archivo documental sin consultas, cargas o efectos de negocio nuevos. Publicación de rama y acciones remotas se comunican aparte. Los apartados siguientes conservan cortes históricos.
+
 ## DOC128: QA manual local y gobierno PASS — 2026-11-29
 
 Revisión visual local de Codex sobre4cd310a7:31 interacciones guiadas/11 capturas inspeccionadas, calendario/error/foco/escritorio375px/revisión/cambio de fecha/editor/teclado/publicada PASS. Se reutilizan fixtures existentes DOC120 y JS/CSS del producto, API/catálogos sintéticos;0HTTP/SQL reales/cuentas/credenciales/efectos de negocio. Evidencia manual_qa registrada con responsable/alcance y huellas en .tmp/doc128-manual-qa;sin firma humana ni nueva E2E autenticada. Validación de gobierno local PASS con cinco evidencias,36/36 tareas, listo para archivo. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#qa-manual-local-codex). Las ventanas E2E reales permanecen consumidas y no se repiten; los apartados siguientes son cortes históricos.

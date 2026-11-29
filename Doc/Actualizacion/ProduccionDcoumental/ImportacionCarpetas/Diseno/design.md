@@ -318,7 +318,7 @@ Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inv
 
 No se propone ningún VB nuevo ni DDL. Si surge una necesidad de archivo nuevo, actualizar este inventario y registrar Compile/Content explícito en GestionDocumental-Docuarchi.net.vbproj; colocarlo en disco no basta.
 
-Los artefactos están en openspec/changes/doc-128-importacion-actualiza-fecha-inicial/ (proposal, design, refinement, tasks, governance y spec), y las cinco fichas de gobierno en Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/. La evidencia nueva de esta etapa se registra en Validacion/doc128-refinamiento-20261127.md. Son documentación y no amplían el módulo.
+Los artefactos completados y archivados están en openspec/changes/archive/2026-11-29-doc-128-importacion-actualiza-fecha-inicial/ (proposal, design, refinement, tasks, governance y spec), y las cinco fichas de gobierno en Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/. La evidencia nueva de esta etapa se registra en Validacion/doc128-refinamiento-20261127.md. Son documentación y no amplían el módulo.
 
 ### Contrato y secuencia
 

@@ -12,7 +12,7 @@
 
 ## Contexto inspeccionado
 
-Se leyeron AGENTS.md, guía 00, exploración 14, prompt 14, Diseno/design.md y contratos/servicios/consumidores actuales. El [inventario único](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario) distingue existentes a modificar, consumidores a verificar y rutas nuevas de prueba propuestas.
+Se leyeron AGENTS.md, guía 00, exploración 14, prompt 14, Diseno/design.md y contratos/servicios/consumidores actuales. El [inventario único](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario) distingue existentes a modificar, consumidores a verificar y rutas nuevas de prueba propuestas.
 
 El resolvedor admite cinco fuentes, exige FECHA_INICIAL aunque Obligatoria=false y valida año >=1000 con DateTime.TryParseExact. CalcularPlan, CalcularRaicesSegmentadas, Registrar y Validar proyectan raíces explícitamente: hay que conservar allí la propiedad. Validar ya lee todas las partes RAICES pero calcula un subconjunto, y devuelve temprano si una parte está VALIDADA. El repositorio revalida la revisión bajo FOR UPDATE y compara HuellaInventario al sellar. La implementación debe añadir el control global sin perder estas garantías.
 
@@ -64,4 +64,4 @@ Comando de auditoría/sincronización: npm.cmd --prefix tools/opsxj run opsxj:re
 
 ## Seguimiento de implementación local
 
-Continuación autorizada del 2026-11-27: fuente, transporte, persistencia, recuperación y UI implementadas localmente, sin archivos VB nuevos. La comprobación de uniformidad se aplica también antes del INSERT de una parte bajo el bloqueo existente. Build real net461 y166 pruebas locales correctos; [evidencia por escenario](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md). La aprobación del diseño no concede autorización para E2E autenticada, cargas, SQL o despliegue; la aceptación real sigue abierta en 7.7.
+Continuación autorizada del 2026-11-27: fuente, transporte, persistencia, recuperación y UI implementadas localmente, sin archivos VB nuevos. La comprobación de uniformidad se aplica también antes del INSERT de una parte bajo el bloqueo existente. Build real net461 y166 pruebas locales correctos; [evidencia por escenario](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md). La aprobación del diseño no concede autorización para E2E autenticada, cargas, SQL o despliegue; la aceptación real sigue abierta en 7.7.
