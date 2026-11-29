@@ -4,7 +4,9 @@
 
 Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 35/36; 7.7 aceptación autenticada permanece abierta. No se declara capacidad operativa de extremo a extremo ni archivo.
 
-Último resultado real: [ventana operativa2fe10584,14/14 PASS](#resultado-lectura-operativa), con63 SELECT/270 HTTP/23 ASMX de lectura y postflight completo, sin mutaciones de negocio o retry. Los contextos94/95/97 y13/14 coinciden con apertura actual; las fallas anteriores conservan su procedencia. No completa los escenarios integrales fuera de esa ventana.
+Último resultado real: [70be27c7,carga individual PASS](#carga-individual-pass),documento19268/inventario26398 en expediente467/empresa2,un único envío HTTP200,UI y control físico/canónico confirmados.141 SELECT/537 HTTP/9 ASMX,postflight completo,cero retry/fallos/violaciones y solo un documento nuevo (3219→3220). Egresos se calificó mediante SELECT,sin importar. Propuesta local once acreditados/cuatro pendientes,sin aplicar;7.7 permanece abierta35/36.
+
+La [ventana operativa anterior2fe10584,14/14 PASS](#resultado-lectura-operativa) conserva63 SELECT/270 HTTP/23 ASMX de lectura y postflight completo,sin mutaciones de negocio o retry. Los resultados y fallos anteriores conservan su procedencia;ningún resultado parcial completa los escenarios integrales restantes.
 
 El [inventario único y tabla de funciones](../Diseno/design.md#doc128-inventario) detalla responsabilidades, consumidores, rutas, líneas, parámetros y retornos. No hay archivos VB nuevos ni DDL. Se ampliaron los arneses de prueba existentes; no se creó otro runner, autenticación, configuración Playwright o .env. La ampliación E2E posterior a9f0c80e4 se documenta al final; los resultados iniciales siguientes conservan su alcance histórico.
 
@@ -822,3 +824,29 @@ Nueva70be27c7a02bda30b913888132741899 PREPARED_NOT_AUTHORIZED,sin claim ni conex
 Sin modificar el uploader compartido o producto,el facade privado de página intercepta únicamente setInputFiles del input #file_element_adjunta_documeto_load_documento_006. Exige la ruta del fixture fijado,677 bytes/huella en disco y memoria y una sola selección;luego proporciona al mismo input {name,mimeType:'application/pdf',buffer}. Continúa el recorrido existente y el guard sigue exigiendo nombre,bytes/huella completos,destino467,tipo50,un solo almacenamiento y cuerpo máximo1MiB. No se elimina la validación de contenido para aceptar archivos de disco no observables. El catch del guard conserva ahora solo subcódigos DOC128_READ cerrados,además de etapa/tipo/huella de operación; sin cuerpos,mensajes libres o secretos. Cierre automático,login60s,preflight repetido y SELECT final se conservan.
 
 15/15 protocolos completamente simulados PASS,incluido FIXTURE_PATH_TAMPER que rechaza otra ruta antes de enviar;los recorridos de carga ejercitan el adaptador de input y validan nombre/MIME/677 bytes/huella. Se mantienen los escenarios previos y sus controles. Prueba nativa adicional extrae y ejecuta el adaptador privado real en Chromium loopback,pasa por input FileList/FormData y fragmento exacto del guard:una selección,archivo677 bytes/huella correcta y aceptación. Sin IIS/SQL o credenciales. Sintaxis/--check sin conexión PASS. Las pruebas previas conservan procedencia y no se suman como integración. Datos/manifiesto/consola/logs excluidos en .tmp/doc128-memory-file-window y sondas .tmp/doc128-native-*.log.7.7 abierta35/36,propuesta10/5 sin aplicar,sin producto/helpers/DLL/build nuevos.
+
+<a id="carga-individual-pass"></a>
+
+### Carga individual real PASS y conservación final — 2026-11-29
+
+El «continua» reanudó70be27c7a02bda30b913888132741899 bajo la autorización vigente del único PDF677 bytes/destino467/8/tipología50/cuenta141/empresa2 y límites previos. Ejecución HEAD813b9c776373cf318ed32f7b7ee51e571e27d648,mismo backend14305e7f7ec49b3882d78d7dbc61813003ff8338325ee0fe881924f047307512. Entrada privada completada15:08:56.777Z,fin15:15:12.583Z:375806ms dentro de15 minutos;la espera privada queda fuera del límite.
+
+| Verificación | Resultado y alcance real |
+| --- | --- |
+| Archivo y envío | Una selección del PDF doc128-carga-local-da26c55be8e037936d9045db84aa8961.pdf mediante payload nombre/MIME/buffer677,huella a5f1924afbae4bd631de893c49a56d9f09219075113e6da2ec983602cff84c6c. Guard multipart comprueba los bytes completos,huella,destino467 y tipología50 antes de permitir un único POST. No se relajó la validación ni se modificó el uploader compartido. |
+| Respuesta y UI | HTTP200,serverResult ACCEPTED,documento19268/inventario26398/expediente467. Safe outcome COMPLETED,identitiesObserved=true,projectionVerified=true,uploadRequestsObserved1. El caso SINGLE-UPLOAD terminó con stored/projectionVerified y storageRequests1. |
+| Verificación física/canónica | SELECT confirma los IDs,una incorporación,índices físicos,clasificación y seis campos canónicos. Modo NO_DEFAULT_MAPPING,con0 índices por defecto mapeados;no se acredita por ello herencia de fecha o índices configurados inexistentes. Original cliente verificado con677 bytes/huella;el guard comprobó el contenido enviado,no se declara una comparación adicional de bytes del archivo físico del servidor. |
+| Conservación | Postflight completo:103/104/revisión1/fechas/huellas,publicaciones38/47/48,preparaciones13–16,lotes58/59 y documentos anteriores intactos.10 planes/2 lotes/36 expedientes antes/después;documentos3219→3220 únicamente por19268. Cero otros recursos de negocio/permisos/borrados/despliegues nuevos. |
+| Egresos | Calificación SELECT EJECUTADO_OK,perfil28/publicación45/gabinete10,regla/capacidad255,máximo77/25153 registros,cero excedentes,metadatos conservados. importExecuted=false:no cierra la importación real de Egresos. |
+| Contadores/salida |141 SELECT/537 HTTP/9 ASMX/1 contexto/2 páginas,un POST de almacenamiento,0 retry/fallos/violaciones. REAL_DOCUMENT_REGRESSION_PASS,postflightVerified=true,credenciales liberadas,consola2140 exitCode0 natural a15:15:12.6003026Z. |
+
+Manifiesto CONSUMED_PASS. Original autorizado/claim/estado/salida/resumen/huellas y copia de propuesta anterior excluidos en .tmp/doc128-memory-file-window. No repetir la consola o el envío;la única carga autorizada ya se consumió. Conservar19268/26398 y el PDF local excluido;no realizar limpieza automática. Para una ventana posterior el baseline documental vigente es3220,con el documento nuevo protegido;3219 es un corte histórico. No se preparó ni ejecutó otra carga o importación en esta entrega. No hubo cambios de producto,helpers compartidos,DLL o build nuevos.
+
+La propuesta local de aceptación pasa de diez/cinco a once acreditados/cuatro pendientes,marcando solo7.19 en el mapa excluido,no en tasks.md. Estado oficial35/36,7.7 continúa abierta y no se archiva. Pendientes concretos:
+
+| Pendiente | Límite actual |
+| --- | --- |
+| Respuesta tardía de UI | Falta observar una respuesta real antigua entregada después de cambiar fecha en la misma ventana;hay guard local,barrera real y revisionesA/B,sin forzar controles deshabilitados. |
+| Rango inicial posterior a final | No hay publicación IMPORTACION con FECHA_FINAL compatible entre las20 inspeccionadas;requiere recurso existente o fixture autorizado,sin alterar publicaciones para fabricar evidencia. |
+| Índice FECHA heredado | No se encontró regla compatible en esas publicaciones;falta recurso para comprobación física,no crear índice/regla automáticamente. |
+| Importación real de Egresos | Longitudes y metadatos ya calificados,pero falta importación por el flujo existente con datos/efectos concretos revisados y autorizados. No sustituirla por SELECT o el guided simulado. |
