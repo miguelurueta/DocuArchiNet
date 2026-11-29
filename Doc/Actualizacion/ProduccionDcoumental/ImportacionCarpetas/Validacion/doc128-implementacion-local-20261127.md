@@ -2,9 +2,9 @@
 
 ## Resultado
 
-Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 35/36; 7.7 aceptación autenticada permanece abierta. No se declara capacidad operativa de extremo a extremo ni archivo.
+Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 36/36; aceptación E2E aplicable completada por ventanas autorizadas, incluida la última respuesta tardía real. La revisión QA manual de gobierno sigue sin registrar; no se declara archivo/cierre administrativo.
 
-Último resultado real: [8f5f3816,rango y herencia2/2 PASS con postflight](#rango-herencia-real-pass),ejecución05cf8d2f. Perfil32/publicación49 nuevos,plan106 bloqueado por rango sin lote y plan107/lote61 con expediente703/documento19270/inventario26400. Índice23 FECHA heredado físicamente=2024-02-29 y final2025-12-31.159 SELECT/279 HTTP/28 ASMX/una sesión/una página,cero retry/fallos/violaciones. Baseline actualizado38 expedientes/3222 documentos. Autorización consumida y credenciales liberadas. Propuesta local catorce acreditados/un pendiente,sin aplicar;7.7 permanece abierta35/36 únicamente por respuesta tardía real tras cambio de fecha.
+Último resultado real: [respuesta tardía fe2ea769 PASS](#respuesta-tardia-real-pass). fe2ea769 REAL_LATE_RESPONSE_PASS, ejecución81bfe4db: planes108/109 sin confirmar, fechasA/B y primera entregaB→A; respuestaA obsoleta rechazada y referenciaB conservada. 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Credenciales liberadas y autorización consumida. Estado36/36 tareas,7.7 completada; integración aplicable FI-01–FI-14 verificada por ventanas, conservando los fallos históricos. QA manual requerida por gobierno aún sin registrar; cambio activo, sin archivar.
 
 El [PASS anterior Egresos e376da5a](#egresos-real-pass),plan105/lote60/expediente702/documento19269/inventario26399,conserva su prueba física de fecha CARPETA/proveedor y postflight de178 SELECT/272 HTTP/21 ASMX. Su índice23 CARPETA es distinto del contrato EXPEDIENTE/FECHA_INICIAL acreditado después con el perfil de prueba32/49.
 
@@ -18,7 +18,7 @@ Las [preparaciones Egresos inicial](#egresos-una-raiz-preparado) y [posterior co
 
 La [preparación posterior de rango y herencia](#rango-herencia-preparado) también es histórica:se autorizó,ejecutó y consumió con2/2 PASS. Las comprobaciones locales y paradas anteriores conservan sus límites;ninguna ventana consumida se reabre.
 
-Preparación vigente posterior: [respuesta tardía con el núcleo cliente publicado y dos HTTP reales](#respuesta-tardia-cliente-preparada),sin autorización/claim ni nueva conexión. El alcance distingue esa integración de la barrera del diálogo montado ya acreditada.
+La [preparación de respuesta tardía](#respuesta-tardia-cliente-preparada) es histórica: se autorizó y consumió con PASS. El resultado distingue la integración del núcleo cliente con HTTP real de la barrera del diálogo montado ya acreditada. [Verificación final y matriz FI](#verificacion-final-doc128).
 
 ## Contrato final
 
@@ -999,3 +999,75 @@ Prueba local inicial de navegador:el fixture HTTP omitía mensaje/incidencias de
 Siete protocolos de sesión VM PASS:éxito,fallo cliente después de crear A,hash persistido cambiado,fecha persistida discordante,plan adicional,deriva física final y fallo físico previo. Usan readStored real para planes nuevos;protocolo de navegador y controles globales/físicos anteriores se sustituyen en esa capa y se identifican como tales.68 SELECT de dobles más130 estimados para controles sustituidos=198 dentro de240,no conteo SQL real. Cuatro comprobaciones adicionales de protectPhysical con controles sustituidos PASS:huellas válidas,cambio de huella de fecha,cambio Egresos y hash de registro fuente discordante. Nunca se imprimen valores fuente. Comandos node .tmp/doc128-check-late-flow-browser.cjs,node .tmp/doc128-check-late-session.cjs y node .tmp/doc128-check-late-protection.cjs;resultados/scripts/código privados en .tmp excluido.
 
 Sintaxis y --check sin conexión PASS;sin nueva DLL/build o cambios de producto/helpers compartidos. Autorización específica de los dos planes pendiente conforme AGENTS.md.7.7 permanece abierta35/36 y propuesta14 acreditados/1 pendiente sin aplicar. Solo una ejecución autenticada y su revisión final pueden acreditar este último alcance;las simulaciones no sustituyen esa evidencia ni habilitan archivo.
+
+<a id="respuesta-tardia-real-pass"></a>
+## Respuesta tardía real y verificación final de DOC-128 — 2026-11-29
+
+Ventana fe2ea7696c87555c21492ea133d6c997, ejecución sobre 81bfe4db1d09b0043431749b6c7a25837e4e0d1b, IIS local HTTPS/GESTOR, cuenta141/empresa2/nivel7/publicación47. Resultado REAL_LATE_RESPONSE_PASS y manifiesto CONSUMED_PASS. Se reutilizaron autenticación DOC111, transporte publicado, inventario/estado publicados, lector de planes DOC114 y controles SELECT existentes. La consola original31488 desapareció antes de introducir secretos y con cero SELECT/HTTP/sesiones; el usuario pidió relanzarla. Se archivó ese estado y se abrió2168 para el mismo alcance autorizado aún sin ejecutar; no fue un retry de negocio.
+
+Resultado: 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Ejecución 2026-11-29T19:49:33.924Z→2026-11-29T19:57:40.144Z (486220ms), consola2168 exit0 natural. PlanA108/revisión1/fecha2024-02-29/huella 590ecd48492e0d6dd1872273ce6840de0b67d3b0d9f9d15510301ee01a77550d; planB109/revisión1/fecha2025-04-01/huella a411d71b20298e3832c43a5129b49fe6b7e73308630e9e241a88c8fb3be138fb. Ambos REVISABLE, sin confirmar. Único delta: planes de versión47 de10→12; lotes2, expedientes38 y documentos3222 intactos. Conteos globales32 perfiles/49 versiones/16 preparaciones/105 partes intactos. Cero cargas y cero perfiles/versiones/preparaciones/partes/lotes/expedientes/documentos/permisos/borrados/despliegues nuevos.
+
+El navegador verificó las huellas de las tres funciones crear realmente cargadas (inventario, transporte y estado). Se retuvo la primera respuesta HTTP real A, se cambió la selección aB mientras A seguía pendiente y se comprobó que no existía referencia confirmable. B llegó primero y fue aceptada; al liberar A por primera vez, registrarPreparacion rechazó su ticket obsoleto y conservó exactamente la referencia deB. Un único PrepararPlan por fecha, tickets/IDs/huellas diferentes. No hubo duplicación de callback ni replay. Los manifiestos y valores RAIZ persistidos de ambos planes conservaron su fecha y sus huellas antes/después.
+
+El alcance es integración del núcleo cliente publicado con XHR/HTTP reales y persistencia real. No se forzaron controles deshabilitados del diálogo montado: la barrera busy y el cambio secuencial de fecha de ese diálogo tienen evidencia separada en1a9d07b7; su parada posterior continúa FALLIDA, aunque ese caso UI fue correcto. La nueva preparación/clave segmentada y conservación de partes anteriores se acreditan además con la regresión de navegador existente; no se atribuyen cabeceras segmentadas nuevas a esta ventana clásica.
+
+El postflight volvió a comprobar publicaciones45/49 y los físicos de lote60 (Egresos) y61 (herencia), además de los planes/publicaciones/preparaciones/partes históricos y el documento individual19268. Huellas físicas Egresos1729df9cd76b8bfcfabe2a2f813410ef7fc3e3bcd7c47ec04e4b24d475fcaaf2 y herencia db6716817687b02f8b1a55f8fec1afa554e9b883bdd7ab0d0afcc5e297199d1e idénticas a sus ejecuciones originales. Esta lectura posterior complementa el alcance del run8f5f3816, sin modificar su procedencia.
+
+Originales, autorización, reapertura sin ejecución, 12 huellas y resumen saneado en .tmp/doc128-late-window; el consumidor local comprueba límites, IDs, salida natural, liberación de secretos, ordenB/A, rechazo obsoleto, invariancia persistida y deltas exactos antes de consumir el manifiesto. Comando ejecutado desde la consola privada: node .tmp/doc128-late-window/session.cjs; consolidación offline: node .tmp/doc128-consume-late-window.cjs. No volver a ejecutar la ventana consumida ni borrar sus recursos.
+
+<a id="verificacion-final-doc128"></a>
+### Verificación OpenSpec: completitud, corrección y coherencia
+
+Se aplicó openspec-verify-change al cambio doc-128-importacion-actualiza-fecha-inicial (spec-driven), leyendo proposal, design, tasks, especificación delta y contexto Jira. No se omitió ninguna dimensión. Esta revisión es de Codex; no declara aceptación humana.
+
+| Dimensión | Resultado |
+| --- | --- |
+| Completitud | 36/36 tareas; 7.7 completada después del último PASS real. 12 requisitos y31 escenarios contrastados mediante el mapa siguiente. Propuesta atómica local15/15 acreditados, sin sustituir las36 tareas oficiales. |
+| Corrección | 12/12 requisitos con implementación y pruebas; integración FI-01–FI-14 aplicable completada por ventanas autorizadas distintas. No se suman como una única corrida ni se reclasifican los fallos históricos. |
+| Coherencia | D-01–D-12 conservadas: contratos opcionales, sin DDL/flags/proveedores nuevos, límites existentes y escritor protegido intactos; lector compatible obligatorio para retorno. |
+
+| Requisito / escenarios de la especificación | Implementación y verificación |
+| --- | --- |
+| RQ-01: perfiles históricos; representación anterior | Modelos/DTOs con JsonProperty por propiedad, canonizadores existentes y fixture previo estable. tests/doc110-perfil-importacion-behavior.test.cjs:159; lector nativo94/93 (93 sintético, únicamente persistencia), UI histórica2fe10584 y Egresos real e376da5a. |
+| RQ-02: publicación/ensayo; destino restringido | ResolvedorReglasPerfilImportacion.vb:36/91 y ServicioPerfilImportacion.Ensayar. FI-03 y pruebas de estructura/ensayo del arnés VB; publicación47 y publicación de prueba49 reales sin fecha de lote en la configuración. |
+| RQ-03: fecha canónica; entradas inválidas; propiedad opcional | ResolvedorReglasPerfilImportacion.vb:190 y DTOs opcionales; WebServiceImportacionCarpetas.asmx.vb:43/160/427 mantiene guard cerrado, XML tipado y omisión localizada. Fixture histórico,185 pruebas locales y17 negativos reales por tramos más dos probes de continuación. |
+| RQ-04: aislamiento; bloqueo global; resolución RAIZ | ServicioPreparacionImportacion.vb:65/122/189; PLAN-FI clásico/segmentado, negativos de parcial y lotes58/59 con fechas físicas independientes. También planes108/109 y lectura nativa de manifiestos/valores. |
+| RQ-05: partes distantes; sellado/concurrencia; equivalencia/tamaño | ServicioPreparacionSegmentadaImportacion y MySqlImportacionCarpetasRepository.Preparacion.vb:124/154/209 con CargarPreparacion(...,True), revisión y FechaImportacion antes de persistir. Arnés VB, tests/doc120-preparacion-segmentada.test.cjs:47, prueba de tamaño y carrera real cea886ff (una aceptación/un409, fecha opuesta rechazada). Sin prometer traza interna del bloqueo. |
+| RQ-06: recuperación con raíces; sin raíces; datos incompatibles | Estado/ResumenRevision desde raíces/plan persistidos; proyecciones de servicio y ASMX, cliente consultado. Arnés VB, prueba de navegador DOC128 y lecturas2fe10584 de13/14; cea886ff recupera preparación16/fechaA tras omitir acuse y recargar, sin reescritura. Pérdida inyectada, no caída espontánea. |
+| RQ-07: creación/reanudación; rango/herencia | ComandoCreacionExpedienteImportacion.vb:54/97 consume ValoresPlan; coordinador/recepción existentes. Arnés VB con reloj/publicación cambiados e idempotencia; lotes58/59, plan106 BLOQUEADO y lote61 con índice23 físico=2024-02-29. Físicos60/61 comprobados otra vez en este postflight. |
+| RQ-08: editor normalizado; reglas históricas/acceso | PerfilImportacionEditor.js:414/542/577 y pruebas DOC110 de editor/cliente.0611f8aa real: cinco reglas publicadas/135 controles efectivamente deshabilitados, grupos/foco/Enter/Agregar visible a375px; lectura no altera Obligatoria ni huella. |
+| RQ-09: calendario; revisión obsoleta; lote confirmado | ImportacionCarpetas.js:19/21/42/51/794/827/830 y vista existente. UI-FECHA3133 real, barrera1a9d07b7 y nuevo caso tardío fe2ea769. tests/doc111-importacion-carpetas-client.test.cjs:10 y tests/doc120-segmentada-browser.test.cjs:105 cubren fecha/perfil/inventario, claves/partes previas y ausencia de edición tras confirmar. El caso real tardío utiliza el núcleo publicado, sin simular interacción con un control busy. |
+| RQ-10: recurso/permiso; JSON/consulta | RequestGuard, autorización/repository existentes; JSON cerrado comprobado por VB y transporte.2fe10584 ocho negativos y consultas sin efectos; f169f620 seis lecturas136/194 con403/datos nulos. Empresa2 exclusiva por instrucción del usuario; guardas de empresa conservadas y probadas localmente. |
+| RQ-11: resultados comprobables; integración controlada; compilación real | Matriz FI y manifiestos autorizados/consumidos; build real net461,185 pruebas locales, sintaxis y D-RI-07. Pruebas privadas del último arnés:6 Chromium,7 protocolos de sesión y4 de protección, con límites explícitos; no se confunden con SQL/IIS real. |
+| RQ-12: publicación coordinada; retorno; documentación | WebFormProducionDocumental.aspx versiona recursos; backend publicado14305e7f...307512, fuentes cliente servidas verificadas. Guía04-ContratosIntegracion e inventario único/tablas del diseño. No retirar lector ni convertir silenciosamente operaciones nuevas abiertas. |
+
+Las rutas sin prefijo de los servicios/modelos se resuelven en el [inventario único](../Diseno/design.md#doc128-inventario), que conserva ubicación, parámetros y responsabilidad. Los nombres de escenario de esta tabla cubren los31 encabezados de la especificación; su evidencia combina regresión local e integración real donde corresponde, no31 pruebas E2E independientes.
+
+### Matriz final aplicable por FI
+
+| ID | Estado final y evidencia principal |
+| --- | --- |
+| FI-01 | EJECUTADO_OK: fixture/regresión histórica, UI-HISTORICO2fe10584 y fuente CARPETA Egresos e376da5a. |
+| FI-02 | EJECUTADO_OK: fixture anterior13 documentos/huellas inmutable y lectura nativa94/93;93 no acredita HTTP positivo. |
+| FI-03 | EJECUTADO_OK: editor/estructura/ensayo, publicación47 real y copia32/49 autorizada. |
+| FI-04 | EJECUTADO_OK: planes clásicos/segmentados y lotes58/59 con fechas distintas y publicación preservada. |
+| FI-05 | EJECUTADO_OK: fecha civil/bisiesto/tipos/límites y17 negativos HTTP por tramos tras corrección del binding. |
+| FI-06 | EJECUTADO_OK: negativos globales de parcial/completo/partes distantes y carrera real cea886ff. |
+| FI-07 | EJECUTADO_OK: proyecciones/partes/huellas/valores, lectura HTTP95/97 y SELECT concordante; límites sin ampliar. |
+| FI-08 | EJECUTADO_OK:13/14 con/sin raíces y recuperación16 tras acuse omitido/recarga; no replay. |
+| FI-09 | EJECUTADO_OK: invalidación local de fecha/perfil/inventario y nueva preparación segmentada; barrera real del diálogo y fe2ea769 con primera respuestaA entregada después deB. Alcances complementarios explícitos. |
+| FI-10 | EJECUTADO_OK: plan106 bloqueado por rango y lote61/índice23 heredado físicamente; postflight posterior intacto. |
+| FI-11 | EJECUTADO_OK: consumidores del plan/puertos de creación, lotes58/59 y verificación/idempotencia sin recalcular fecha. |
+| FI-12 | EJECUTADO_OK: UI-FECHA3133 y editor0611f8aa servidos con teclado/foco/móvil/publicación de solo lectura. Evidencia automatizada, sin aprobación humana. |
+| FI-13 | EJECUTADO_OK en alcance empresa2: autoridad/propietario/permiso y JSON/CSRF/origen. Cruce real entre empresas NO_EJECUTADO por exclusión solicitada, sin eliminar guardas. No se añadieron revocaciones temporales como gate. |
+| FI-14 | EJECUTADO_OK: carga individual70be27c7, Egresos e376da5a y congelación10 archivos/24 funciones intacta. No se alteró escritor/storage. |
+
+Las invocaciones históricas FALLIDAS conservan sus estados, recursos y límites en los apartados anteriores. El resultado final se acredita por las continuaciones autorizadas y sus controles; no implica que los intentos originales pasaran. Ningún caso real no ejecutado se convierte en PASS por un mock.
+
+### Pendientes de entrega administrativa
+
+Verificación final ejecutada: OpenSpec --strict válido, refinement15/15 PASS, D-RI-07 con10 archivos/24 funciones intactos, auditoría de inventario69 rutas y12 artefactos locales con SHA correctos, fixture previo759e5ebe...895f estable y git diff --check sin errores. La revisión del diff confirma cambios solo documentales; fuentes de producción idénticas a las del build real net461 ya acreditado en e0b17b2f, por lo que se conserva ese resultado con su procedencia y no se presenta como una compilación nueva.
+
+Hallazgo CRITICAL para archivo: falta evidencia manual_qa exigida por openspec/changes/doc-128-importacion-actualiza-fecha-inicial/opsxj-governance.json. Acción: realizar y documentar la revisión manual con alcance, responsable y resultado reales; registrarla mediante opsxj:validation:evidence -- DOC-128 --type manual_qa --reference con su evidencia concreta. Las pruebas automatizadas existentes no cubren ese registro por sí solas. No se detectaron divergencias adicionales de implementación ni escenarios aplicables sin evidencia; no se proponen cambios de producto por este hallazgo.
+
+No se identifican requisitos implementados pendientes ni escenarios aplicables de integración abiertos. El manifiesto opsxj-governance.json exige además evidencia manual_qa: no está registrada y los recorridos automatizados no se hacen pasar por QA manual. Esa comprobación sigue pendiente antes de aprobar el archivo/cierre administrativo; no se altera el requisito ni se registra una aprobación humana. El cambio permanece activo y sin archivar. Publicación Git y sincronización remota se comunican con el SHA de entrega; no se confunden con la publicación autorizada anterior del backend en IIS.
