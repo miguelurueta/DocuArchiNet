@@ -2,9 +2,9 @@
 
 ## Resultado
 
-Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 36/36; aceptación E2E aplicable completada por ventanas autorizadas, incluida la última respuesta tardía real. La revisión QA manual de gobierno sigue sin registrar; no se declara archivo/cierre administrativo.
+Implementación local en la carpeta principal, rama feature/DOC-128, sobre 2c0e5cf9. Fecha inicial civil elegida por importación, conservada en raíces/plan sin modificar configuración publicada o almacenamiento. Estado de tareas: 36/36; aceptación E2E aplicable completada por ventanas autorizadas, incluida la última respuesta tardía real. La QA manual visual local de Codex está registrada PASS; gobierno local PASS, cambio activo listo para archivo.
 
-Último resultado real: [respuesta tardía fe2ea769 PASS](#respuesta-tardia-real-pass). fe2ea769 REAL_LATE_RESPONSE_PASS, ejecución81bfe4db: planes108/109 sin confirmar, fechasA/B y primera entregaB→A; respuestaA obsoleta rechazada y referenciaB conservada. 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Credenciales liberadas y autorización consumida. Estado36/36 tareas,7.7 completada; integración aplicable FI-01–FI-14 verificada por ventanas, conservando los fallos históricos. QA manual requerida por gobierno aún sin registrar; cambio activo, sin archivar.
+Último resultado real: [respuesta tardía fe2ea769 PASS](#respuesta-tardia-real-pass). fe2ea769 REAL_LATE_RESPONSE_PASS, ejecución81bfe4db: planes108/109 sin confirmar, fechasA/B y primera entregaB→A; respuestaA obsoleta rechazada y referenciaB conservada. 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Credenciales liberadas y autorización consumida. Estado36/36 tareas,7.7 completada; integración aplicable FI-01–FI-14 verificada por ventanas, conservando los fallos históricos. QA manual visual local realizada por Codex y registrada PASS; cambio activo, listo para archivo. No representa firma humana ni nueva E2E autenticada. [Revisión visual y alcance](#qa-manual-local-codex).
 
 El [PASS anterior Egresos e376da5a](#egresos-real-pass),plan105/lote60/expediente702/documento19269/inventario26399,conserva su prueba física de fecha CARPETA/proveedor y postflight de178 SELECT/272 HTTP/21 ASMX. Su índice23 CARPETA es distinto del contrato EXPEDIENTE/FECHA_INICIAL acreditado después con el perfil de prueba32/49.
 
@@ -1064,10 +1064,31 @@ Las rutas sin prefijo de los servicios/modelos se resuelven en el [inventario ú
 
 Las invocaciones históricas FALLIDAS conservan sus estados, recursos y límites en los apartados anteriores. El resultado final se acredita por las continuaciones autorizadas y sus controles; no implica que los intentos originales pasaran. Ningún caso real no ejecutado se convierte en PASS por un mock.
 
-### Pendientes de entrega administrativa
+### Estado administrativo anterior a la revisión visual local
 
 Verificación final ejecutada: OpenSpec --strict válido, refinement15/15 PASS, D-RI-07 con10 archivos/24 funciones intactos, auditoría de inventario69 rutas y12 artefactos locales con SHA correctos, fixture previo759e5ebe...895f estable y git diff --check sin errores. La revisión del diff confirma cambios solo documentales; fuentes de producción idénticas a las del build real net461 ya acreditado en e0b17b2f, por lo que se conserva ese resultado con su procedencia y no se presenta como una compilación nueva.
 
-Hallazgo CRITICAL para archivo: falta evidencia manual_qa exigida por openspec/changes/doc-128-importacion-actualiza-fecha-inicial/opsxj-governance.json. Acción: realizar y documentar la revisión manual con alcance, responsable y resultado reales; registrarla mediante opsxj:validation:evidence -- DOC-128 --type manual_qa --reference con su evidencia concreta. Las pruebas automatizadas existentes no cubren ese registro por sí solas. No se detectaron divergencias adicionales de implementación ni escenarios aplicables sin evidencia; no se proponen cambios de producto por este hallazgo.
+Hallazgo histórico CRITICAL para archivo (resuelto en la revisión visual posterior): falta evidencia manual_qa exigida por openspec/changes/doc-128-importacion-actualiza-fecha-inicial/opsxj-governance.json. Acción: realizar y documentar la revisión manual con alcance, responsable y resultado reales; registrarla mediante opsxj:validation:evidence -- DOC-128 --type manual_qa --reference con su evidencia concreta. Las pruebas automatizadas existentes no cubren ese registro por sí solas. No se detectaron divergencias adicionales de implementación ni escenarios aplicables sin evidencia; no se proponen cambios de producto por este hallazgo.
 
 No se identifican requisitos implementados pendientes ni escenarios aplicables de integración abiertos. El manifiesto opsxj-governance.json exige además evidencia manual_qa: no está registrada y los recorridos automatizados no se hacen pasar por QA manual. Esa comprobación sigue pendiente antes de aprobar el archivo/cierre administrativo; no se altera el requisito ni se registra una aprobación humana. El cambio permanece activo y sin archivar. Publicación Git y sincronización remota se comunican con el SHA de entrega; no se confunden con la publicación autorizada anterior del backend en IIS.
+
+<a id="qa-manual-local-codex"></a>
+## QA manual visual local de Codex y resolución del gobierno — 2026-11-29
+
+QA manual PASS realizada por Codex sobre el HEAD4cd310a70d5cc2b62e297b7f633a072bf9c9064b. Se efectuaron31 interacciones guiadas en Chromium y se inspeccionaron visualmente11 capturas mediante view_image. No es la reclasificación de un test automatizado: el registro manual-review.json contiene el juicio y la observación de cada captura, además de sus SHA. Responsable Codex, sin firma o aceptación humana.
+
+Se reutilizaron openFixture/install/selectFiles de tests/support/doc120-coordinacion-browser.cjs y doc120-segmentada-browser.cjs para montar el JavaScript/CSS actuales. Editor con jQuery local y API/catálogos sintéticos; navegador aislado mediante rutas interceptadas. Cero HTTP/SQL reales, cuentas, credenciales o efectos de negocio. El arnés privado de interacción permanece en .tmp, sin nuevo runner/login/configuración del producto.
+
+| Revisión manual | Resultado observado |
+| --- | --- |
+| Calendario de escritorio | Vacío inicialmente, etiqueta/ayuda legibles y acción Preparar separada; error comprensible y foco visible al omitir fecha. |
+| Calendario a375px | Campo, ayuda, error y foco caben al desplazar el contenido; acción inferior accesible. El control nativo conserva29/02/2024 y permite navegar sus segmentos con teclado. |
+| Revisión y cambio de fecha | Etapa Revisar con acciones de revisión visibles; consulta informa revisión guardada sin confirmación. Cambiar a01/04/2025 vuelve a selección y retira Confirmar e importar. |
+| Editor y teclado | Enter abre/cierra la primera regla con foco visible; grupos contraídos y obligatoriedad efectiva legibles; origen Fecha indicada al importar visible para Fecha inicial. |
+| Publicada a375px | Agregar visible/deshabilitado, destino/campo/origen deshabilitados, Guardar/Publicar ausentes y objeto fuente intacto. Contenido largo desplazable. |
+
+Límites: fixture de presentación con cinco filas, incluida una repetición de FECHA_INICIAL; no se publicó ese perfil ni se califica aquí la validez de su estructura. El catálogo sintético vacío muestra mensajes de referencia no disponible propios de la fixture. Esta QA local evalúa presentación/interacción; las publicaciones válidas, autoridad, persistencia, transporte real y físicos mantienen su evidencia E2E anterior. Las fechas de revisión/recuperación también se registraron en el DOM; no se afirma que todos esos textos estén a la vez visibles en una captura móvil.
+
+Sesión2026-11-29T20:23:08.353Z→20:24:41.670Z,31 interacciones,11 capturas,0 errores JavaScript y0 intentos de red exterior. Originales saneados/session.json/manual-review.json y huellas en .tmp/doc128-manual-qa, excluido de Git. Registro manual_qa mediante writeValidationEvidence del tooling existente, referencia a este apartado y actor/alcance explícitos. Validación real validateLegacyGovernance PASS con los cinco tipos de evidencia; se conservaron el FAIL anterior y su resumen en sus ubicaciones locales.
+
+Verificación OpenSpec actualizada: completitud36/36, corrección12/12 requisitos y31 escenarios ya contrastados, coherencia D-01–D-12 conservada. El hallazgo de evidencia manual ausente queda resuelto; no quedan CRITICAL/WARNING/SUGGESTION abiertos en esta revisión. Cambio listo para archivo, todavía activo; publicación de rama y acciones remotas se comunican aparte.

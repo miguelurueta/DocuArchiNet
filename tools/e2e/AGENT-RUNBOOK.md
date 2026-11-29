@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC128: QA manual local y gobierno PASS — 2026-11-29
+
+Revisión visual local de Codex sobre4cd310a7:31 interacciones guiadas/11 capturas inspeccionadas, calendario/error/foco/escritorio375px/revisión/cambio de fecha/editor/teclado/publicada PASS. Se reutilizan fixtures existentes DOC120 y JS/CSS del producto, API/catálogos sintéticos;0HTTP/SQL reales/cuentas/credenciales/efectos de negocio. Evidencia manual_qa registrada con responsable/alcance y huellas en .tmp/doc128-manual-qa;sin firma humana ni nueva E2E autenticada. Validación de gobierno local PASS con cinco evidencias,36/36 tareas, listo para archivo. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#qa-manual-local-codex). Las ventanas E2E reales permanecen consumidas y no se repiten; los apartados siguientes son cortes históricos.
+
 ## DOC128: respuesta tardía real PASS; aceptación E2E aplicable completada — 2026-11-29
 
 fe2ea769 REAL_LATE_RESPONSE_PASS, ejecución81bfe4db: planes108/109 sin confirmar, fechasA/B y primera entregaB→A; respuestaA obsoleta rechazada y referenciaB conservada. 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Credenciales liberadas y autorización consumida. Estado36/36 tareas,7.7 completada; integración aplicable FI-01–FI-14 verificada por ventanas, conservando los fallos históricos. QA manual requerida por gobierno aún sin registrar; cambio activo, sin archivar. [Evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#respuesta-tardia-real-pass).

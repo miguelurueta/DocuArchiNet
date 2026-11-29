@@ -1,7 +1,7 @@
 <!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 # Tareas DOC-128 — Fecha inicial por importación
 
-Las casillas completadas indican implementación y verificación correspondiente; 7.7 incluye la aceptación real aplicable por ventanas autorizadas. Estado36/36 tras fe2ea769 PASS, con evidencia de cada fallo/continuación preservada. La QA manual exigida por el gobierno sigue sin registrar y el cambio no está archivado. El refinamiento técnico está en refinement.md; [inventario único](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario). Complejidad relativa S/M. [Verificación final y matriz FI](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#verificacion-final-doc128).
+Las casillas completadas indican implementación y verificación correspondiente; 7.7 incluye la aceptación real aplicable por ventanas autorizadas. Estado36/36 tras fe2ea769 PASS, con evidencia de cada fallo/continuación preservada. La QA manual visual local de Codex está registrada PASS y el gobierno local pasa; el cambio está listo para archivo, aún activo. El refinamiento técnico está en refinement.md; [inventario único](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc128-inventario). Complejidad relativa S/M. [Verificación final y matriz FI](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#verificacion-final-doc128).
 
 ## 1. Compatibilidad previa
 
