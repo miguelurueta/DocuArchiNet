@@ -2,7 +2,7 @@
 
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
-- Estado vigente: [70be27c7,carga individual real PASS](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#carga-individual-pass),documento19268/inventario26398/expediente467/empresa2,un POST HTTP200,UI y SELECT físicos/canónicos confirmados.141 SELECT/537 HTTP/9 ASMX/una sesión/dos páginas,postflight completo,cero retry/fallos/violaciones y solo delta documental+1 (3219→3220). Propuesta local11 acreditados/4 pendientes,no aplicada;7.7 abierta35/36 por respuesta tardía,rango/herencia y Egresos real. FI-13 previo6/6 y demás resultados/paradas conservan procedencia,empresa2 exclusiva.
+- Estado vigente: [e564003c,Egresos detenido en SELECT previo](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#egresos-preflight-detenido),ejecución19bcd9da,41 intentos SELECT/0 HTTP/0 sesiones/0 solicitudes de escritura,DOC111_SELECT_FAILED,sin retry ni importación completada. Postflight NO_EJECUTADO,causa exacta no acreditada,autorización consumida y credenciales liberadas. El [PASS previo de carga individual70be27c7](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#carga-individual-pass),documento19268/inventario26398/expediente467/empresa2,conserva su evidencia HTTP/UI/física y postflight completo (3219→3220). Propuesta local11 acreditados/4 pendientes,no aplicada;7.7 abierta35/36 por respuesta tardía,rango/herencia y Egresos real. FI-13 previo6/6 y demás resultados/paradas conservan procedencia,empresa2 exclusiva.
 
 ## Evidencia requerida
 
@@ -10,7 +10,7 @@ Se exige unit, manual_qa, build, e2e y documentation. Estado35/36 tareas;7.7 sig
 
 La [evidencia por FI-01–FI-14](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md) detalla comandos, alcance y límites. Las expectativas sintéticas de13 documentos/huellas se capturaron antes de ampliar modelos y se conservaron. Se prueban comportamiento y round-trip de código de producción, sin acreditar persistencia por presencia de cadenas.
 
-Build MSBuild del proyecto real Debug/AnyCPU net461 con salidas/intermedios en .tmp/doc128-build, sin sustituir DLL activas; el arnés aislado no lo reemplaza. Logs y datos de ejecución permanecen excluidos de Git. No quedan fallos locales abiertos.
+Build MSBuild del proyecto real Debug/AnyCPU net461 con salidas/intermedios en .tmp/doc128-build, sin sustituir DLL activas; el arnés aislado no lo reemplaza. Logs y datos de ejecución permanecen excluidos de Git. Ese corte inicial no sustituye las paradas reales y hallazgos del guion documentados después.
 
 ## QA/E2E WebForms
 
