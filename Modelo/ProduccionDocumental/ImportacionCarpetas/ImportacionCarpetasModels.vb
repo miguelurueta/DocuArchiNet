@@ -34,6 +34,8 @@ Public Class ManifiestoImportacionCarpetas
 End Class
 
 Public Class RaizManifiestoImportacion
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property FechaInicialImportacion As String
     Public Property SeleccionId As String
     Public Property IdCliente As String
     Public Property Nombre As String

@@ -1,0 +1,481 @@
+{
+  "version": 1,
+  "scenario": "PLAN-FI",
+  "runtimeRoot": "C:/REEMPLAZAR/DocuArchiNet",
+  "identity": {
+    "userRef": "1",
+    "ambitoRef": "2"
+  },
+  "profiles": [
+    {
+      "baseUrl": "https://test.invalid/app/",
+      "module": "GESTOR",
+      "odbcDsn": "dsn-ra-pruebas",
+      "docuarchiOdbcDsn": "dsn-da-pruebas",
+      "ignoreHttpsErrors": false,
+      "timeoutMilliseconds": 900000,
+      "nivelRef": "7",
+      "versionId": "5",
+      "mode": "EXPEDIENTE",
+      "pdfFixture": "doc110-carga-individual.pdf",
+      "rootNames": [
+        "DOC111-PRUEBA-1",
+        "DOC111-PRUEBA-2"
+      ],
+      "expectations": [
+        {
+          "codigo": "DOC111-PRUEBA-1",
+          "nombre": "DOC111-PRUEBA-1",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        },
+        {
+          "codigo": "DOC111-PRUEBA-2",
+          "nombre": "DOC111-PRUEBA-2",
+          "tipologiaId": "9",
+          "indices": [
+            {
+              "referencia": "91",
+              "tipo": "TEXTO",
+              "valor": "0007"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "key": "date-a-classic",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2024-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "expected": {
+        "confirmable": true,
+        "eligible": [
+          "r1",
+          "r2"
+        ],
+        "incidences": [],
+        "values": []
+      }
+    },
+    {
+      "key": "date-b-classic",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2025-04-01"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "expected": {
+        "confirmable": true,
+        "eligible": [
+          "r1",
+          "r2"
+        ],
+        "incidences": [],
+        "values": []
+      }
+    },
+    {
+      "key": "date-a-segmented",
+      "profile": 0,
+      "transport": "SEGMENTADO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2024-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "expected": {
+        "confirmable": true,
+        "eligible": [
+          "r1",
+          "r2"
+        ],
+        "incidences": [],
+        "values": []
+      }
+    },
+    {
+      "key": "date-b-segmented",
+      "profile": 0,
+      "transport": "SEGMENTADO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2025-04-01"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "expected": {
+        "confirmable": true,
+        "eligible": [
+          "r1",
+          "r2"
+        ],
+        "incidences": [],
+        "values": []
+      }
+    },
+    {
+      "key": "missing-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "invalid-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2023-02-29"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "typed-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": 20240229
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "CONFIGURACION_INVALIDA"
+      ]
+    },
+    {
+      "key": "mixed-date",
+      "profile": 0,
+      "transport": "CLASICO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ]
+    },
+    {
+      "key": "mixed-segmented",
+      "profile": 0,
+      "transport": "SEGMENTADO",
+      "request": {
+        "nivelRef": "7",
+        "versionId": "5",
+        "raices": [
+          {
+            "idCliente": "r1",
+            "seleccionId": "s1",
+            "nombre": "DOC111-PRUEBA-1",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r2",
+            "seleccionId": "s2",
+            "nombre": "DOC111-PRUEBA-2",
+            "fechaInicialImportacion": "2024-02-29"
+          },
+          {
+            "idCliente": "r3",
+            "seleccionId": "s3",
+            "nombre": "DOC111-PRUEBA-3",
+            "fechaInicialImportacion": "2025-04-01"
+          }
+        ],
+        "archivos": [
+          {
+            "idCliente": "a1",
+            "raizIdCliente": "r1",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-1/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          },
+          {
+            "idCliente": "a2",
+            "raizIdCliente": "r2",
+            "nombre": "doc.pdf",
+            "rutaRelativa": "DOC111-PRUEBA-2/doc.pdf",
+            "bytes": "677",
+            "ultimaModificacionLocal": "0"
+          }
+        ]
+      },
+      "rejectCodes": [
+        "SOLICITUD_INVALIDA"
+      ],
+      "rejectPart": 3
+    }
+  ]
+}

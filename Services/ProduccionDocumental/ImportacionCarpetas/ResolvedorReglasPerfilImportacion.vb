@@ -32,7 +32,11 @@ Public Class ResolvedorReglasPerfilImportacion
             If regla.DestinoTipo = "CAMPO_EXPEDIENTE" AndAlso Not CamposExpediente.Contains(regla.DestinoRef) Then Agregar(errores, campo, "CAMPO_INVALIDO")
             If regla.DestinoTipo = "TIPOLOGIA" AndAlso regla.DestinoRef <> "TIPO_DOCUMENTAL" Then Agregar(errores, campo, "CAMPO_INVALIDO")
             If regla.DestinoTipo = "TIPOLOGIA" AndAlso Not {"TEXTO", "REFERENCIA"}.Contains(regla.TipoValor) Then Agregar(errores, campo, "TIPO_INVALIDO")
-            If Not {"CONSTANTE", "CARPETA", "ARCHIVO", "EXPEDIENTE", "PROVEEDOR"}.Contains(regla.FuenteTipo) Then Agregar(errores, campo, "FUENTE_INVALIDA")
+            If Not {"CONSTANTE", "CARPETA", "ARCHIVO", "EXPEDIENTE", "PROVEEDOR", "IMPORTACION"}.Contains(regla.FuenteTipo) Then Agregar(errores, campo, "FUENTE_INVALIDA")
+            If regla.FuenteTipo = "IMPORTACION" AndAlso
+                (regla.DestinoTipo <> "CAMPO_EXPEDIENTE" OrElse regla.DestinoRef <> "FECHA_INICIAL" OrElse regla.TipoValor <> "FECHA" OrElse
+                 regla.EtapaResolucion <> "PREFLIGHT" OrElse regla.Extraccion <> "COMPLETO" OrElse regla.FormatoFecha <> "yyyy-MM-dd" OrElse regla.LongitudMaxima <> 10 OrElse
+                 regla.ValorConstante IsNot Nothing OrElse Not String.IsNullOrEmpty(regla.PropiedadExpediente) OrElse Not String.IsNullOrEmpty(regla.Separador) OrElse regla.Posicion <> 0 OrElse regla.QuitarExtension) Then Agregar(errores, campo, "FUENTE_IMPORTACION_INVALIDA")
             If regla.FuenteTipo = "PROVEEDOR" Then
                 If Not ReglasProveedorIndices.Valida(regla) Then Agregar(errores, campo, "PROVEEDOR_INVALIDO")
             ElseIf regla.Proveedor IsNot Nothing Then
@@ -84,6 +88,12 @@ Public Class ResolvedorReglasPerfilImportacion
                     Agregar(resultado.Incidencias, campo, "FUENTE_NO_RESUELTA")
                     Continue For
                 Case "CONSTANTE" : valor = regla.ValorConstante
+                Case "IMPORTACION"
+                    valor = ejemplo.FechaInicialImportacion
+                    If Not EsFechaImportacion(valor) Then
+                        Agregar(resultado.Incidencias, campo, If(String.IsNullOrEmpty(valor), "VALOR_REQUERIDO", "FECHA_INVALIDA"))
+                        Continue For
+                    End If
                 Case "CARPETA" : valor = ejemplo.NombreCarpeta
                 Case "ARCHIVO" : valor = ejemplo.NombreArchivo
                 Case "EXPEDIENTE"
@@ -175,6 +185,13 @@ Public Class ResolvedorReglasPerfilImportacion
                 convertido = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         End Select
         Return Nothing
+    End Function
+
+    Friend Shared Function EsFechaImportacion(valor As String) As Boolean
+        Dim fecha As DateTime
+        Return valor IsNot Nothing AndAlso valor.Length = 10 AndAlso
+            DateTime.TryParseExact(valor, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, fecha) AndAlso fecha.Year >= 1000 AndAlso
+            fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) = valor
     End Function
 
     Private Shared Function Longitud(valor As String) As Integer

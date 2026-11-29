@@ -133,7 +133,7 @@ function compileBehaviorHarness(directory) {
     fs.copyFileSync(path.join(root,'bin/MySql.Data.dll'), path.join(directory,'MySql.Data.dll'));
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
     run(compiler('csc.exe'), ['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
-      '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll',
+      '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
       'tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',
       'tests/PerfilImportacionMigrationBehaviorTests.cs','tests/ProveedorIndicesBehaviorTests.cs','tests/ProveedorIndicesReglasBehaviorTests.cs','tests/PoliticaFuentesProveedorBehaviorTests.cs',
@@ -141,6 +141,7 @@ function compileBehaviorHarness(directory) {
       'tests/FuenteImportacionBehaviorTests.cs','tests/AdministracionProveedorBehaviorTests.cs','tests/ImportacionCarpetasBehaviorTests.cs','tests/ImportacionCarpetasPreparacionSegmentadaBehaviorTests.cs','tests/ImportacionCarpetasMensajesBehaviorTests.cs','tests/ImportacionCarpetasReanudacionBehaviorTests.cs', 'tests/ImportacionCarpetasReanudacionLoteBehaviorTests.cs','tests/ImportacionCarpetasMedicionBehaviorTests.cs','tests/ImportacionCarpetasIndependienteBehaviorTests.cs','tests/ImportacionCarpetasUltimoLoteBehaviorTests.cs','tests/ImportacionCarpetasDocumentosV2BehaviorTests.cs','tests/ImportacionCarpetasStagingV2BehaviorTests.cs','tests/ImportacionCarpetasAdaptadorV2BehaviorTests.cs','tests/ImportacionCarpetasPersistenciaV2BehaviorTests.cs','tests/ImportacionCarpetasRecuperacionV2BehaviorTests.cs','tests/ImportacionCarpetasRecuperacionHttpV2BehaviorTests.cs','tests/ImportacionCarpetasMatrizV2BehaviorTests.cs','tests/ImportacionCarpetasEnlaceV2BehaviorTests.cs','tests/ImportacionCarpetasPerdidaAcuseV2BehaviorTests.cs','tests/ImportacionCarpetasRepositoryIntegrationTests.cs','tests/ImportacionCarpetasSegmentedRepositoryIntegrationTests.cs','tests/PerfilImportacionBehaviorTestRunner.cs']);
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc120-preparacion-esquema-sintetico.json'),path.join(directory,'doc120-preparacion-esquema-sintetico.json'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc110-perfil-antes-proveedor.json'),path.join(directory,'doc110-perfil-antes-proveedor.json'));
+    fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json'),path.join(directory,'doc128-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json'),path.join(directory,'doc111-esquema-instalado-mysql51.json'));
     return { exe };
 }
@@ -155,6 +156,10 @@ if (require.main === module) test('DOC-110: reglas y configuración ejecutadas e
     for(const line of output.split(/\r?\n/).filter(s=>s.startsWith('DOC120 independent local metrics ')))t.diagnostic(line);
     assert.match(output, /DOC-120 independent files: provenance, bounded target retention, missing siblings, own-file diagnostics and legacy default passed/);
     assert.match(output, /DOC-110 behavior tests: passed/);
+    assert.match(output, /DOC-128 historical profile, roots, examples, states, plan1\/2, fragments and hashes: passed/);
+    assert.match(output, /DOC-128 restricted source, exact civil dates, leap years and closed optional DTO: passed/);
+    assert.match(output, /DOC-128 date preparation, persisted recovery, global distant-part guards, historical mode and ASMX wire: passed/);
+    assert.match(output, /DOC-128 ASMX binding: controlled object\/array rejection, closed guard, authority and typed XML schema preserved; local only: passed/);
     assert.match(output, /DOC-120 contextual diagnostics: rules, creation, receipt, storage, privacy and trace listener passed/);
     assert.match(output, /DOC-120 canonical resolved dates preserve input length and immutable rules: passed/);
     assert.match(output, /DOC-120 creation accepts canonical dates from compact input without mutating confirmed resources: passed/);

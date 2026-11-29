@@ -39,6 +39,8 @@ Generated_Code/
 # Artefactos locales de Playwright: pueden incluir cookies de sesión o trazas.
 /tools/e2e/artifacts/
 /tools/e2e/scripts/artifacts/
+# Copias de PDF con nombre unico para ventanas locales autorizadas; conservar fuera de Git.
+/tools/e2e/fixtures/doc128-carga-local-*.pdf
 /tools/e2e/profiles/*.runtime.json
 /tools/e2e/node_modules/
 /tools/e2e/.env

@@ -7,6 +7,21 @@ const transportFactory = require('../js/gestion/ImportacionCarpetas/ImportacionC
 const file = (path, size = 7) => ({webkitRelativePath:path, name:path.split('/').pop(), size, lastModified:0});
 const result = {planId:'17', revision:2, planHash:'a'.repeat(64), resultado:{PuedeConfirmar:true}};
 
+test('DOC128: fecha civil por raíz, aislamiento histórico e invalidación de respuesta tardía',()=>{
+  const inventory=inventoryApi.crear();inventory.agregarSeleccion([file('Una/a.pdf')]);inventory.agregarSeleccion([file('Otra/b.pdf')]);
+  const operation=operationApi.crear(inventory);operation.seleccionarPerfil('5');
+  const old=operation.iniciarPreparacion();assert.ok(old.manifiesto.raices.every(r=>!Object.hasOwn(r,'fechaInicialImportacion')));
+  operation.seleccionarFechaImportacion('2024-02-29');assert.equal(operation.registrarPreparacion(old,result),false);
+  const chosen=operation.iniciarPreparacion();assert.deepEqual(chosen.manifiesto.raices.map(r=>r.fechaInicialImportacion),['2024-02-29','2024-02-29']);
+  assert.equal(operation.registrarPreparacion(chosen,result),true);operation.seleccionarFechaImportacion('2025-04-01');
+  assert.throws(()=>operation.referenciaConfirmacion(),/PREPARACION_REQUERIDA/);assert.equal(operation.vigente(chosen),false);
+  assert.equal(operation.registrarPreparacion(chosen,result),false);assert.deepEqual(chosen.manifiesto.raices.map(r=>r.fechaInicialImportacion),['2024-02-29','2024-02-29']);
+  const fresh=operation.iniciarPreparacion();assert.deepEqual(fresh.manifiesto.raices.map(r=>r.fechaInicialImportacion),['2025-04-01','2025-04-01']);
+  assert.ok(inventory.manifiesto().raices.every(r=>!Object.hasOwn(r,'fechaInicialImportacion')));
+  for(const bad of ['0999-12-31','2023-02-29','2025-4-01','2025-04-01T00:00:00Z',' 2025-04-01'])assert.throws(()=>operation.seleccionarFechaImportacion(bad),/FECHA_IMPORTACION_INVALIDA/);
+  operation.seleccionarPerfil('6');assert.ok(operation.iniciarPreparacion().manifiesto.raices.every(r=>!Object.hasOwn(r,'fechaInicialImportacion')));operation.destruir();
+});
+
 // Misma infraestructura Chromium local: sin login, servidor o tráfico HTTP.
 async function withDoc113Page(work) {
   const fs=require('node:fs'),path=require('node:path');

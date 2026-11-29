@@ -19,12 +19,16 @@ for(const scenario of CASES)test('DOC113 '+scenario,async({browser},testInfo)=>{
     stage='SOURCE';
     const root=path.resolve(__dirname,'../../..'),script='js/gestion/ImportacionCarpetas/ImportacionCarpetas.js';
     const local=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,script))).digest('hex');
-    const served=await auth.context.request.get(new URL(script,profile.baseUrl).href,{maxRetries:0,maxRedirects:0});
-    if(served.status()!==200||crypto.createHash('sha256').update(await served.body()).digest('hex')!==local)throw Error('DOC113_SOURCE_NOT_VERIFIED');
+    const assets=[script,'js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js','js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js','js/gestion/ImportacionCarpetas/InventarioImportacion.js','js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js','js/gestion/ImportacionCarpetas/ImportacionCarpetas.css'];
+    for(const asset of assets){
+      const served=await auth.context.request.get(new URL(asset,profile.baseUrl).href,{maxRetries:0,maxRedirects:0});
+      const expected=crypto.createHash('sha256').update(fs.readFileSync(path.join(root,asset))).digest('hex');
+      if(served.status()!==200||crypto.createHash('sha256').update(await served.body()).digest('hex')!==expected)throw Error('DOC113_SOURCE_NOT_VERIFIED');
+    }
     const code=captureCodeEvidence({files:[script,'js/gestion/ImportacionCarpetas/InventarioImportacion.js','js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js','js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js','tools/e2e/tests/doc113-ventana-importacion.spec.cjs','tools/e2e/tests/support/doc113-ventana-importacion.cjs','tools/e2e/tests/support/doc110-code-evidence.cjs','tools/e2e/tests/support/authenticated-workflow-session.cjs','tools/e2e/scripts/run-doc113-ventana-importacion.cjs']});
     const query=(origin,sql,args)=>queryRows(sql,args,process.env,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E');
     const controls=createUiControls(query,profile);
-    if(scenario==='UI-02'){const parent=path.join(root,'.tmp');fs.mkdirSync(parent,{recursive:true});fixtures=createFixtures(parent,profile);}
+    if(['UI-02','UI-FECHA'].includes(scenario)){const parent=path.join(root,'.tmp');fs.mkdirSync(parent,{recursive:true});fixtures=createFixtures(parent,profile);}
     stage='UI';const result=await runUi(auth.page,profile,options,authorization,controls,fixtures,value=>console.log('DOC113_UI_REFERENCE='+JSON.stringify({scenario,...value})));
     // Solo el diálogo en Producción, sin formularios de login, cookies o trazas.
     if(await auth.page.getByRole('dialog').count()===1)await auth.page.getByRole('dialog').screenshot({path:testInfo.outputPath('doc113-'+scenario+'.png')});

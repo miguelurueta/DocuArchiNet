@@ -2060,7 +2060,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(PerfilImportacionJson.Escribir(new SobreSolicitudPerfil<PrepararPlanImportacionSolicitud>{solicitud=request}))};
             var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
             var response=endpoint.PrepararPlan(new PrepararPlanImportacionSolicitud{nivelRef="999",versionId="999"});
-            Check(response.ok && ((PreparacionImportacionResultado)response.datos).nivelRef=="7" && http.Response.StatusCode==200,"DOC111 preparation trusts ASMX input instead of closed body");
+            Check(response.ok && (string)((IDictionary<string,object>)response.datos)["nivelRef"]=="7" && http.Response.StatusCode==200,"DOC111 preparation trusts ASMX input instead of closed body");
             var before=storedPlans.Count;
             var bad=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes("{\"solicitud\":{\"nivelRef\":\"7\",\"versionId\":\"5\",\"resultado\":{}}}")};var deniedHttp=SessionFixture(worker:bad);bad.Token=ImportacionCarpetasRequestGuard.Emitir(deniedHttp,RequestContext());HttpContext.Current=deniedHttp;
             response=endpoint.PrepararPlan(request);Check(!response.ok && response.datos==null && storedPlans.Count==before,"DOC111 client calculated result reaches persistence");
@@ -2071,6 +2071,70 @@ public static partial class ImportacionCarpetasBehaviorTests {
         request.archivos[0].rutaRelativa="../escape.pdf";Rejected("SOLICITUD_INVALIDA",()=>service.CalcularPlan(request));
         Console.WriteLine("DOC-111 metadata preflight and typed deferred sources: passed");
         Console.WriteLine("DOC-111 service plan persistence and ASMX preparation: passed");
+    }
+
+    static System.Xml.Serialization.XmlMembersMapping Doc128InputMapping(MethodInfo method,Type baseline=null) {
+        var p=method.GetParameters().Single();
+        var member=new System.Xml.Serialization.XmlReflectionMember{MemberName=p.Name,MemberType=baseline??p.ParameterType,
+            XmlAttributes=baseline==null?new System.Xml.Serialization.XmlAttributes(p):new System.Xml.Serialization.XmlAttributes()};
+        return new System.Xml.Serialization.XmlReflectionImporter().ImportMembersMapping(method.Name,"http://tempuri.org/",new[]{member},true);
+    }
+    static string Doc128InputSchema(System.Xml.Serialization.XmlMembersMapping mapping) {
+        var schemas=new System.Xml.Serialization.XmlSchemas();new System.Xml.Serialization.XmlSchemaExporter(schemas).ExportMembersMapping(mapping);
+        var result=new System.Text.StringBuilder();foreach(System.Xml.Schema.XmlSchema schema in schemas){using(var writer=new StringWriter()){schema.Write(writer);result.Append(writer.ToString());}}return result.ToString();
+    }
+    static string Doc128XmlRequest(System.Xml.Serialization.XmlMembersMapping mapping,object dto) {
+        var serializer=System.Xml.Serialization.XmlSerializer.FromMappings(new System.Xml.Serialization.XmlMapping[]{mapping})[0];
+        using(var writer=new StringWriter()){serializer.Serialize(writer,new[]{dto});return writer.ToString();}
+    }
+    static void Doc128AsmxBindingCases() {
+        var fixture=new ResourceFixture();int factories=0,limit=16384;
+        Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioPreparacionImportacion> factory=(h,a,l)=>{factories++;throw new Exception("Invalid JSON reaches preparation factory");};
+        var endpoint=(WebServiceImportacionCarpetas)typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single().Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(limit)),factory,null,null,null});
+        var previous=HttpContext.Current;var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+        try{foreach(var operation in new[]{"PrepararPlan","RegistrarPartePreparacion"}){
+            var method=typeof(WebServiceImportacionCarpetas).GetMethod(operation);
+            var dto=operation=="PrepararPlan"?typeof(PrepararPlanImportacionSolicitud):typeof(RegistrarPartePreparacionSolicitud);
+            var p=method.GetParameters().Single();var xml=p.GetCustomAttributes(typeof(System.Xml.Serialization.XmlElementAttribute),false).Cast<System.Xml.Serialization.XmlElementAttribute>().Single();
+            Check(p.ParameterType==typeof(object)&&xml.Type==dto,"DOC128 JSON binding or typed XML contract changed");
+            var oldMapping=Doc128InputMapping(method,dto);var mapping=Doc128InputMapping(method);
+            Check(Doc128InputSchema(oldMapping)==Doc128InputSchema(mapping),"DOC128 typed XML request schema changed");
+            var root=new RaizManifiestoImportacionSolicitud{seleccionId="s1",idCliente="r1",nombre="DOC128",fechaInicialImportacion="2024-02-29"};
+            object typed=operation=="PrepararPlan"?(object)new PrepararPlanImportacionSolicitud{nivelRef="7",versionId="5",raices=new List<RaizManifiestoImportacionSolicitud>{root}}:
+                new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=1,tipo="RAICES",numero=1,raices=new List<RaizManifiestoImportacionSolicitud>{root}};
+            var xmlRequest=Doc128XmlRequest(mapping,typed);
+            Check(xmlRequest==Doc128XmlRequest(oldMapping,typed),"DOC128 XML request serialization changed");
+            var xmlSerializer=System.Xml.Serialization.XmlSerializer.FromMappings(new System.Xml.Serialization.XmlMapping[]{mapping})[0];
+            using(var reader=new StringReader(xmlRequest))Check(((object[])xmlSerializer.Deserialize(reader))[0].GetType()==dto,"DOC128 XML request no longer binds to the original DTO");
+            string prefix=operation=="PrepararPlan"?"\"nivelRef\":\"7\",\"versionId\":\"5\",":"\"preparacionId\":\"77\",\"revisionEsperada\":1,\"tipo\":\"RAICES\",\"numero\":1,";
+            Func<string,string> body=value=>"{\"solicitud\":{"+prefix+"\"raices\":[{\"seleccionId\":\"s1\",\"idCliente\":\"r1\",\"nombre\":\"DOC128\",\"fechaInicialImportacion\":"+value+"}],\"archivos\":[]}}";
+            foreach(var value in new[]{"{\"value\":\"DOC128_PRIVATE_BINDING_SENTINEL\"}","[\"2024-02-29\"]","20240229","true"}){
+                var raw=body(value);var envelope=(IDictionary<string,object>)serializer.DeserializeObject(raw);
+                // Reproduce ASMX binding using the actual public parameter type,
+                // then invoke the real dispatcher/guard on the original body.
+                var bound=serializer.Deserialize(serializer.Serialize(envelope["solicitud"]),p.ParameterType);
+                var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(raw)};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
+                var output=(RespuestaPerfilImportacion)method.Invoke(endpoint,new[]{bound});
+                Check(!output.ok&&output.codigo=="CONFIGURACION_INVALIDA"&&output.datos==null&&http.Response.StatusCode==400,"DOC128 invalid date escapes closed rejection: "+operation);
+                Check(!serializer.Serialize(output).Contains("DOC128_PRIVATE_BINDING_SENTINEL")&&factories==0,"DOC128 binding leaks input or reaches business");
+            }
+            foreach(var scenario in new[]{"unknown","csrf","origin","session","size","null"}){
+                var raw=scenario=="null"?"{\"solicitud\":null}":body("{\"value\":\"2024-02-29\"}");
+                if(scenario=="unknown")raw=body("\"2024-02-29\"").Replace("\"archivos\":[]","\"archivos\":[],\"unexpected\":true");
+                var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(raw)};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());
+                if(scenario=="csrf")worker.Token=null;if(scenario=="origin")worker.Origin="http://other.invalid";if(scenario=="session")http.Session.Clear();limit=scenario=="size"?8:16384;HttpContext.Current=http;
+                var envelope=(IDictionary<string,object>)serializer.DeserializeObject(raw);var output=(RespuestaPerfilImportacion)method.Invoke(endpoint,new[]{envelope["solicitud"]});
+                var code=scenario=="csrf"||scenario=="origin"?"SOLICITUD_NO_VERIFICADA":scenario=="session"?"SESION_REQUERIDA":scenario=="size"?"LIMITE_EXCEDIDO":scenario=="null"?"SOLICITUD_INVALIDA":"CONFIGURACION_INVALIDA";
+                var status=scenario=="csrf"||scenario=="origin"?403:scenario=="session"?401:scenario=="size"?413:400;
+                Check(!output.ok&&output.codigo==code&&output.datos==null&&http.Response.StatusCode==status&&factories==0,"DOC128 transport bypasses guard: "+operation+"/"+scenario);
+                if(scenario=="csrf"||scenario=="origin"||scenario=="session"||scenario=="size")Check(worker.BodyReads==0,"DOC128 invalid authority/header reads body");
+            }
+            var validWorker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(body("\"2024-02-29\""))};var validHttp=SessionFixture(worker:validWorker);validWorker.Token=ImportacionCarpetasRequestGuard.Emitir(validHttp,RequestContext());
+            var date=operation=="PrepararPlan"?ImportacionCarpetasRequestGuard.LeerJson<PrepararPlanImportacionSolicitud>(validHttp,RequestContext(),RequestLimits(16384)).raices[0].fechaInicialImportacion:
+                ImportacionCarpetasRequestGuard.LeerJson<RegistrarPartePreparacionSolicitud>(validHttp,RequestContext(),RequestLimits(16384)).raices[0].fechaInicialImportacion;
+            Check(date=="2024-02-29","DOC128 transport loses valid date");
+        }}finally{HttpContext.Current=previous;}
+        Console.WriteLine("DOC-128 ASMX binding: controlled object/array rejection, closed guard, authority and typed XML schema preserved; local only: passed");
     }
 
     static void OperationalDispatcherCases() {
@@ -2879,6 +2943,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         OpeningCases();
         PreflightCalculationCases();
         OperationalDispatcherCases();
+        Doc128AsmxBindingCases();
         ConfiguredLimitsCases();
         OperativeProviderCases();
         // Valores de prueba, nunca valores predeterminados de operación.

@@ -122,13 +122,18 @@ Public Partial Class MySqlImportacionCarpetasRepository
         If parte Is Nothing OrElse Not {"RAICES", "ARCHIVOS"}.Contains(parte.Tipo) OrElse parte.Numero = 0 OrElse parte.Contenido Is Nothing OrElse parte.Contenido.Length > PerfilImportacionJson.MaximoCaracteres OrElse parte.Huella <> PlanSegmentadoImportacionJson.HuellaTexto(parte.Contenido) Then Throw SolicitudInvalida()
         Return OperarPreparacion(Function(conexion, tx)
             Dim p = CargarPreparacion(conexion, tx, contexto, id, True)
-            Dim existente = CargarPartesPreparacion(conexion, tx, id).SingleOrDefault(Function(a) a.Tipo = parte.Tipo AndAlso a.Numero = parte.Numero)
+            Dim partes = CargarPartesPreparacion(conexion, tx, id)
+            Dim existente = partes.SingleOrDefault(Function(a) a.Tipo = parte.Tipo AndAlso a.Numero = parte.Numero)
             If existente IsNot Nothing Then
                 If existente.Huella <> parte.Huella OrElse existente.Contenido <> parte.Contenido Then Throw ConflictoOperacion()
                 Return p
             End If
             ExigirBorrador(p, revision)
             If parte.Numero > If(parte.Tipo = "RAICES", p.PartesRaices, p.PartesArchivos) Then Throw SolicitudInvalida()
+            If parte.Tipo = "RAICES" Then
+                Dim candidatas = partes.Where(Function(a) a.Tipo = "RAICES").Concat(New PartePreparacionImportacion() {parte}).ToList()
+                ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, InventarioDePartes(candidatas).Raices)
+            End If
             Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_preparacion_parte (preparacion_id,tipo,numero,contenido_doc,contenido_hash,estado) VALUES (@id,@tipo,@numero,@doc,@hash,'REGISTRADA')", "@id", IdOperacion(id), "@tipo", parte.Tipo, "@numero", parte.Numero, "@doc", parte.Contenido, "@hash", BytesHuella(parte.Huella))
                 UnaFila(cmd.ExecuteNonQuery())
             End Using
@@ -147,6 +152,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim prefijo = PrefijoResultadoParte(tipo, numero)
         Return OperarPreparacion(Function(conexion, tx)
             Dim p = CargarPreparacion(conexion, tx, contexto, id, True), partes = CargarPartesPreparacion(conexion, tx, id)
+            Dim raices = partes.Where(Function(a) a.Tipo = "RAICES").OrderBy(Function(a) a.Numero).ToList()
+            If CULng(raices.Count) <> p.PartesRaices OrElse raices.Where(Function(a, i) a.Numero <> CUInt(i + 1)).Any() Then Throw ConflictoOperacion()
+            Dim inventario = InventarioDePartes(raices)
+            If inventario.Raices.Count <> p.TotalRaices Then Throw ConflictoOperacion()
+            ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, inventario.Raices)
             Dim parte = partes.SingleOrDefault(Function(a) a.Tipo = tipo AndAlso a.Numero = numero)
             If parte Is Nothing Then Throw ConflictoOperacion()
             If partes.Any(Function(a) a.Estado = "VALIDADA" AndAlso a.SelloCatalogos <> sello) Then Throw ConflictoOperacion()
@@ -204,6 +214,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
             ExigirPartesCompletas(p, partes, True)
             If original Is Nothing OrElse original.EsquemaDoc <> 2US OrElse original.PreparacionId <> id OrElse original.CreadoUtc <> p.CreadoUtc OrElse original.ExpiraUtc <> p.ExpiraUtc OrElse Not PerfilImportacionJson.MismaPublicacion(original.Snapshot, p.Snapshot) Then Throw ConflictoOperacion()
             Dim inventario = InventarioDePartes(partes)
+            ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, inventario.Raices)
             If PlanSegmentadoImportacionJson.HuellaInventario(inventario) <> PlanSegmentadoImportacionJson.HuellaInventario(original.Manifiesto) Then Throw ConflictoOperacion()
             Dim plan = PrepararPersistencia(contexto, original)
             VerificarPublicacion(conexion, tx, contexto, p.Snapshot)

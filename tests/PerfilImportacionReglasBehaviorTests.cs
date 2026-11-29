@@ -16,6 +16,8 @@ public static class PerfilImportacionReglasBehaviorTests
     public static void Run() {
         var resolver = new ResolvedorReglasPerfilImportacion();
         CanonicalDateLengthCases();
+        ImportDateCompatibilityCases();
+        ImportDateRuleCases();
         foreach(var property in ResolvedorReglasPerfilImportacion.PropiedadesClasificacion) {
             var inherited=new ReglaPerfilImportacion {DestinoTipo="INDICE_GABINETE",DestinoRef="99",FuenteTipo="EXPEDIENTE",PropiedadExpediente=property,EtapaResolucion="TRAS_EXPEDIENTE",TipoValor="TEXTO",Obligatoria=true};
             var sample=new EjemploPerfilImportacion();
@@ -92,6 +94,41 @@ public static class PerfilImportacionReglasBehaviorTests
             try { PerfilImportacionJson.Leer<ConfiguracionPerfilImportacion>(invalid); } catch(PerfilImportacionException) { rejected=true; }
             Check(rejected,"closed JSON schema");
         }
+    }
+    static void ImportDateRuleCases() {
+        var resolver=new ResolvedorReglasPerfilImportacion();
+        Func<ReglaPerfilImportacion> rule=()=>new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="FECHA_INICIAL",FuenteTipo="IMPORTACION",TipoValor="FECHA",FormatoFecha="yyyy-MM-dd",LongitudMaxima=10};
+        var valid=rule();Check(resolver.ValidarEstructura(new List<ReglaPerfilImportacion>{valid}).Count==0,"DOC128 source structure");
+        foreach(var mutate in new Action<ReglaPerfilImportacion>[] {r=>r.DestinoTipo="INDICE_GABINETE",r=>r.DestinoRef="FECHA_FINAL",r=>r.TipoValor="TEXTO",r=>r.EtapaResolucion="TRAS_EXPEDIENTE",r=>r.Extraccion="SEGMENTO",r=>r.FormatoFecha="yyyyMMdd",r=>r.LongitudMaxima=11,r=>r.ValorConstante="",r=>r.PropiedadExpediente="FECHA_INICIAL",r=>r.Separador="-",r=>r.Posicion=1,r=>r.QuitarExtension=true,r=>r.Proveedor=new FuenteProveedorIndices()}) {
+            var invalid=rule();mutate(invalid);Check(resolver.ValidarEstructura(new List<ReglaPerfilImportacion>{invalid}).Count>0,"DOC128 incompatible structure admitted");
+        }
+        foreach(var date in new[]{"2024-02-29","1000-01-01","9999-12-31","2025-04-01"}) {
+            var result=resolver.Resolver(new List<ReglaPerfilImportacion>{valid},new EjemploPerfilImportacion{FechaInicialImportacion=date,NombreCarpeta="ABRIL 2025"});
+            Check(result.Incidencias.Count==0&&result.Valores.Single().Valor==date&&result.Valores.Single().FuenteTipo=="IMPORTACION"&&result.Valores.Single().TipoValor=="FECHA","DOC128 civil date or source changed");
+        }
+        valid.RecortarEspacios=true;
+        foreach(var date in new string[]{null,"","2023-02-29","0999-12-31","2025-4-01","2025-04-01T00:00:00Z"," 2025-04-01","2025-04-01 "})
+            Check(resolver.Resolver(new List<ReglaPerfilImportacion>{valid},new EjemploPerfilImportacion{FechaInicialImportacion=date}).Incidencias.Count>0,"DOC128 absent/noncanonical date accepted");
+        foreach(var value in new[]{"42","true","{}","[]"}) {
+            bool rejected=false;try{PerfilImportacionJson.Leer<RaizManifiestoImportacionSolicitud>("{\"fechaInicialImportacion\":"+value+"}");}catch(PerfilImportacionException){rejected=true;}Check(rejected,"DOC128 closed date type accepted "+value);
+        }
+        var dto=PerfilImportacionJson.Leer<RaizManifiestoImportacionSolicitud>("{\"fechaInicialImportacion\":\"2024-02-29\"}");Check(dto.fechaInicialImportacion=="2024-02-29","DOC128 typed root round-trip");
+        Check(!PerfilImportacionJson.Escribir(new RaizManifiestoImportacionSolicitud()).Contains("fechaInicialImportacion"),"DOC128 null date emitted");
+        Console.WriteLine("DOC-128 restricted source, exact civil dates, leap years and closed optional DTO: passed");
+    }
+    static void ImportDateCompatibilityCases() {
+        var version=new VersionPerfilImportacion{Configuracion=new ConfiguracionPerfilImportacion{NombreVisible="Compatibilidad sintética",AmbitoIntegridad="EXPEDIENTE"},Reglas=new List<ReglaPerfilImportacion>{new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="FECHA_INICIAL",FuenteTipo="CONSTANTE",TipoValor="FECHA",FormatoFecha="yyyy-MM-dd",ValorConstante="2024-02-29"}}};
+        var snapshot=new SnapshotPerfilImportacionOperativa{PerfilId="4",VersionId="5",NumeroVersion=1,Configuracion=version.Configuracion,Reglas=version.Reglas,Huella=BitConverter.ToString(PerfilImportacionJson.Huella(version)).Replace("-","").ToLowerInvariant()};
+        var manifest=new ManifiestoImportacionCarpetas{Raices=new List<RaizManifiestoImportacion>{new RaizManifiestoImportacion{IdCliente="r1",SeleccionId="s1",Nombre="ABRIL 2025"}},Archivos=new List<ArchivoManifiestoImportacion>{new ArchivoManifiestoImportacion{IdCliente="a1",RaizIdCliente="r1",Nombre="ejemplo.pdf",RutaRelativa="ABRIL 2025/ejemplo.pdf",Bytes="100",UltimaModificacionLocal="0"}}};
+        var plan=new PlanImportacionCarpetas{Contexto=new ContextoImportacionCarpetas{UsuarioRef="1",AmbitoRef="2",NivelRef="7",RutaCanonica="/7",SelloDestino="fixture",PuedeImportar=true},Snapshot=snapshot,Manifiesto=manifest,Resultado=new ResultadoPreparacionImportacion(),EsquemaDoc=1,Estado="BLOQUEADO",CreadoUtc="2026-01-01T00:00:00Z",ExpiraUtc="2026-01-01T01:00:00Z"};
+        var docs=new Dictionary<string,string>{{"perfil",PerfilImportacionJson.Escribir(version)},{"publicacionHash",snapshot.Huella},{"raices",PerfilImportacionJson.Escribir(manifest.Raices)},{"manifiesto",PerfilImportacionJson.Escribir(manifest)},{"plan1",PerfilImportacionJson.Escribir(plan)},{"plan1Hash",BitConverter.ToString(PerfilImportacionJson.HuellaPlan(plan))},{"ejemplo",PerfilImportacionJson.Escribir(new EjemploPerfilImportacion())},{"estadoSinRaices",PerfilImportacionJson.Escribir(new EstadoPreparacionPlanResultado{preparacionId="77",revision=1,estado="BORRADOR"})}};
+        plan.EsquemaDoc=2;
+        docs.Add("plan2",PerfilImportacionJson.Escribir(plan));docs.Add("plan2Hash",BitConverter.ToString(PlanSegmentadoImportacionJson.HuellaPlan(plan)));docs.Add("inventario2Hash",PlanSegmentadoImportacionJson.HuellaInventario(manifest));docs.Add("fragmentos2",PerfilImportacionJson.Escribir(PlanSegmentadoImportacionJson.Fragmentar(plan)));docs.Add("recuperacion2",PlanSegmentadoImportacionJson.DocumentoRecuperacion(plan));
+        var fixture=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"doc128-compatibilidad.json");
+        var expected=Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string,string>>(System.IO.File.ReadAllText(fixture));
+        Check(expected.Count==docs.Count,"DOC128 compatibility fixture count");
+        foreach(var item in docs)Check(expected[item.Key]==item.Value,"DOC128 old JSON/hash changed: "+item.Key);
+        Console.WriteLine("DOC-128 historical profile, roots, examples, states, plan1/2, fragments and hashes: passed");
     }
     static void CanonicalDateLengthCases() {
         var method=typeof(ResolvedorReglasPerfilImportacion).GetMethod("ValidarValorResuelto",BindingFlags.Static|BindingFlags.NonPublic);

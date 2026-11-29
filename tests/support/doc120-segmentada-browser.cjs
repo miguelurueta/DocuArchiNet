@@ -1,13 +1,15 @@
 'use strict';
 async function install(page){
  await page.evaluate(()=>{
-  const parts=new Map(),validated=new Set();let header=null,prepRev=1,sealed=false;
-  const status=()=>({existe:true,preparacionId:'77',revision:prepRev,estado:sealed?'SELLADA':'BORRADOR',planId:sealed?'45':null,totalRaices:header.totalRaices,totalArchivos:header.totalArchivos,partesRecibidas:parts.size,partesValidadas:validated.size,
+  const parts=new Map(),validated=new Set();let header=null,prepRev=1,sealed=false,preparationNumber=77;window.doc128ArchivedPreps=[];
+  function selectedDate(){const values=Array.from(parts.values()).flatMap(p=>p.raices).map(r=>r.fechaInicialImportacion);return values.length&&values[0]?{fechaInicialImportacion:values[0]}:{};}
+  const status=()=>({...selectedDate(),existe:true,preparacionId:String(preparationNumber),revision:prepRev,estado:sealed?'SELLADA':'BORRADOR',planId:sealed?'45':null,totalRaices:header.totalRaices,totalArchivos:header.totalArchivos,partesRecibidas:parts.size,partesValidadas:validated.size,
    archivosRegistrados:Array.from(parts.values()).reduce((n,p)=>n+p.archivos.length,0),archivosRevisados:Array.from(parts.entries()).filter(([key])=>validated.has(key)).reduce((n,[,p])=>n+p.archivos.length,0)});
-  function summary(type='RESUMEN',page=1){return{planId:'45',revision:1,planHash:'a'.repeat(64),nivelRef:'7',expiraUtc:'2099-01-01T00:00:00Z',puedeConfirmar:true,unidadesElegibles:manifest.raices.length,totalArchivos:manifest.archivos.length,totalIncidencias:0,tipo:type,pagina:page,puedeHaberMas:false,valores:[],incidencias:[],unidadesElegiblesPagina:[]};}
+  function summary(type='RESUMEN',page=1){return{...selectedDate(),planId:'45',revision:1,planHash:'a'.repeat(64),nivelRef:'7',expiraUtc:'2099-01-01T00:00:00Z',puedeConfirmar:true,unidadesElegibles:manifest.raices.length,totalArchivos:manifest.archivos.length,totalIncidencias:0,tipo:type,pagina:page,puedeHaberMas:false,valores:[],incidencias:[],unidadesElegiblesPagina:[]};}
   window.doc120ExtraReply=(op,input)=>{
+   if(op==='ConsultarConfirmacionLote')return{planId:input.planId,confirmada:false,loteId:null,nivelRef:'7'};
    if(['IniciarPreparacionPlan','RegistrarPartePreparacion','ValidarPartePreparacion','SellarPreparacionPlan','ConsultarPreparacionPlan','ConsultarRevisionPlan','ConsultarRecursoLote'].includes(op)&&window.doc120Deny)return Promise.reject({codigo:'ACCESO_DENEGADO',status:403});
-   if(op==='IniciarPreparacionPlan'){header=structuredClone(input);return status();}
+   if(op==='IniciarPreparacionPlan'){if(header&&header.clavePreparacion!==input.clavePreparacion){window.doc128ArchivedPreps.push(structuredClone({header,parts:Array.from(parts.values())}));parts.clear();validated.clear();prepRev=1;sealed=false;preparationNumber++;}header=structuredClone(input);return status();}
    if(op==='ConsultarPreparacionPlan')return header?status():{existe:false,estado:'NO_ENCONTRADA'};
    if(op==='RegistrarPartePreparacion'){const key=input.tipo+':'+input.numero;if(!parts.has(key)){parts.set(key,structuredClone(input));prepRev++;}return status();}
    if(op==='ValidarPartePreparacion'){const key=input.tipo+':'+input.numero;if(!parts.has(key))throw Error('MISSING_PART');if(!validated.has(key)){validated.add(key);prepRev++;}return status();}

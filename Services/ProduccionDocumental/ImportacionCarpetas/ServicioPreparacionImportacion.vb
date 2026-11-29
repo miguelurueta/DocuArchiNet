@@ -62,11 +62,12 @@ Public Class ServicioPreparacionImportacion
         If _catalogos Is Nothing OrElse _resolvedor Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La resolución operativa no está disponible.")
         _esquema()
         Dim manifiesto = CanonizadorManifiestoImportacion.Canonizar(New ManifiestoImportacionCarpetas With {
-            .Raices = solicitud.raices.Select(Function(r) New RaizManifiestoImportacion With {.SeleccionId = r.seleccionId, .IdCliente = r.idCliente, .Nombre = r.nombre}).ToList(),
+            .Raices = solicitud.raices.Select(Function(r) New RaizManifiestoImportacion With {.SeleccionId = r.seleccionId, .IdCliente = r.idCliente, .Nombre = r.nombre, .FechaInicialImportacion = r.fechaInicialImportacion}).ToList(),
             .Archivos = solicitud.archivos.Select(Function(a) New ArchivoManifiestoImportacion With {.IdCliente = a.idCliente, .RaizIdCliente = a.raizIdCliente, .Nombre = a.nombre, .RutaRelativa = a.rutaRelativa, .Bytes = a.bytes, .UltimaModificacionLocal = a.ultimaModificacionLocal}).ToList()}, _limites, esquemaDoc)
         Dim snapshot = _perfiles.Seleccionar(contexto, solicitud.versionId)
         Dim errores = New ValidadorPerfilImportacion().Validar(snapshot.Configuracion, snapshot.Reglas, True)
         If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
+        FechaImportacion(snapshot, manifiesto.Raices)
         Dim resultado As New ResultadoPreparacionImportacion()
         resultado.Incidencias.AddRange(CanonizadorManifiestoImportacion.EvaluarAgrupacion(manifiesto, snapshot.Configuracion))
         Dim clasificacion = _catalogos.ClasificacionOperativa(contexto, snapshot.Configuracion)
@@ -118,7 +119,7 @@ Public Class ServicioPreparacionImportacion
 
     Private Sub ResolverRaiz(contexto As ContextoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, clasificacion As Dictionary(Of String, String), raiz As RaizManifiestoImportacion, resultado As ResultadoPreparacionImportacion)
         Dim reglasRaiz = snapshot.Reglas.Where(Function(r) r.DestinoTipo = "CAMPO_EXPEDIENTE").ToList()
-            Dim ejemplo As New EjemploPerfilImportacion With {.NombreCarpeta = raiz.Nombre, .Expediente = New Dictionary(Of String, String)(clasificacion, StringComparer.Ordinal)}
+            Dim ejemplo As New EjemploPerfilImportacion With {.NombreCarpeta = raiz.Nombre, .FechaInicialImportacion = raiz.FechaInicialImportacion, .Expediente = New Dictionary(Of String, String)(clasificacion, StringComparer.Ordinal)}
             Dim resuelto = _resolvedor.ResolverOperativo(contexto, reglasRaiz, New List(Of EjemploPerfilImportacion) From {ejemplo})(0)
             Dim elemento As New ValoresElementoImportacion With {.Ambito = "RAIZ", .RaizIdCliente = raiz.IdCliente, .Valores = resuelto.Valores}
             resultado.Elementos.Add(elemento)
@@ -145,8 +146,11 @@ Public Class ServicioPreparacionImportacion
         If clasificacion Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La clasificacion no esta disponible.")
         Dim plan As New PlanImportacionCarpetas With {.Contexto = contexto, .Snapshot = snapshot, .EsquemaDoc = 2US, .Manifiesto = New ManifiestoImportacionCarpetas(), .Resultado = New ResultadoPreparacionImportacion(), .Estado = "BLOQUEADO"}
         For Each r In solicitud.raices
-            Dim raiz As New RaizManifiestoImportacion With {.IdCliente = r.idCliente, .SeleccionId = r.seleccionId, .Nombre = r.nombre}
+            Dim raiz As New RaizManifiestoImportacion With {.IdCliente = r.idCliente, .SeleccionId = r.seleccionId, .Nombre = r.nombre, .FechaInicialImportacion = r.fechaInicialImportacion}
             plan.Manifiesto.Raices.Add(raiz)
+        Next
+        FechaImportacion(snapshot, plan.Manifiesto.Raices)
+        For Each raiz In plan.Manifiesto.Raices
             ResolverRaiz(contexto, snapshot, clasificacion, raiz, plan.Resultado)
         Next
         plan.Resultado.Incidencias.AddRange(_coincidencias(contexto, snapshot, plan.Manifiesto, plan.Resultado))
@@ -178,7 +182,31 @@ Public Class ServicioPreparacionImportacion
         'crea efectos documentales; devuelve su representacion persistida.
         Dim guardado = _guardar(plan.Contexto, plan)
         If guardado Is Nothing OrElse Not ValidadorPerfilImportacion.ReferenciaValida(guardado.PlanId) OrElse guardado.Revision = 0 OrElse String.IsNullOrEmpty(guardado.Huella) Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el plan persistido.")
-        Return New PreparacionImportacionResultado With {.planId = guardado.PlanId, .revision = guardado.Revision, .planHash = guardado.Huella, .expiraUtc = guardado.ExpiraUtc, .nivelRef = guardado.Contexto.NivelRef, .snapshot = guardado.Snapshot, .resultado = guardado.Resultado}
+        Return New PreparacionImportacionResultado With {.planId = guardado.PlanId, .revision = guardado.Revision, .planHash = guardado.Huella, .expiraUtc = guardado.ExpiraUtc, .nivelRef = guardado.Contexto.NivelRef, .snapshot = guardado.Snapshot, .resultado = guardado.Resultado, .fechaInicialImportacion = FechaImportacion(guardado.Snapshot, guardado.Manifiesto.Raices)}
+    End Function
+
+    'Dato de ejecución por raíz; no altera la publicación ni consulta proveedores.
+    Friend Shared Function FechaImportacion(snapshot As SnapshotPerfilImportacionOperativa, raices As IEnumerable(Of RaizManifiestoImportacion), Optional permitirSinRaices As Boolean = False) As String
+        If snapshot Is Nothing OrElse snapshot.Reglas Is Nothing OrElse raices Is Nothing Then Throw New PerfilImportacionException("CONFIGURACION_INVALIDA", "No se pudo comprobar la fecha de importación.")
+        Dim requiere = snapshot.Reglas.Any(Function(r) r IsNot Nothing AndAlso r.FuenteTipo = "IMPORTACION" AndAlso r.DestinoTipo = "CAMPO_EXPEDIENTE" AndAlso r.DestinoRef = "FECHA_INICIAL")
+        Dim fecha As String = Nothing, cantidad = 0
+        For Each raiz In raices
+            If raiz Is Nothing Then Throw New PerfilImportacionException("SOLICITUD_INVALIDA", "La raíz no es válida.")
+            cantidad += 1
+            Dim valor = raiz.FechaInicialImportacion
+            Dim codigo As String = Nothing, mensaje As String = Nothing
+            If Not requiere AndAlso valor IsNot Nothing Then
+                codigo = "FECHA_IMPORTACION_NO_APLICA" : mensaje = "El perfil no admite una fecha indicada al importar."
+            ElseIf requiere AndAlso Not ResolvedorReglasPerfilImportacion.EsFechaImportacion(valor) Then
+                codigo = "FECHA_IMPORTACION_REQUERIDA" : mensaje = "Elija una fecha inicial válida con formato yyyy-MM-dd para esta importación."
+            ElseIf requiere AndAlso fecha IsNot Nothing AndAlso fecha <> valor Then
+                codigo = "FECHA_IMPORTACION_INCONSISTENTE" : mensaje = "Todas las raíces de la importación deben tener la misma fecha inicial."
+            End If
+            If codigo IsNot Nothing Then Throw New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("fechaInicialImportacion", codigo, mensaje)}, "SOLICITUD_INVALIDA")
+            fecha = valor
+        Next
+        If requiere AndAlso cantidad = 0 AndAlso Not permitirSinRaices Then Throw New PerfilImportacionException("SOLICITUD_INVALIDA", "La fecha inicial requiere raíces para su comprobación.")
+        Return fecha
     End Function
 
     Friend Shared Sub EvaluarElegibilidad(manifiesto As ManifiestoImportacionCarpetas, configuracion As ConfiguracionPerfilImportacion, resultado As ResultadoPreparacionImportacion)

@@ -5,6 +5,219 @@ const runner=require('../scripts/run-doc111-importacion-carpetas.cjs');
 const examplePath=path.resolve(__dirname,'../profiles/doc111-importacion-carpetas.profile.example.json');
 const profile=()=>structuredClone(JSON.parse(fs.readFileSync(examplePath,'utf8')));
 
+test('DOC128: perfil E2E opcional exige fecha civil explícita y conserva el contrato anterior',()=>{
+  const old=profile();assert.equal(validateProfile(old).fechaInicialImportacion,undefined);
+  for(const date of ['2024-02-29','1000-01-01','9999-12-31'])assert.equal(validateProfile({...profile(),fechaInicialImportacion:date}).fechaInicialImportacion,date);
+  for(const date of [null,42,'','2023-02-29','0999-12-31','2025-04-01T00:00:00Z',' 2025-04-01'])assert.throws(()=>validateProfile({...profile(),fechaInicialImportacion:date}),/IMPORT_DATE_INVALID/);
+  assert.throws(()=>validateProfile({...profile(),FechaInicialImportacion:'2024-02-29'}),/CONTRACT_INVALID/);
+});
+
+test('DOC128: runner conserva evidencia de fecha y la exige solamente en perfiles del nuevo modo',()=>{
+  const result={status:'PASS',mode:'EXPEDIENTE',roots:2,documents:2,originalFiles:2,rec01:true,rec02:true,barrierPreserved:true,idsAndIndicesVerified:true,replayAndReopenUnchanged:true,head:'a'.repeat(40),codeSha256:'b'.repeat(64),driverSha256:'c'.repeat(64)};
+  const line=v=>'DOC111_REC_RESULT='+JSON.stringify(v);
+  assert.ok(runner.safeResult(line(result),'EXPEDIENTE'));
+  assert.equal(runner.safeResult(line(result),'EXPEDIENTE',true),null);
+  for(const value of [false,'true',1])assert.equal(runner.safeResult(line({...result,importDateVerified:value}),'EXPEDIENTE',true),null);
+  const safe=runner.safeResult(line({...result,importDateVerified:true,cookie:'PRIVATE'}),'EXPEDIENTE',true);
+  assert.equal(safe.importDateVerified,true);assert.equal(JSON.stringify(safe).includes('PRIVATE'),false);
+});
+
+test('DOC128: consola DOC110 selecciona FI-03, DSN compartido, cero retries y resultado obligatorio',async()=>{
+  const selector=require('../scripts/run-doc110-profile-session.cjs'),root=path.resolve(__dirname,'..');
+  const file=path.join(path.resolve(__dirname,'../../../.tmp'),'doc128-fi03-'+crypto.randomBytes(8).toString('hex')+'.json');
+  fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.writeFileSync(file,JSON.stringify({configuracion:{},reglas:[{FuenteTipo:'IMPORTACION',DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL'}],ejemplos:[{FechaInicialImportacion:'2024-02-29'},{}]}));
+  const args=['--import-date','--profile',examplePath,'--fixture',file];let childEnv;
+  try{
+    const plan=selector.importDatePlan(root,args);assert.equal(plan.values.DOC110_E2E_ODBC_DSN,'dsn-ra-pruebas');assert.equal(plan.values.DOC110_E2E_MYSQL_URL,undefined);
+    for(const flag of ['FI-03:','--retries=0','--workers=1'])assert.ok(plan.childArgs.includes(flag));
+    const discovered=require('node:child_process').execFileSync(process.execPath,[...plan.childArgs,'--list'],{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+    assert.match(discovered,/Total: 1 test in 1 file/);assert.match(discovered,/FI-03: publicar origen IMPORTACION/);assert.doesNotMatch(discovered,/PER-0[123]:/);
+    assert.throws(()=>selector.importDatePlan(root,[...args,'--publish']),/ARGUMENT_INVALID/);
+    await selector.runImportDate(root,[...args,'--check'],{requireInteractiveConsole(){throw Error('NO_TTY');}});
+    const runtime={requireInteractiveConsole(){},collectConfirmation:async(o,k)=>o[k]='true',collectValue:async(o,k)=>o[k]='PRIVATE',runChild:async(_cmd,_args,_cwd,env,options)=>{
+      childEnv=env;assert.equal(env.DOC110_E2E_AUTHORIZED,'YES');assert.equal(env.DOC110_E2E_PASSWORD,'PRIVATE');
+      const text=options.redactOutput('Cookie: PRIVATE\nDOC110_IMPORT_DATE_RESULT='+JSON.stringify({status:'PASS',importDateVerified:true,publicationUnchanged:true,missingDateRejected:true,cookie:'PRIVATE'}));
+      assert.ok(text.includes('importDateVerified'));assert.equal(text.includes('PRIVATE'),false);return {code:0};
+    }};
+    await selector.runImportDate(root,args,runtime);assert.equal(childEnv.DOC110_E2E_PASSWORD,undefined);assert.equal(childEnv.DOC110_E2E_MYSQL_PASSWORD,undefined);
+    await assert.rejects(selector.runImportDate(root,args,{...runtime,runChild:async()=>({code:0})}),/RESULT_REQUIRED/);
+    let calls=0;await assert.rejects(selector.runImportDate(root,args,{...runtime,collectConfirmation:async()=>{},runChild:async()=>{calls++;}}),/AUTHORIZATION_REQUIRED/);assert.equal(calls,0);
+  }finally{fs.unlinkSync(file);}
+});
+
+test('DOC128: PLAN-FI exige dos fechas, transportes pares, negativos concretos y partes distantes',async()=>{
+  const {validateSession}=require('./support/doc114-plan-importacion.cjs'),s=structuredClone(require('../profiles/doc114-import-date-session.profile.example.json'));
+  assert.equal(validateSession(s),s);
+  for(const mutate of [x=>x.cases.pop(),x=>x.cases[1].request.raices.forEach(r=>r.fechaInicialImportacion='2024-02-29'),x=>x.cases[2].transport='CLASICO',x=>x.cases.at(-1).rejectPart=2,x=>x.cases[6].rejectCodes=['SOLICITUD_INVALIDA'],x=>x.cases[0].request.raices.pop()]){
+    const bad=structuredClone(s);mutate(bad);assert.throws(()=>validateSession(bad),/DOC114_/);
+  }
+  const selector=require('../scripts/run-doc114-plan-importacion.cjs');
+  await selector.main(['--session',path.resolve(__dirname,'../profiles/doc114-import-date-session.profile.example.json'),'--scenario','PLAN-FI','--check'],{requireInteractiveConsole(){throw Error('NO_AUTH');}});
+  const r={scenario:'PLAN-FI',status:'PASS',attempts:9,preparations:4,rejections:5,confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:null,head:'a'.repeat(40),codeSha256:'b'.repeat(64),backendSha256:'c'.repeat(64)};
+  assert.equal(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify(r),'PLAN-FI'),null);
+  const safe=selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true,cookie:'PRIVATE'}),'PLAN-FI');
+  assert.equal(safe.value.segmentedDateVerified,true);assert.equal(JSON.stringify(safe).includes('PRIVATE'),false);
+  assert.deepEqual(selector.safeLine('DOC114_PLAN_REFERENCE='+JSON.stringify({scenario:'PLAN-FI',preparacionId:'200',cookie:'PRIVATE'}),'PLAN-FI').value,{scenario:'PLAN-FI',preparacionId:'200'});
+});
+
+test('DOC128: UI-FECHA limita fechas y bloquea confirmación del flujo moderno antes del login',()=>{
+  const ui=require('./support/doc113-ventana-importacion.cjs'),selector=require('../scripts/run-doc113-ventana-importacion.cjs');
+  const p={...profile(),fechaInicialImportacion:'2024-02-29'},options={scenario:'UI-FECHA',confirm:false,alternateDate:'2025-04-01'};
+  assert.equal(ui.validateOptions(p,options),options);
+  assert.throws(()=>ui.validateOptions(p,{...options,alternateDate:p.fechaInicialImportacion}),/MUST_DIFFER/);
+  assert.throws(()=>ui.validateOptions(profile(),{scenario:'UI-02',confirm:true}),/CONFIRM_REQUIRES_IMPORT_SCOPE/);
+  assert.equal(ui.allowedOperation('ConfirmarPlan',{scenario:'UI-02',confirm:true}),false);
+  const result={scenario:'UI-FECHA',status:'PASS',preparations:2,confirmations:0,opens:1,readOnlyControls:true,noDocumentEffects:true,domVerified:true,head:'a'.repeat(40),codeSha256:'b'.repeat(64),servedScriptSha256:'c'.repeat(64)};
+  assert.equal(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(result),'UI-FECHA'),null);
+  assert.ok(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify({...result,importDateVerified:true,previousPlanUnchanged:true,calendarVerified:true}),'UI-FECHA'));
+});
+
+function doc128PlanRuntime(session){
+  const plans=[],preps=[],calls=[],references=[];let index=0,corruptFragment=false,changedPublication=false,publicationReads=0;
+  const snapshot={VersionId:session.profiles[0].versionId,Configuracion:{ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE'},Reglas:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION'}]};
+  function store(c){
+    const planId=String(100+plans.length),request=c.request;
+    const resultado={PuedeConfirmar:true,UnidadesElegibles:request.raices.map(r=>r.idCliente),Incidencias:[],Elementos:[...request.raices.map(r=>({Ambito:'RAIZ',RaizIdCliente:r.idCliente,Valores:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',TipoValor:'FECHA',Valor:r.fechaInicialImportacion,Diferido:false}]})),...request.archivos.map(a=>({Ambito:'ARCHIVO',RaizIdCliente:a.raizIdCliente,ArchivoIdCliente:a.idCliente,Valores:[]}))]};
+    const manifest={Raices:request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion})),Archivos:request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal}))};
+    const data={planId,revision:1,planHash:crypto.createHash('sha256').update(c.key).digest('hex'),nivelRef:request.nivelRef,expiraUtc:'2030-01-01T00:01:00Z',snapshot:structuredClone(snapshot),resultado,fechaInicialImportacion:request.raices[0].fechaInicialImportacion};
+    const ref={Esquema:2,PreparacionId:preps.at(-1)?.preparacionId,Huella:data.planHash,Cantidad:4};
+    const row={esquema_doc:c.transport==='SEGMENTADO'?2:1,estado:'REVISABLE',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:request.nivelRef}),config_doc:JSON.stringify(snapshot),manifiesto_doc:JSON.stringify(c.transport==='SEGMENTADO'?ref:manifest),resultado_doc:JSON.stringify(c.transport==='SEGMENTADO'?{...ref,Cantidad:resultado.Elementos.length+resultado.Incidencias.length+resultado.UnidadesElegibles.length+1}:resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc};
+    const fragments=Object.entries({RAICES:manifest.Raices,ARCHIVOS:manifest.Archivos,ELEMENTOS:resultado.Elementos,INCIDENCIAS:resultado.Incidencias,ELEGIBLES:resultado.UnidadesElegibles,CONFIRMABLE:[true]}).map(([tipo,values])=>{const contenido_doc=JSON.stringify(values);return {tipo,numero:1,contenido_doc,huella:crypto.createHash('sha256').update(contenido_doc).digest('hex')};}).sort((a,b)=>a.tipo<b.tipo?-1:1);
+    plans.push({data,row,fragments});return data;
+  }
+  function state(p){const roots=p.parts.filter(x=>x.tipo==='RAICES').flatMap(x=>x.raices);return {preparacionId:p.preparacionId,revision:p.revision,estado:'BORRADOR',partesRecibidas:p.parts.length,...(roots.length?{fechaInicialImportacion:roots[0].fechaInicialImportacion}:{})};}
+  function summary(data,tipo='RESUMEN',pagina=1){return {planId:data.planId,revision:1,planHash:data.planHash,nivelRef:data.nivelRef,expiraUtc:data.expiraUtc,fechaInicialImportacion:data.fechaInicialImportacion,puedeConfirmar:true,unidadesElegibles:data.resultado.UnidadesElegibles.length,totalArchivos:data.resultado.Elementos.filter(e=>e.Ambito==='ARCHIVO').length,totalIncidencias:0,tipo,pagina,puedeHaberMas:false,valores:tipo==='VALORES'?data.resultado.Elementos:[],unidadesElegiblesPagina:tipo==='VALORES'?data.resultado.UnidadesElegibles:[],incidencias:[]};}
+  const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async(url,options)=>{
+    const operation=url.split('/').pop(),payload=options.data.solicitud;calls.push({operation,payload});assert.equal(options.maxRetries,0);assert.equal(options.maxRedirects,0);
+    let data,p=preps.at(-1);
+    if(operation==='PrepararPlan'){
+      const c=session.cases[index++];assert.deepEqual(payload,c.request);
+      if(c.rejectCodes)return {status:()=>400,json:async()=>({ok:false,codigo:c.rejectCodes[0],datos:null})};data=store(c);
+    }else if(operation==='IniciarPreparacionPlan'){
+      const c=session.cases[index++];assert.equal(c.transport,'SEGMENTADO');assert.equal(payload.totalRaices,c.request.raices.length);assert.equal(payload.partesRaices,c.request.raices.length);
+      p={preparacionId:String(200+preps.length),revision:1,c,parts:[]};preps.push(p);data=state(p);
+    }else if(operation==='RegistrarPartePreparacion'){
+      assert.equal(payload.preparacionId,p.preparacionId);assert.equal(payload.revisionEsperada,p.revision);
+      if(p.c.rejectCodes&&payload.tipo==='RAICES'&&payload.numero===p.c.rejectPart)return {status:()=>400,json:async()=>({ok:false,codigo:p.c.rejectCodes[0],datos:null})};
+      p.parts.push(structuredClone(payload));p.revision++;data=state(p);
+    }else if(operation==='ConsultarPreparacionPlan')data=state(p);
+    else if(operation==='ValidarPartePreparacion'){assert.equal(payload.revisionEsperada,p.revision);p.revision++;data=state(p);}
+    else if(operation==='SellarPreparacionPlan'){assert.equal(payload.revisionEsperada,p.revision);p.data=store(p.c);data=summary(p.data);}
+    else if(operation==='ConsultarRevisionPlan')data=summary(p.data,payload.tipo,payload.pagina);
+    else throw Error('UNEXPECTED_OPERATION');
+    return {status:()=>200,json:async()=>({ok:true,datos:structuredClone(data)})};
+  }}}};
+  const query=async(origin,sql,args)=>{
+    assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/;|FOR UPDATE|INTO OUTFILE/);
+    if(sql.startsWith('SELECT version_id'))return [{version_id:session.profiles[0].versionId,estado:'PUBLICADA',revision:++publicationReads>1&&changedPublication?2:1,configuracion_doc:'{}',huella:'a'.repeat(64)}];
+    if(sql.startsWith('SELECT destino_tipo'))return [{destino_tipo:'CAMPO_EXPEDIENTE',destino_ref:'FECHA_INICIAL',regla_doc:JSON.stringify(snapshot.Reglas[0])}];
+    if(sql.includes('SELECT gabinete_id'))return [{gabinete_id:10}];if(sql.includes('SELECT NOMBRE'))return [{NOMBRE:'synthetic_cabinet'}];
+    if(sql.includes('COUNT(*)'))return [{total:String(sql.includes('FROM ra_integracion_plan')?plans.length:0)}];
+    if(sql.startsWith('SELECT revision,estado,plan_id')){const p=preps.find(p=>p.preparacionId===args[0]);return [{revision:p.revision,estado:'BORRADOR',plan_id:null}];}
+    if(sql.startsWith('SELECT f.tipo,f.numero,f.contenido_doc FROM')){
+      const p=preps.find(p=>p.preparacionId===args[0]);return p.parts.map(part=>({tipo:part.tipo,numero:part.numero,contenido_doc:JSON.stringify(part.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre,FechaInicialImportacion:r.fechaInicialImportacion})))}));
+    }
+    const plan=plans.find(p=>p.data.planId===(sql.includes('SELECT f.tipo')?args[1]:args[0]));assert.ok(plan);
+    if(sql.includes('SELECT f.tipo')){
+      assert.ok(sql.includes("f.tipo IN ('RAICES'"));assert.equal(args[0],JSON.parse(plan.row.manifiesto_doc).PreparacionId);assert.deepEqual(args.slice(2),[session.identity.userRef,session.identity.ambitoRef,session.profiles[0].nivelRef,session.profiles[0].versionId]);
+      const rows=structuredClone(plan.fragments);if(corruptFragment)rows.find(f=>f.tipo==='RAICES').contenido_doc='[]';return rows;
+    }
+    return [structuredClone(plan.row)];
+  };
+  return {auth,query,plans,preps,calls,references,authorization:{environment:true,account:true,select:true,effects:true,discardable:true},corrupt(){corruptFragment=true;},changePublication(){changedPublication=true;}};
+}
+
+test('DOC128: PLAN-FI recorre clásico/segmentado, recuperación, negativos y SELECT con dobles locales',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs'),s=structuredClone(require('../profiles/doc114-import-date-session.profile.example.json')),f=doc128PlanRuntime(s);
+  const result=await runPlanSession(f.auth,s,f.authorization,f.query,r=>f.references.push(r));
+  assert.equal(result.attempts,9);assert.equal(result.preparations,4);assert.equal(result.rejections,5);assert.equal(result.segmentedDateVerified,true);assert.equal(result.publicationUnchanged,true);
+  assert.equal(f.calls.filter(c=>c.operation==='IniciarPreparacionPlan').length,3);assert.equal(f.calls.filter(c=>c.operation==='SellarPreparacionPlan').length,2);
+  assert.ok(f.references.some(r=>r.preparacionId&&!r.planId));assert.ok(f.references.some(r=>r.planId&&r.preparacionId));
+  assert.equal(f.calls.some(c=>['ConfirmarPlan','AvanzarLote','RecibirArchivo'].includes(c.operation)),false);
+  assert.equal(f.preps.at(-1).parts.length,2);
+});
+
+test('DOC128: fragmento alterado o publicación cambiada impiden PASS del recorrido preparado',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+  for(const tamper of ['corrupt','changePublication']){
+    const s=structuredClone(require('../profiles/doc114-import-date-session.profile.example.json')),f=doc128PlanRuntime(s);f[tamper]();
+    await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query),new RegExp(tamper==='corrupt'?'STORED_FRAGMENT_INVALID':'DATE_PUBLICATION_CHANGED'));
+  }
+});
+
+function dateNegativeRuntime(session){
+  const f=doc128PlanRuntime(session),read=f.query;
+  f.query=async(origin,sql,args)=>{
+    const index=session.profiles.findIndex(p=>p.versionId===args[0]);
+    if(sql.startsWith('SELECT version_id'))return [{version_id:args[0],estado:'PUBLICADA',revision:1,configuracion_doc:JSON.stringify({ModoIntegridad:index===1?'PARCIAL_PERMITIDO':'COMPLETO_OBLIGATORIO',AmbitoIntegridad:index===1?'NO_APLICA':session.profiles[index].mode}),huella:'a'.repeat(64)}];
+    if(sql.startsWith('SELECT destino_tipo'))return [{destino_tipo:'CAMPO_EXPEDIENTE',destino_ref:'FECHA_INICIAL',regla_doc:JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:index===2?'CONSTANTE':'IMPORTACION',TipoValor:'FECHA',EtapaResolucion:'PREFLIGHT'})}];
+    return read(origin,sql,args);
+  };
+  return f;
+}
+
+test('DOC128: negativos independientes recorren 17 rechazos con parcial e histórico sin planes ni efectos (dobles)',async()=>{
+  const {validateSession,runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+  const s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s);
+  assert.equal(validateSession(s),s);
+  const r=await runPlanSession(f.auth,s,f.authorization,f.query,v=>f.references.push(v));
+  assert.equal(r.attempts,17);assert.equal(r.preparations,0);assert.equal(r.rejections,17);
+  for(const key of ['dateContractRejected','partialDateRejected','legacyDateRejected','publicationUnchanged','noDocumentEffects'])assert.equal(r[key],true);
+  assert.equal(f.plans.length,0);assert.equal(f.preps.length,1);assert.equal(f.preps[0].parts.length,2);
+  assert.deepEqual([...new Set(f.calls.map(c=>c.operation))].sort(),['ConsultarPreparacionPlan','IniciarPreparacionPlan','PrepararPlan','RegistrarPartePreparacion']);
+  for(const mutate of [x=>x.cases.pop(),x=>x.profiles[1].mode='EXPEDIENTE',x=>x.cases[0].request.raices.forEach(r=>r.fechaInicialImportacion='2024-02-29'),x=>x.cases[10].rejectCodes=['SOLICITUD_INVALIDA'],x=>x.cases.at(-2).rejectPart=2,x=>x.cases.at(-1).profile=0,x=>x.cases[0].request.archivos[0].rutaRelativa='../evidencia.pdf',x=>x.cases[0].request.raices[0].extra=true]){
+    const bad=structuredClone(s);mutate(bad);assert.throws(()=>validateSession(bad),/DOC114_/);
+  }
+});
+
+test('DOC128: negativos detienen todo ante una aceptación inesperada y conservan la referencia sin replay',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs'),s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s);
+  let posts=0;f.auth.context.request.post=async()=>{posts++;return {status:()=>200,json:async()=>({ok:true,datos:{planId:'999'}})};};
+  await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query,v=>f.references.push(v)),/EXPECTED_REJECTION_NOT_VERIFIED/);
+  assert.equal(posts,1);assert.deepEqual(f.references,[{planId:'999'}]);
+});
+
+test('DOC128: publicación de origen o política discordante detiene negativos antes del primer POST',async()=>{
+  const {runPlanSession}=require('./support/doc114-plan-importacion.cjs');
+  for(const tamper of ['source','policy','legacy-policy']){
+    const s=structuredClone(require('../profiles/doc114-import-date-negatives.profile.example.json')),f=dateNegativeRuntime(s),read=f.query;
+    f.query=async(origin,sql,args)=>{const rows=await read(origin,sql,args);if(tamper==='source'&&sql.startsWith('SELECT destino_tipo'))rows[0].regla_doc=JSON.stringify({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE'});if(tamper==='policy'&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc='{}';if(tamper==='legacy-policy'&&args[0]===s.profiles[2].versionId&&sql.startsWith('SELECT version_id'))rows[0].configuracion_doc=JSON.stringify({ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE'});return rows;};
+    await assert.rejects(runPlanSession(f.auth,s,f.authorization,f.query),/DATE_PUBLICATION_(SOURCE|POLICY)_CHANGED/);assert.equal(f.calls.length,0);
+  }
+});
+
+test('DOC128: selectores reales separan PLAN-FI de PLAN-FI-NEG y saneamiento exige prueba de los 17 rechazos',async()=>{
+  const selector=require('../scripts/run-doc114-plan-importacion.cjs'),cp=require('node:child_process');
+  for(const [scenario,file]of [['PLAN-FI','doc114-import-date-session.profile.example.json'],['PLAN-FI-NEG','doc114-import-date-negatives.profile.example.json']]){
+    const sessionPath=path.resolve(__dirname,'../profiles',file),s=require(sessionPath);
+    const r={scenario,status:'PASS',attempts:s.cases.length,preparations:scenario==='PLAN-FI'?4:0,rejections:scenario==='PLAN-FI'?5:17,confirmations:0,noDocumentEffects:true,readOnlyControls:true,restorationVerified:null,head:'a'.repeat(40),codeSha256:'b'.repeat(64),backendSha256:'c'.repeat(64),...(scenario==='PLAN-FI'?{importDateVerified:true,segmentedDateVerified:true,publicationUnchanged:true}:{dateContractRejected:true,partialDateRejected:true,legacyDateRejected:true,publicationUnchanged:true})};
+    let discovered=false;
+    await selector.main(['--session',sessionPath,'--scenario',scenario],{requireInteractiveConsole(){},backendFingerprint:()=>r.backendSha256,collectConfirmation:async(v,k)=>{v[k]='true';},collectValue:async(v,k)=>{v[k]='synthetic-private-input';},runChild:async(command,args,cwd,env,options)=>{
+      const output=cp.execFileSync(command,[...args,'--list'],{cwd,encoding:'utf8',env:Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^DOC11[0-4]_/.test(k)))});
+      assert.match(output,/Total: 1 test in 1 file/);assert.ok(output.includes('DOC114 '+scenario));discovered=true;
+      options.redactOutput('DOC114_PLAN_RESULT='+JSON.stringify(r));return {code:0};
+    }});
+    assert.equal(discovered,true);
+    if(scenario==='PLAN-FI-NEG'){
+      for(const field of ['dateContractRejected','partialDateRejected','legacyDateRejected','publicationUnchanged'])assert.equal(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,[field]:false}),scenario),null);
+      assert.equal(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,attempts:18,preparations:1}),scenario),null);
+      assert.equal(JSON.stringify(selector.safeLine('DOC114_PLAN_RESULT='+JSON.stringify({...r,password:'PRIVATE'}),scenario)).includes('PRIVATE'),false);
+    }
+  }
+});
+
+test('DOC128: cliente segmentado acota identidad y se detiene ante respuesta incierta sin reenviar',async()=>{
+  const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),p=profile();let posts=0;
+  const scope={scenario:'PLAN-FI',environment:true,account:true,select:true,effects:true,discardable:true,maximumPreparations:1};
+  const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-token'})},context:{request:{post:async()=>{posts++;throw Error('PRIVATE');}}}};
+  const client=createPreparationClient(auth,p,scope,()=>{},{segmented:true});await client.refreshToken();
+  await assert.rejects(client.request('RegistrarPartePreparacion',{preparacionId:'1'}),/PREPARATION_NOT_AUTHORIZED/);
+  await assert.rejects(client.request('ConfirmarPlan',{planId:'1'}),/OPERATION_NOT_ALLOWED/);
+  await assert.rejects(client.request('IniciarPreparacionPlan',{nivelRef:p.nivelRef,versionId:p.versionId}),/^Error: DOC114_RESULT_NOT_CONFIRMED$/);
+  await assert.rejects(client.request('IniciarPreparacionPlan',{nivelRef:p.nivelRef,versionId:p.versionId}),/UNCERTAIN_OPERATION/);assert.equal(posts,1);
+});
+
 test('DOC114: preparacion acotada conserva referencia, rechaza efectos y no reenvia incertidumbre',async()=>{
   const plan=require('./support/doc114-plan-importacion.cjs'),p=profile();
   const scope={scenario:'PLAN-01',environment:true,account:true,select:true,effects:true,discardable:true,tls:true,maximumPreparations:1};
@@ -30,6 +243,14 @@ function doc114Result(){
   const data={planId:'100',revision:1,planHash:'a'.repeat(64),expiraUtc:'2030-01-01T00:01:00Z',nivelRef:p.nivelRef,snapshot:{VersionId:p.versionId},resultado:{PuedeConfirmar:true,UnidadesElegibles:['r1'],Incidencias:[],Elementos:[{Ambito:'RAIZ',RaizIdCliente:'r1',Valores:[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'CODIGO',Valor:'000114',Diferido:false}]},{Ambito:'ARCHIVO',RaizIdCliente:'r1',ArchivoIdCliente:'a1',Valores:[{DestinoTipo:'INDICE_GABINETE',DestinoRef:'99',Valor:null,Diferido:true,PropiedadPendiente:'ID'}]}]}};
   return {p,request,data};
 }
+
+test('DOC128: control compartido de preparación verifica fecha por raíz y rechazo de pérdida',()=>{
+ const {assertPreparation}=require('./support/doc114-plan-importacion.cjs'),f=doc114Result();f.request.raices[0].fechaInicialImportacion='2024-02-29';f.data.fechaInicialImportacion='2024-02-29';
+ f.data.resultado.Elementos[0].Valores.push({DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'IMPORTACION',TipoValor:'FECHA',Valor:'2024-02-29',Diferido:false});
+ assert.match(assertPreparation(f.data,f.request,{}),/^[a-f0-9]{64}$/);
+ const wrong=structuredClone(f.data);wrong.fechaInicialImportacion='2025-04-01';assert.throws(()=>assertPreparation(wrong,f.request,{}),/IMPORT_DATE_CHANGED/);
+ const lost=structuredClone(f.data);lost.resultado.Elementos[0].Valores.pop();assert.throws(()=>assertPreparation(lost,f.request,{}),/IMPORT_DATE_NOT_RESOLVED/);
+});
 
 test('DOC114: lector de publicaciones bloquea preparacion sin solicitar efectos o cuenta SQL',async()=>{
   const {createPreparationClient}=require('./support/doc114-plan-importacion.cjs'),p=profile(),calls=[];
@@ -80,7 +301,7 @@ function doc114SyntheticRuntime(session){
     for(const a of c.request.archivos)data.resultado.Elementos.push({Ambito:'ARCHIVO',RaizIdCliente:a.raizIdCliente,ArchivoIdCliente:a.idCliente,Valores:[]});
     for(const v of c.expected.values)data.resultado.Elementos.find(e=>e.RaizIdCliente===v.root&&(v.file?e.ArchivoIdCliente===v.file:e.Ambito==='RAIZ')).Valores.push({DestinoTipo:v.type,DestinoRef:v.ref,Valor:v.value,Diferido:v.deferred,PropiedadPendiente:v.deferred?'ID':null});
     const manifest={Raices:c.request.raices.map(r=>({SeleccionId:r.seleccionId,IdCliente:r.idCliente,Nombre:r.nombre})),Archivos:c.request.archivos.map(a=>({IdCliente:a.idCliente,RaizIdCliente:a.raizIdCliente,Nombre:a.nombre,RutaRelativa:a.rutaRelativa,Bytes:a.bytes,UltimaModificacionLocal:a.ultimaModificacionLocal}))};
-    plans.push({data,profile:p,row:{estado:data.resultado.PuedeConfirmar?'REVISABLE':'BLOQUEADO',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:p.nivelRef}),config_doc:JSON.stringify(data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc}});
+    plans.push({data,profile:p,row:{esquema_doc:1,estado:data.resultado.PuedeConfirmar?'REVISABLE':'BLOQUEADO',revision:1,huella:data.planHash,contexto_doc:JSON.stringify({UsuarioRef:session.identity.userRef,AmbitoRef:session.identity.ambitoRef,NivelRef:p.nivelRef}),config_doc:JSON.stringify(data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:data.expiraUtc}});
     return {status:()=>200,json:async()=>({ok:true,datos:data})};
   }}}};
   const query=async(origin,sql,args)=>{
@@ -181,7 +402,7 @@ test('DOC114: aserciones conservan inventario, ceros, diferidos y detectan cambi
 test('DOC114: controles SELECT rechazan alteracion persistida y efectos sin guardar filas',async()=>{
   const {createPlanControls}=require('./support/doc114-plan-importacion.cjs'),f=doc114Result(),queries=[];
   const manifest={Raices:[{SeleccionId:'s1',IdCliente:'r1',Nombre:'000114'}],Archivos:[{IdCliente:'a1',RaizIdCliente:'r1',Nombre:'doc.pdf',RutaRelativa:'000114/doc.pdf',Bytes:'7',UltimaModificacionLocal:'0'}]};
-  let stored={estado:'REVISABLE',revision:1,huella:f.data.planHash.toUpperCase(),contexto_doc:JSON.stringify({UsuarioRef:'1',AmbitoRef:'2',NivelRef:f.p.nivelRef}),config_doc:JSON.stringify(f.data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(f.data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:f.data.expiraUtc};
+  let stored={esquema_doc:1,estado:'REVISABLE',revision:1,huella:f.data.planHash.toUpperCase(),contexto_doc:JSON.stringify({UsuarioRef:'1',AmbitoRef:'2',NivelRef:f.p.nivelRef}),config_doc:JSON.stringify(f.data.snapshot),manifiesto_doc:JSON.stringify(manifest),resultado_doc:JSON.stringify(f.data.resultado),creado_utc:'2030-01-01T00:00:00Z',expira_utc:f.data.expiraUtc};
   const query=async(origin,sql,args)=>{assert.match(sql,/^SELECT /);queries.push({origin,sql,args});if(sql.includes('SELECT gabinete_id'))return [{gabinete_id:10}];if(sql.includes('SELECT NOMBRE'))return [{NOMBRE:'gabinete_test'}];if(sql.includes('COUNT(*)'))return [{total:'0'}];return [stored];};
   const controls=createPlanControls(query,f.p,{userRef:'1',ambitoRef:'2'});const before=await controls.snapshot();assert.equal(controls.unchanged(before,{...before,plans:'1'},1),true);
   assert.throws(()=>controls.unchanged(before,{...before,documents:'1'},0),/DOCUMENT_EFFECT/);
@@ -205,6 +426,21 @@ test('DOC113: selector y alcance UI mantienen cerrado el perfil y las mutaciones
   for(const operation of ['AvanzarLote','RecibirArchivo','CerrarReservaSinInicio','ReconciliarRecurso','PublicarVersion'])assert.equal(ui.allowedOperation(operation,{scenario:'UI-02',confirm:true}),false);
   assert.equal(ui.allowedOperation('ConfirmarPlan',{scenario:'UI-02',confirm:false}),false);
   assert.equal(ui.allowedOperation('PrepararPlan',options),false);
+});
+
+test('DOC128: UI-HISTORICO exige dos versiones, cero efectos y evidencia específica',()=>{
+ const ui=require('./support/doc113-ventana-importacion.cjs'),selector=require('../scripts/run-doc113-ventana-importacion.cjs');
+ const p=profile(),options={scenario:'UI-HISTORICO',alternateVersion:'6',confirm:false};
+ assert.equal(ui.validateOptions(p,options),options);
+ for(const bad of [{...options,alternateVersion:p.versionId},{...options,alternateLevel:'8'}])assert.throws(()=>ui.validateOptions(p,bad),/^Error: DOC113_/);
+ assert.throws(()=>ui.validateOptions({...p,fechaInicialImportacion:'2024-02-29'},options),/HISTORICAL_SCOPE_INVALID/);
+ const auth={environment:true,account:true,select:true};ui.assertAuthorization(options,auth,p);
+ assert.throws(()=>ui.assertAuthorization(options,{...auth,effects:true},p),/HISTORICAL_READONLY_REQUIRED/);
+ for(const op of ['PrepararPlan','ConfirmarPlan','ConsultarLote','RegistrarPartePreparacion','RecibirArchivo'])assert.equal(ui.allowedOperation(op,options),false);
+ const pass={scenario:'UI-HISTORICO',status:'PASS',preparations:0,confirmations:0,opens:1,readOnlyControls:true,noDocumentEffects:true,domVerified:true,head:'a'.repeat(40),codeSha256:'b'.repeat(64),servedScriptSha256:'c'.repeat(64),historicalCalendarAbsent:true,importCalendarIsolated:true,profileChanges:4,catalogReads:1,private:'MUST_NOT_ESCAPE'};
+ assert.ok(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(pass),'UI-HISTORICO'));
+ for(const bad of [{...pass,historicalCalendarAbsent:false},{...pass,importCalendarIsolated:undefined},{...pass,profileChanges:3},{...pass,preparations:1},{...pass,catalogReads:undefined},{...pass,catalogReads:0},{...pass,catalogReads:33}])assert.equal(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(bad),'UI-HISTORICO'),null);
+ assert.doesNotMatch(JSON.stringify(selector.safeLine('DOC113_UI_RESULT='+JSON.stringify(pass),'UI-HISTORICO')),/MUST_NOT_ESCAPE/);
 });
 
 test('DOC113: fixtures reutilizan PDF válido y conservan dos raíces homónimas',()=>{
@@ -470,6 +706,24 @@ test('DOC111: control ausente reutiliza diagnostico ASMX de lectura sin falsific
   }
 });
 
+test('FI13 sesion explicita sin permiso conserva login para comprobar lecturas, sin token ni diagnostico automatico',async()=>{
+ let posts=0,closed=0,attributes=0;
+ const auth={context:{close:async()=>closed++,request:{post:async()=>posts++}},page:{goto:async()=>({status:()=>200}),locator:()=>({count:async()=>0,getAttribute:async()=>attributes++})}};
+ const result=await openSession({},profile(),{},{environment:true,account:true,select:true,effects:false,discardable:false},{createSession:async()=>auth,authorityReadOnlyDenied:true});
+ assert.equal(result,auth);assert.equal(result.importControlAbsent,true);assert.equal(posts,0);assert.equal(closed,0);assert.equal(attributes,0);
+});
+test('FI13 sesion sin permiso exige ausencia exacta del control y conserva rechazo de login',async()=>{
+ for(const [controls,login,status,code]of [[1,false,200,'IMPORT_CONTROL_UNEXPECTED'],[2,false,200,'IMPORT_CONTROL_UNEXPECTED'],[0,true,200,'AUTHENTICATED_PAGE_UNAVAILABLE'],[0,false,500,'PRODUCTION_OPEN_FAILED']]){
+  let closed=0;const auth={context:{close:async()=>closed++},page:{goto:async()=>({status:()=>status}),locator:selector=>({count:async()=>selector==='#doc111-importacion'?controls:(login?1:0)})}};
+  await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true},{createSession:async()=>auth,authorityReadOnlyDenied:true}),new RegExp('^Error: DOC111_'+code+'$'));assert.equal(closed,1);
+ }
+});
+test('FI13 modo sin control no permite efectos ni inicia login sin SELECT autorizado',async()=>{
+ let sessions=0;const runtime={createSession:async()=>{sessions++;},authorityReadOnlyDenied:true};
+ for(const patch of [{select:false},{effects:true},{discardable:true}])await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true,...patch},runtime),/READ_AUTHORIZATION_REQUIRED/);
+ await assert.rejects(openSession({},profile(),{},{environment:true,account:true,select:true},{...runtime,authorityReadOnlyDenied:'true'}),/SESSION_OPTIONS_INVALID/);assert.equal(sessions,0);
+});
+
 test('DOC111: diagnostico solo solicita aplicacion, no concede efectos ni acepta un PASS de carga',async()=>{
   const confirmations=[],secrets=[],args=['--diagnose','--profile',examplePath,'--scenario','EXPEDIENTE'];let seen;
   const runtime={requireInteractiveConsole(){},collectConfirmation:async(a,k)=>{confirmations.push(k);a[k]='true';},collectValue:async(s,k)=>{secrets.push(k);s[k]='PRIVATE_SENTINEL';},runChild:async(command,argv,cwd,env,options)=>{
@@ -570,11 +824,29 @@ test('DOC111: controles SELECT verifican destino, Archivo Gestion dinamico, nomb
 test('DOC111: ambos formatos se verifican por alias distintos y ninguno se pierde por mayusculas',async()=>{
   for(const field of ['inventory_format','index_format']){const f=selectFixture();f.physical[0][field]='.TIF';await assert.rejects(f.controls.verify('20',f.p),/DOCUMENT_VALUES_INVALID/);}
 });
-test('DOC111: verificacion de lote completo solo consulta y reabre sin invocar fases',async()=>{
-  const f=selectFixture();f.p.mode='LOTE';const config=JSON.parse(f.lot.config_doc);config.Configuracion.AmbitoIntegridad='LOTE';f.lot.config_doc=JSON.stringify(config);
+for(const mode of ['LOTE','EXPEDIENTE'])test('DOC111 '+mode+': verificacion de lote completo solo consulta y reabre sin invocar fases',async()=>{
+  const f=selectFixture();f.p.mode=mode;const config=JSON.parse(f.lot.config_doc);config.Configuracion.AmbitoIntegridad=mode;f.lot.config_doc=JSON.stringify(config);
   let reopened=0;const calls=[];const driver={refreshToken:async()=>{},request:async(op,r)=>{calls.push(op);assert.equal(op,'ConsultarLote');return {loteId:r.loteId,nivelRef:f.p.nivelRef,estado:'COMPLETADO',totalRaices:2,totalArchivos:2,totalBytes:'14'};},reopen:async()=>reopened++};
   const result=await runCompletedVerification(driver,f.controls,f.p,Buffer.alloc(7),'20');assert.equal(result.completedVerified,true);assert.equal(result.reopenUnchanged,true);assert.equal(result.rec01,undefined);assert.equal(reopened,1);assert.deepEqual(calls,['ConsultarLote','ConsultarLote']);
   let reads=0;f.controls.verify=async()=>({fingerprint:String(++reads),roots:2,documents:2});await assert.rejects(runCompletedVerification(driver,f.controls,f.p,Buffer.alloc(7),'20'),/REOPEN_CHANGED_DATA/);
+});
+
+test('DOC128: reapertura compartida entra por el menú de consulta antes de acceder a la referencia',async()=>{
+  const events=[];let menu=false,opened=false,consulted=false,respond,predicate;
+  const page={reload:async options=>{assert.equal(options.waitUntil,'domcontentloaded');events.push('reload');},waitForResponse:fn=>{predicate=fn;return new Promise(resolve=>respond=resolve);},waitForFunction:async()=>assert.equal(consulted,true),getByRole:(role,options)=>({waitFor:async()=>{assert.equal(role,'button');assert.equal(options.name,'Actualizar estado');assert.equal(consulted,true);}}),locator:selector=>({
+    count:async()=>1,getAttribute:async()=>'synthetic-token',isVisible:async()=>menu,waitFor:async options=>{assert.equal(selector,'[data-doc111-query-open]');assert.equal(options.state,'attached');events.push('ready');},
+    fill:async value=>{assert.equal(opened,true);assert.equal(value,'20');events.push('fill');},
+    click:async()=>{
+      if(selector==='#doc110-navigation-toggle'){menu=true;events.push('menu');return;}
+      if(selector==='[data-doc111-query-open]'){assert.equal(menu,true);opened=true;events.push('open');return;}
+      assert.equal(selector,'[data-doc111-consultar]');assert.equal(opened,true);consulted=true;events.push('query');
+      const response={url:()=> 'https://test.invalid/app/webservice/WebServiceImportacionCarpetas.asmx/ConsultarRecursosLote',status:()=>200,json:async()=>({ok:true,datos:{loteId:'20'}}),request:()=>({method:()=> 'POST',postData:()=>JSON.stringify({solicitud:{tipo:'ARCHIVOS'}})})};
+      assert.equal(await predicate(response),true);respond(response);
+    }
+  })};
+  const authorization={environment:true,account:true,select:true,effects:false,discardable:false};
+  const driver=createDriver({page},profile(),authorization,{readOnly:true});
+  await driver.reopen('20');assert.deepEqual(events,['reload','ready','menu','open','fill','query']);
 });
 test('DOC111: driver de lectura rechaza fases, reconciliacion y recepcion antes del transporte',async()=>{
   let posts=0;const auth={page:{locator:()=>({getAttribute:async()=>'fixture-token'})},context:{request:{post:async()=>{posts++;return {status:()=>200,json:async()=>({d:{ok:true,datos:{}}})};}}}};
@@ -591,6 +863,10 @@ test('DOC111: selector de verificacion no autoriza efectos y solo acepta su resu
     await runner.main(args,{requireInteractiveConsole(){},collectConfirmation:async(a,k)=>{confirmations.push(k);a[k]='true';},collectValue:async(s,k)=>{s[k]='EPHEMERAL';},runChild:async(command,args,cwd,env,options)=>{seen=env;assert.equal(env.DOC111_AUTH_EFFECTS,'false');assert.equal(env.DOC111_AUTH_DISCARDABLE,'false');assert.equal(env.DOC111_AUTH_SELECT,'true');assert.equal(env.DOC111_E2E_VERIFY_LOT,'2');assert.ok(options.redactOutput('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify({...result,secret:'PRIVATE'})).includes('completedVerified'));return {code:0};}});
     assert.deepEqual(confirmations,['environment','account','select']);assert.equal(seen.DOC111_E2E_PASSWORD,undefined);assert.equal(runner.safeResult('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(result),'LOTE'),null);
     assert.throws(()=>runner.parseArgs([...args,'--resume-lot','2','--close-attempt','5']),/VERIFY_ARGUMENT_INVALID/);
+    assert.equal(runner.parseArgs(['--profile',file,'--scenario','EXPEDIENTE','--verify-lot','2'])['verify-lot'],'2');
+    const exp={...result,mode:'EXPEDIENTE',importDateVerified:true};
+    assert.equal(runner.safeCompletedVerification('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(exp),'EXPEDIENTE',true).importDateVerified,true);
+    delete exp.importDateVerified;assert.equal(runner.safeCompletedVerification('DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(exp),'EXPEDIENTE',true),null);
   }finally{fs.unlinkSync(file);}
 });
 test('DOC111: nombre invisible admite solo vacio/NULL y mantiene los nombres canonicos obligatorios',async()=>{

@@ -236,3 +236,206 @@ Se agregan tools/e2e/scripts/support/doc116-level-permission.ps1, tools/e2e/test
 ### DOC116 — corte consolidado de aceptación 2026-11-05
 
 Implementados setup/selector/suite de creación y factoría nativa compartida doc116-level-bridge.cjs. EXP01 PASS real, EXP02 cliente PASS parcial y EXP03 PASS real con permiso 629 restaurado. No hay cambios del creador/almacenamiento ni garantías nuevas del XML descartado. Matriz/SHAs/bloqueos vigentes: Validacion/doc116-expedientes-matriz.md y doc116-verificacion-final-20261105.json. EXP02 interno sigue NOT_COMPOSED/NO_EJECUTADO; aceptación global/archivo bloqueados. Los cortes anteriores permanecen históricos.
+
+<a id="doc128-inventario"></a>
+
+## DOC128 — Inventario previo de fecha inicial por importación
+
+Refinamiento técnico del 2026-11-27, base local ff9d3823. Este es el único inventario detallado de rutas DOC-128; la exploración y OpenSpec lo enlazan. «Modificar» es una previsión de implementación, no una afirmación de código cambiado. El prompt 13 no es dependencia y el 15 es independiente.
+
+| Archivo exacto | Condición | Responsabilidad / consumidores | Origen |
+| --- | --- | --- | --- |
+| DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb | Modificar existente | Raíz HTTP y resumen clásico opcionales; ASMX y preparación. | D-03/D-06 |
+| DTOs/ProduccionDocumental/ImportacionCarpetas/PreparacionSegmentadaDtos.vb | Modificar existente | Estado/revisión opcionales; consultas y ventana. | D-06 |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb | Modificar existente | Raíz persistible; canonizador, partes y plan. | D-03 |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb | Modificar existente | Ejemplo tipado; ensayo y resolvedor. | D-03 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb | Modificar existente | Estructura y resolución; publicación, preflight y validador común. | D-02/D-03/D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ValidadorPerfilImportacion.vb | Verificar; ajustar solo con necesidad demostrada | Publicación valida estructura sin exigir fecha de lote; administración. | D-02 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb | Modificar existente | Copia del ejemplo y diagnóstico; ensayo administrativo. | D-02/D-08 |
+| Services/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionJson.vb | Verificar sin cambiar algoritmo/ajustes globales | Lector cerrado, publicación y huella plan1; repositorios/servicios. | D-01/D-03 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorProveedorIndices.vb | Verificar sin ampliar consultas | Paso del ejemplo y procedencia; ensayo y resolución operativa. | D-02/D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | Modificar existente | Comprobación común, proyecciones y ResolverRaiz; ASMX y segmentación. | D-04/D-06 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | Modificar existente | Registrar/Validar/Sellar/Estado/Revision; preparación segmentada y consultas. | D-05/D-06 |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | Modificar existente | Control bajo bloqueo en validación/sellado; partes/inventario; servicio segmentado. | D-05 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CanonizadorManifiestoImportacion.vb | Verificar sin cambiar contrato global | Preservación de propiedad y tamaño; preparación clásica/segmentada. | D-01/D-04 |
+| Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb | Verificar sin cambiar algoritmo | Clonado/fragmentos/reconstrucción/huellas; plan esquema2 y recuperación. | D-01/D-05 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb | Verificar sin cambiar contratos | Confirmación del plan; entrada operativa existente. | D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb | Verificar sin recalcular PREFLIGHT | Materialización diferida y herencia; coordinador. | D-07 |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb | Verificar sin ampliar inventarios | Consulta/confirmación del lote; ventana de recuperación. | D-06/D-07/D-10 |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb | Verificar sin modificar escritor o firma | Consume ValoresPlan y validador común; adaptador de creación. | D-07 |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasRequestGuard.vb | Verificar sin relajar controles | JSON cerrado/CSRF/límites; entrada ASMX. | D-10 |
+| webservice/WebServiceImportacionCarpetas.asmx | Verificar sin nueva entrada | Servicio existente; clientes perfil/importación. | D-10 |
+| webservice/WebServiceImportacionCarpetas.asmx.vb | Modificar proyección y enlace de PrepararPlan; sin nuevo endpoint | Contenedor JSON Object con XmlElement del DTO para XML; presencia tipada y cuerpo releído por guard cerrado existente; proyección localizada de respuesta. | D-03/D-06/D-10 |
+| webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | Modificar enlace de RegistrarPartePreparacion | Evita convertir objetos/arrays de fecha antes del guard; mantiene DTO interno, XML tipado, límites y ejecución existentes. | D-05/D-10 |
+| webservice/WebServiceImportacionCarpetas.Composicion.vb | Verificar sin cambiar activación | Composición de servicios; ASMX. | D-10 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | Modificar existente | Nuevo origen, normalización, ejemplo y obligatoriedad efectiva; administración. | D-08 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css | Verificar; ajustar solo si accesibilidad lo exige | Presentación del editor conservada; administración. | D-08 |
+| js/gestion/ImportacionCarpetas/PerfilImportacionApi.js | Verificar sin otro cliente | Transporta ejemplo tipado; editor. | D-08 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | Modificar existente | Fecha por ventana/raíz, invalidación y recuperación; vista/motor. | D-09/D-06 |
+| js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | Modificar existente | Particionado/vigencia/recuperación; ventana. | D-05/D-09 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | Modificar existente | Calendario, revisión y distinción de persistencia; usuario. | D-09/D-06 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetas.css | Modificar solo estilos necesarios | Calendario accesible/móvil dentro de la ventana existente. | D-09 |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js | Verificar sin otro cliente | Payload/respuestas y nuevos diagnósticos de fecha; mismo cliente/transporte. | D-03/D-10 |
+| js/gestion/ImportacionCarpetas/InventarioImportacion.js | Verificar sin rediseñar inventario | Cambios de inventario invalidan revisión; ventana. | D-09 |
+| Gestion/WebFormProducionDocumental.aspx | Modificar existente | Versiones de recursos cambiados; carga de interfaz. | D-12 |
+| GestionDocumental-Docuarchi.net.vbproj | Verificar; no VB nuevo previsto | Compile/Content y build real net461; MSBuild/publicación. | D-11/D-12 |
+| tests/doc110-perfil-importacion-behavior.test.cjs | Ampliar existente | VB real, huellas, resolución, persistencia y consumidores con dobles. | D-01–D-07/D-10/D-11 |
+| tests/PerfilImportacionReglasBehaviorTests.cs | Ampliar existente | Casos .NET de compatibilidad y nueva fuente; runner de comportamiento DOC110. | D-01/D-02/D-03 |
+| tests/PerfilImportacionServiceBehaviorTests.cs | Ampliar existente | Copia tipada del ensayo con clasificación, publicación y ausencia de escrituras en ensayo. | D-02/D-08 |
+| tests/ImportacionCarpetasPreparacionSegmentadaBehaviorTests.cs | Ampliar existente | Casos .NET de preparación, recuperación, consumidores y respuestas; runner DOC110. | D-04–D-07/D-10 |
+| tests/ImportacionCarpetasBehaviorTests.cs | Ampliar arnés existente | Binding JavaScriptSerializer con firmas reales, rechazo HTTP de objetos/arrays, guard/CSRF/sesión/límites y equivalencia de esquema XML de entrada. | D-03/D-06/D-10 |
+| tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json | Nuevo sintético; capturado antes de ampliar modelos | Expectativas sintéticas capturadas antes de ampliar modelos; arnés de comportamiento. | D-01 |
+| tests/doc110-perfil-importacion-editor.test.cjs | Ampliar existente | Editor/normalización/obligatoriedad/accesibilidad; publicados comprueban bloqueo efectivo de todos los campos mediante :disabled, incluido fieldset. | D-08 |
+| tests/doc110-perfil-importacion-client.test.cjs | Ampliar existente | Contrato del ensayo/errores/cliente. | D-08 |
+| tests/doc111-importacion-carpetas-client.test.cjs | Ampliar existente | Calendario por perfil y revisión obsoleta. | D-09 |
+| tests/doc120-preparacion-segmentada.test.cjs | Ampliar existente | Partes, fecha única y recuperación/idempotencia. | D-05/D-06 |
+| tests/doc120-preparacion-tamano.test.cjs | Ampliar existente | Presupuesto de tamaño con el campo opcional. | D-05 |
+| tests/doc120-segmentada-browser.test.cjs | Ampliar existente | Interacciones, recarga y respuesta tardía; UI-HISTORICO alterna CONSTANTE/CARPETA e IMPORTACION sin preparar. | D-01/D-06/D-09 |
+| tests/support/doc120-segmentada-browser.cjs | Ampliar existente | Respuesta sintética de estado/revisión con fecha para pruebas del navegador sin HTTP. | D-06/D-09 |
+| tests/support/doc120-coordinacion-browser.cjs | Ampliar opción de fixture existente | Perfil sintético con fuente IMPORTACION para recorrer ventana real de navegador sin servidor. | D-09 |
+| tools/e2e/tests/doc110-perfil-importacion.spec.cjs | Ampliar existente | Publicación/ensayo/reglas históricas; suite E2E actual. | D-11 |
+| tools/e2e/tests/doc111-importacion-carpetas.spec.cjs | Ampliar existente | FI de importación/recuperación; suite E2E actual. | D-11 |
+| tools/e2e/tests/support/doc111-importacion-carpetas.cjs | Ampliar existente | Fixtures/operaciones y controles SELECT; suite actual. | D-11 |
+| tools/e2e/tests/support/doc114-plan-importacion.cjs | Ampliar existente | Preparación/revisión y comprobaciones del plan; suites existentes. | D-11 |
+| tools/e2e/tests/doc114-plan-controls.test.cjs | Ampliar existente | Lectura histórica de ambos esquemas, aislamiento SELECT y rechazo de fragmentos alterados, sin HTTP. | D-01/D-11 |
+| tools/e2e/tests/support/doc119-second-accounts.cjs | Ampliar existente | Calificar solo la cuenta introducida en consola para otro propietario o falta de permiso dentro de una misma empresa; SELECT sin contraseñas ni enumeración de cuentas. | D-10/D-11 |
+| tools/e2e/tests/doc119-second-accounts.test.cjs | Ampliar existente | Contrato de identidad/permiso, duplicados, SELECT parametrizado y errores sin datos privados para FI-13. | D-10/D-11 |
+| tests/ImportacionCarpetasPlanCompatibilityProbe.cs | Ampliar existente | Modo offline de documento persistido con canonizador y reconstrucción de la DLL real; conserva el modo sintético DOC120. | D-01/D-11 |
+| tools/e2e/scripts/check-doc120-plan-compatibility.cjs | Ampliar existente | Compilar el probe existente contra una DLL con SHA explícito y revisar un documento local excluido de Git, sin SQL/HTTP/despliegue. | D-01/D-11 |
+| tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | Ampliar existente | Guardas locales de configuración/contratos E2E opcionales de fecha; sin credenciales o red. | D-11 |
+| tools/e2e/scripts/run-doc110-profile-session.cjs | Ampliar existente | Selección FI-03, consola y DSN SELECT compartidos. | D-11 |
+| tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | Ampliar existente | Conserva y exige evidencia de fecha del recorrido real. | D-11 |
+| tools/e2e/profiles/doc114-import-date-negatives.profile.example.json | Nuevo fixture ilustrativo | PLAN-FI-NEG en DOC114 existente: contrato de fecha, rechazo global parcial y propiedad ajena al perfil histórico; sin lotes o documentos. | D-11 |
+| tools/e2e/scripts/run-doc114-plan-importacion.cjs | Ampliar existente | Selector PLAN-FI y referencias saneadas de preparación/plan. | D-11 |
+| tools/e2e/tests/doc114-plan-importacion.spec.cjs | Ampliar existente | PLAN-FI con autenticación y huellas del alcance segmentado. | D-11 |
+| tools/e2e/profiles/doc114-import-date-session.profile.example.json | Nuevo fixture en infraestructura existente | Ejemplo sintético PLAN-FI; no contiene autorización ni credenciales. | D-11 |
+| tools/e2e/scripts/run-doc113-ventana-importacion.cjs | Ampliar existente | Selector UI-FECHA y efectos de preparación acotados. | D-09/D-11 |
+| tools/e2e/tests/doc113-ventana-importacion.spec.cjs | Ampliar existente | Fecha en interfaz servida, con assets verificados. | D-09/D-11 |
+| tools/e2e/tests/support/doc113-ventana-importacion.cjs | Ampliar existente | Calendario, invalidación, revisión y controles SELECT; UI-HISTORICO sin preparaciones ni confirmaciones. UI-FECHA puede observar una respuesta real antes de entregarla, sin repetir POST ni forzar controles deshabilitados. | D-01/D-09/D-11 |
+| tools/e2e/AGENT-RUNBOOK.md | Leer; autorización independiente obligatoria | Ventana específica ambiente/cuentas/datos/efectos; ejecución real. | D-11 |
+| tools/diagnostico/verify-radicacion-storage-freeze.cjs | Intocable; ejecutar | Verificación D-RI-07; refinamiento e implementación. | D-01 |
+| Doc/Diagnostico/radicacion-interna/almacenamiento-intocable-baseline.json | Intocable; leer | Baseline de 10 archivos y 24 funciones; verificador. | D-01 |
+
+No se propone ningún VB nuevo ni DDL. Si surge una necesidad de archivo nuevo, actualizar este inventario y registrar Compile/Content explícito en GestionDocumental-Docuarchi.net.vbproj; colocarlo en disco no basta.
+
+Los artefactos completados y archivados están en openspec/changes/archive/2026-11-29-doc-128-importacion-actualiza-fecha-inicial/ (proposal, design, refinement, tasks, governance y spec), y las cinco fichas de gobierno en Doc/Tecnica/Opsxj/doc-128-importacion-actualiza-fecha-inicial/. La evidencia nueva de esta etapa se registra en Validacion/doc128-refinamiento-20261127.md. Son documentación y no amplían el módulo.
+
+### Contrato y secuencia
+
+Origen IMPORTACION exclusivo de CAMPO_EXPEDIENTE:FECHA_INICIAL, tipo FECHA, etapa PREFLIGHT, extracción COMPLETO, formato yyyy-MM-dd y longitud 10. El perfil no guarda fecha del lote; cada raíz lleva un String opcional omitido cuando Nothing. Comprobar uniformidad global en clásico y entre todas las partes segmentadas antes de validar/sellar, manteniendo revisión y bloqueo actuales. El creador continúa leyendo ValoresPlan; almacenamiento intacto.
+
+Secuencia: capturar JSON/huellas anteriores, ampliar fuente/modelos/proyecciones, comprobar persistencia/recuperación, integrar calendario/invalidación y ejecutar compilación/regresión. No sustituir DLL del IIS activo ni ejecutar cargas, SQL o despliegues por este refinamiento. Publicación coordinada y retorno requieren lectores compatibles para operaciones nuevas abiertas.
+
+### DOC128 — Funciones implementadas localmente
+
+Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutilizan los archivos inventariados, sin VB nuevo ni cambio de Compile. La nueva fuente se valida también al registrar partes bajo bloqueo para evitar persistir una parte discordante y descubrir el error solo al construir la respuesta.
+
+| Función | Ruta | Línea | Parámetros | Responsabilidad/retorno |
+| --- | --- | --- | --- | --- |
+| ValidarEstructura | Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb | 15 | reglas | Valida destino y controles exclusivos de IMPORTACION; devuelve incidencias. |
+| Resolver | Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb | 74 | reglas, ejemplo | Lee fecha tipada sin inferencias ni recorte de fechas no canónicas; devuelve valores/incidencias. |
+| EsFechaImportacion | Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb | 190 | valor | Helper nuevo; comprueba yyyy-MM-dd exacto y rango vigente; Boolean. |
+| Ensayar | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb | 68 | contexto, perfilId, version, ejemplos | Conserva fecha al copiar ejemplos con clasificación; ensayo sin escrituras. |
+| CalcularPlan | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | 57 | solicitud, esquemaDoc | Proyecta fecha y comprueba uniformidad global; PlanImportacionCarpetas. |
+| ResolverRaiz | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | 120 | contexto, snapshot, clasificacion, raiz, resultado | Pasa fecha al ejemplo y conserva salida RAIZ del resolvedor. |
+| CalcularRaicesSegmentadas | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | 136 | solicitud | Conserva y valida fechas antes de resolver raíces de una parte. |
+| Preparar | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | 173 | solicitud | Devuelve fecha desde el manifiesto guardado junto con la revisión. |
+| FechaImportacion | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb | 189 | snapshot, raices, permitirSinRaices | Helper nuevo y puro; fecha uniforme o excepción global; Nothing sin raíces solo en consulta. |
+| Registrar | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | 44 | s | Serializa fecha de raíces y valida la parte antes de persistir. |
+| Validar | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | 80 | s | Comprueba todas las raíces antes del subconjunto o retorno idempotente; conserva proyecciones. |
+| Sellar | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | 114 | s | Recomprueba fecha global antes de construir el plan. |
+| Estado | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | 183 | p, tipo, pagina | Proyecta solo fecha comprobada desde las raíces persistidas. |
+| ResumenRevision | Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb | 201 | p, tipo, pagina | Proyecta fecha del plan completo; no elige una raíz arbitraria. |
+| RegistrarParte | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 120 | contexto, id, revision, parte | Comprueba candidatas RAICES bajo bloqueo antes del INSERT; conserva idempotencia. |
+| GuardarValidacionParte | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 150 | contexto, id, revision, tipo, numero, sello, fragmentos | Control global bajo bloqueo de cabecera antes de guardar resultados; conserva CAS. |
+| SellarPreparacion | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb | 206 | contexto, id, revision, clave, original | Comprueba fecha en partes bloqueadas antes de comparar inventario y guardar plan. |
+| PrepararPlan | webservice/WebServiceImportacionCarpetas.asmx.vb | 43 | solicitud As Object, XmlElement del DTO original | El contenedor enlazado solo acredita presencia; LeerJson sigue leyendo el cuerpo como DTO cerrado antes de preparar. |
+| RegistrarPartePreparacion | webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb | 17 | solicitud As Object, XmlElement del DTO original | Mismo tratamiento para partes RAICES; conserva política, revisión, límites y persistencia existentes. |
+| EjecutarEntradaOperativa | webservice/WebServiceImportacionCarpetas.asmx.vb | 148 | solicitud, accion | Usa la proyección localizada de las tres respuestas; conserva guard, envoltura y códigos HTTP. |
+| Doc128InputMapping | tests/ImportacionCarpetasBehaviorTests.cs | 2076 | method, baseline opcional | Importa metadatos reales XML de entrada y la firma tipada anterior para comparación. |
+| Doc128InputSchema | tests/ImportacionCarpetasBehaviorTests.cs | 2082 | mapping | Exporta el esquema XML de los parámetros, sin servicio HTTP o SQL. |
+| Doc128XmlRequest | tests/ImportacionCarpetasBehaviorTests.cs | 2086 | mapping, dto | Serializa la solicitud XML para comparar bytes y deserializar al DTO original. |
+| Doc128AsmxBindingCases | tests/ImportacionCarpetasBehaviorTests.cs | 2090 | sin parámetros | Binding .NET con firmas reales, guard/400 cerrado, negativos de autoridad y equivalencia XML; no es E2E IIS. |
+| Run | tests/ImportacionCarpetasBehaviorTests.cs | 2901 | sin parámetros | Ejecuta también el caso de binding dentro del arnés de comportamiento existente. |
+| compileBehaviorHarness | tests/doc110-perfil-importacion-behavior.test.cjs | 17 | directory | Referencia Framework System.Xml para comprobar esquema/serialización y exige la salida del caso nuevo. |
+| ProyectarFechaPreparacion | webservice/WebServiceImportacionCarpetas.asmx.vb | 427 | datos | Helper nuevo; omite solo fechaInicialImportacion ausente en tres DTOs, preservando demás campos. |
+| fechaImportacionValida | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 8 | value | Helper nuevo; valida fecha civil sin conversiones Date/UTC. |
+| requiereFechaImportacion | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 14 | profile | Helper nuevo; detecta la regla publicada exclusiva de fecha inicial. |
+| crear | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 17 | inventory | Estado por ventana: selección de fecha, época de revisión y copia por raíz; no altera inventario. |
+| refresh | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 395 | session | Descarta motor con ticket inválido y calcula visibilidad del calendario. |
+| action | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 702 | session, name, value | Fecha/perfil/inventario invalidan plan; consulta fecha guardada y compara eco del plan. |
+| change | js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | 143 | event | Propaga selección del calendario por el controlador existente. |
+| render | js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js | 256 | model | Calendario etiquetado/obligatorio, error asociado y fecha visible; la restauración final prioriza el calendario inválido. |
+| render | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 326 | profile | Ensayo con fecha tipada opcional, independiente de la configuración. |
+| addRule | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 451 | rule, expanded | Origen restringido, sync normaliza nuevos controles y resumen muestra obligatoriedad efectiva sin cambiar la regla histórica. |
+| crear | js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | 37 | options | Rechaza diferencias de fecha del cliente y conserva eco de fecha en resultado de revisión. |
+| seleccionarPerfil | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 23 | versionId | Limpia selección de fecha al cambiar de publicación; invalida revisión. |
+| limpiarPerfil | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 28 | sin parámetros | Limpia perfil/fecha y ticket de preparación. |
+| seleccionarFechaImportacion | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 29 | value | Método nuevo; comprueba fecha y cambia la generación sin mutar una preparación guardada. |
+| iniciarPreparacion | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 34 | sin parámetros | Copia fecha elegida a raíces del nuevo ticket; omite campo en perfiles anteriores. |
+| montar | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js | 301 | host, deps | Suscripción de inventario limpia la fecha de plan al invalidar revisión. |
+| syncExampleDate | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 414 | sin parámetros | Helper nuevo; muestra dato de ensayo solo si la regla lo requiere; listener ligado al cuerpo de reglas. |
+| sync | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 540 | changed | Restringe opción IMPORTACION y normaliza tipo/formato/longitud, sin reescribir en lectura. |
+| updateSummary | js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js | 571 | sin parámetros | Muestra obligatoriedad efectiva sin alterar Obligatoria histórica. |
+| readRevision | js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js | 75 | sin parámetros | Exige eco de la fecha seleccionada y lo conserva en el resultado agregado. |
+
+| importDatePlan | tools/e2e/scripts/run-doc110-profile-session.cjs | 7 | root, args | Valida recursos y selecciona FI-03 en el Playwright existente; --check no autentica. |
+| runImportDate | tools/e2e/scripts/run-doc110-profile-session.cjs | 28 | root, args, runtime | Consola compartida, DSN SELECT, resultado obligatorio, referencias saneadas y secretos efímeros. |
+| fixture | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 17 | sin parámetros | Valida la huella del fixture revisado antes de crear recursos. |
+| create | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 38 | browser | Abre la navegación vigente antes de crear el perfil descartable. |
+| call | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 58 | auth, method, payload | POST compartido sin redirecciones ni reintentos. |
+| snapshot | tools/e2e/tests/doc110-perfil-importacion.spec.cjs | 74 | versionId | Reutiliza DSN SELECT; conserva la conexión histórica para otras invocaciones. |
+| safeResult | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 25 | line, mode, requireImportDate | Conserva importDateVerified y lo exige en perfiles con fecha. |
+| reopen | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | 231 | loteId | Recarga con domcontentloaded, espera el acceso moderno y reutiliza consult de DOC119 para abrir el lote. |
+| runCompletedVerification | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | 465 | driver, controls, profile, bytes, loteId | Verifica un lote completado EXPEDIENTE o LOTE por lectura; comprueba fecha física antes/después de reabrir, sin repetir efectos. |
+| safeCompletedVerification | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 130 | line, mode, requireImportDate | Conserva y exige la prueba de fecha del lote completado cuando el perfil la declara. |
+| main | tools/e2e/scripts/run-doc111-importacion-carpetas.cjs | 54 | args, runtime | Permite --verify-lot en EXPEDIENTE/LOTE con efectos desactivados; usa consola privada y reporte existentes. |
+| safePlanObservation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 16 | value | Conserva solo operación, HTTP, código permitido, forma y presencia de datos; admite registro/revisión y un ID diagnóstico válido, nunca cuerpo/cabeceras. |
+| planResponseError | tools/e2e/tests/support/doc114-plan-importacion.cjs | 21 | code, operation, response, body | Construye error cerrado con observación saneada también ante JSON inválido; añade solo domainRejected=true ante ok=false/datos nulos, sin causa privada. |
+| registerDatePartsConcurrently | tools/e2e/tests/support/doc114-plan-importacion.cjs | 539 | clients, requests | Libera dos registros RAICES con revisión común; exige una aceptación y un409 de dominio, sin retry, y devuelve solo la prueba de ganador/fecha/revisión. |
+| assertOperationalPlanContext | tools/e2e/tests/support/doc114-plan-importacion.cjs | 516 | context, opening, identity, nivelRef | Califica un recurso para lectura HTTP positiva comparando identidad, permiso, nivel, ruta y sello con AbrirImportacion actual; falla antes de consultar el plan y expone solo booleanos, sin sustituir autoridad del servidor. |
+| assertAuthorityReadDenial | tools/e2e/tests/support/doc114-plan-importacion.cjs | 532 | value, rejected | Exige rechazo explícito,403 ACCESO_DENEGADO, envoltura válida y datos nulos para revisión/preparación; solo devuelve observación saneada. |
+| validateAuthorityReadAccount | tools/e2e/tests/support/doc119-second-accounts.cjs | 33 | row, role, owner | Exige cuenta activa inequívoca de la misma empresa, otro propietario y permiso acorde con uno de dos roles; retorna IDs y rol, sin login o datos privados. |
+| readAuthorityReadAccount | tools/e2e/tests/support/doc119-second-accounts.cjs | 42 | query, login, role, owner | Consulta exclusivamente empresa y login privado introducido, con parámetros y máximo dos filas; valida perfil/login únicos y sanitiza errores SELECT. |
+| readAuthorityReadAccountById | tools/e2e/tests/support/doc119-second-accounts.cjs | 51 | query, userRef, role, owner | Consulta empresa e ID fijados; devuelve prueba de rol separada del login canónico efímero, con identidad/perfil únicos y errores saneados, sin consultar contraseñas. |
+| openSession | tools/e2e/tests/support/doc111-importacion-carpetas.cjs | 108 | browser, profile, environment, authorization, runtime | Reutiliza login/observaciones; modo explícito solo lectura permite conservar sesión sin control para comprobar denegaciones posteriores, sin diagnóstico automático ni token inventado. |
+| createPreparationClient | tools/e2e/tests/support/doc114-plan-importacion.cjs | 88 | auth, profile, scope, onReference, options | Cliente existente con review de solo lectura; conserva última observación saneada y detiene al primer fallo sin retry, sin cambiar solicitudes o rechazos exigidos. |
+| validateReviewResources | tools/e2e/tests/support/doc114-plan-importacion.cjs | 72 | resources | Lista cerrada y copiada de planes/revisiones y preparaciones existentes para un lector HTTP sin mutaciones. |
+| validateReviewRequest | tools/e2e/tests/support/doc114-plan-importacion.cjs | 79 | operation, payload, resources | Limita métodos, identidad de recurso, revisión, páginas y forma JSON antes del POST de lectura. |
+| assertPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 155 | data, request, expected | Comprueba fecha, fuente y tipo; exige omisión fuera del modo. |
+| prepareSegmented | tools/e2e/tests/support/doc114-plan-importacion.cjs | 184 | client, c, onReference | Múltiples partes, consulta antes/después de raíces, validación, sellado y revisión paginada real. |
+| readStored | tools/e2e/tests/support/doc114-plan-importacion.cjs | 244 | planId, expectedHash | SELECT acotado por usuario/empresa/nivel/versión; devuelve documentos originales y reconstrucción verificada de ambos esquemas, sin exigir vigencia para lectura histórica. |
+| verifyPlan | tools/e2e/tests/support/doc114-plan-importacion.cjs | 275 | data, request | Reutiliza readStored y compara manifiesto/resultado del plan recién preparado. |
+| readExisting | tools/e2e/tests/support/doc114-plan-importacion.cjs | 287 | planId, expectedHash | Reanuda por lectura usando la reconstrucción compartida, también para esquema2. |
+| StoredPlan | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 33 | input | Valida canonización/hash/roundtrip usando modelos y reconstrucción de producción; errores cerrados sin documentos privados. |
+| StoredSelfTest | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 72 | folder | Dos documentos sintéticos y siete corrupciones/identidades inválidas contra el lector compilado, sin consultas. |
+| Main | tests/ImportacionCarpetasPlanCompatibilityProbe.cs | 97 | args | Conserva ida sintética DOC120 y selecciona modos offline sin imprimir excepciones privadas en lectura persistida. |
+| historicalPlan | tools/e2e/tests/doc114-plan-controls.test.cjs | 65 | schema | Doble SELECT con documentos históricos y fragmentos, que verifica parámetros de aislamiento y permite corrupción controlada. |
+| doc128PlanRuntime | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | 76 | session | Doble HTTP/SELECT existente: esquema explícito, cantidad real de resultado y consulta por preparación más plan. |
+| doc114SyntheticRuntime | tools/e2e/tests/doc111-importacion-carpetas-driver.test.cjs | 292 | session | Doble anterior conserva esquema1 explícito al compartir el lector histórico. |
+| storedPlan | tools/e2e/scripts/check-doc120-plan-compatibility.cjs | 5 | values | Modo offline --stored-plan/--dll/--sha256; entradas locales excluidas y copia de DLL en .tmp, sin alterar IIS. |
+| readSnapshot | tools/e2e/tests/support/doc114-plan-importacion.cjs | 295 | planId | Lee snapshot persistido con identidad, ámbito, nivel y versión acotados. |
+| publication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 300 | sin parámetros | Huella por lectura de versión y reglas antes/después de PLAN-FI/PLAN-FI-NEG. |
+| verifyRejectedPreparation | tools/e2e/tests/support/doc114-plan-importacion.cjs | 305 | response, c | SELECT acredita que la parte rechazada no quedó guardada ni cambió revisión o plan. |
+| validateDateNegatives | tools/e2e/tests/support/doc114-plan-importacion.cjs | 324 | session | Helper nuevo: exige17 negativos concretos, tres publicaciones y manifiestos válidos salvo el dato de fecha bajo prueba. |
+| assertDateNegativePublication | tools/e2e/tests/support/doc114-plan-importacion.cjs | 354 | serialized, profile, index | Helper nuevo: comprueba por SELECT origen IMPORTACION/histórico y política completa/parcial antes del primer POST. |
+| validateSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 362 | session | Exige parejas y negativos de PLAN-FI o la matriz cerrada PLAN-FI-NEG; conserva matrices históricas. |
+| runPlanSession | tools/e2e/tests/support/doc114-plan-importacion.cjs | 452 | auth, session, authorization, query, onReference, options | Ejecuta la selección y contrasta valores, rechazos, publicación intacta y ausencia de efectos documentales. |
+| safeLine | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 15 | line, scenario | Conserva IDs e indicadores; PLAN-FI-NEG exige17 rechazos, cero planes e indicadores de contrato/parcial/histórico. |
+| main | tools/e2e/scripts/run-doc114-plan-importacion.cjs | 32 | args, runtime | Consola y selectores existentes; ancla el título final para separar PLAN-FI de PLAN-FI-NEG; --check no autentica. |
+| validateOptions | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 8 | profile, options | UI-HISTORICO exige versión histórica sin fecha de ejecución y alternativa distinta; conserva validación de fechas y confirmación bloqueada. |
+| assertAuthorization | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 24 | options, auth, profile | Exige efectos para UI-FECHA y los prohíbe en UI-HISTORICO. |
+| allowedOperation | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 32 | operation, options | UI-HISTORICO solo permite AbrirImportacion/ListarPerfilesImportacion; conserva preparación acotada en UI-FECHA. |
+| guardRequests | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 33 | page, options, profile, runtime | Valida antes del transporte; UI-HISTORICO/UI-FECHA conservan contador exterior mediante fallback. Hook opcional UI-FECHA permite observar respuesta de un único fetch sin retry; error aborta entrega y registra violación. |
+| inspectPendingDateUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 66 | page, profile, payload, response, onReference | Verifica respuesta preparada y registra ID antes de comprobar barreras reales de edición/confirmación durante la espera; devuelve prueba saneada sin cuerpos ni token. |
+| createUiControls | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 119 | query, profile | SELECT comprueba fecha de manifiesto y ValoresPlan; huella para conservar la primera revisión. |
+| runDateUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 147 | page, profile, options, controls, fixtures, guard, onReference, runtime | Calendario vacío, error asociado/foco, móvil, dos fechas y primer plan inalterado; testeado con Chromium local. |
+| runHistoricalUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 176 | page, profile, options, runtime | Calendario ausente en histórico y visible/vacío en IMPORTACION, cuatro cambios sin conservar fecha anterior; cero archivos, planes o confirmaciones. |
+| runUi | tools/e2e/tests/support/doc113-ventana-importacion.cjs | 191 | page, profile, options, auth, controls, fixtures, onReference, runtime | Reutiliza apertura/SELECT; admite observador opcional en el guard UI-FECHA. UI-HISTORICO devuelve además el conteo de consultas del catálogo, sin payloads. |
+| parseArgs | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 6 | args | Añade --alternate-date al selector existente. |
+| safeLine | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 16 | line, scenario | UI-HISTORICO exige calendario ausente, aislamiento y cuatro cambios; cero preparaciones/confirmaciones; descarta campos privados. |
+| main | tools/e2e/scripts/run-doc113-ventana-importacion.cjs | 30 | args, runtime | Consola y configuración existentes, selector con título final exacto; --check de UI-HISTORICO no autentica. |
+
+Ampliación E2E del 2026-11-27: se reutilizan los runners DOC110/111/113/114. PLAN-FI recorre cuatro preparaciones válidas (dos fechas por ambos transportes) y cinco rechazos; una preparación rechazada conserva las dos partes de raíces anteriores y no persiste la tercera. Solo metadatos, sin confirmaciones o envíos PDF. UI-FECHA prepara dos revisiones con fechas diferentes y conserva la primera; el antiguo --confirm de DOC113 se rechaza porque la acción moderna autoriza más efectos. El recorrido de ejecución documental permanece en DOC111. El ejemplo de sesión usa test.invalid y recursos sintéticos, sin autorización operativa.
+
+Compilación real net461 y regresión local completadas. La ventana autenticada autorizada en IIS local ya publicó el perfil30/version47 y verificó preparación clásica/segmentada y calendario. La cobertura integral FI-01–FI-14 permanece pendiente; los resultados y continuaciones se conservan en la [evidencia vigente](../Validacion/doc128-implementacion-local-20261127.md). No hay despliegue o sustitución de DLL del IIS.

@@ -16,11 +16,18 @@ function safeLine(line,scenario){
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
   const prefix=['DOC114_PLAN_REFERENCE=','DOC114_PLAN_RESULT=','DOC114_PLAN_FAILURE='].find(p=>line.startsWith(p));if(!prefix)return null;
   let v;try{v=JSON.parse(line.slice(prefix.length));}catch{return null;}if(v?.scenario!==scenario)return null;
-  if(prefix==='DOC114_PLAN_REFERENCE=')return typeof v.planId==='string'&&/^[1-9][0-9]{0,9}$/.test(v.planId)&&BigInt(v.planId)<=4294967295n?{prefix,value:{scenario,planId:v.planId}}:null;
+  if(prefix==='DOC114_PLAN_REFERENCE='){
+    const id=value=>typeof value==='string'&&/^[1-9][0-9]{0,9}$/.test(value)&&BigInt(value)<=4294967295n;
+    if(v.planId!==undefined&&!id(v.planId)||v.preparacionId!==undefined&&!id(v.preparacionId)||!id(v.planId)&&!id(v.preparacionId))return null;
+    return {prefix,value:{scenario,...(id(v.planId)?{planId:v.planId}:{}),...(id(v.preparacionId)?{preparacionId:v.preparacionId}:{})}};
+  }
   if(prefix==='DOC114_PLAN_FAILURE='){const observation=safePlanObservation(v.observation);return ['PRECHECK','LOGIN','PLAN'].includes(v.stage)&&/^DOC114_[A-Z0-9_]{3,80}$/.test(v.code)?{prefix,value:{scenario,stage:v.stage,code:v.code,...(observation?{observation}: {})}}:null;}
   if(v.status!=='PASS'||v.confirmations!==0||v.noDocumentEffects!==true||v.readOnlyControls!==true||![v.attempts,v.preparations,v.rejections].every(n=>Number.isInteger(n)&&n>=0&&n<=64)||v.attempts!==v.preparations+v.rejections||!(/^[a-f0-9]{40}$/).test(v.head)||!['codeSha256','backendSha256'].every(k=>(/^[a-f0-9]{64}$/).test(v[k]))||(scenario==='PLAN-03'?v.restorationVerified!==true:v.restorationVerified!==null))return null;
   if(v.resumedPlans!==undefined&&(!['PLAN-01','PLAN-03'].includes(scenario)||v.resumedPlans!==1))return null;
-  return {prefix,value:Object.fromEntries(['scenario','status','attempts','preparations','rejections',...(v.resumedPlans===1?['resumedPlans']:[]),'confirmations','noDocumentEffects','readOnlyControls','restorationVerified','head','codeSha256','backendSha256'].map(k=>[k,v[k]]))};
+  const dateFlags=scenario==='PLAN-FI'?['importDateVerified','segmentedDateVerified','publicationUnchanged']:scenario==='PLAN-FI-NEG'?['dateContractRejected','partialDateRejected','legacyDateRejected','publicationUnchanged']:[];
+  if(scenario==='PLAN-FI-NEG'&&(v.attempts!==17||v.preparations!==0||v.rejections!==17))return null;
+  if(!dateFlags.every(k=>v[k]===true))return null;
+  return {prefix,value:Object.fromEntries(['scenario','status','attempts','preparations','rejections',...dateFlags,...(v.resumedPlans===1?['resumedPlans']:[]),'confirmations','noDocumentEffects','readOnlyControls','restorationVerified','head','codeSha256','backendSha256'].map(k=>[k,v[k]]))};
 }
 async function main(args=process.argv.slice(2),runtime={}){
   const parsed=parseArgs(args),file=path.resolve(parsed.session);if(fs.statSync(file).size>1024*1024)throw Error('DOC114_SESSION_TOO_LARGE');
@@ -52,7 +59,7 @@ async function main(args=process.argv.slice(2),runtime={}){
     for(const prefix of ['DOC111_E2E','DOC111_DA_E2E'])Object.assign(environment,{[prefix+'_MYSQL_USER']:secrets.dbUser,[prefix+'_MYSQL_PASSWORD']:secrets.dbPassword});
     for(const [key]of scopes){if(auth[key]!=='true')throw Error('DOC114_AUTHORIZATION_REQUIRED');environment['DOC114_AUTH_'+key.toUpperCase()]='true';}
     const results=[];
-    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc114-plan-importacion.spec.cjs','--grep',session.scenario,'--retries=0','--workers=1'],path.resolve(__dirname,'..'),environment,{nonInteractiveChild:true,redactOutput:text=>String(text).split(/\r?\n/).map(line=>{const safe=safeLine(line,session.scenario);if(!safe)return '';if(safe.prefix==='DOC114_PLAN_RESULT=')results.push(safe.value);return safe.prefix+JSON.stringify(safe.value)+'\n';}).join('')});
+    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc114-plan-importacion.spec.cjs','--grep','DOC114 '+session.scenario+'$','--retries=0','--workers=1'],path.resolve(__dirname,'..'),environment,{nonInteractiveChild:true,redactOutput:text=>String(text).split(/\r?\n/).map(line=>{const safe=safeLine(line,session.scenario);if(!safe)return '';if(safe.prefix==='DOC114_PLAN_RESULT=')results.push(safe.value);return safe.prefix+JSON.stringify(safe.value)+'\n';}).join('')});
     if(child.code!==0||results.length!==1||results[0].attempts!==maximumPreparations||(results[0].resumedPlans||0)!==(resume?1:0)||results[0].backendSha256!==backendSha256)throw Error('DOC114_SESSION_STOPPED');
     return results[0];
   }finally{for(const k of Object.keys(secrets))delete secrets[k];if(environment)for(const k of Object.keys(environment))if(/^DOC11[0-4]_/.test(k))delete environment[k];}

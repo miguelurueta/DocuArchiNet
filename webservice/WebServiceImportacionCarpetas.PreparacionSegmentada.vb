@@ -14,8 +14,10 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
-    Public Function RegistrarPartePreparacion(solicitud As RegistrarPartePreparacionSolicitud) As RespuestaPerfilImportacion
-        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) CrearPreparacionSegmentada(http, limites).Registrar(r))
+    Public Function RegistrarPartePreparacion(<System.Xml.Serialization.XmlElement(Type:=GetType(RegistrarPartePreparacionSolicitud))> solicitud As Object) As RespuestaPerfilImportacion
+        'Mantener el DTO/XML y dejar la validación JSON al guard operativo.
+        Dim presencia As RegistrarPartePreparacionSolicitud = If(solicitud Is Nothing, Nothing, New RegistrarPartePreparacionSolicitud())
+        Return EjecutarEntradaOperativa(presencia, Function(http, limites, r) CrearPreparacionSegmentada(http, limites).Registrar(r))
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>

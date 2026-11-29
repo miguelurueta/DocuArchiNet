@@ -22,6 +22,21 @@ function open(s,p) {
   s.w.document.querySelector('tbody button').click();s.respond(p);
 }
 
+test('DOC128: nuevo origen solo para fecha inicial, ensayo tipado y obligatoriedad sin reescribir historia',()=>{
+  const s=setup();try{
+    const p=profile();p.Version.Reglas=[{ReglaId:'8',DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE',TipoValor:'FECHA',FormatoFecha:'yyyy-MM-dd',Extraccion:'COMPLETO',EtapaResolucion:'PREFLIGHT',ValorConstante:'2020-01-01',LongitudMaxima:10,Obligatoria:false,Orden:0}];
+    open(s,p);assert.match(s.w.document.querySelector('[data-doc110=resumen-regla]').textContent,/Obligatoria/);
+    assert.equal(s.w.document.querySelector('details[data-doc110]').open,false);
+    s.click('[data-doc110=ensayar]');assert.equal(s.calls.at(-1).payload.reglas[0].Obligatoria,false);assert.ok(!Object.hasOwn(s.calls.at(-1).payload.ejemplos[0],'FechaInicialImportacion'));s.respond([{Valores:[],Incidencias:[]}]);
+    const source=s.w.document.querySelector('[data-doc110-rule=fuente]');source.value='IMPORTACION';source.dispatchEvent(new s.w.Event('change',{bubbles:true}));
+    const date=s.w.document.querySelector('[data-doc110=ejemplo-fecha-importacion]');assert.equal(date.value,'');assert.equal(date.parentNode.hidden,false);date.value='2024-02-29';
+    s.click('[data-doc110=ensayar]');const payload=s.calls.at(-1).payload;assert.equal(payload.ejemplos[0].FechaInicialImportacion,'2024-02-29');
+    for(const [key,value] of Object.entries({FuenteTipo:'IMPORTACION',TipoValor:'FECHA',FormatoFecha:'yyyy-MM-dd',LongitudMaxima:10,Extraccion:'COMPLETO',EtapaResolucion:'PREFLIGHT',ValorConstante:null,PropiedadExpediente:null,Separador:null,Posicion:0,QuitarExtension:false}))assert.equal(payload.reglas[0][key],value,key);
+    s.respond([{Valores:[],Incidencias:[]}]);const dest=s.w.document.querySelector('[data-doc110-rule=campo]');dest.value='FECHA_FINAL';dest.dispatchEvent(new s.w.Event('change',{bubbles:true}));
+    assert.equal(source.value,'');const option=source.querySelector('option[value=IMPORTACION]');assert.equal(option.hidden,true);assert.equal(option.disabled,true);
+  }finally{s.dom.window.close();}
+});
+
 test('DOC120: editor permite repetir códigos y conserva intactas las versiones históricas leídas',()=>{
   for(const policy of ['BLOQUEAR','REUTILIZAR_VALIDADO','PERMITIR']){
     const s=setup();try{const p=profile('PUBLICADA');p.Version.Configuracion.PoliticaCoincidencias=policy;const before=JSON.stringify(p);open(s,p);
@@ -323,7 +338,7 @@ test('Reglas plegables: barra bloqueada durante solicitud y publicada, disponibl
     const p=profile('PUBLICADA');p.Version.Reglas=[{DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'CODIGO',FuenteTipo:'CARPETA',TipoValor:'TEXTO',LongitudMaxima:45}];const original=JSON.stringify(p);open(published,p);
     assert.equal(published.w.document.querySelector('[data-doc110=agregar-regla]').disabled,true);
     const panel=published.w.document.querySelector('[data-doc110=regla]');panel.open=true;
-    assert.ok(panel.querySelector('input').matches(':disabled'));assert.equal(JSON.stringify(p),original);
+    const fields=Array.from(panel.querySelectorAll('input,select,textarea'));assert.ok(fields.length>0&&fields.every(el=>el.matches(':disabled')));assert.equal(JSON.stringify(p),original);
     assert.equal(published.calls.some(c=>['GuardarBorrador','PublicarVersion'].includes(c.operation)),false);
   }finally{published.dom.window.close();}
 });

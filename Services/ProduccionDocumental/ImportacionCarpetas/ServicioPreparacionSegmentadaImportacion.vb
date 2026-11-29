@@ -47,7 +47,9 @@ Public Class ServicioPreparacionSegmentadaImportacion
         Dim contenido As String
         If s.tipo = "RAICES" Then
             If s.archivos.Count <> 0 OrElse s.raices.Count = 0 OrElse s.raices.Count > PlanSegmentadoImportacionJson.MaximoEntradasParte OrElse s.raices.Any(Function(r) r Is Nothing OrElse Not Correlacion(r.idCliente) OrElse Not Correlacion(r.seleccionId) OrElse String.IsNullOrWhiteSpace(r.nombre)) Then Throw Invalida()
-            contenido = PerfilImportacionJson.Escribir(s.raices.Select(Function(r) New RaizManifiestoImportacion With {.IdCliente = r.idCliente, .SeleccionId = r.seleccionId, .Nombre = r.nombre}).ToList())
+            Dim raices = s.raices.Select(Function(r) New RaizManifiestoImportacion With {.IdCliente = r.idCliente, .SeleccionId = r.seleccionId, .Nombre = r.nombre, .FechaInicialImportacion = r.fechaInicialImportacion}).ToList()
+            ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, raices)
+            contenido = PerfilImportacionJson.Escribir(raices)
         Else
             If s.raices.Count <> 0 OrElse s.archivos.Count = 0 OrElse s.archivos.Count > PlanSegmentadoImportacionJson.MaximoEntradasParte OrElse s.archivos.Any(Function(a) a Is Nothing OrElse Not Correlacion(a.idCliente) OrElse Not Correlacion(a.raizIdCliente) OrElse String.IsNullOrEmpty(a.nombre) OrElse String.IsNullOrEmpty(a.rutaRelativa)) Then Throw Invalida()
             For Each archivoParte As ArchivoManifiestoImportacionSolicitud In s.archivos
@@ -80,23 +82,24 @@ Public Class ServicioPreparacionSegmentadaImportacion
         Dim p = AutorizarPreparacion(s.preparacionId, True), partes = _repo.LeerPartesPreparacion(p.Contexto, p.PreparacionId)
         Dim parte = partes.SingleOrDefault(Function(a) a.Tipo = s.tipo AndAlso a.Numero = s.numero)
         If parte Is Nothing Then Throw Conflicto()
-        If parte.Estado = "VALIDADA" Then Return Estado(p, "PARTES", 1)
-        If p.Revision <> s.revisionEsperada Then Throw Conflicto()
         Dim raices = partes.Where(Function(a) a.Tipo = "RAICES").OrderBy(Function(a) a.Numero).ToList()
         If CULng(raices.Count) <> p.PartesRaices OrElse raices.Where(Function(a, i) a.Numero <> CUInt(i + 1)).Any() Then Throw Conflicto()
         Dim inventario = MySqlImportacionCarpetasRepository.InventarioDePartes(raices)
         If inventario.Raices.Count <> p.TotalRaices Then Throw Conflicto()
+        ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, inventario.Raices)
+        If parte.Estado = "VALIDADA" Then Return Estado(p, "PARTES", 1)
+        If p.Revision <> s.revisionEsperada Then Throw Conflicto()
         Dim solicitud As New PrepararPlanImportacionSolicitud With {.nivelRef = p.Contexto.NivelRef, .versionId = p.Snapshot.VersionId}
         _calculo.IniciarLecturasPreparacion(p.Contexto, p.Snapshot)
         Dim selloInicial = _calculo.SelloClasificacion(p.Contexto, p.Snapshot)
         Dim plan As PlanImportacionCarpetas
         If s.tipo = "RAICES" Then
-            solicitud.raices = PerfilImportacionJson.Leer(Of List(Of RaizManifiestoImportacion))(parte.Contenido).Select(Function(r) New RaizManifiestoImportacionSolicitud With {.idCliente = r.IdCliente, .seleccionId = r.SeleccionId, .nombre = r.Nombre}).ToList()
+            solicitud.raices = PerfilImportacionJson.Leer(Of List(Of RaizManifiestoImportacion))(parte.Contenido).Select(Function(r) New RaizManifiestoImportacionSolicitud With {.idCliente = r.IdCliente, .seleccionId = r.SeleccionId, .nombre = r.Nombre, .fechaInicialImportacion = r.FechaInicialImportacion}).ToList()
             plan = _calculo.CalcularRaicesSegmentadas(solicitud)
         Else
             Dim archivos = PerfilImportacionJson.Leer(Of List(Of ArchivoManifiestoImportacion))(parte.Contenido)
             solicitud.archivos = archivos.Select(Function(a) New ArchivoManifiestoImportacionSolicitud With {.idCliente = a.IdCliente, .raizIdCliente = a.RaizIdCliente, .nombre = a.Nombre, .rutaRelativa = a.RutaRelativa, .bytes = a.Bytes, .ultimaModificacionLocal = a.UltimaModificacionLocal}).ToList()
-            solicitud.raices = inventario.Raices.Where(Function(r) archivos.Any(Function(a) a.RaizIdCliente = r.IdCliente)).Select(Function(r) New RaizManifiestoImportacionSolicitud With {.idCliente = r.IdCliente, .seleccionId = r.SeleccionId, .nombre = r.Nombre}).ToList()
+            solicitud.raices = inventario.Raices.Where(Function(r) archivos.Any(Function(a) a.RaizIdCliente = r.IdCliente)).Select(Function(r) New RaizManifiestoImportacionSolicitud With {.idCliente = r.IdCliente, .seleccionId = r.SeleccionId, .nombre = r.Nombre, .fechaInicialImportacion = r.FechaInicialImportacion}).ToList()
             plan = _calculo.CalcularPlan(solicitud, 2US)
         End If
         If Not MismoContexto(p.Contexto, plan.Contexto) OrElse Not PerfilImportacionJson.MismaPublicacion(p.Snapshot, plan.Snapshot) Then Throw Conflicto()
@@ -116,6 +119,7 @@ Public Class ServicioPreparacionSegmentadaImportacion
         ExigirVigencia(p)
         Dim partes = _repo.LeerPartesPreparacion(p.Contexto, p.PreparacionId)
         MySqlImportacionCarpetasRepository.ExigirPartesCompletas(p, partes, True)
+        ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, MySqlImportacionCarpetasRepository.InventarioDePartes(partes).Raices)
         Dim sello = _calculo.SelloClasificacion(p.Contexto, p.Snapshot)
         If partes.Any(Function(a) a.SelloCatalogos <> sello) Then Throw Conflicto()
         Dim plan As New PlanImportacionCarpetas With {.EsquemaDoc = 2US, .PreparacionId = p.PreparacionId, .Contexto = p.Contexto, .Snapshot = p.Snapshot, .CreadoUtc = p.CreadoUtc, .ExpiraUtc = p.ExpiraUtc,
@@ -178,7 +182,9 @@ Public Class ServicioPreparacionSegmentadaImportacion
 
     Private Function Estado(p As PreparacionSegmentadaImportacion, tipo As String, pagina As Integer) As EstadoPreparacionPlanResultado
         Dim partes = _repo.LeerPartesPreparacion(p.Contexto, p.PreparacionId)
+        Dim fecha = ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, MySqlImportacionCarpetasRepository.InventarioDePartes(partes.Where(Function(a) a.Tipo = "RAICES").ToList()).Raices, True)
         Dim salida As New EstadoPreparacionPlanResultado With {.preparacionId = p.PreparacionId, .revision = p.Revision, .estado = p.Estado, .planId = p.PlanId, .expiraUtc = p.ExpiraUtc, .totalRaices = p.TotalRaices, .totalArchivos = p.TotalArchivos, .partesRecibidas = partes.Count, .partesValidadas = partes.Where(Function(a) a.Estado = "VALIDADA").Count(), .pagina = pagina}
+        salida.fechaInicialImportacion = fecha
         For Each parte In partes.Where(Function(a) a.Tipo = "ARCHIVOS")
             Dim cantidad = PerfilImportacionJson.Leer(Of List(Of ArchivoManifiestoImportacion))(parte.Contenido).Count
             salida.archivosRegistrados += cantidad
@@ -193,7 +199,7 @@ Public Class ServicioPreparacionSegmentadaImportacion
     End Function
 
     Private Shared Function ResumenRevision(p As PlanImportacionCarpetas, tipo As String, pagina As Integer) As RevisionPlanSegmentadoResultado
-        Return New RevisionPlanSegmentadoResultado With {.planId = p.PlanId, .revision = p.Revision, .planHash = p.Huella, .nivelRef = p.Contexto.NivelRef, .expiraUtc = p.ExpiraUtc, .puedeConfirmar = p.Resultado.PuedeConfirmar, .unidadesElegibles = p.Resultado.UnidadesElegibles.Count, .totalArchivos = p.Manifiesto.Archivos.Count, .totalIncidencias = p.Resultado.Incidencias.Count, .tipo = tipo, .pagina = pagina}
+        Return New RevisionPlanSegmentadoResultado With {.planId = p.PlanId, .revision = p.Revision, .planHash = p.Huella, .nivelRef = p.Contexto.NivelRef, .expiraUtc = p.ExpiraUtc, .puedeConfirmar = p.Resultado.PuedeConfirmar, .unidadesElegibles = p.Resultado.UnidadesElegibles.Count, .totalArchivos = p.Manifiesto.Archivos.Count, .totalIncidencias = p.Resultado.Incidencias.Count, .tipo = tipo, .pagina = pagina, .fechaInicialImportacion = ServicioPreparacionImportacion.FechaImportacion(p.Snapshot, p.Manifiesto.Raices)}
     End Function
 
     Private Shared Function PaginaAcotada(Of T)(filas As IEnumerable(Of T), pagina As Integer, ByRef mas As Boolean) As List(Of T)

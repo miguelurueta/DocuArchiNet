@@ -16,19 +16,20 @@ function parseArgs(args) {
   if(!result.profile||!MODES.includes(result.scenario)||result.check&&result.diagnose)throw new Error('DOC111_PROFILE_AND_SCENARIO_REQUIRED');
   if(result['degradation-profile']&&(result.scenario!=='LOTE'||result.diagnose||result['resume-lot']||result['verify-lot']||result['partial-profile']||result['close-attempt']||result['reconcile-attempt']))throw new Error('DOC111_DEGRADATION_SCOPE_INVALID');
   if(result['partial-profile']&&(result.scenario!=='PARCIAL'||result.diagnose||result['resume-lot']||result['verify-lot']||result['close-attempt']||result['reconcile-attempt']))throw new Error('DOC111_PARTIAL_PROPOSAL_INVALID');
-  if(result['verify-lot']&&(result.scenario!=='LOTE'||result.diagnose||result['resume-lot']||result['close-attempt']||result['reconcile-attempt']||!/^[1-9][0-9]{0,9}$/.test(result['verify-lot'])||BigInt(result['verify-lot'])>4294967295n))throw new Error('DOC111_VERIFY_ARGUMENT_INVALID');
+  if(result['verify-lot']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||result['resume-lot']||result['close-attempt']||result['reconcile-attempt']||!/^[1-9][0-9]{0,9}$/.test(result['verify-lot'])||BigInt(result['verify-lot'])>4294967295n))throw new Error('DOC111_VERIFY_ARGUMENT_INVALID');
   if(result['resume-lot']||result['close-attempt']||result['reconcile-attempt']){
     if(result.scenario!=='LOTE'||result.diagnose||Boolean(result['close-attempt'])===Boolean(result['reconcile-attempt'])||!['resume-lot',result['reconcile-attempt']?'reconcile-attempt':'close-attempt'].every(k=>/^[1-9][0-9]{0,9}$/.test(result[k]||'')&&BigInt(result[k])<=4294967295n))throw new Error('DOC111_RESUME_ARGUMENT_INVALID');
   }
   return result;
 }
-function safeResult(line, mode) {
+function safeResult(line, mode, requireImportDate=false) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
   if(!line.startsWith('DOC111_REC_RESULT='))return null;
   let r;try{r=JSON.parse(line.slice('DOC111_REC_RESULT='.length));}catch{return null;}
   const flags=['rec01','rec02','barrierPreserved','idsAndIndicesVerified','replayAndReopenUnchanged'];
+  if(requireImportDate&&r.importDateVerified!==true)return null;
   if(r.status!=='PASS'||r.mode!==mode||r.roots!==2||r.documents!==2||r.originalFiles!==(mode==='PARCIAL'?3:2)||!flags.every(k=>r[k]===true)||!(/^[a-f0-9]{40}$/.test(r.head)&&/^[a-f0-9]{64}$/.test(r.codeSha256)&&/^[a-f0-9]{64}$/.test(r.driverSha256)))return null;
-  return {status:'PASS',mode,roots:2,documents:2,originalFiles:r.originalFiles,...Object.fromEntries(flags.map(k=>[k,true])),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
+  return {status:'PASS',mode,roots:2,documents:2,originalFiles:r.originalFiles,...Object.fromEntries(flags.map(k=>[k,true])),...(r.importDateVerified===true?{importDateVerified:true}:{}),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
 }
 function safeReference(line, mode) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
@@ -90,7 +91,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
     const results=[];
     const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1','--reporter=list'],path.resolve(__dirname,'..'),environment,
       {nonInteractiveChild:true,redactOutput:value=>String(value).split(/\r?\n/).map(line=>{
-        const r=safeResult(line,options.scenario),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
+        const r=safeResult(line,options.scenario,profile.fechaInicialImportacion!==undefined),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
         const diagnostic=safeDiagnostic(line,options.scenario);
         const degradation=safeDegradationResult(line,options.scenario);
         if(degradation&&degradationProfile){results.push(degradation);return 'DOC111_DEGRADATION_RESULT='+JSON.stringify(degradation)+'\n';}
@@ -98,7 +99,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
         if(profileReference&&partialProposal)return 'DOC111_PROFILE_REFERENCE='+JSON.stringify(profileReference)+'\n';
         const resumed=safeResumeResult(line,options.scenario);
         const reconciled=safeReconcileResumeResult(line,options.scenario);
-        const verified=safeCompletedVerification(line,options.scenario);
+        const verified=safeCompletedVerification(line,options.scenario,profile.fechaInicialImportacion!==undefined);
         if(verified&&verified.loteId===options['verify-lot']){results.push(verified);return 'DOC111_COMPLETED_VERIFICATION_RESULT='+JSON.stringify(verified)+'\n';}
         if(reconciled&&options['resume-lot']&&reconciled.loteId===options['resume-lot']&&reconciled.intentoId===options['reconcile-attempt']){results.push(reconciled);return 'DOC111_RECONCILE_RESUME_RESULT='+JSON.stringify(reconciled)+'\n';}
         if(resumed&&options['resume-lot']&&!options['reconcile-attempt']&&resumed.loteId===options['resume-lot']&&resumed.intentoId===options['close-attempt']){results.push(resumed);return 'DOC111_RESUME_RESULT='+JSON.stringify(resumed)+'\n';}
@@ -126,12 +127,12 @@ function safeResumeResult(line,mode){
 function safeReconcileResumeResult(line,mode){
   return safeContinuationResult(line,mode,'DOC111_RECONCILE_RESUME_RESULT=','existingDocumentReconciled');
 }
-function safeCompletedVerification(line,mode){
+function safeCompletedVerification(line,mode,requireImportDate=false){
   const prefix='DOC111_COMPLETED_VERIFICATION_RESULT=';
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!line.startsWith(prefix))return null;
   let r;try{r=JSON.parse(line.slice(prefix.length));}catch{return null;}
-  if(mode!=='LOTE'||r.mode!==mode||r.status!=='PASS'||r.roots!==2||r.documents!==2||r.completedVerified!==true||r.reopenUnchanged!==true||!/^[1-9][0-9]{0,9}$/.test(r.loteId||'')||BigInt(r.loteId)>4294967295n||!/^[a-f0-9]{40}$/.test(r.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k])))return null;
-  return {status:'PASS',mode,loteId:r.loteId,roots:2,documents:2,completedVerified:true,reopenUnchanged:true,head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
+  if(!['LOTE','EXPEDIENTE'].includes(mode)||r.mode!==mode||r.status!=='PASS'||r.roots!==2||r.documents!==2||r.completedVerified!==true||r.reopenUnchanged!==true||requireImportDate&&r.importDateVerified!==true||!/^[1-9][0-9]{0,9}$/.test(r.loteId||'')||BigInt(r.loteId)>4294967295n||!/^[a-f0-9]{40}$/.test(r.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k])))return null;
+  return {status:'PASS',mode,loteId:r.loteId,roots:2,documents:2,completedVerified:true,reopenUnchanged:true,...(r.importDateVerified===true?{importDateVerified:true}:{}),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
 }
 function safeContinuationResult(line,mode,prefix,firstFlag){
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!line.startsWith(prefix))return null;

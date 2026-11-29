@@ -94,6 +94,8 @@ Public Class EstadoPartePreparacionResultado
 End Class
 
 Public Class EstadoPreparacionPlanResultado
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property fechaInicialImportacion As String
     Public Property existe As Boolean = True
     Public Property preparacionId As String
     Public Property revision As UInteger
@@ -112,6 +114,8 @@ Public Class EstadoPreparacionPlanResultado
 End Class
 
 Public Class RevisionPlanSegmentadoResultado
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property fechaInicialImportacion As String
     Public Property planId As String
     Public Property revision As UInteger
     Public Property planHash As String

@@ -97,6 +97,8 @@ Public Class ReglaPerfilImportacion
 End Class
 
 Public Class EjemploPerfilImportacion
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property FechaInicialImportacion As String
     Public Property NombreCarpeta As String
     Public Property NombreArchivo As String
     Public Property Expediente As New Dictionary(Of String, String)(StringComparer.Ordinal)
