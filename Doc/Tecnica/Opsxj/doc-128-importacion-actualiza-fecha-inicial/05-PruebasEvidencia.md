@@ -1,5 +1,7 @@
 # DOC-128 — Pruebas y evidencia de fecha inicial por importación
 
+- Ticket: DOC-128
+- Clasificacion: cross_cutting
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
 - Estado vigente: [verificación final](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#verificacion-final-doc128). fe2ea769 REAL_LATE_RESPONSE_PASS, ejecución81bfe4db: planes108/109 sin confirmar, fechasA/B y primera entregaB→A; respuestaA obsoleta rechazada y referenciaB conservada. 182 SELECT/254 HTTP/6 ASMX/una sesión/una página, cero fallos/retry/violaciones y postflight completo. Credenciales liberadas y autorización consumida. Estado36/36 tareas,7.7 completada; integración aplicable FI-01–FI-14 verificada por ventanas, conservando los fallos históricos. QA manual requerida por gobierno aún sin registrar; cambio activo, sin archivar.

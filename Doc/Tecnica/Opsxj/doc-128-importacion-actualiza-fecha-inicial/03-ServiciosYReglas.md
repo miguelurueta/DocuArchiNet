@@ -1,5 +1,7 @@
 # DOC-128 — Fecha inicial por importación
 
+- Ticket: DOC-128
+- Clasificacion: cross_cutting
 - Cambio OpenSpec: doc-128-importacion-actualiza-fecha-inicial.
 - Impacto: cross_cutting. Perfil: legacy-webforms-vb.
 - Estado: implementación y aceptación E2E aplicable completadas,36/36 tareas; QA manual requerida por gobierno sin registrar y cambio activo sin archivar.
