@@ -39,6 +39,7 @@ async function installRecovery(page,outcome='success'){
       data.revisionLectura=revision;
       if(request.tipo==='RAICES')data.elementos.forEach(r=>Object.assign(r,{estado:'EXPEDIENTE_CONFIRMADO',expedienteId:'704',relacionNivelId:'1128',revision:3}));
       else data.elementos.forEach((f,i)=>Object.assign(f,i===0?{recursoId:'3113',revision:revision-3,estado:state==='active'?'EN_CURSO':state==='ready'?'NO_INICIADO':'COMPLETADO',estadoRecepcion:'RECIBIDO',valoresEfectivosFijados:true,tieneIntentoActivo:state==='active',intentoActivoId:state==='active'?'6161':null,documentoId:state==='done'?'5003':null}:{recursoId:'3114',estado:'NO_INICIADO',estadoRecepcion:'PENDIENTE',valoresEfectivosFijados:false}));
+      if(request.tipo==='ARCHIVOS'&&request.estado){data.elementos=data.elementos.filter(f=>f.estado===request.estado);data.totalFiltrado=data.elementos.length;}
      }
      this.responseText=JSON.stringify(envelope);callback();
     };
@@ -87,4 +88,61 @@ test('Cierre confirmado y consulta fallida: conserva confirmación y espera otra
  await installRecovery(page,'readfail');await recover(page).click();await idle(page);
  assert.equal((await mutations(page)).length,1);assert.equal(await retry(page).count(),0);assert.equal(await page.locator('[data-doc111-action="fase"]').count(),0);
  await page.getByRole('button',{name:'Actualizar estado',exact:true}).click();await retry(page).waitFor();assert.equal((await mutations(page)).length,1);
+}));
+test('Recuperar un archivo filtrado En curso explica su nuevo estado y permite limpiar filtros sin guardarlo',()=>fixture(async page=>{
+ await installRecovery(page);
+ const filters=page.locator('[data-doc111-panel="ARCHIVOS"]');await filters.locator('summary').click();
+ await filters.getByLabel('Efecto documental',{exact:true}).selectOption('EN_CURSO');await filters.getByRole('button',{name:'Aplicar filtros de archivos',exact:true}).click();await idle(page);
+ await recover(page).click();await idle(page);
+ assert.match(await page.locator('.doc111-next').textContent(),/Reserva liberada; el archivo cambió de estado/);
+ assert.match(await page.locator('.doc111-next').textContent(),/3113/);
+ assert.equal(await page.locator('.doc111-next .phase-list').count(),0);
+ await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.screenshot({path:path.join(out,'recuperacion-con-filtros-390.png')});
+ await page.locator('.doc111-actionbar [data-doc111-action="limpiar-resultados"]').click();await retry(page).waitFor();
+ assert.equal((await mutations(page)).length,1);
+}));
+
+async function holdRecovery(page){
+ await page.evaluate(()=>{
+  window.recoveryAborts=0;
+  const send=XMLHttpRequest.prototype.send,abort=XMLHttpRequest.prototype.abort;
+  XMLHttpRequest.prototype.abort=function(){window.recoveryAborts++;return abort.call(this);};
+  XMLHttpRequest.prototype.send=function(body){
+   if(this.operation==='CerrarReservaSinInicio'){
+    const callback=this.onload;this.onload=()=>{window.releaseRecovery=()=>callback();};
+   }
+   send.call(this,body);
+  };
+ });
+}
+test('Doble clic y respuesta pendiente mantienen una sola recuperación y bloquean nuevas mutaciones',()=>fixture(async page=>{
+ await installRecovery(page);await holdRecovery(page);
+ await recover(page).evaluate(button=>{button.click();button.click();});await page.waitForFunction(()=>!!window.releaseRecovery);
+ assert.equal((await mutations(page)).length,1);assert.equal(await page.getByRole('button',{name:'Actualizar estado',exact:true}).isDisabled(),true);
+ assert.equal(await page.locator('[data-doc111-action="fase"]:not(:disabled)').count(),0);
+ await page.evaluate(()=>releaseRecovery());await retry(page).waitFor();assert.equal((await mutations(page)).length,1);
+ assert.equal(await page.evaluate(()=>recoveryAborts),0);
+}));
+test('Cerrar durante la recuperación espera su respuesta y no repite ni almacena al salir',()=>fixture(async page=>{
+ await installRecovery(page);await holdRecovery(page);await recover(page).click();await page.waitForFunction(()=>!!window.releaseRecovery);
+ await page.locator('.doc111-head [data-doc111-action="cerrar"]').click();
+ const close=page.locator('.doc120-close-modal');await close.locator('[data-doc111-action="confirmar-cierre"]').click();
+ assert.equal(await page.locator('.doc111-dialog').count(),1);assert.equal((await mutations(page)).length,1);
+ await page.evaluate(()=>releaseRecovery());await page.locator('.doc111-dialog').waitFor({state:'detached'});
+ assert.equal((await mutations(page)).length,1);assert.equal(await page.evaluate(()=>recoveryAborts),0);
+}));
+for(const [field,value] of [['intentoId','6169'],['raizId','99'],['fase','CREAR_EXPEDIENTE'],['resuelta',false],['codigo','OK'],['documentoId','5003'],['inventarioId','26401']])test(`Acuse de recuperación incompatible (${field}) no habilita guardado`,()=>fixture(async page=>{
+ await installRecovery(page);
+ await page.evaluate(({field,value})=>{
+  const send=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send=function(body){
+   if(this.operation==='CerrarReservaSinInicio'){
+    const callback=this.onload;this.onload=()=>{const response=JSON.parse(this.responseText);response.datos[field]=value;this.responseText=JSON.stringify(response);callback();};
+   }
+   send.call(this,body);
+  };
+ },{field,value});
+ await recover(page).click();await idle(page);
+ assert.equal((await mutations(page)).length,1);assert.equal(await retry(page).count(),0);assert.equal(await page.locator('[data-doc111-action="fase"]').count(),0);
 }));
