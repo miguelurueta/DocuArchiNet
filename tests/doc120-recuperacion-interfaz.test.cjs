@@ -7,7 +7,8 @@ const out=path.resolve(__dirname,'../.tmp/importacion-recuperacion-ui');fs.mkdir
 function recoveryModel(){return {loteId:'62',estado:{loteId:'62',estado:'EN_CURSO',revision:8,hayIntentosActivos:true,hayIncertidumbre:false,detencionSolicitada:false,accionesPermitidas:['SOLICITAR_CIERRE_SIN_INICIO']},raices:{loteId:'62',tipo:'RAICES',revisionLectura:8,elementos:[{recursoId:'52',estado:'EXPEDIENTE_CONFIRMADO',expedienteId:'704',relacionNivelId:'1128',tieneIntentoActivo:false}]},resultados:{loteId:'62',tipo:'ARCHIVOS',revisionLectura:8,elementos:[{recursoId:'3113',raizId:'52',revision:5,estado:'EN_CURSO',estadoRecepcion:'RECIBIDO',valoresEfectivosFijados:true,tieneIntentoActivo:true,intentoActivoId:'6161'}]}};}
 test('Recuperación exige permiso, lecturas coherentes y archivo recibido sin documento confirmado',()=>{
  const initial=recoveryModel();assert.deepEqual(core.accionesRecurso(initial,initial.resultados.elementos[0],false),['CERRAR_RESERVA']);assert.equal(core.bloqueoFlujo(initial).recuperable,true);
- const changes=[m=>m.estado.accionesPermitidas=[],m=>m.estado.loteId='61',m=>m.estado.estado='DETENIDO',m=>m.estado.detencionSolicitada=true,m=>m.estado.hayIncertidumbre=true,m=>m.estado.revision=0,m=>m.resultados.revisionLectura=7,m=>m.raices.revisionLectura=7,m=>m.mutacionIncierta=true,m=>m.busy=true,m=>m.resultados.elementos[0].estado='COMPLETADO',m=>m.resultados.elementos[0].estadoRecepcion='PENDIENTE',m=>m.resultados.elementos[0].valoresEfectivosFijados=false,m=>m.resultados.elementos[0].tieneIntentoActivo=false,m=>m.resultados.elementos[0].documentoId='5003',m=>m.resultados.elementos[0].intentoActivoId='4294967296',m=>m.resultados.elementos[0].intentoActivoId='06161',m=>m.raices.elementos[0].tieneIntentoActivo=true,m=>m.raices.elementos[0].estado='CREANDO',m=>m.raices.elementos[0].expedienteId=null];
+ initial.estado.detencionSolicitada=true;assert.deepEqual(core.accionesRecurso(initial,initial.resultados.elementos[0],false),['CERRAR_RESERVA']);
+ const changes=[m=>m.estado.accionesPermitidas=[],m=>m.estado.loteId='61',m=>m.estado.estado='DETENIDO',m=>m.estado.escritorVivo=true,m=>m.estado.hayIncertidumbre=true,m=>m.estado.revision=0,m=>m.resultados.revisionLectura=7,m=>m.raices.revisionLectura=7,m=>m.mutacionIncierta=true,m=>m.busy=true,m=>m.resultados.elementos[0].estado='COMPLETADO',m=>m.resultados.elementos[0].estadoRecepcion='PENDIENTE',m=>m.resultados.elementos[0].valoresEfectivosFijados=false,m=>m.resultados.elementos[0].tieneIntentoActivo=false,m=>m.resultados.elementos[0].documentoId='5003',m=>m.resultados.elementos[0].intentoActivoId='4294967296',m=>m.resultados.elementos[0].intentoActivoId='06161',m=>m.raices.elementos[0].tieneIntentoActivo=true,m=>m.raices.elementos[0].estado='CREANDO',m=>m.raices.elementos[0].expedienteId=null];
  for(const change of changes){const m=recoveryModel();change(m);assert.deepEqual(core.accionesRecurso(m,m.resultados.elementos[0],false),[]);}
 });
 
@@ -41,6 +42,7 @@ async function installRecovery(page,outcome='success'){
       else data.elementos.forEach((f,i)=>Object.assign(f,i===0?{recursoId:'3113',revision:revision-3,estado:state==='active'?'EN_CURSO':state==='ready'?'NO_INICIADO':'COMPLETADO',estadoRecepcion:'RECIBIDO',valoresEfectivosFijados:true,tieneIntentoActivo:state==='active',intentoActivoId:state==='active'?'6161':null,documentoId:state==='done'?'5003':null}:{recursoId:'3114',estado:'NO_INICIADO',estadoRecepcion:'PENDIENTE',valoresEfectivosFijados:false}));
       if(request.tipo==='ARCHIVOS'&&request.estado){data.elementos=data.elementos.filter(f=>f.estado===request.estado);data.totalFiltrado=data.elementos.length;}
      }
+     if(op==='ConsultarLote'&&window.recoveryStopped){data.detencionSolicitada=true;data.estado=state==='active'?'EN_CURSO':'DETENIDO';data.accionesPermitidas=['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA',state==='active'?'SOLICITAR_CIERRE_SIN_INICIO':'REANUDAR_LOTE'];}
      this.responseText=JSON.stringify(envelope);callback();
     };
    }
@@ -70,6 +72,18 @@ test('Recuperar y reintentar son dos decisiones; solo se guarda el archivo elegi
 }));
 test('Cancelar la recuperación conserva el bloqueo y no envía una operación',()=>fixture(async page=>{
  await installRecovery(page);await page.evaluate(()=>window.confirm=()=>false);await recover(page).click();assert.equal((await mutations(page)).length,0);await recover(page).waitFor();
+}));
+test('Reserva sin inicio con detención solicitada se recupera sin reanudar ni guardar; ofrece Reanudar por separado',()=>fixture(async page=>{
+ await page.evaluate(()=>{window.recoveryStopped=true;window.confirm=text=>{window.recoveryConfirmation=text;return true;};});
+ await installRecovery(page);await recover(page).waitFor();
+ assert.match(await page.locator('.doc111-next').textContent(),/El lote seguirá detenido/);
+ await recover(page).click();await page.getByRole('button',{name:'Reanudar importación',exact:true}).waitFor();
+ assert.match(await page.evaluate(()=>recoveryConfirmation),/no reanuda la importación/);
+ const effects=await mutations(page);assert.equal(effects.length,1);assert.equal(effects[0].operation,'CerrarReservaSinInicio');
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='ReanudarLote'||c.operation==='AvanzarLote').length),0);
+ assert.equal(await page.locator('[data-doc111-action="fase"]').count(),0);
+ assert.match(await page.locator('.doc111-next').textContent(),/levantará la detención/);
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(out,'reserva-cerrada-lote-detenido-390.png')});
 }));
 test('Rechazo 409 muestra el resultado público y se detiene sin retry ni guardado',()=>fixture(async page=>{
  await installRecovery(page,'reject');await recover(page).click();await idle(page);

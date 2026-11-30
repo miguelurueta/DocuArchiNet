@@ -362,7 +362,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Check(state.accionesPermitidas.SequenceEqual(new[]{"CONSULTAR","EXPORTAR_PAGINA","CONSULTAR_RAICES","SOLICITAR_DETENCION","SOLICITAR_VERIFICACION"})&&!state.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"DOC111 query advertises advance while uncertain/active or omits bounded controls");
         repository.Lot.Estado="EN_CURSO";repository.Uncertain=false;
         var recovery=service.Consultar(request);Check(recovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!recovery.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"Recovery does not announce bounded reserve check or starts another phase");
-        repository.Lot.DetencionSolicitada=true;Check(!service.Consultar(request).accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO"),"Stopped lot offers reserve release");repository.Lot.DetencionSolicitada=false;
+        repository.Lot.DetencionSolicitada=true;var stoppedRecovery=service.Consultar(request);Check(stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_AVANCE")&&!stoppedRecovery.accionesPermitidas.Contains("REANUDAR_LOTE"),"Stopped active lot must allow checking a reserve without enabling storage or resume");repository.Lot.DetencionSolicitada=false;
         repository.Active=false;Check(!service.Consultar(request).accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO"),"Lot without active attempt offers reserve release");repository.Active=true;
         repository.Uncertain=true;Check(!service.Consultar(request).accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO"),"Uncertain lot offers reserve release");repository.Lot.Estado="PARCIAL";
         foreach(var aggregate in new[]{"RECIBIENDO","EN_CURSO","DETENIDO","COMPLETADO","FALLIDO","PENDIENTE_VERIFICACION"}){repository.Lot.Estado=aggregate;Check(!service.Consultar(request).accionesPermitidas.Any(a=>a=="AVANZAR"||a=="RECONCILIAR"||a=="DETENER"),"DOC111 state label grants an effect");}repository.Lot.Estado="PARCIAL";
@@ -2315,6 +2315,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static bool DocumentBarrier(VistaBarreraCreacionImportacion view,ArchivoImportacionCarpetas file,string attempt){try{return (bool)typeof(CoordinadorImportacionCarpetas).GetMethod("EvaluarBarreraAlmacenamiento",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,new object[]{view,file,attempt});}catch(TargetInvocationException e){throw e.InnerException;}}
     static void DocumentPhaseCases(){
         using(var f=new DocumentPhaseFixture()){
+            f.Source.FileRecord.NombreOriginal="FORTUNER' SW4.pdf";
+            f.Plan.Manifiesto.Archivos.Single().Nombre=f.Source.FileRecord.NombreOriginal;
+            Rejected("CONFIGURACION_INVALIDA",()=>f.Run());
+            Check(f.Reservations==0&&f.Source.Writers==0&&f.Source.Checkpoints==0&&f.Source.FileRecord.IntentoActivoId==null,"Unsupported apostrophe leaves a new storage reservation");
+        }
+        using(var f=new DocumentPhaseFixture()){
             Unavailable(()=>f.Coordinator.CrearExpediente("20","40",1,"wrong-phase"));Check(f.Reservations==0,"DOC111 document composition permits another phase");
             var r=f.Run();Check(r.Resultado.Estado=="CONFIRMADO"&&r.Resultado.DocumentoId=="90"&&r.Resultado.InventarioId=="100"&&f.Reservations==1&&f.Source.Writers==1&&f.Source.Checkpoints==1&&r.ArchivosVerificados.SequenceEqual(new[]{"30"}),"DOC111 composed document phase did not confirm one effect");
             Check(f.Source.Lot.Estado=="EN_CURSO"&&f.Source.Root.Estado=="EXPEDIENTE_CONFIRMADO"&&f.Source.Lot.TotalArchivos==1,"DOC111 phase completes unit/lote or changes inventory");
@@ -2454,6 +2460,18 @@ public static partial class ImportacionCarpetasBehaviorTests {
             // A later reservation is never cleared by a repeated old close.
             v.Archivo.EstadoEfecto="EN_CURSO";v.Archivo.IntentoActivoId="99";v.Archivo.Revision++;
             var replay=close(original,v,1,1,0,()=>writes++);Check(writes==4&&replay.Codigo==r.Codigo&&v.Archivo.IntentoActivoId=="99","Repeated close cancels a new owner");
+        }
+        using(var baseline=new ConsolidationFixture()){
+            var f=baseline.Phase;reserve(f);var v=view(f);v.Lote.DetencionSolicitada=true;int writes=0;bool preservedStop=false;
+            var closed=(ResultadoEfectoImportacion)RepositoryHelper("PersistirCierreReservaSinInicio",ReceiptClone(v),v,1,0,0,DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{
+                writes++;if(sql.StartsWith("UPDATE ra_integracion_lote ")){var index=Array.IndexOf(args,"@detencion");preservedStop=sql.Contains("detencion_solicitada=@detencion")&&index>=0&&(bool)args[index+1]&&!sql.Contains("SET detencion_solicitada");}return 1;
+            }),new Action<ResultadoEfectoImportacion>(r=>writes++));
+            Check(writes==4&&preservedStop&&v.Lote.DetencionSolicitada&&closed.Codigo=="RESERVA_CERRADA_SIN_INICIO"&&closed.DocumentoId==null&&f.Source.Writers==0,"Stopped recovery clears stop flag or invokes storage");
+            v.Intento.Estado="RECHAZADO";v.Intento.FinUtc="2026-11-30T12:00:00Z";v.Intento.Resultado=closed;
+            v.Archivo.EstadoEfecto="NO_INICIADO";v.Archivo.IntentoActivoId=null;v.Archivo.Revision++;v.Lote.Revision++;
+            var aggregate=baseline.Evaluate();
+            Check(aggregate.Estado=="DETENIDO"&&!aggregate.HayIntentosActivos&&v.Lote.DetencionSolicitada&&f.Source.Writers==0,"Released reserve does not consolidate a stopped lot without executing writers");
+            close(ReceiptClone(v),v,1,1,0,()=>writes++);Check(writes==4&&v.Lote.DetencionSolicitada,"Stopped close replay changes the pause");
         }
         foreach(var mutate in new Action<VistaReconciliacionImportacion>[] {
             v=>v.Intento.Estado="EN_CURSO",v=>v.Intento.Estado="INCIERTO",v=>v.Intento.Resultado=new ResultadoEfectoImportacion{Estado="EN_CURSO",Codigo="ALMACENAMIENTO_PREPARADO"},

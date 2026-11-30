@@ -86,9 +86,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If Not Hexadecimal(intento.TokenReclamacion, 32) OrElse Not Hexadecimal(intento.SolicitudHash, 64) OrElse Not Hexadecimal(archivo.StagingRef, 32) OrElse Not Hexadecimal(archivo.ContenidoHash, 64) Then Throw Fallo("REFERENCIAS_EVIDENCIA_INVALIDAS")
         Dim cantidad As ULong
         If Not ULong.TryParse(archivo.BytesPrevistos, NumberStyles.None, CultureInfo.InvariantCulture, cantidad) OrElse cantidad = 0 OrElse cantidad.ToString(CultureInfo.InvariantCulture) <> archivo.BytesPrevistos OrElse archivo.BytesRecibidos <> archivo.BytesPrevistos Then Throw Fallo("ORIGINAL_NO_COMPROBADO")
-        If String.IsNullOrEmpty(archivo.NombreOriginal) OrElse archivo.NombreOriginal.Length > 255 OrElse archivo.NombreOriginal.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 OrElse archivo.NombreOriginal <> Path.GetFileName(archivo.NombreOriginal) OrElse archivo.NombreOriginal.Contains("|") OrElse archivo.NombreOriginal.EndsWith(".", StringComparison.Ordinal) OrElse archivo.NombreOriginal.EndsWith(" ", StringComparison.Ordinal) Then Throw Fallo("NOMBRE_ARCHIVO_INVALIDO")
-        ComandoCreacionExpedienteImportacion.TextoLegacy(archivo.NombreOriginal, True)
-        If Not String.Equals(Path.GetExtension(archivo.NombreOriginal), ".pdf", StringComparison.OrdinalIgnoreCase) Then Throw New PerfilImportacionException("FORMATO_NO_SOPORTADO", "La importacion documental admite PDF en esta entrega.")
+        ValidarNombreDocumento(archivo.NombreOriginal)
         If snapshot.Configuracion Is Nothing OrElse snapshot.Reglas Is Nothing OrElse New ResolvedorReglasPerfilImportacion().ValidarEstructura(snapshot.Reglas).Count <> 0 Then Throw Fallo()
         If BitConverter.ToString(PerfilImportacionJson.Huella(New VersionPerfilImportacion With {.Configuracion = snapshot.Configuracion, .Reglas = snapshot.Reglas})).Replace("-", "").ToLowerInvariant() <> snapshot.Huella Then Throw Fallo()
         Dim c = snapshot.Configuracion
@@ -105,6 +103,12 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         ComandoCreacionExpedienteImportacion.EnteroLegacy(comando.TipologiaId)
         Return comando
     End Function
+
+    Friend Shared Sub ValidarNombreDocumento(nombre As String)
+        If String.IsNullOrEmpty(nombre) OrElse nombre.Length > 255 OrElse nombre.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 OrElse nombre <> Path.GetFileName(nombre) OrElse nombre.Contains("|") OrElse nombre.EndsWith(".", StringComparison.Ordinal) OrElse nombre.EndsWith(" ", StringComparison.Ordinal) Then Throw Fallo("NOMBRE_ARCHIVO_INVALIDO")
+        ComandoCreacionExpedienteImportacion.TextoLegacy(nombre, True)
+        If Not String.Equals(Path.GetExtension(nombre), ".pdf", StringComparison.OrdinalIgnoreCase) Then Throw New PerfilImportacionException("FORMATO_NO_SOPORTADO", "La importacion documental admite PDF en esta entrega.")
+    End Sub
 
     Friend Shared Function CodigoFormatoLegacy(valor As String) As Integer
         Dim codigo As Integer

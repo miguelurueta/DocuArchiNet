@@ -89,7 +89,7 @@
     function puedeCerrarReservaSinInicio(model, resource) {
         var state=model.estado, files=model.resultados, roots=model.raices;
         function id(value) { return typeof value==='string' && /^[1-9][0-9]{0,9}$/.test(value) && Number(value)<=4294967295; }
-        return state.loteId===model.loteId && state.estado==='EN_CURSO' && !state.detencionSolicitada && state.hayIncertidumbre===false && state.escritorVivo!==true && Number.isInteger(state.revision) && state.revision>0 &&
+        return state.loteId===model.loteId && state.estado==='EN_CURSO' && state.hayIncertidumbre===false && state.escritorVivo!==true && Number.isInteger(state.revision) && state.revision>0 &&
             files && files.loteId===model.loteId && files.tipo==='ARCHIVOS' && files.revisionLectura===state.revision &&
             roots && roots.loteId===model.loteId && roots.tipo==='RAICES' && roots.revisionLectura===state.revision && Array.isArray(roots.elementos) &&
             Number.isInteger(resource.revision) && resource.revision>0 && resource.estado==='EN_CURSO' && resource.estadoRecepcion==='RECIBIDO' && resource.valoresEfectivosFijados===true && resource.tieneIntentoActivo===true && !resource.documentoId && id(resource.intentoActivoId) &&
@@ -892,7 +892,7 @@
                     if (accionesRecurso(model, row, kind).indexOf(phase) === -1) { return; }
                     if (phase === "RETOMAR_CREACION" && !deps.confirm("Se retomará la creación del expediente en esta importación, conservando los archivos recibidos." + (model.estado.detencionSolicitada === true ? " También se levantará la detención que acabas de consultar." : "") + " ¿Retomar creación?")) { return; }
                     if (name === "cerrar-reserva") {
-                        if (!deps.confirm("El servidor comprobará que el guardado de este archivo no haya comenzado. Solo en ese caso liberará su reserva. Se conservarán el PDF recibido, los datos y el expediente. Después podrás reintentar el guardado; no se realizará automáticamente. ¿Recuperar este archivo?")) { return; }
+                        if (!deps.confirm("El servidor comprobará que el guardado de este archivo no haya comenzado. Solo en ese caso liberará su reserva. Se conservarán el PDF recibido, los datos y el expediente."+(model.estado.detencionSolicitada===true?" El lote seguirá detenido; recuperar este archivo no reanuda la importación.":" Después podrás reintentar el guardado; no se realizará automáticamente.")+" ¿Recuperar este archivo?")) { return; }
                         invalidarCoordinacion(session);model.coordinacion=null;
                     }
                 }
@@ -916,7 +916,7 @@
                         model.ultimaOperacion.resultadoConfirmado = {};
                         ["intentoId","expedienteId","relacionNivelId","documentoId","inventarioId","gabineteId"].forEach(function (field) { if (validId(String(result[field]))) { model.ultimaOperacion.resultadoConfirmado[field] = String(result[field]); } });
                         model.mensaje = phase === "MATERIALIZAR_VALORES" ? "Índices preparados para el archivo " + row.recursoId + ". Todavía falta almacenar el documento; utiliza Almacenar archivo cuando esté disponible." : phase === "ALMACENAR" ? "Almacenamiento confirmado para el archivo " + row.recursoId + ". Consulta el estado de la carpeta y del lote para revisar sus pendientes." : ["CREAR_EXPEDIENTE","RETOMAR_CREACION"].indexOf(phase) !== -1 ? "Creación confirmada para la carpeta " + row.recursoId + ". Continúa con Preparar índices en los archivos disponibles; no se almacenan automáticamente." : "Operación confirmada. Consulta el estado actualizado.";
-                        if(name === "cerrar-reserva"){model.mensaje="Reserva liberada sin iniciar el guardado. El archivo todavía no se ha almacenado. Consulta su siguiente acción disponible para continuar.";}
+                        if(name === "cerrar-reserva"){model.mensaje="Reserva liberada sin iniciar el guardado. El archivo todavía no se ha almacenado."+(model.estado.detencionSolicitada===true?" El lote sigue detenido; la recuperación no reanuda el proceso.":" Consulta su siguiente acción disponible para continuar.");}
                         return consultar(session, model.resultados.pagina);
                     }).catch(function (error) { error.fase = phase; if (["CONFIRMADA","SIN_RESOLVER"].indexOf(model.ultimaOperacion.estado) !== -1) { error.lecturaPosterior = model.ultimaOperacion.estado === "CONFIRMADA"; model.mutacionIncierta = true; throw error; } model.mutacionIncierta = true; model.ultimaOperacion.estado = "SIN_CONFIRMAR"; model.ultimaOperacion.codigo = /^[A-Z][A-Z0-9_]{0,63}$/.test(error.codigo || "") ? error.codigo : "RESPUESTA_NO_CONFIRMADA"; model.ultimaOperacion.operacionId = error.operacionId || null; model.ultimaOperacion.intentoId = error.intentoId || row && row.intentoActivoId || null; if(row && session.api.detalleOperacion){model.detalleErrorOperacion=session.api.detalleOperacion(error,{tipo:kind?'RAICES':'ARCHIVOS',id:row.recursoId,fase:phase,nombre:row.nombre,rutaRelativa:row.rutaRelativa});} throw error; });
                 }); return;

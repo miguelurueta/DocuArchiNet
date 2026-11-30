@@ -45,6 +45,9 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
+        'Las incompatibilidades conocidas deben rechazarse antes de reservar.
+        'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
+        ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(archivo.NombreOriginal)
         'Comprobar los originales exigidos antes de reclamar un efecto.
         Try
             MedicionAlmacenamientoImportacion.Medir("ORIGINALES_PREVIOS", loteId, archivoId, Function() VerificarStagingCreacion(vista, _archivoDocumental, _stagingDocumental, _autorizar, Nothing, archivo))
