@@ -2462,10 +2462,20 @@ public static partial class ImportacionCarpetasBehaviorTests {
         foreach(var counts in new[]{new[]{0,0,0},new[]{2,0,0},new[]{1,0,1},new[]{1,1,0}})using(var f=new DocumentPhaseFixture()){
             reserve(f);var v=view(f);int writes=0;Rejected("CONFLICTO_REVISION",()=>close(ReceiptClone(v),v,counts[0],counts[1],counts[2],()=>writes++));Check(writes==0,"Close ignored start/result journal");
         }
-        using(var f=new DocumentPhaseFixture()){
+        foreach(var segmented in new[]{false,true})using(var f=new DocumentPhaseFixture()){
             reserve(f);var v=view(f);int writes=0;bool allowed=true;int closed=0;
+            if(segmented){
+                v.Plan.EsquemaDoc=2;v.Plan.PreparacionId="77";
+                for(int n=0;n<1000;n++){
+                    var id="bulk"+n;
+                    v.Plan.Manifiesto.Archivos.Add(new ArchivoManifiestoImportacion{IdCliente=id,RaizIdCliente=v.Raiz.ClienteRaizId,Nombre=n+".pdf",RutaRelativa=v.Raiz.NombreOriginal+"/"+n+".pdf",Bytes="677",UltimaModificacionLocal="1234567890"});
+                    v.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="ARCHIVO",RaizIdCliente=v.Raiz.ClienteRaizId,ArchivoIdCliente=id,Valores=new List<ValorReglaPerfilImportacion>{new ValorReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="9",Valor=new string('\u00f1',200),TipoValor="TEXTO"}}});
+                }
+                v.Plan.Huella=Hex(PlanSegmentadoImportacionJson.HuellaPlan(v.Plan));
+                Rejected("SOLICITUD_INVALIDA",()=>PerfilImportacionJson.Escribir(v));
+            }
             var coordinator=new CoordinadorImportacionCarpetas(()=>ReceiptClone(v.Lote.Contexto),f,n=>ReceiptClone(v.Lote.Contexto),(c,config)=>{if(!allowed)throw new PerfilImportacionException("ACCESO_DENEGADO","Fixture");},
-                (c,l,i)=>ReceiptClone(v),x=>{throw new Exception("Close invokes documentary verifier");},(x,r)=>{throw new Exception("Close invokes positive reconciliation");},
+                (c,l,i)=>PlanSegmentadoImportacionJson.ClonarReconciliacion(v),x=>{throw new Exception("Close invokes documentary verifier");},(x,r)=>{throw new Exception("Close invokes positive reconciliation");},
                 expected=>{var result=close(expected,v,1,closed,0,()=>writes++);if(closed==0){closed=1;v.Intento.Estado="RECHAZADO";v.Intento.FinUtc="2026-11-01T12:00:00Z";v.Intento.Resultado=result;v.Archivo.EstadoEfecto="NO_INICIADO";v.Archivo.IntentoActivoId=null;v.Archivo.Revision++;v.Lote.Revision++;}return result;});
             var request=new ReconciliarRecursoImportacionSolicitud{loteId="20",intentoId="50",revisionEsperada=v.Lote.Revision};
             var endpoint=OperationsEndpoint(new ResourceFixture(),purpose=>coordinator);
@@ -2473,6 +2483,15 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Check(r.ok&&data.codigo=="RESERVA_CERRADA_SIN_INICIO"&&data.resuelta&&data.documentoId==null&&writes==4&&f.Source.Writers==0,"HTTP closure chains effects or claims a document");
             Check(((ReconciliacionRecursoImportacionResultado)SendOperation(endpoint,"CERRAR",request).datos).repeticion==true&&writes==4,"HTTP close replay writes");
             allowed=false;Check(SendOperation(endpoint,"CERRAR",request).codigo=="ACCESO_DENEGADO"&&writes==4,"Close replay skips current authority");
+            if(segmented){
+                var expected=PlanSegmentadoImportacionJson.ClonarReconciliacion(v);
+                v.Intento.Estado="RESERVADO";v.Intento.FinUtc=null;v.Intento.Resultado=null;v.Archivo.EstadoEfecto="EN_CURSO";v.Archivo.IntentoActivoId=v.Intento.IntentoId;
+                expected=PlanSegmentadoImportacionJson.ClonarReconciliacion(v);
+                v.Plan.Manifiesto.Archivos.Last().Bytes="678";
+                Rejected("CONFLICTO_REVISION",()=>close(expected,v,1,0,0,()=>writes++));Check(writes==4,"Large-plan closure ignores modified inventory");
+                Check(PerfilImportacionJson.MaximoCaracteres==262144,"Large-plan closure changes the public JSON limit");
+                Console.WriteLine("DOC120 segmented prestart closure: 1001 files, bounded copy, changed inventory and no writer passed");
+            }
         }
         Console.WriteLine("DOC111 explicit prestart closure, journal guards, stale-start fence and replay: passed");
     }
@@ -2684,13 +2703,21 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var da=DocumentRow(new Dictionary<string,object>{{"documento","90"},{"inventario","100"},{"expediente","60"},{"usuario",c.UsuarioRef},{"nombre",f.FileRecord.NombreOriginal},{"gabinete","7"},{"documento_inventario","90"},{"expediente_inventario","60"},{"empresa",c.AmbitoRef},{"usuario_inventario",c.UsuarioRef},{"gabinete_nombre",f.Data.GabineteNombre},{"tipologia","9"},{"clase","3"},{"segundo_nombre",f.FileRecord.NombreOriginal},{"expediente_indice","60"},{"inventario_indice","100"},{"nombre_indice",f.FileRecord.NombreOriginal},{"valor_0","0007"}});
             foreach(var key in new[]{"tipo_archivo","formato_inventario","formato_indice"}){da.Columns.Add(key,typeof(object));da.Rows[0][key]=key=="tipo_archivo"?"6":".PDF";}
             da.Columns.Add("nombre_configuraciones",typeof(object));da.Rows[0]["nombre_configuraciones"]="1";da.Columns.Add("nombre_visible",typeof(object));da.Rows[0]["nombre_visible"]="1";
-            int reads=0;Func<string,string,object[],DataTable> query=(origin,sql,args)=>{reads++;Check(sql.StartsWith("SELECT ")&&sql.EndsWith("LIMIT 2")&&!sql.Contains("FOR UPDATE"),"DOC111 document verification mutates or not bounded");if(origin=="DA")Check(sql.Contains("FROM `gab_fixture`")&&sql.Contains("g.ID=@documento")&&sql.Contains("g.ID_INVENTARIO_DOCUMENTAL=@inventario")&&sql.Contains("CAST(g.`CODIGO_DOC` AS CHAR) AS valor_0"),"DOC111 document verification ignores fixed IDs/index");return origin=="RA"?ra:da;};
+            bool nameColumnPresent=true;
+            int reads=0;Func<string,string,object[],DataTable> query=(origin,sql,args)=>{
+                reads++;Check(sql.StartsWith("SELECT ")&&sql.EndsWith("LIMIT 2")&&!sql.Contains("FOR UPDATE"),"DOC111 document verification mutates or not bounded");
+                if(sql.Contains("AS tabla_presente")){Check(origin=="DA"&&sql.Contains("s.id_gabinete=@gabinete")&&sql.Contains("s.NOMBRE=@nombreGabinete"),"Filename metadata loses cabinet scope");return DocumentRow(new Dictionary<string,object>{{"tabla_presente","1"},{"DATA_TYPE",nameColumnPresent?(object)"varchar":DBNull.Value},{"nombre_configuraciones",da.Rows.Count==0?"1":da.Rows[0]["nombre_configuraciones"]},{"nombre_visible",da.Rows.Count==0?"1":da.Rows[0]["nombre_visible"]}});}
+                if(origin=="DA"){Check(sql.Contains("FROM `gab_fixture`")&&sql.Contains("g.ID=@documento")&&sql.Contains("g.ID_INVENTARIO_DOCUMENTAL=@inventario")&&sql.Contains("CAST(g.`CODIGO_DOC` AS CHAR) AS valor_0"),"DOC111 document verification ignores fixed IDs/index");Check(nameColumnPresent||(!sql.Contains("g.NOMBRE")&&sql.Contains("NULL AS nombre")),"Missing optional filename still referenced in SQL");}return origin=="RA"?ra:da;
+            };
             var result=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",command);result.DocumentoId="90";result.InventarioId="100";
             Func<bool> verify=()=>(bool)DocumentCatalogHelper("LeerAlmacenamiento",command,f.Data,result,query);
-            Check(verify()&&reads==2,"DOC111 exact documentary relations not verified");
+            Check(verify()&&reads==3,"DOC111 exact documentary relations not verified");
             da.Rows[0]["nombre"]=DBNull.Value;Check(!verify(),"Visible cabinet name can be absent");
             da.Rows[0]["nombre_visible"]="0";Check(verify(),"Invisible legacy cabinet name incorrectly blocks canonical inventory/index names");
             da.Rows[0]["nombre_configuraciones"]="0";Check(verify(),"Unconfigured physical name incorrectly required");
+            nameColumnPresent=false;Check(verify(),"Cabinet without an optional filename column cannot verify inventory/index names");
+            da.Rows[0]["nombre_configuraciones"]="1";da.Rows[0]["nombre_visible"]="1";Check(!verify(),"Visible filename accepted without its physical column");
+            nameColumnPresent=true;da.Rows[0]["nombre_configuraciones"]="0";da.Rows[0]["nombre_visible"]="0";
             da.Rows[0]["nombre"]="other.pdf";Check(!verify(),"Unexpected nonempty physical name accepted");
             da.Rows[0]["nombre"]="";foreach(var key in new[]{"segundo_nombre","nombre_indice"}){var saved=da.Rows[0][key];da.Rows[0][key]="other.pdf";Check(!verify(),"Invisible cabinet bypasses canonical original name: "+key);da.Rows[0][key]=saved;}
             da.Rows[0]["nombre_configuraciones"]="2";Check(!verify(),"Ambiguous physical-name metadata accepted");
@@ -2710,13 +2737,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
         using(var f=new DocumentAdapterFixture()){
             var shared=new CreationCatalogFixture();shared.Names["GABINETE"]="gab_fixture";
             f.Lot.Snapshot.Configuracion.HuellaOrigenGabinete=shared.Source.Lot.Snapshot.Configuracion.HuellaOrigenGabinete;f.Rehash();
-            bool duplicateClass=false,wrongClass=false,duplicateExtension=false,visibleName=true;string physical="CODIGO_DOC",formatCode="6",formatName=".PDF";int nameLength=255;
+            bool duplicateClass=false,wrongClass=false,duplicateExtension=false,visibleName=true,nameColumnPresent=true,tablePresent=true;string physical="CODIGO_DOC",formatCode="6",formatName=".PDF";int nameLength=255;
             Func<string,string,object[],DataTable> query=(origin,sql,args)=>{
                 Check(sql.StartsWith("SELECT ")&&!sql.Contains("FOR UPDATE"),"DOC111 documentary catalog performs effects");
                 if(sql.Contains("FROM tipo_doc_series")){Check(origin=="RA"&&sql.Contains("id_instrumento=@instrumento")&&sql.Contains("Estado_Tipo=1"),"DOC111 document type loses classification");return DocumentRow(new Dictionary<string,object>{{"id","9"},{"nombre","Contrato"}});}
                 if(sql.Contains("FROM ra_tipo_documento")){Check(origin=="RA"&&sql.EndsWith("LIMIT 2")&&Convert.ToString(args[1])=="DOCUMENTO ELECTRONICO","DOC111 documentary class invented");var rows=DocumentRow(new Dictionary<string,object>{{"id","3"},{"nombre",wrongClass?"Other":"DOCUMENTO ELECTRONICO"}});if(duplicateClass)rows.ImportRow(rows.Rows[0]);return rows;}
                 if(sql.Contains("FROM DA_EXTENSION")){Check(origin=="DA"&&sql.EndsWith("LIMIT 2")&&Convert.ToString(args[1])==".PDF","DOC111 PDF type lookup not scoped/bounded");var extensions=DocumentRow(new Dictionary<string,object>{{"id",formatCode},{"nombre",formatName}});if(duplicateExtension)extensions.ImportRow(extensions.Rows[0]);return extensions;}
-                if(sql.Contains("ic.COLUMN_NAME='NOMBRE'")){Check(origin=="DA"&&sql.Contains("s.id_gabinete=@gabinete")&&sql.EndsWith("LIMIT 2"),"DOC111 automatic filename lookup is not cabinet scoped");return DocumentRow(new Dictionary<string,object>{{"DATA_TYPE","varchar"},{"CHARACTER_MAXIMUM_LENGTH",nameLength},{"CHARACTER_SET_NAME","utf8"}});}
+                if(sql.Contains("ic.COLUMN_NAME='NOMBRE'")){Check(origin=="DA"&&sql.Contains("s.id_gabinete=@gabinete")&&sql.Contains("s.NOMBRE=@nombreGabinete")&&sql.EndsWith("LIMIT 2"),"DOC111 automatic filename lookup is not cabinet scoped");return DocumentRow(new Dictionary<string,object>{{"tabla_presente",tablePresent?"1":"0"},{"DATA_TYPE",nameColumnPresent?(object)"varchar":DBNull.Value},{"CHARACTER_MAXIMUM_LENGTH",nameColumnPresent?(object)nameLength:DBNull.Value},{"CHARACTER_SET_NAME",nameColumnPresent?(object)"utf8":DBNull.Value},{"nombre_configuraciones",visibleName?"1":"0"},{"nombre_visible",visibleName?"1":"-1"}});}
                 if(sql.Contains("INNER JOIN detalle_gabienete")){
                     Check(origin=="DA"&&sql.Contains("ALMACENA_IMAGEN=1")&&sql.EndsWith("LIMIT 129"),"DOC111 physical field mapping outside authorized cabinet");
                     var fields=DocumentRow(new Dictionary<string,object>{{"id","91"},{"CAMPO",physical},{"ALEAS_CAMPO","Etiqueta distinta del nombre fisico"},{"IS_REQUIRED_BACKEND","1"},{"DATA_TYPE","varchar"},{"COLUMN_TYPE","varchar(40)"},{"NUMERIC_PRECISION",DBNull.Value},{"NUMERIC_SCALE",DBNull.Value},{"CHARACTER_SET_NAME","utf8"},{"CHARACTER_MAXIMUM_LENGTH",40}});
@@ -2728,6 +2755,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var data=catalog.PrepararDatosAlmacenamiento(command);Check(data.Campos.Single().Nombre=="CODIGO_DOC"&&data.Campos.Single().Valor=="0007"&&data.ClaseDocumentoId=="3"&&data.GabineteNombre=="gab_fixture"&&PerfilImportacionJson.Escribir(f.FileRecord.ValoresEfectivos)==before,"DOC111 mapping uses alias or mutates fixed values");
             visibleName=false;Check(catalog.PrepararDatosAlmacenamiento(command).Campos.Single().Nombre=="CODIGO_DOC","DOC111 requires system filename to be a visible user index");
             nameLength=1;Rejected("SOLICITUD_INVALIDA",()=>catalog.PrepararDatosAlmacenamiento(command));nameLength=255;visibleName=true;
+            nameColumnPresent=false;visibleName=false;Check(catalog.PrepararDatosAlmacenamiento(command).Campos.Single().Nombre=="CODIGO_DOC","Cabinet without an optional filename column cannot store");
+            visibleName=true;Rejected("SOLICITUD_INVALIDA",()=>catalog.PrepararDatosAlmacenamiento(command));visibleName=false;
+            tablePresent=false;Rejected("SOLICITUD_INVALIDA",()=>catalog.PrepararDatosAlmacenamiento(command));tablePresent=true;nameColumnPresent=true;visibleName=true;
             foreach(var code in new[]{"-2","0",Int32.MinValue.ToString(),Int32.MaxValue.ToString()}){formatCode=code;var native=catalog.PrepararDatosAlmacenamiento(command);Check(native.TipoArchivoId==code,"DOC111 replaces or rejects signed format code from PDF catalog");command.ValidarDatos(native);}
             foreach(var invalid in new[]{"-02","+2","2.0","2147483648","-2147483649"," 2","2 ",""}){formatCode=invalid;Rejected("CONFIGURACION_INVALIDA",()=>catalog.PrepararDatosAlmacenamiento(command));}formatCode="-2";
             duplicateExtension=true;Rejected("ACCESO_DENEGADO",()=>catalog.PrepararDatosAlmacenamiento(command));duplicateExtension=false;
