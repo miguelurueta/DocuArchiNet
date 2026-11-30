@@ -488,7 +488,7 @@ Refinamiento 2026-11-30 sobre `6004671b`. Implementación local verificada; el i
 | `tools/e2e/tests/support/doc118-session-bridge.cjs` | Verificado; sin cambio de fuente | Autenticación/puente vigente, sin login paralelo. |
 | `tools/e2e/fixtures/doc117-local-tests.json` | Verificado; sin cambio de fuente | Inventario de suites existentes; extender solo si corresponde. |
 | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql` | Entregado; aplicación manual sin ejecutar | DDL manual de las dos tablas y precondiciones. |
-| `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql` | Entregado; aplicación manual sin ejecutar | Archivo completo con activación incluida y el mismo contrato SQL10. |
+| `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql` | Entregado; aplicación manual sin ejecutar | Dos CREATE TABLE directos con las mismas columnas, índices y FK del contrato SQL10. |
 | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-aplicacion-correccion-nombre.md` | Entregado; aplicación manual sin ejecutar | Instalación, repetición, DDL parcial y retorno compatible. |
 | `Gestion/WebFormProducionDocumental.aspx.vb` | Implementado local; ver evidencia | Anuncio de versión de contrato compatible con clientes anteriores. |
 | `Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb` | Implementado local; ver evidencia | Clonado de reconciliación preserva metadato privado. |

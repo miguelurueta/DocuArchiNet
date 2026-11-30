@@ -1,6 +1,6 @@
 # DOC-130 — SQL manual para MySQL 5.1
 
-Entrega local sobre `b771930d`, a petición del usuario. Archivo para ejecución
+Simplificación sobre `49b7c4e5`, a petición del usuario. Archivo para ejecución
 completa: [10-instalar-correccion-nombre-mysql51.sql](../Sql/10-instalar-correccion-nombre-mysql51.sql),
 en la misma carpeta de los scripts de importación.
 
@@ -11,11 +11,9 @@ INT UNSIGNED, InnoDB, ASCII/ascii_bin, claves e índices y las seis restriccione
 FK RESTRICT (siete columnas relacionadas). Las definiciones CREATE TABLE son
 idénticas a las del corte anterior; no se cambia el contrato de almacenamiento.
 
-El archivo manual incluye una activación explícita y después el contenido
-íntegro del SQL10 protegido, para no necesitar pegar un SET separado ni usar
-SOURCE/DELIMITER. El contrato protegido conserva su valor por defecto0 y ambos
-terminan desactivando la variable. Ambos incorporan la consulta del índice SQL09
-y el postflight de UPDATE_RULE/DELETE_RULE, alineado con la aplicación.
+El archivo manual contiene exclusivamente dos CREATE TABLE IF NOT EXISTS.
+Conserva las definiciones del SQL10, sin variables, SQL dinámico o consultas de
+metadatos. El archivo protegido y sus consultas de revisión se conservan aparte.
 
 El harness nativo existente ahora lee ambos archivos: el validador real acepta
 las dos definiciones y rechaza nueve estados incompatibles/parciales por cada
@@ -25,7 +23,7 @@ no se modificaron. No acredita ejecución en MySQL.
 
 Comando ejecutado: `node .tmp/doc130-implementacion/native-quick.cjs`, que usa
 `compileBehaviorHarness` y `--doc130-only` del runner existente. Resultados en
-`.tmp/doc130-implementacion/sql-manual-native-final.log`, excluido de Git.
+`.tmp/doc130-implementacion/sql-simple-native.log`, excluido de Git.
 
 `NombreSchemaCases` y `NombreSchemaFileCases` en
 `tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs` validan los dos contratos;
@@ -33,7 +31,7 @@ Comando ejecutado: `node .tmp/doc130-implementacion/native-quick.cjs`, que usa
 incluye el nuevo fixture SQL. La guía explica cuál archivo ejecutar y el
 tratamiento de una instalación parcial. El manual oficial se enlaza en esa guía.
 
-La auditoría local comprueba inclusión literal del contrato, igualdad de DDL
+La auditoría local comprueba exactamente dos sentencias e igualdad de DDL
 con Git y referencias/tipos de todas las FK contra SQL02. No se ejecutaron SQL,
 instalaciones, autenticaciones, nuevas ventanas E2E ni cambios en IIS. La parada
 de la ventana anterior se conserva. Tareas31/33; E2E real y cierre siguen abiertos.

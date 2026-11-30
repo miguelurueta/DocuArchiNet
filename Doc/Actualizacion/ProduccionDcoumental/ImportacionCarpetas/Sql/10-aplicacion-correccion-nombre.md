@@ -5,9 +5,8 @@
 Usar [10-instalar-correccion-nombre-mysql51.sql](10-instalar-correccion-nombre-mysql51.sql)
 seleccionando la misma base RA que contiene las tablas `ra_integracion_*` de
 importación. Ejecutar el archivo completo en una misma conexión con la cuenta
-autorizada para CREATE TABLE. Incluye la activación y el contenido íntegro del
-SQL10; no requiere pegar una instrucción previa ni usar SOURCE o cambiar DELIMITER.
-El script termina restableciendo la variable de activación a 0.
+autorizada para CREATE TABLE. Contiene únicamente dos sentencias
+CREATE TABLE IF NOT EXISTS, con sus columnas, índices y claves foráneas.
 Configurar el cliente SQL para detenerse al primer error, sin continuar ni
 reintentar automáticamente una instalación parcial.
 
@@ -18,8 +17,8 @@ tablas nuevas en orden: `ra_integracion_nombre_correccion` y después
 
 El archivo [10-correccion-nombre-mysql51.sql](10-correccion-nombre-mysql51.sql)
 sigue siendo el contrato protegido: sin activación previa su DDL no se ejecuta.
-El instalador manual incorpora ese contrato literalmente; si cambia, actualizar
-también su copia incluida. Ambos archivos se validan con el comprobador real del
+El instalador manual mantiene las mismas definiciones de las dos tablas.
+Ambos archivos se validan con el comprobador real del
 repositorio y los casos de instalación parcial/incompatible del harness existente.
 
 La instalación manual comprende estas dos tablas. El índice de SQL09 se comprueba
@@ -27,8 +26,8 @@ como prerrequisito separado; este archivo no lo altera. Las verificaciones y los
 límites siguientes aplican a ambas formas de ejecución.
 
 Compatibilidad contrastada con el [manual oficial MySQL 5.1](https://downloads.mysql.com/docs/refman-5.1-en.pdf#page=1438):
-CREATE TABLE admite PREPARE/EXECUTE; las comprobaciones usan metadatos disponibles
-en MySQL 5.1 GA. La [sección REFERENTIAL_CONSTRAINTS](https://downloads.mysql.com/docs/refman-5.1-en.pdf#page=2532)
+las definiciones usan tipos, índices y relaciones disponibles en MySQL 5.1 GA.
+La [sección REFERENTIAL_CONSTRAINTS](https://downloads.mysql.com/docs/refman-5.1-en.pdf#page=2532)
 documenta UPDATE_RULE y DELETE_RULE, que ahora se muestran en el postflight,
 igual que en el validador del repositorio.
 
@@ -41,9 +40,10 @@ instalación. Ejecutarlo exige autorización específica de ambiente/base/DDL.
 1. Confirmar la base y versión mediante SELECT; conservar respaldo y evidencia
    saneada. Verificar que los cinco padres usan InnoDB y sus PK son INT UNSIGNED.
    No ejecutar sobre una base no confirmada ni convertir sus tipos automáticamente.
-2. Desplegar lectores compatibles antes de admitir correcciones. En una ventana
-   autorizada, ejecutar `SET @doc130_aplicar=1` y después el script 10 en la misma
-   conexión. El valor por defecto es 0. No hay DDL en el arranque de la aplicación.
+2. Desplegar lectores compatibles antes de admitir correcciones y ejecutar el
+   instalador simple en la ventana autorizada. La activación
+   `SET @doc130_aplicar=1` solo corresponde al archivo protegido alternativo
+   `10-correccion-nombre-mysql51.sql`. No hay DDL en el arranque de la aplicación.
 3. Comparar todas las columnas, PK, claves únicas, índices, FK, ASCII/ascii_bin
    y motor de ambas tablas con las definiciones. CREATE IF NOT EXISTS no valida
    un objeto preexistente: cualquier discrepancia impide dar por lista la capacidad.
