@@ -1,149 +1,197 @@
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
+# DOC-130 — Corrección del nombre recibido
+
 ## ADDED Requirements
-### Requirement: Importación de carpetas: corregir el nombre de un PDF recibido en el mismo lote
-El sistema SHALL implementar el alcance definido para DOC-130.
-#### Scenario: Flujo principal
-- **WHEN** se ejecuta el caso de uso principal del ticket
-- **THEN** el comportamiento coincide con las reglas funcionales esperadas
-#### Scenario: No-regresion
-- **WHEN** se valida el modulo afectado
-- **THEN** no se rompen flujos existentes
-## Perfil tecnologico
 
-- Perfil de revision: legacy-webforms-vb (v1).
-- Alcance: ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual.
-- Este perfil orienta la revision tecnica; no reemplaza los requisitos funcionales ni arquitectonicos del ticket.
+### Requirement: RQ-01 Identidad e historia inmutables
 
-### Requirement: Detalle funcional Jira
-El sistema SHALL considerar las reglas detalladas del ticket.
+El sistema SHALL cumplir D-01: Cambiar el nombre conserva ArchivoId, RaizId, LoteId, ClienteArchivoId, RutaRelativa/RutaHash, NombreOriginal, staging, bytes, hash, expediente e inventario original.
 
-#### Scenario: Reglas del ticket
-- Pendiente de implementación. Prompt revisado con opsxj:prompt-review, perfil legacy-webforms-vb: 0 bloqueantes, 0 mayores, 0 menores y 1 aviso informativo. Revisión semántica local por Codex.
-- Fuente: Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Prompts/01-corregir-nombre-recibido.md · SHA-256 del texto con saltos LF: ebb3119dbe0d76ec5a5d7d9b87961414403a1d9ee305ab92cb0f48f85ee6a199
-- El documento adjunto conserva el prompt completo. Su publicación en Jira no ejecuta la implementación ni autoriza pruebas reales.
-- Prompt completo
-- # Prompt 01 — Corregir el nombre de un archivo recibido
--
-- ## ROL ESPERADO
--
-- Actúa como arquitecto y desarrollador responsable de DocuArchiNet, con experiencia en ASP.NET WebForms, VB.NET, JavaScript y MySQL 5.1.
--
-- ## Objetivo
--
-- Implementar una corrección manual, auditable y segura del nombre de almacenamiento de un PDF ya recibido. El usuario debe resolver el problema desde la interfaz, conservar el mismo archivo y lote, y continuar sin duplicar documentos ni volver a importar la carpeta.
--
-- Este documento describe trabajo pendiente. Su creación no equivale a implementar la función ni autoriza operaciones sobre datos reales.
--
-- ## Contexto y lectura inicial
--
-- Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía existente](../00-guia-ejecucion-prompts.md), los prompts [09](../09-prompt-almacenamiento-incorporacion.md), [10](../10-prompt-coordinacion-recuperacion.md), [11](../11-prompt-seguimiento-operacion.md) y los contratos vigentes de `Diseno/`.
--
-- Verifica el estado del repositorio y conserva los cambios existentes en la carpeta principal. Las rutas de código citadas a continuación son relativas a la raíz del repositorio.
--
-- El corte histórico `b8b78e22` ya incorpora recuperación de reservas sin inicio, conservación de la detención, validación del nombre antes de reservar y corrección de la vista al cambiar filtros. La validación registrada en ese corte fue de 226 pruebas del cliente, harness .NET y compilación completa; no acredita esta función nueva.
--
-- La corrección posterior `8dea91d9` permite solicitar la comprobación de una reserva aunque el servidor informe `escritorVivo=true`: esa señal también incluye reservas sin inicio. Conserva la comprobación transaccional del diario en el servidor. Los fixtures deben reproducir los indicadores reales y distinguir solicitar una comprobación de autorizar un nuevo guardado.
--
-- El caso investigado fue el lote 62, archivo 4023, intento 7982 y expediente 704. El nombre recibido contenía una comilla. Renombrar el PDF en Windows no actualiza el nombre del lote. Una carga individual tampoco resuelve automáticamente su registro de importación. Estos identificadores son referencias históricas: no presupongas su estado vigente ni los uses como datos fijos de producto o de pruebas.
--
-- Inspecciona especialmente:
--
-- - `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb`.
-- - Los adaptadores de almacenamiento y verificación de esa misma carpeta.
-- - `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Documento.vb` y sus componentes de reconciliación.
-- - Los repositorios de recepción, control, reconciliación y consolidación.
-- - Los modelos, DTOs y entradas de `webservice/WebServiceImportacionCarpetas*`.
-- - `js/gestion/ImportacionCarpetas/` y sus pruebas existentes.
--
-- ## PRECONDICIONES DE RUTAS
--
-- Antes de implementar, inventariar los archivos exactos existentes y propuestos en `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md`: responsabilidad, consumidores, contratos afectados y estado existente/nuevo. El inventario debe concretar los nombres que ahora son propuestas, sin crear capas vacías.
--
-- | Responsabilidad | Ubicación | Trabajo de esta entrega |
-- |---|---|---|
-- | Modelos y puertos | `Modelo/ProduccionDocumental/ImportacionCarpetas/` | Corrección versionada y vínculo con archivo, original y reclamación. |
-- | DTOs | `DTOs/ProduccionDocumental/ImportacionCarpetas/` | Consulta y solicitud autorizada de corrección, revisiones y errores públicos. |
-- | Servicio | `Services/ProduccionDocumental/ImportacionCarpetas/` | Elegibilidad y aplicación de la corrección bajo las reglas del lote. |
-- | Repositorios | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/` | Persistencia, concurrencia, idempotencia y auditoría. |
-- | Adaptadores | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/` | Nombre efectivo en copia de trabajo, almacenamiento y comprobación. |
-- | Entrada y vista | `webservice/WebServiceImportacionCarpetas.asmx.vb`, `Gestion/WebFormProducionDocumental.aspx` y `js/gestion/ImportacionCarpetas/` | Operación ASMX y acción en la ventana existente. |
-- | Validación | `tests/` y `tools/e2e/` | Ampliación de suites, fixtures y recorridos existentes. |
--
-- Registrar explícitamente los archivos nuevos que lo requieran en `GestionDocumental-Docuarchi.net.vbproj`, con el tipo Compile/Content apropiado. Comprobar que su inclusión y sus referencias conservan la compilación y la composición de la aplicación.
--
-- ## Diseño e implementación
--
-- 1. Documenta primero estados permitidos, contratos, archivos afectados, persistencia y consecuencias sobre los consumidores actuales. Después implementa el alcance definido; reutiliza los mecanismos existentes que satisfagan sus garantías.
-- 2. Evalúa una corrección versionada separada del nombre original. Conserva el plan confirmado, inventario, nombres y rutas originales, hashes del contenido, bytes, valores históricos y evidencias previas. Una corrección debe quedar vinculada al archivo, actor, empresa, revisión y motivo.
-- 3. Autoriza en servidor la consulta y la modificación. Revalida sesión, propietario, empresa, destino, expediente y revisiones dentro de la coordinación transaccional existente. El botón no constituye autorización.
-- 4. Permite corregir únicamente antes del almacenamiento, sin intento activo y con evidencia suficiente de ausencia de un efecto documental incompatible. Una reserva pendiente debe pasar primero por la recuperación existente. Un resultado incierto o un documento confirmado requiere su tratamiento vigente, no un cambio de nombre.
-- 5. Define el nombre efectivo y vincúlalo a las nuevas reclamaciones y evidencias. Aplica coherentemente su validación en preflight, copia de trabajo, almacenamiento, inventario, incorporación, comprobación y recuperación. Conserva la comprobación de los bytes del original retenido.
-- 6. Analiza los índices y la tipología derivados del nombre. Explicita cuáles permanecen históricos y cuáles requieren una corrección y revalidación autorizadas. Evita sustituciones silenciosas de valores fijados o de procedencia.
-- 7. Valida nombres, extensión, representación, capacidad del destino y posibles colisiones. Mantén las restricciones actuales sobre comillas; admitirlas exige revisar y parametrizar toda la ruta afectada y queda fuera de esta entrega.
-- 8. Protege correcciones simultáneas, solicitudes repetidas, revisiones obsoletas y respuestas perdidas. Una reclamación debe utilizar una versión concreta de la corrección. Conserva la auditoría de cada cambio y evita efectos duplicados.
-- 9. Añade la acción a la ventana moderna existente, con explicación del nombre original y del corregido. Corregir no almacena ni reanuda el lote. Conserva la detención y los controles actuales de continuación explícita.
-- 10. Cuando se confirme el guardado, actualiza el mismo registro del archivo y permite consolidar el lote con sus totales originales. Una carga externa sin vínculo no debe presentarse como reparación de ese registro.
--
-- ## RESTRICCIONES CRÍTICAS
--
-- - Mantén WebForms, .NET Framework 4.6.1, ASMX/ASHX y las fronteras existentes. Conserva los contratos históricos y la experiencia moderna oficial.
-- - No ejecutes una edición directa de la base operativa como reparación del caso. Las consultas de control serán exclusivamente `SELECT`.
-- - Si necesitas esquema adicional, entrega SQL manual compatible con MySQL 5.1, con precondiciones, repetición y recuperación de DDL parcial. Su ejecución requiere autorización específica; no presupongas JSON nativo ni otras capacidades de versiones posteriores.
-- - Conserva secretos, staging y evidencias de ejecución en ubicaciones locales excluidas de Git.
-- - La corrección de nombre conserva los bytes del PDF recibido. Eliminarlo o reemplazar su contenido son capacidades fuera de esta entrega y requieren contratos y criterios propios.
--
-- ## CRITERIOS DE ACEPTACIÓN
--
-- El comportamiento esperado debe verificarse en el mismo registro del lote:
--
-- 1. Un usuario autorizado consulta un PDF recibido, sin almacenamiento ni intento activo, y ve el nombre original y la opción de corrección.
-- 2. Una corrección válida queda persistida una sola vez, con revisión y auditoría. Recargar conserva el nombre efectivo y el original histórico; contenido, inventario y expediente permanecen vinculados a sus identidades previas.
-- 3. Un nombre inválido, conflicto de revisión, intento activo o permiso revocado devuelve un rechazo legible sin modificar la corrección vigente ni iniciar efectos documentales.
-- 4. Una reserva sin inicio se recupera con el control existente antes de corregir. La comprobación consulta el diario; el tiempo transcurrido o la señal `escritorVivo` no prueban por sí solos que el escritor haya terminado.
-- 5. Corregir conserva la detención. Cuando el servidor permita continuar, la interfaz ofrece la acción existente apropiada: Reanudar importación para un lote detenido o Continuar importación para uno pausado. La corrección por sí misma no inicia esas acciones.
-- 6. Tras el guardado autorizado, recepción, almacenamiento, inventario, incorporación y verificación concuerdan con el original y su corrección. El archivo del mismo lote queda resuelto y sus totales se consolidan sin documentos duplicados ni reducción del inventario.
--
-- ## PRUEBAS OBLIGATORIAS
--
-- Reutiliza los fixtures y suites existentes. Añade pruebas significativas para:
--
-- - Corrección válida de un archivo recibido y rechazo de nombres incompatibles.
-- - Permisos, empresa o destino ajenos, sesión vencida y revisiones obsoletas.
-- - Reserva activa, resultado incierto y documento ya confirmado.
-- - Dos correcciones simultáneas, doble clic, respuesta perdida y reapertura.
-- - Lote detenido, filtros activos y persistencia de la corrección tras recargar.
-- - Conservación del original, contenido, expediente, inventario y evidencias.
-- - Reglas derivadas del nombre y uso consistente del nombre efectivo.
-- - Guardado de un único documento, resolución del mismo archivo y ausencia de reanudación automática al corregir.
-- - Compatibilidad de lotes sin corrección y de los recorridos existentes de importación, pausa y recuperación.
--
-- ### E2E integrada al cambio y criterio de cierre
--
-- La E2E es parte integral del mismo cambio funcional: código, pruebas locales, validación real autorizada y evidencia saneada forman su unidad de entrega y criterio de cierre. Reutiliza exclusivamente la infraestructura existente de `tools/e2e/`: autenticación, configuración, validadores, utilidades y evidencias. No crear login, arnés, proyecto Playwright, configuración ni `.env` paralelos; amplía los fixtures existentes.
--
-- Antes de autenticar, lee `AGENTS.md` y `tools/e2e/AGENT-RUNBOOK.md`, confirma el ambiente, las cuentas y los datos descartables expresamente autorizados. No reutilices ventanas consumidas ni recursos históricos como datos descartables. La autorización de esta revisión documental no autoriza esa ejecución futura.
--
-- Usa secretos efímeros. No exponer, imprimir ni persistir credenciales, cookies, tokens o cadenas de conexión. Los controles previos y posteriores serán solo SELECT, acotados al alcance autorizado; conserva evidencia saneada en ubicaciones excluidas de Git.
--
-- Define y ejecuta, dentro de la autorización disponible:
--
-- - E2E-N01: consulta y lectura sin mutación de un pendiente autorizado, con comprobación de identidad y de denegación a otra cuenta/empresa.
-- - E2E-N02: escrituras autorizadas de una corrección válida; recarga y comprobación de revisión, auditoría, original y bytes conservados.
-- - E2E-N03: corrección simultánea o respuesta perdida, con concurrencia controlada; una sola corrección vigente y ningún escritor iniciado por el acto de corregir.
-- - E2E-N04: lote detenido con reserva sin inicio, recuperación explícita, corrección, continuación autorizada y confirmación de un único documento en el mismo archivo. La ventana autoriza expresamente cada efecto y su alcance.
-- - E2E-N05: regresión de un lote sin correcciones, de filtros y de la consulta de resultados confirmados.
--
-- Respeta los gates y controles de seguridad existentes, sin habilitar arbitrariamente flags, usuarios o grupos ni introducir mecanismos de activación de la experiencia moderna. No cerrar la aceptación operativa sin validación autorizada. Si falta autorización o una dependencia, registra el bloqueo explícito de la E2E y lo pendiente: los mocks y simulaciones locales no sustituyen esa evidencia ni permiten fabricar éxito real.
--
-- Ejecuta y registra las pruebas de cliente y harness .NET pertinentes y una compilación MSBuild de `GestionDocumental-Docuarchi.net.vbproj` según el impacto. Conserva comandos, versiones de código, resultados, errores/advertencias y ubicación de los logs, distinguiendo las comprobaciones locales de la E2E real.
--
-- ## DOCUMENTACIÓN TÉCNICA
--
-- Ubica y actualiza la documentación existente de esta capacidad en `Diseno/` y `Validacion/`; si falta una ruta necesaria, documenta su ausencia y la ubicación propuesta. Describe el flujo paso a paso desde la recuperación hasta la confirmación del mismo archivo, los request/response, las transacciones, la auditoría y el tratamiento de nombres efectivos y valores derivados.
--
-- Incluye una tabla de funciones creadas o modificadas con Función, Ruta, Ubicación, Parámetros y Responsabilidad/retorno. Documenta la compatibilidad con históricos y clientes anteriores y las limitaciones de eliminación, reemplazo y soporte de comillas.
--
-- ## ENTREGABLE FINAL
--
-- Entrega el diseño, tareas concretas, contratos, migración si aplica, implementación, evidencia de pruebas, limitaciones y pasos de uso desde la interfaz. Registra los cambios verificados en Git y comunica su sincronización con el remoto. Prepara cualquier activación como un resultado concreto y verificable antes de solicitar su aprobación.
--
-- El diagnóstico persistente general se desarrolla en el [prompt 02](02-diagnostico-persistente.md); coordina sus contratos sin convertirlo en una dependencia innecesaria de esta corrección.
+#### Scenario: Corrección persistida
+
+- **WHEN** se aplica una corrección válida y se vuelve a consultar el mismo archivo
+- **THEN** se muestran original y nombre efectivo; todas las identidades, huellas y bytes anteriores se conservan
+
+#### Scenario: Sin corrección
+
+- **WHEN** se consulta o procesa un archivo histórico sin corrección
+- **THEN** se utiliza su nombre original y se conservan las representaciones históricas del plan y de las evidencias
+
+### Requirement: RQ-02 Autoridad operativa
+
+El sistema SHALL cumplir D-02: Una sesión caducada o un recurso ajeno se rechaza sin datos del archivo ni cambios; empresa proviene del contexto servidor aunque la instalación use una sola empresa.
+
+#### Scenario: Rechazo de acceso
+
+- **WHEN** falta sesión, token, permiso o pertenencia al propietario/empresa/destino
+- **THEN** se rechaza la consulta o mutación sin exponer el recurso ni producir efectos
+
+#### Scenario: Revocación concurrente
+
+- **WHEN** la autoridad o destino dejan de coincidir entre la consulta y la confirmación
+- **THEN** la corrección no se confirma y no se inicia ningún escritor
+
+### Requirement: RQ-03 Elegibilidad antes del guardado
+
+El sistema SHALL cumplir D-03: RESERVADO requiere Recuperar archivo primero. EN_CURSO, INCIERTO, CONFIRMADO, un efecto previo incompatible o evidencia insuficiente impiden corregir; la antigüedad y escritorVivo no demuestran ausencia de efecto.
+
+#### Scenario: Reserva recuperada
+
+- **WHEN** un archivo tiene una reserva sin inicio
+- **THEN** la corrección se rechaza hasta completar la recuperación existente y consultar sus revisiones actuales
+
+#### Scenario: Efecto incompatible
+
+- **WHEN** hay intento activo, incertidumbre, documento confirmado o antecedente sin prueba de ausencia de inicio
+- **THEN** se rechaza sin cambiar nombre, resultado ni evidencias
+
+#### Scenario: Lote detenido
+
+- **WHEN** el archivo es elegible y el lote está DETENIDO con detencionSolicitada
+- **THEN** puede corregirse manteniendo estado y detención; no se llama al almacenamiento ni a la reanudación
+
+### Requirement: RQ-04 Persistencia y concurrencia
+
+El sistema SHALL cumplir D-04: Una carrera deja una sola versión nueva; una repetición idéntica devuelve su resultado duradero incluso si una corrección posterior ya existe, sin sobrescribirla. Reusar clave con otro payload se rechaza.
+
+#### Scenario: Dos correcciones
+
+- **WHEN** dos solicitudes diferentes usan las mismas revisiones de archivo y lote
+- **THEN** solo una confirma; la otra recibe CONFLICTO_REVISION y no añade versión ni evento
+
+#### Scenario: Respuesta perdida
+
+- **WHEN** se repite la misma clave, identidad y payload tras perder el acuse de una corrección confirmada
+- **THEN** se devuelve el resultado original sin nueva escritura; se informa la versión vigente mediante consulta posterior
+
+#### Scenario: Fallo de transacción
+
+- **WHEN** fallan auditoría o actualización de revisiones antes del commit
+- **THEN** se revierte la corrección completa y no se presenta éxito
+
+### Requirement: RQ-05 Nombre fijado por intento
+
+El sistema SHALL cumplir D-05: Preflight, reserva y checkpoints usan la misma revisión. Recuperar o verificar usa el vínculo del intento; un vínculo requerido ausente o discrepante produce rechazo o incertidumbre, nunca fallback silencioso al nombre actual.
+
+#### Scenario: Reserva contra corrección
+
+- **WHEN** una reserva compite con una corrección del mismo archivo
+- **THEN** el mutex y CAS permiten una sola operación sobre la revisión; el intento conserva la versión que reservó
+
+#### Scenario: Recuperación de versión
+
+- **WHEN** se verifica o recupera un intento con corrección
+- **THEN** se reconstruye el nombre y valores desde su vínculo duradero y se comprueban sus huellas
+
+#### Scenario: Evidencia histórica
+
+- **WHEN** se lee un intento anterior sin corrección o una evidencia V2 histórica
+- **THEN** se utiliza el contrato histórico sin reserializar ni reescribir sus huellas o diario
+
+### Requirement: RQ-06 Validación del nombre
+
+El sistema SHALL cumplir D-06: No quitar la restricción de comillas ni truncar/normalizar silenciosamente. Igual nombre en archivos distintos no prueba duplicidad: se conservan IDs, expediente y las reglas reales del destino.
+
+#### Scenario: Nombre incompatible
+
+- **WHEN** se propone nombre con comilla, ruta, extensión distinta, dispositivo Windows o longitud/representación incompatible
+- **THEN** se explica el rechazo sin versión, reserva ni efecto documental nuevos
+
+#### Scenario: Capacidad del destino
+
+- **WHEN** el nombre pasa la sintaxis pero excede la columna o colisiona con un recurso de trabajo/destino incompatible
+- **THEN** la validación rechaza sin sobrescribir archivos ni atribuir documentos por su nombre
+
+### Requirement: RQ-07 Índices y tipología
+
+El sistema SHALL cumplir D-07: Una proyección requiere correspondencia única de metadatos y revalidación del catálogo vigente. Si otro índice derivado sigue siendo inválido o se pretende cambiar clasificación, rechazar sin alterar su procedencia.
+
+#### Scenario: NOMBRE automático
+
+- **WHEN** el gabinete posee un campo automático NOMBRE comprobado y se corrige el nombre
+- **THEN** la proyección documental contiene el nombre efectivo y deja valores históricos y procedencias intactos
+
+#### Scenario: Tipología conservada
+
+- **WHEN** la corrección cambia un segmento que el perfil usa como tipología u otro índice
+- **THEN** la tipología e índices conservan lo fijado desde el nombre original; la interfaz explica ese alcance
+
+#### Scenario: Gabinete sin NOMBRE
+
+- **WHEN** el destino no posee NOMBRE visible/físico o el mapeo es ambiguo
+- **THEN** la ausencia válida conserva el recorrido existente; la ambigüedad se rechaza y no se inventa un índice
+
+### Requirement: RQ-08 Consumo documental coherente
+
+El sistema SHALL cumplir D-08: Los checkpoints V2 vinculan ValoresHash con la proyección fijada y conservan RecepcionHash/Original. Confirmación y consolidación actualizan el mismo archivo; no se reutiliza una carga externa como prueba.
+
+#### Scenario: Guardado del mismo archivo
+
+- **WHEN** una continuación explícita almacena el archivo corregido
+- **THEN** se confirma un único documento del mismo ArchivoId con nombre efectivo coherente en todos los destinos y totales originales
+
+#### Scenario: Prueba física distinta
+
+- **WHEN** la copia, retorno, inventario o incorporación discrepan de nombre, identidad o bytes esperados
+- **THEN** no se confirma el archivo ni se repite automáticamente el escritor; se conserva la evidencia y certeza aplicables
+
+### Requirement: RQ-09 Interfaz y continuación explícita
+
+El sistema SHALL cumplir D-09: Doble clic bloqueado, respuesta tardía descartada por lote/archivo/revisión/operación. Con acuse incierto consultar por clave; sin auto retry. Conservar Recuperar archivo, Reanudar importación y Continuar importación y resolución fuera de filtros.
+
+#### Scenario: Recarga y filtros
+
+- **WHEN** se confirma una corrección y se recarga o cambia la página/filtro
+- **THEN** la consulta recupera ambos nombres y revisión del mismo recurso y conserva el resultado confirmado
+
+#### Scenario: Continuación separada
+
+- **WHEN** se guarda la corrección en un lote detenido o pausado
+- **THEN** se mantiene la pausa/detención y se ofrece la continuación existente solo cuando el servidor la habilita
+
+#### Scenario: Respuesta antigua
+
+- **WHEN** cambia el recurso o se recibe una respuesta anterior tras otra operación
+- **THEN** no se aplica al nuevo recurso ni se inicia otra mutación
+
+### Requirement: RQ-10 Pruebas reutilizadas y E2E
+
+El sistema SHALL cumplir D-10: Mocks, build y resultados históricos no acreditan E2E real. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git.
+
+#### Scenario: Cobertura local
+
+- **WHEN** se verifica la nueva implementación
+- **THEN** las suites ejercitan originales intactos, elegibilidad, carreras, idempotencia, proyección, recuperación y regresiones sin corrección
+
+#### Scenario: Aceptación operativa
+
+- **WHEN** se pretende cerrar DOC-130
+- **THEN** existe evidencia saneada de E2E-N01–N05 autorizada y QA visual aplicable o el cierre sigue abierto con la limitación explícita
+
+### Requirement: RQ-11 Esquema y retorno
+
+El sistema SHALL cumplir D-11: Instalar lectores antes de habilitar escrituras. Retorno a binarios antiguos queda impedido si hay correcciones o vínculos no compatibles; deshabilitar entradas nuevas conservando lectores/recuperación y aplicar corrección hacia adelante. DDL no se ejecuta en esta etapa.
+
+#### Scenario: Instalación parcial
+
+- **WHEN** falta una tabla, índice o definición requerida de la corrección
+- **THEN** la capacidad nueva no escribe y comunica ESQUEMA_NO_DISPONIBLE; los lotes sin corrección conservan su contrato
+
+#### Scenario: Retorno conservador
+
+- **WHEN** se necesita retirar la capacidad tras registrar correcciones
+- **THEN** se impiden nuevas correcciones y se conservan tablas, auditoría, lectores y vínculos de intentos; no se borran datos ni se vuelve ciegamente al binario anterior
+
+### Requirement: RQ-12 Entrega y límites
+
+El sistema SHALL cumplir D-12: Registrar en Git lo verificado y comunicar sincronización; separar planificación, pruebas locales y ejecución real, sin utilizar el caso histórico como autorización.
+
+#### Scenario: Documentación verificable
+
+- **WHEN** se entrega el cambio
+- **THEN** la guía explica recuperar, corregir y continuar, con funciones/rutas/parámetros, limitaciones y resultados reales por escenario
+
+#### Scenario: Alcance independiente
+
+- **WHEN** no está implementado el diagnóstico general DOC-131 o se solicita cambiar bytes
+- **THEN** DOC-130 conserva sus contratos de nombre y errores públicos; reemplazar/eliminar o ampliar comillas exige otro alcance

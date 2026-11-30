@@ -5,7 +5,9 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "manual_qa",
+    "build",
+    "e2e"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/01-ResumenTecnico.md",
