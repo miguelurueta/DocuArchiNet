@@ -7,6 +7,15 @@ const windowId='a'.repeat(32);
 const manifest=()=>({version:1,issueKey:'DOC-130',windowId,actorRef:'141',ambitoRef:'2',originalName:'original.pdf',correctedName:'corregido.pdf',motivo:'Corregir el nombre de prueba',dllSha256:'b'.repeat(64)});
 const profile=()=>({...JSON.parse(fs.readFileSync(path.resolve(__dirname,'../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json'),'utf8')),mode:'LOTE',rootNames:['DOC130-'+windowId.slice(0,12)+'-prueba','no-utilizada']});
 const authorization=()=>({environment:true,account:true,effects:true,discardable:true,select:true,nameWindow:windowId});
+test('DOC130 E2E: fallo local del comprobador conserva categoría cerrada sin mensaje privado',()=>{
+ const {safeNameFailureCode}=require('../tools/e2e/tests/support/doc130-correccion-nombre.cjs');
+ assert.equal(safeNameFailureCode(Error('DOC111_NAME_ORIGINAL_CHANGED')),'DOC111_NAME_ORIGINAL_CHANGED');
+ assert.equal(safeNameFailureCode(Error('DOC117_CORRECTED_DOCUMENT_NOT_CONFIRMED')),'DOC111_NAME_STORAGE_RESPONSE_NOT_CONFIRMED');
+ assert.equal(safeNameFailureCode(Error('DOC114_STORED_CONTEXT_INVALID')),'DOC111_NAME_PLAN_CONTROL_FAILED');
+ assert.equal(safeNameFailureCode(new TypeError('PRIVATE_VALUE')),'DOC111_NAME_CHECK_TYPE_ERROR');
+ assert.equal(safeNameFailureCode(new SyntaxError('PRIVATE_JSON')),'DOC111_NAME_STORED_JSON_INVALID');
+ for(const value of [Error('PRIVATE_SQL_AND_PASSWORD'),null,{},Error('DOC117_PRIVATE_DETAIL')])assert.equal(safeNameFailureCode(value),'DOC111_NAME_CHECK_FAILED');
+});
 function fixture(failOperation,controlFailure=false){
  const calls=[],controls=[],requests=[],m=manifest(),p=profile();let corrected=false,saved=false,lastCorrection;
  const resource={idCliente:'r1',recursoId:'31',revision:2},file={idCliente:'a1',recursoId:'41',revision:3};

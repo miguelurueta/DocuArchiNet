@@ -1,5 +1,8 @@
 # DOC-130 — Reutilización E2E, 2026-11-30
 
+Resultado posterior: [lote63 completado y documento confirmado por SELECT](doc130-resultado-real-lote63-20261130.md),
+conservando la parada del guion E2E y sus límites de cobertura.
+
 Estado posterior: [esquema verificado y DLL activa; E2E detenida en el contrato de fecha](doc130-esquema-activo-e2e-detenida-20261130.md).
 El guion quedó corregido y131 pruebas locales pasaron; la E2E no se repitió.
 Los apartados siguientes conservan los cortes previos.
@@ -69,5 +72,6 @@ El comando privado ya está preparado con `--profile`, `--name-profile` y `--sce
 | `safeNameResult` | `tools/e2e/scripts/run-doc111-importacion-carpetas.cjs:181` | línea, modo, manifiesto: acepta cobertura parcial explícita de la misma ventana. |
 | `createDriver` | `tools/e2e/tests/support/doc111-importacion-carpetas.cjs:214` | sesión, perfil, autorización, opciones: preserva transporte y diagnóstico público cerrado. |
 | `createSelectControls` | `tools/e2e/tests/support/doc111-importacion-carpetas.cjs:296` | query: snapshotNombre conserva hash HEX y exige vínculo de auditoría. |
+| `safeNameFailureCode` | `tools/e2e/tests/support/doc130-correccion-nombre.cjs:81` | error: clasificación cerrada DOC130 para conservar categoría del comprobador sin mensajes privados. |
 
 Huella agregada LF del soporte verificado: `2a714722f21abe550be38e00dea22ea527fd0983d98f9a685e1cbef1223547a1`. Resumen por archivo y log conservados en `e2e-reuso-resultado.json`, excluido de Git.

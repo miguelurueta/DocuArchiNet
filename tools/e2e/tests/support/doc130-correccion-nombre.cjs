@@ -78,4 +78,13 @@ async function runSingleFileWindow({auth,profile,bytes,manifest,authorization,qu
   finally{onControl({kind:'POSTFLIGHT',status:postflight});}
  }
 }
-module.exports={validateWindow,runSingleFileWindow};
+function safeNameFailureCode(error){
+ const message=error?.message||'';
+ if(/^DOC111_[A-Z_]{3,70}$/.test(message))return message;
+ if(message==='DOC117_CORRECTED_DOCUMENT_NOT_CONFIRMED')return 'DOC111_NAME_STORAGE_RESPONSE_NOT_CONFIRMED';
+ if(/^DOC114_[A-Z_]{3,70}$/.test(message))return 'DOC111_NAME_PLAN_CONTROL_FAILED';
+ if(error instanceof TypeError)return 'DOC111_NAME_CHECK_TYPE_ERROR';
+ if(error instanceof SyntaxError)return 'DOC111_NAME_STORED_JSON_INVALID';
+ return 'DOC111_NAME_CHECK_FAILED';
+}
+module.exports={validateWindow,runSingleFileWindow,safeNameFailureCode};

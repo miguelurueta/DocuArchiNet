@@ -1,5 +1,8 @@
 # DOC-130 — Esquema verificado, DLL activa y E2E detenida
 
+Continuación posterior: [resultado real del lote63 confirmado por SELECT](doc130-resultado-real-lote63-20261130.md).
+El rechazo de fecha y los datos siguientes corresponden a la ventana anterior.
+
 Tras «implementado», se continuó el alcance previamente autorizado de IIS local
 HTTPS/GESTOR, cuenta141/empresa2, nivel7/publicación47 y un único PDF sintético.
 Ventana nueva `6b6a70e56cd978b0c3d50c0d03e44b7f`, fuentes `b2ca7c80`; conserva

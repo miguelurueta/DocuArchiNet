@@ -24,12 +24,12 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
   test.skip(process.env.DOC111_E2E_AUTHORIZED !== 'true' || process.env.DOC111_E2E_SCENARIO !== mode,
     'NO_EJECUTADO: requiere autorizacion DOC-111 especifica de ambiente, cuenta, efectos, descartables y SELECT.');
   const authorization = Object.fromEntries(['environment','account','effects','discardable','select'].map(k => [k,process.env['DOC111_AUTH_' + k.toUpperCase()] === 'true']));
-  let auth,stage='PRECHECK';
+  let auth,stage='PRECHECK',nameProfile;
   try {
     let profile = validateProfile(JSON.parse(process.env.DOC111_E2E_PROFILE));
     const diagnosticOnly=process.env.DOC111_E2E_DIAGNOSE==='true';
     const verifyLot=process.env.DOC111_E2E_VERIFY_LOT;
-    const nameProfile=process.env.DOC111_E2E_NAME_PROFILE?require('./support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(process.env.DOC111_E2E_NAME_PROFILE),profile):null;
+    nameProfile=process.env.DOC111_E2E_NAME_PROFILE?require('./support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(process.env.DOC111_E2E_NAME_PROFILE),profile):null;
     if(nameProfile){
       if(!['LOTE','EXPEDIENTE'].includes(mode)||diagnosticOnly||verifyLot||process.env.DOC111_E2E_RESUME_LOT||process.env.DOC111_E2E_PARTIAL_PROPOSAL||process.env.DOC111_E2E_DEGRADATION_PROFILE)throw Error('DOC111_NAME_SCOPE_INVALID');
       assertAuthorizations(authorization);
@@ -86,7 +86,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw new Error('DOC111_CODE_CHANGED');
     console.log((verifyLot?'DOC111_COMPLETED_VERIFICATION_RESULT=':reconcileAttempt?'DOC111_RECONCILE_RESUME_RESULT=':resumeLot?'DOC111_RESUME_RESULT=':'DOC111_REC_RESULT=') + JSON.stringify({status:'PASS',...result,head:code.head,codeSha256:code.scopeSha256,driverSha256}));
   }catch(error){
-    const code = /^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
+    const code = nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
     const observed=loginObservation(error?.loginObservation);
     console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(stage==='LOGIN'&&observed?{loginObservation:observed}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
     throw new Error(code); // Sin causa/stack de HTTP, SQL, login o payloads privados.

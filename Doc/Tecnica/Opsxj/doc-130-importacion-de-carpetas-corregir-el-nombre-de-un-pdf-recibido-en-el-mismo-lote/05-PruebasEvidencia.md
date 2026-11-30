@@ -10,7 +10,7 @@ Cliente final dirigido42/42, harness nativo2/2 con12 casos DOC130 y9 estados de 
 
 ## QA/E2E WebForms
 
-QA visual local por Codex con fixtures/API sintéticos; no firma humana. Herramientas E2E y controles SELECT existentes ampliados; ocho pruebas locales del soporte rechazan autorizaciones anteriores/fuera de alcance y garantizan transporte sin retry. N01–N05 reales NO_EJECUTADO: autorización nueva de ambiente/cuentas/datos/efectos e instalación manual necesarias. No cerrar aceptación operativa con mocks o con autorizaciones consumidas.
+QA visual local por Codex con fixtures/API sintéticos; no firma humana. Recorrido real de un PDF ejecutado en lote63: el guion terminó STOPPED y un control independiente de21 SELECT confirmó lote/archivo completados, documento19271 único, nombre corregido y original conservado. No se repitieron escrituras. Otra cuenta, concurrencia/acuse perdido, recuperación y lote histórico permanecen sin acreditar; E2E integral abierta. Se conserva el fallo del ejecutor y su causa concreta no retenida. [Resultado real](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-resultado-real-lote63-20261130.md). Última regresión local del soporte:132/132.
 
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).
 

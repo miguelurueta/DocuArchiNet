@@ -10,6 +10,8 @@ Corregir el nombre de almacenamiento de un PDF recibido en el mismo archivo/lote
 
 ## Alcance y compatibilidad
 
-31/33 tareas locales completas. Conserva original/plan/bytes/huellas/identidades; proyecta únicamente NOMBRE automático comprobado. La experiencia moderna y sus autorizaciones se conservan. Dos tareas abiertas: E2E autenticada y cierre integral. No hay SQL ejecutado ni DLL activada en IIS.
+31/33 tareas completas. Conserva original/plan/bytes/huellas/identidades; proyecta únicamente NOMBRE automático comprobado. Esquema verificado y DLL activa en IIS local. El lote63 quedó completado con un documento y nombre corregido; un control SELECT independiente confirmó el resultado físico después de la parada del guion E2E. E2E integral y cierre siguen abiertos.
+
+[Resultado real y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-resultado-real-lote63-20261130.md).
 
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).
