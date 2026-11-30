@@ -36,13 +36,18 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim fisicos As New Dictionary(Of String, String)(StringComparer.Ordinal)
         Dim campos = CamposNucleo(autoridad, c, fisicos)
         If fisicos.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count() <> fisicos.Count Then Throw Invalida()
-        'NOMBRE es una columna automatica; no exige un indice visible del perfil.
-        Dim columnaNombre = Leer(_da, "SELECT ic.DATA_TYPE,ic.CHARACTER_MAXIMUM_LENGTH,ic.CHARACTER_SET_NAME FROM system1 s INNER JOIN information_schema.COLUMNS ic ON ic.TABLE_SCHEMA=DATABASE() AND ic.TABLE_NAME=s.NOMBRE AND ic.COLUMN_NAME='NOMBRE' WHERE s.id_gabinete=@gabinete LIMIT 2", "@gabinete", c.GabineteId.Value)
-        If columnaNombre.Rows.Count <> 1 OrElse columnaNombre.Rows(0).IsNull("CHARACTER_MAXIMUM_LENGTH") Then Throw Invalida()
+        'Legacy solo materializa NOMBRE si esta configurado como visible.
+        'El original siempre queda en el inventario y en el indice del expediente.
+        Dim columnaNombre = Leer(_da, ConsultaNombreDocumento(), "@gabinete", c.GabineteId.Value, "@nombreGabinete", nombre)
+        If columnaNombre.Rows.Count <> 1 OrElse Convert.ToString(columnaNombre.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Throw Invalida()
         Dim nombreFisico = columnaNombre.Rows(0)
-        If Not {"char", "varchar", "text", "tinytext", "mediumtext", "longtext"}.Contains(Convert.ToString(nombreFisico("DATA_TYPE"), CultureInfo.InvariantCulture), StringComparer.Ordinal) Then Throw Invalida()
-        Dim capacidadNombre As New OpcionPerfilImportacion With {.Tipo = "TEXTO", .Requerida = True, .Longitud = CInt(Math.Min(Integer.MaxValue, Convert.ToInt64(nombreFisico("CHARACTER_MAXIMUM_LENGTH"), CultureInfo.InvariantCulture))), .Charset = Convert.ToString(nombreFisico("CHARACTER_SET_NAME"), CultureInfo.InvariantCulture)}
-        If Not ValorCompatible(capacidadNombre, comando.Archivo.NombreOriginal) Then Throw Invalida()
+        Dim visible = NombreDocumentoVisible(nombreFisico)
+        If Not visible.HasValue OrElse (nombreFisico.IsNull("DATA_TYPE") AndAlso visible.Value) Then Throw Invalida()
+        If Not nombreFisico.IsNull("DATA_TYPE") Then
+            If nombreFisico.IsNull("CHARACTER_MAXIMUM_LENGTH") OrElse Not {"char", "varchar", "text", "tinytext", "mediumtext", "longtext"}.Contains(Convert.ToString(nombreFisico("DATA_TYPE"), CultureInfo.InvariantCulture), StringComparer.Ordinal) Then Throw Invalida()
+            Dim capacidadNombre As New OpcionPerfilImportacion With {.Tipo = "TEXTO", .Requerida = True, .Longitud = CInt(Math.Min(Integer.MaxValue, Convert.ToInt64(nombreFisico("CHARACTER_MAXIMUM_LENGTH"), CultureInfo.InvariantCulture))), .Charset = Convert.ToString(nombreFisico("CHARACTER_SET_NAME"), CultureInfo.InvariantCulture)}
+            If Not ValorCompatible(capacidadNombre, comando.Archivo.NombreOriginal) Then Throw Invalida()
+        End If
         Dim datos As New DatosAlmacenamientoImportacion With {.GabineteNombre = nombre, .TipologiaNombre = tipos(0).text, .ClaseDocumentoId = clase("id"), .ClaseDocumentoNombre = clase("nombre"), .TipoArchivoId = formato}
         For Each valor In valores.Where(Function(v) v.DestinoTipo = "INDICE_GABINETE")
             If Not fisicos.ContainsKey(valor.DestinoRef) Then Throw Invalida()
@@ -50,6 +55,22 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Next
         comando.ValidarDatos(datos)
         Return datos
+    End Function
+
+    Private Shared Function ConsultaNombreDocumento() As String
+        Dim configuracion = " FROM detalle_gabienete dn WHERE dn.GABINETE=s.NOMBRE AND UPPER(dn.CAMPO)='NOMBRE'"
+        Return "SELECT ic.DATA_TYPE,ic.CHARACTER_MAXIMUM_LENGTH,ic.CHARACTER_SET_NAME," &
+            "EXISTS(SELECT 1 FROM information_schema.TABLES t WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=s.NOMBRE) AS tabla_presente," &
+            "(SELECT COUNT(*)" & configuracion & ") AS nombre_configuraciones,(SELECT COALESCE(MAX(dn.VISIBLE),-1)" & configuracion & ") AS nombre_visible" &
+            " FROM system1 s LEFT JOIN information_schema.COLUMNS ic ON ic.TABLE_SCHEMA=DATABASE() AND ic.TABLE_NAME=s.NOMBRE AND ic.COLUMN_NAME='NOMBRE' WHERE s.id_gabinete=@gabinete AND s.NOMBRE=@nombreGabinete LIMIT 2"
+    End Function
+
+    Private Shared Function NombreDocumentoVisible(fila As DataRow) As Nullable(Of Boolean)
+        Dim cantidad = Convert.ToString(fila("nombre_configuraciones"), CultureInfo.InvariantCulture), visible = Convert.ToString(fila("nombre_visible"), CultureInfo.InvariantCulture)
+        If cantidad = "0" AndAlso visible = "-1" Then Return False
+        If cantidad = "0" AndAlso visible = "0" Then Return False
+        If cantidad <> "1" OrElse Not {"0", "1"}.Contains(visible) Then Return Nothing
+        Return visible = "1"
     End Function
 
     'Solo SELECT por los IDs conocidos. No busca por nombre para atribuir un
@@ -67,8 +88,12 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion, identidad = comando.Raiz.IdentidadExpediente
         If resultado.OrigenGabinete <> c.OrigenGabinete OrElse resultado.GabineteId <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(identidad) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(comando.Archivo.ValoresEfectivos) Then Return False
         If Not MySqlImportacionCarpetasRepository.LeerClasificacionExpedienteConocido(contexto, identidad, c, Function(sql, parametros) consultar("RA", sql, parametros)) Then Return False
+        Dim metadatosNombre = consultar("DA", ConsultaNombreDocumento(), New Object() {"@gabinete", c.GabineteId.Value, "@nombreGabinete", datos.GabineteNombre})
+        If metadatosNombre Is Nothing OrElse metadatosNombre.Rows.Count <> 1 OrElse Convert.ToString(metadatosNombre.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Return False
+        Dim nombrePresente = Not metadatosNombre.Rows(0).IsNull("DATA_TYPE"), visible = NombreDocumentoVisible(metadatosNombre.Rows(0))
+        If Not visible.HasValue OrElse (Not nombrePresente AndAlso visible.Value) Then Return False
         Dim parametrosSql As New List(Of Object) From {"@documento", resultado.DocumentoId, "@inventario", resultado.InventarioId, "@gabinete", c.GabineteId.Value}
-        Dim campos = "g.ID AS documento,g.ID_INVENTARIO_DOCUMENTAL AS inventario,g.ID_EXPEDIENTE AS expediente,g.ID_USUARIO_GESTION AS usuario,g.NOMBRE AS nombre,s.id_gabinete AS gabinete,r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AS documento_inventario,r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE AS expediente_inventario,r.ID_EMPRESA_DOCUMENTO AS empresa,r.ID_USUARIO_GESTION AS usuario_inventario,r.NOMBRE_GABINETE AS gabinete_nombre,r.ID_TIPO_DOCUMENTO AS tipologia,r.ID_CLASE_DOCUMENTO AS clase,r.SEGUNDO_NOMBRE_DOCUMENTO AS segundo_nombre,i.expediente_archivo_ID_EXPEDIENTE AS expediente_indice,i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL AS inventario_indice,i.segundo_nombre AS nombre_indice"
+        Dim campos = "g.ID AS documento,g.ID_INVENTARIO_DOCUMENTAL AS inventario,g.ID_EXPEDIENTE AS expediente,g.ID_USUARIO_GESTION AS usuario," & If(nombrePresente, "g.NOMBRE", "NULL") & " AS nombre,s.id_gabinete AS gabinete,r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AS documento_inventario,r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE AS expediente_inventario,r.ID_EMPRESA_DOCUMENTO AS empresa,r.ID_USUARIO_GESTION AS usuario_inventario,r.NOMBRE_GABINETE AS gabinete_nombre,r.ID_TIPO_DOCUMENTO AS tipologia,r.ID_CLASE_DOCUMENTO AS clase,r.SEGUNDO_NOMBRE_DOCUMENTO AS segundo_nombre,i.expediente_archivo_ID_EXPEDIENTE AS expediente_indice,i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL AS inventario_indice,i.segundo_nombre AS nombre_indice"
         campos &= ",g.DBT AS tipo_archivo,r.FORMATO AS formato_inventario,i.formato AS formato_indice"
         'El wrapper legacy solo materializa los campos VISIBLE=1. El nombre
         'original siempre se conserva aparte en inventario e indice.
@@ -89,6 +114,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim nombreVisible = Convert.ToString(filas.Rows(0)("nombre_visible"), CultureInfo.InvariantCulture)
         If configuracionesNombre = "0" AndAlso nombreVisible = "-1" Then nombreVisible = "0"
         If Not {"0", "1"}.Contains(configuracionesNombre) OrElse Not {"0", "1"}.Contains(nombreVisible) OrElse (configuracionesNombre = "0" AndAlso nombreVisible <> "0") Then Return False
+        If Not nombrePresente AndAlso nombreVisible = "1" Then Return False
         Dim nombreFisico = If(filas.Rows(0).IsNull("nombre"), "", Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture))
         Dim esperados As New Dictionary(Of String, String)(StringComparer.Ordinal) From {{"documento", resultado.DocumentoId}, {"inventario", resultado.InventarioId}, {"expediente", identidad.ExpedienteId}, {"usuario", contexto.UsuarioRef}, {"nombre", comando.Archivo.NombreOriginal}, {"gabinete", c.GabineteId.Value.ToString(CultureInfo.InvariantCulture)}, {"documento_inventario", resultado.DocumentoId}, {"expediente_inventario", identidad.ExpedienteId}, {"empresa", contexto.AmbitoRef}, {"usuario_inventario", contexto.UsuarioRef}, {"gabinete_nombre", datos.GabineteNombre}, {"tipologia", comando.TipologiaId}, {"clase", datos.ClaseDocumentoId}, {"segundo_nombre", comando.Archivo.NombreOriginal}, {"expediente_indice", identidad.ExpedienteId}, {"inventario_indice", resultado.InventarioId}, {"nombre_indice", comando.Archivo.NombreOriginal}}
         'Solo admitir vacio/NULL cuando el catalogo no lo incluye como visible.

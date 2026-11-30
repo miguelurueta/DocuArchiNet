@@ -32,7 +32,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
         Dim repeticion = vista.Intento.Estado = "RECHAZADO"
         If Not repeticion AndAlso vista.Lote.Revision <> solicitud.revisionEsperada Then Throw NoPermitida()
-        _cerrarReservaSinInicio(CopiarReconciliacion(vista))
+        _cerrarReservaSinInicio(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
         Return New ReconciliacionRecursoImportacionResultado With {.loteId = solicitud.loteId, .intentoId = solicitud.intentoId, .raizId = vista.Raiz.RaizId, .archivoId = vista.Archivo.ArchivoId, .fase = "ALMACENAR", .estado = "CONFIRMADO", .codigo = "RESERVA_CERRADA_SIN_INICIO", .resuelta = True, .repeticion = repeticion}
     End Function
 
@@ -55,7 +55,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         If Not PuedeReconciliar(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         Dim comprobado As ResultadoEfectoImportacion
         Try
-            comprobado = _verificarReconciliacion(CopiarReconciliacion(vista))
+            comprobado = _verificarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
         Catch ex As Exception
             Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         End Try
@@ -64,7 +64,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         'El repositorio compara de nuevo la vista y la prueba ya registrada;
         'el verificador no puede sustituir IDs o valores mediante su respuesta.
         Try
-            _guardarReconciliacion(CopiarReconciliacion(vista), comprobado)
+            _guardarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista), comprobado)
         Catch ex As PerfilImportacionException
             Throw
         Catch ex As Exception

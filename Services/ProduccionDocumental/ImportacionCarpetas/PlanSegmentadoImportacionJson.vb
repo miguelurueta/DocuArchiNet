@@ -63,6 +63,15 @@ Public NotInheritable Class PlanSegmentadoImportacionJson
         Return New VistaReconciliacionImportacion With {.Plan = ClonarPlan(vista.Plan), .Lote = Clonar(vista.Lote), .Raiz = Clonar(vista.Raiz), .Archivo = Clonar(vista.Archivo), .Intento = Clonar(vista.Intento)}
     End Function
 
+    Public Shared Function DocumentoReconciliacion(vista As VistaReconciliacionImportacion) As String
+        If vista Is Nothing OrElse vista.Plan Is Nothing Then Throw Invalido()
+        If vista.Plan.EsquemaDoc <> 2US Then Return PerfilImportacionJson.Escribir(vista)
+        'La huella calculada cubre el inventario y los valores completos del
+        'plan, sin volver a serializar su agregado con el cupo de perfiles.
+        Return PerfilImportacionJson.Escribir(New With {.plan = DocumentoRecuperacion(vista.Plan), .lote = vista.Lote,
+            .raiz = vista.Raiz, .archivo = vista.Archivo, .intento = vista.Intento})
+    End Function
+
     Public Shared Function Fragmentar(plan As PlanImportacionCarpetas) As List(Of FragmentoPlanImportacion)
         If plan Is Nothing OrElse plan.EsquemaDoc <> 2 Then Throw Invalido()
         Dim salida As New List(Of FragmentoPlanImportacion)()

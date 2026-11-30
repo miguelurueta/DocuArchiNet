@@ -52,6 +52,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         DataTable Query(string origin,string sql,object[] parameters){
             Check(sql.StartsWith("SELECT ",StringComparison.Ordinal)&&!sql.Contains("DELETE ")&&!sql.Contains("UPDATE "),"Recovery physical query writes");
             var s=Sql.State;var c=s.Lot.Contexto;var cfg=s.Lot.Snapshot.Configuracion;
+            if(sql.Contains("AS tabla_presente"))return DocumentRow(new Dictionary<string,object>{{"tabla_presente","1"},{"DATA_TYPE","varchar"},{"nombre_configuraciones","1"},{"nombre_visible","1"}});
             if(origin=="RA")return DocumentRow(new Dictionary<string,object>{{"expediente","60"},{"relacion","70"},{"nivel",c.NivelRef},{"empresa",c.AmbitoRef},{"usuario",c.UsuarioRef},{"nivel_activo","1"},{"electronico","2"},{"empresa_nivel",c.AmbitoRef},{"autorizado","1"},{"fondo",cfg.FondoRef},{"instrumento",cfg.InstrumentoRef},{"area",cfg.AreaRef},{"serie",cfg.SerieRef},{"subserie",DBNull.Value},{"tipo",cfg.TipoExpedienteRef},{"unidad",cfg.UnidadDocumentalRef}});
             if(sql.StartsWith("SELECT COUNT(*)",StringComparison.Ordinal)){Check(sql.Contains("@expediente")&&!sql.Contains("NOMBRE="),"Recovery absence attributes by name");return DocumentRow(new Dictionary<string,object>{{"total",Physical?"0":"1"}});}
             Check(sql.Contains("g.ID=@documento")&&sql.Contains("g.ID_INVENTARIO_DOCUMENTAL=@inventario"),"Recovery positive searches by coincidence");

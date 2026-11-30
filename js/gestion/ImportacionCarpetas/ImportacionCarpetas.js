@@ -86,11 +86,23 @@
         }
         return file;
     }
+    function puedeCerrarReservaSinInicio(model, resource) {
+        var state=model.estado, files=model.resultados, roots=model.raices;
+        function id(value) { return typeof value==='string' && /^[1-9][0-9]{0,9}$/.test(value) && Number(value)<=4294967295; }
+        // escritorVivo tambien incluye RESERVADO: no impide solicitar la comprobacion.
+        // El servidor decide el cierre con el diario y las revisiones bajo el mutex del lote.
+        return state.loteId===model.loteId && state.estado==='EN_CURSO' && state.hayIncertidumbre===false && Number.isInteger(state.revision) && state.revision>0 &&
+            files && files.loteId===model.loteId && files.tipo==='ARCHIVOS' && files.revisionLectura===state.revision &&
+            roots && roots.loteId===model.loteId && roots.tipo==='RAICES' && roots.revisionLectura===state.revision && Array.isArray(roots.elementos) &&
+            Number.isInteger(resource.revision) && resource.revision>0 && resource.estado==='EN_CURSO' && resource.estadoRecepcion==='RECIBIDO' && resource.valoresEfectivosFijados===true && resource.tieneIntentoActivo===true && !resource.documentoId && id(resource.intentoActivoId) &&
+            roots.elementos.some(function(r){return r.recursoId===resource.raizId && r.estado==='EXPEDIENTE_CONFIRMADO' && !r.tieneIntentoActivo && id(r.expedienteId) && id(r.relacionNivelId);});
+    }
     function accionesRecurso(model, resource, raiz) {
         if (!model || !model.estado || !resource || politicaControles(model).bloquearEdicion || model.mutacionIncierta) { return []; }
         var allowed = model.estado.accionesPermitidas || [], actions = [];
         if (allowed.indexOf("SOLICITAR_VERIFICACION") !== -1 && resource.estado === "INCIERTO" && /^[1-9][0-9]*$/.test(resource.intentoActivoId || "")) { actions.push("RECONCILIAR"); }
         if (raiz && allowed.indexOf("SOLICITAR_REANUDACION") !== -1 && model.estado.loteId === model.loteId && model.estado.estado === "EN_CURSO" && model.estado.hayIncertidumbre === false && model.estado.revision > 0 && model.raices && model.raices.loteId === model.loteId && model.raices.tipo === "RAICES" && model.raices.revisionLectura === model.estado.revision && resource.revision > 0 && resource.estado === "CREANDO" && resource.tieneIntentoActivo === true && resource.puedeRetomarCreacion === true && !resource.expedienteId && !resource.relacionNivelId && typeof resource.intentoActivoId === "string" && /^[1-9][0-9]{0,9}$/.test(resource.intentoActivoId) && Number(resource.intentoActivoId) <= 4294967295) { actions.push("RETOMAR_CREACION"); }
+        if (!raiz && allowed.indexOf("SOLICITAR_CIERRE_SIN_INICIO") !== -1 && puedeCerrarReservaSinInicio(model, resource)) { actions.push("CERRAR_RESERVA"); }
         if (allowed.indexOf("SOLICITAR_AVANCE") === -1 || resource.tieneIntentoActivo) { return actions; }
         if (raiz) {
             if (resource.estado === "PENDIENTE" && !resource.expedienteId && resource.recepcionListaParaCrear === true) { actions.push("CREAR_EXPEDIENTE"); }
@@ -111,6 +123,7 @@
         if (!blocked) { return model.estado.hayIntentosActivos || model.estado.hayIncertidumbre || needsRead ? {tipo:"LOTE", fase:needsRead ? last.fase : null, fueraDePagina:true, verificable:false, requiereConsulta:needsRead} : null; }
         blocked.verificable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("RECONCILIAR") !== -1;
         blocked.retomable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("RETOMAR_CREACION") !== -1;
+        blocked.recuperable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("CERRAR_RESERVA") !== -1;
         blocked.solicitando = !!pending && last.estado === "SOLICITANDO";
         blocked.requiereConsulta = needsRead && active.indexOf(blocked) === -1;
         return blocked;
@@ -869,38 +882,45 @@
                 run(session, function () { return consultar(session, rootsFilter ? currentPage : 1); }); return;
             }
             if (name === "pagina-raices-resultado") { model.paginaRaicesResultado = value; run(session, function () { return consultar(session, model.resultados.pagina); }); return; }
-            if (name === "fase" || name === "reconciliar" || name === "detener") {
+            if (name === "fase" || name === "reconciliar" || name === "cerrar-reserva" || name === "detener") {
                 var row, phase, kind;
                 if (name === "detener") {
                     if (!model.estado || model.estado.accionesPermitidas.indexOf("SOLICITAR_DETENCION") === -1 || model.mutacionIncierta) { return; }
                 } else {
                     if (!value || !["RAICES", "ARCHIVOS"].some(function (type) { return type === value.tipo; })) { return; }
-                    kind = value.tipo === "RAICES"; phase = name === "reconciliar" ? "RECONCILIAR" : value.fase;
+                    kind = value.tipo === "RAICES"; phase = name === "reconciliar" ? "RECONCILIAR" : name === "cerrar-reserva" ? "CERRAR_RESERVA" : value.fase;
                     var resourcePage = kind ? model.raices : model.resultados;
                     row = resourcePage && resourcePage.elementos.filter(function (r) { return r.recursoId === value.id; })[0];
                     if (accionesRecurso(model, row, kind).indexOf(phase) === -1) { return; }
                     if (phase === "RETOMAR_CREACION" && !deps.confirm("Se retomará la creación del expediente en esta importación, conservando los archivos recibidos." + (model.estado.detencionSolicitada === true ? " También se levantará la detención que acabas de consultar." : "") + " ¿Retomar creación?")) { return; }
+                    if (name === "cerrar-reserva") {
+                        if (!deps.confirm("El servidor comprobará que el guardado de este archivo no haya comenzado. Solo en ese caso liberará su reserva. Se conservarán el PDF recibido, los datos y el expediente."+(model.estado.detencionSolicitada===true?" El lote seguirá detenido; recuperar este archivo no reanuda la importación.":" Después podrás reintentar el guardado; no se realizará automáticamente.")+" ¿Recuperar este archivo?")) { return; }
+                        invalidarCoordinacion(session);model.coordinacion=null;
+                    }
                 }
+                model.detalleErrorOperacion=null;
                 model.ultimaOperacion = {loteId:model.loteId,tipo:kind ? "RAICES" : "ARCHIVOS",recursoId:row && row.recursoId || null,fase:name === "detener" ? "DETENCION" : phase,estado:"SOLICITANDO"};
                 model.faseSolicitud = phase || "DETENCION";
                 run(session, function () {
-                    var operation = name === "detener" ? "SolicitarDetencion" : name === "reconciliar" ? "ReconciliarRecurso" : "AvanzarLote";
+                    var operation = name === "detener" ? "SolicitarDetencion" : name === "reconciliar" ? "ReconciliarRecurso" : name === "cerrar-reserva" ? "CerrarReservaSinInicio" : "AvanzarLote";
                     var request = {loteId:model.loteId, revisionEsperada:name === "fase" ? row.revision : model.estado.revision};
                     if (name === "fase") { request.recursoId = row.recursoId; request.fase = phase; request.claveOperacion = key(); }
                     if (phase === "RETOMAR_CREACION") { request.intentoId = row.intentoActivoId; request.revisionLoteEsperada = model.estado.revision; request.levantarDetencion = model.estado.detencionSolicitada === true; }
-                    if (name === "reconciliar") { request.intentoId = row.intentoActivoId; }
+                    if (name === "reconciliar" || name === "cerrar-reserva") { request.intentoId = row.intentoActivoId; }
                     return session.api.invocar(operation, request).then(function (result) {
                         if (active !== session) { return; }
                         if (name === "reconciliar" && result && result.loteId === model.loteId && result.intentoId === row.intentoActivoId && result.resuelta === false && result.estado === "INCIERTO") { model.ultimaOperacion.estado = "SIN_RESOLVER"; model.mensaje = "La verificación no pudo confirmar el resultado del intento. Se conserva el bloqueo sin repetir efectos."; return consultar(session, model.resultados.pagina); }
-                        if (!result || result.loteId !== model.loteId || (name === "fase" && (result.fase !== phase || result.estado !== "CONFIRMADO" || (kind ? result.raizId : result.archivoId) !== row.recursoId)) || (name === "reconciliar" && (result.intentoId !== row.intentoActivoId || result.resuelta !== true || result.estado !== "CONFIRMADO")) || (name === "detener" && result.detencionSolicitada !== true && ["COMPLETADO", "FALLIDO"].indexOf(result.estado) === -1)) {
+                        if (!result || result.loteId !== model.loteId || (name === "fase" && (result.fase !== phase || result.estado !== "CONFIRMADO" || (kind ? result.raizId : result.archivoId) !== row.recursoId)) || (name === "reconciliar" && (result.intentoId !== row.intentoActivoId || result.resuelta !== true || result.estado !== "CONFIRMADO")) || (name === "cerrar-reserva" && (result.intentoId !== row.intentoActivoId || result.archivoId !== row.recursoId || result.raizId !== row.raizId || result.fase !== "ALMACENAR" || result.codigo !== "RESERVA_CERRADA_SIN_INICIO" || result.resuelta !== true || result.estado !== "CONFIRMADO" || result.documentoId || result.inventarioId)) || (name === "detener" && result.detencionSolicitada !== true && ["COMPLETADO", "FALLIDO"].indexOf(result.estado) === -1)) {
                             var invalid = new Error("RESPUESTA_INVALIDA"); invalid.resultadoIncierto = true; throw invalid;
                         }
                         model.ultimaOperacion.estado = "CONFIRMADA";
+                        if(name === "cerrar-reserva"){model.ultimaOperacion.codigo=result.codigo;}
                         model.ultimaOperacion.resultadoConfirmado = {};
                         ["intentoId","expedienteId","relacionNivelId","documentoId","inventarioId","gabineteId"].forEach(function (field) { if (validId(String(result[field]))) { model.ultimaOperacion.resultadoConfirmado[field] = String(result[field]); } });
                         model.mensaje = phase === "MATERIALIZAR_VALORES" ? "Índices preparados para el archivo " + row.recursoId + ". Todavía falta almacenar el documento; utiliza Almacenar archivo cuando esté disponible." : phase === "ALMACENAR" ? "Almacenamiento confirmado para el archivo " + row.recursoId + ". Consulta el estado de la carpeta y del lote para revisar sus pendientes." : ["CREAR_EXPEDIENTE","RETOMAR_CREACION"].indexOf(phase) !== -1 ? "Creación confirmada para la carpeta " + row.recursoId + ". Continúa con Preparar índices en los archivos disponibles; no se almacenan automáticamente." : "Operación confirmada. Consulta el estado actualizado.";
+                        if(name === "cerrar-reserva"){model.mensaje="Reserva liberada sin iniciar el guardado. El archivo todavía no se ha almacenado."+(model.estado.detencionSolicitada===true?" El lote sigue detenido; la recuperación no reanuda el proceso.":" Consulta su siguiente acción disponible para continuar.");}
                         return consultar(session, model.resultados.pagina);
-                    }).catch(function (error) { error.fase = phase; if (["CONFIRMADA","SIN_RESOLVER"].indexOf(model.ultimaOperacion.estado) !== -1) { error.lecturaPosterior = model.ultimaOperacion.estado === "CONFIRMADA"; model.mutacionIncierta = true; throw error; } model.mutacionIncierta = true; model.ultimaOperacion.estado = "SIN_CONFIRMAR"; model.ultimaOperacion.codigo = /^[A-Z][A-Z0-9_]{0,63}$/.test(error.codigo || "") ? error.codigo : "RESPUESTA_NO_CONFIRMADA"; model.ultimaOperacion.operacionId = error.operacionId || null; model.ultimaOperacion.intentoId = error.intentoId || row && row.intentoActivoId || null; throw error; });
+                    }).catch(function (error) { error.fase = phase; if (["CONFIRMADA","SIN_RESOLVER"].indexOf(model.ultimaOperacion.estado) !== -1) { error.lecturaPosterior = model.ultimaOperacion.estado === "CONFIRMADA"; model.mutacionIncierta = true; throw error; } model.mutacionIncierta = true; model.ultimaOperacion.estado = "SIN_CONFIRMAR"; model.ultimaOperacion.codigo = /^[A-Z][A-Z0-9_]{0,63}$/.test(error.codigo || "") ? error.codigo : "RESPUESTA_NO_CONFIRMADA"; model.ultimaOperacion.operacionId = error.operacionId || null; model.ultimaOperacion.intentoId = error.intentoId || row && row.intentoActivoId || null; if(row && session.api.detalleOperacion){model.detalleErrorOperacion=session.api.detalleOperacion(error,{tipo:kind?'RAICES':'ARCHIVOS',id:row.recursoId,fase:phase,nombre:row.nombre,rutaRelativa:row.rutaRelativa});} throw error; });
                 }); return;
             }
             if (name === "enviar") {

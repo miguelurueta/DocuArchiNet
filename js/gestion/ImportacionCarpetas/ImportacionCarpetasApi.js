@@ -4,7 +4,7 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote"];
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
     }
@@ -208,7 +208,7 @@
     }
     function detalleOperacion(error, reference) {
         if (!error || !reference || ["ACCESO_DENEGADO","SESION_REQUERIDA","SOLICITUD_NO_VERIFICADA"].indexOf(error.codigo) !== -1) { return null; }
-        var phases={RECEPCION:"Recepción del PDF",CREAR_EXPEDIENTE:"Creación del expediente",RETOMAR_CREACION:"Reanudación del expediente",MATERIALIZAR_VALORES:"Preparación de índices",ALMACENAR:"Guardado del documento"};
+        var phases={RECEPCION:"Recepción del PDF",CREAR_EXPEDIENTE:"Creación del expediente",RETOMAR_CREACION:"Reanudación del expediente",MATERIALIZAR_VALORES:"Preparación de índices",ALMACENAR:"Guardado del documento",CERRAR_RESERVA:"Recuperación del archivo"};
         if (!Object.prototype.hasOwnProperty.call(phases,reference.fase)) { return null; }
         var known=Object.prototype.hasOwnProperty.call(diagnosticos,error.codigo), code=known?error.codigo:"RESPUESTA_INVALIDA";
         var cause=known?diagnosticos[code]:"No se pudo identificar la causa con la respuesta recibida.";
@@ -218,7 +218,12 @@
         var relative=text(reference.rutaRelativa,1024);if(/^(?:[A-Za-z]:|[\\/])/.test(relative)){relative='';}
         var confirmed=error.lecturaPosterior===true;
         return {titulo:confirmed?"Operación confirmada; consulta pendiente":code==='TIEMPO_AGOTADO'?"Se agotó el tiempo de espera":code==='ERROR_RED'||code==='ERROR_TRANSPORTE'?"Se interrumpió la comunicación":"No se pudo completar la fase",
-            causa:cause,codigo:code,fase:phases[reference.fase],tipo:reference.tipo,nombre:text(reference.nombre,255),rutaRelativa:relative,
+            causa:cause,codigo:code,httpStatus:Number.isInteger(error.httpStatus)&&error.httpStatus>=100&&error.httpStatus<=599?error.httpStatus:null,
+            incidencias:(Array.isArray(error.incidencias)?error.incidencias:[]).slice(0,128).map(function(item){
+                var knownIncident=item&&Object.prototype.hasOwnProperty.call(diagnosticos,item.Codigo);
+                var field=item&&typeof item.Campo==='string'&&/^(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)$/.test(item.Campo)?item.Campo:'seleccion';
+                return {campo:field,codigo:knownIncident?item.Codigo:'COMPROBACION_NO_COMPLETADA',mensaje:detalleIncidencia(item)};
+            }),fase:phases[reference.fase],tipo:reference.tipo,nombre:text(reference.nombre,255),rutaRelativa:relative,
             id:/^[1-9][0-9]{0,9}$/.test(reference.recursoId||reference.id||'')&&Number(reference.recursoId||reference.id)<=4294967295?reference.recursoId||reference.id:null,
             posicion:Number.isInteger(reference.posicion)&&reference.posicion>0&&Number.isInteger(reference.total)&&reference.posicion<=reference.total?reference.posicion:null,total:reference.total,
             certeza:confirmed?"La operación quedó confirmada. Falló la consulta posterior; el resultado confirmado se conserva.":error.resultadoIncierto?"Todavía no se sabe si esta operación terminó. El servidor puede seguir procesándola.":"Esta solicitud no obtuvo una confirmación válida. Revisa el estado registrado del recurso.",
@@ -311,7 +316,7 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
             var result = transport.catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }
