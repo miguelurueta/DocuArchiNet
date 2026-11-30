@@ -6,12 +6,15 @@ using System.Text.RegularExpressions;
 
 public static partial class ImportacionCarpetasBehaviorTests {
     static void NombreSchemaCases(){
+        foreach(var file in new[]{"doc130-schema.sql","doc130-schema-manual.sql"})NombreSchemaFileCases(file);
+    }
+    static void NombreSchemaFileCases(string file){
         var tables=new DataTable();foreach(var c in new[]{"TABLE_NAME","ENGINE","TABLE_COLLATION"})tables.Columns.Add(c);
         var columns=new DataTable();foreach(var c in new[]{"TABLE_NAME","COLUMN_NAME","COLUMN_TYPE","IS_NULLABLE","CHARACTER_SET_NAME","COLLATION_NAME"})columns.Columns.Add(c);
         var indexes=new DataTable();foreach(var c in new[]{"TABLE_NAME","INDEX_NAME","NON_UNIQUE","SEQ_IN_INDEX","COLUMN_NAME"})indexes.Columns.Add(c);
         var references=new DataTable();foreach(var c in new[]{"TABLE_NAME","CONSTRAINT_NAME","COLUMN_NAME","REFERENCED_TABLE_NAME","REFERENCED_COLUMN_NAME","ORDINAL_POSITION","UPDATE_RULE","DELETE_RULE"})references.Columns.Add(c);
         // Derivar la definición del SQL entregado; no copiar el catálogo del validador.
-        var sql=File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"doc130-schema.sql"));
+        var sql=File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,file));
         foreach(Match table in Regex.Matches(sql,@"CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\) ENGINE")){
             var name=table.Groups[1].Value;tables.Rows.Add(name,"InnoDB","ascii_bin");
             foreach(var line in table.Groups[2].Value.Split('\n').Select(s=>s.Trim().TrimEnd(','))){
@@ -34,6 +37,6 @@ public static partial class ImportacionCarpetasBehaviorTests {
             x=>x[3].Rows.RemoveAt(0),x=>x[3].Rows[0]["DELETE_RULE"]="CASCADE"
         };
         foreach(var mutate in mutations){var copy=baseline.Select(t=>t.Copy()).ToArray();mutate(copy);Check(!valid(copy),"DOC130 partial or incompatible schema accepted");}
-        Console.WriteLine("DOC130 schema contract: SQL definition plus 9 incompatible/partial states passed; no DDL executed");
+        Console.WriteLine("DOC130 schema contract ("+file+"): SQL definition plus 9 incompatible/partial states passed; no DDL executed");
     }
 }

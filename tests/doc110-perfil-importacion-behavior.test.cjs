@@ -149,6 +149,7 @@ function compileBehaviorHarness(directory) {
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json'),path.join(directory,'doc128-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc130-compatibilidad.json'),path.join(directory,'doc130-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema.sql'));
+    fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema-manual.sql'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json'),path.join(directory,'doc111-esquema-instalado-mysql51.json'));
     return { exe };
 }

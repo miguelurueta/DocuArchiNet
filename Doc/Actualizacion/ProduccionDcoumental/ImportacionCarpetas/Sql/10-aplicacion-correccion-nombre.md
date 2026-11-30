@@ -1,5 +1,39 @@
 # DOC-130 — Aplicación manual del esquema de nombres
 
+## Archivo para ejecutar completo desde el administrador MySQL
+
+Usar [10-instalar-correccion-nombre-mysql51.sql](10-instalar-correccion-nombre-mysql51.sql)
+seleccionando la misma base RA que contiene las tablas `ra_integracion_*` de
+importación. Ejecutar el archivo completo en una misma conexión con la cuenta
+autorizada para CREATE TABLE. Incluye la activación y el contenido íntegro del
+SQL10; no requiere pegar una instrucción previa ni usar SOURCE o cambiar DELIMITER.
+El script termina restableciendo la variable de activación a 0.
+Configurar el cliente SQL para detenerse al primer error, sin continuar ni
+reintentar automáticamente una instalación parcial.
+
+Conserva el prefijo `ra_integracion_`, INT UNSIGNED, InnoDB, ASCII/ascii_bin y
+ON DELETE/UPDATE RESTRICT de los scripts 02/08 de esta misma carpeta. Crea las
+tablas nuevas en orden: `ra_integracion_nombre_correccion` y después
+`ra_integracion_intento_nombre`. No cambia la configuración de claves foráneas.
+
+El archivo [10-correccion-nombre-mysql51.sql](10-correccion-nombre-mysql51.sql)
+sigue siendo el contrato protegido: sin activación previa su DDL no se ejecuta.
+El instalador manual incorpora ese contrato literalmente; si cambia, actualizar
+también su copia incluida. Ambos archivos se validan con el comprobador real del
+repositorio y los casos de instalación parcial/incompatible del harness existente.
+
+La instalación manual comprende estas dos tablas. El índice de SQL09 se comprueba
+como prerrequisito separado; este archivo no lo altera. Las verificaciones y los
+límites siguientes aplican a ambas formas de ejecución.
+
+Compatibilidad contrastada con el [manual oficial MySQL 5.1](https://downloads.mysql.com/docs/refman-5.1-en.pdf#page=1438):
+CREATE TABLE admite PREPARE/EXECUTE; las comprobaciones usan metadatos disponibles
+en MySQL 5.1 GA. La [sección REFERENTIAL_CONSTRAINTS](https://downloads.mysql.com/docs/refman-5.1-en.pdf#page=2532)
+documenta UPDATE_RULE y DELETE_RULE, que ahora se muestran en el postflight,
+igual que en el validador del repositorio.
+
+## Verificaciones e instalación parcial
+
 El script 10 entrega dos tablas adicionales; no modifica recepción, plan,
 inventario, bytes ni nombres históricos. Su presencia en Git no acredita
 instalación. Ejecutarlo exige autorización específica de ambiente/base/DDL.
