@@ -42,4 +42,10 @@ async function inspectPublications({manifest,auth,profile,authorization,createCl
  const results=manifest.cases.map(c=>{const hits=seen.filter(s=>s.VersionId===c.versionId);check(hits.length===1,'PUBLICATION_NOT_UNIQUE');const proof=comparePublication(c,hits[0],manifest.cabinetId);onPublication?.(c,structuredClone(hits[0]));return proof;});
  return {status:'PASS',scenario:'ALM-01-PUBLICATIONS-READONLY',manifestSha256:sha(manifest),publications:results,preparations:0,confirmations:0,uploads:0,documents:0,rootAbsenceVerified:false,executionAuthorized:false};
 }
-module.exports={validateManifest,comparePublication,inspectPublications,sha};
+async function verifyCorrectedNameStorage(controls,view,rootId,result,expected,nombre){
+ check(result&&result.estado==='CONFIRMADO'&&typeof nombre==='string'&&nombre.length>0,'CORRECTED_DOCUMENT_NOT_CONFIRMED');
+ // Reutiliza la comprobación por IDs de documento, gabinete e incorporación.
+ await controls.verifyKnownDocument(view,rootId,result,expected,nombre);
+ return {status:'PASS',scenario:'E2E-N04',documentId:result.documentoId,inventoryId:result.inventarioId};
+}
+module.exports={verifyCorrectedNameStorage,validateManifest,comparePublication,inspectPublications,sha};

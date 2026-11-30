@@ -381,3 +381,7 @@
 #doc111-importacion .doc128-import-date input { max-width:100%; min-width:0; }
 #doc111-importacion .doc128-date-error { color:#9f1d20; font-size:13px; }
 @media(max-width:720px){#doc111-importacion .doc120-operation-detail{grid-template-columns:minmax(0,1fr);gap:3px}#doc111-importacion .doc120-operation-detail dd{margin-bottom:7px}}
+.doc111-dialog .doc130-name{border:1px solid #8ba7c0;border-radius:8px;padding:16px;margin:12px 0;background:#f5f9fc;overflow-wrap:anywhere}
+.doc111-dialog .doc130-name-fields{display:grid;gap:8px;min-width:0}
+.doc111-dialog .doc130-name-fields input,.doc111-dialog .doc130-name-fields textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #66798b;border-radius:4px}
+.doc111-dialog .doc130-name-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}

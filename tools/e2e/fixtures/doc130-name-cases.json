@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "issueKey": "DOC-130",
+  "status": "PROPOSED_NOT_EXECUTED",
+  "scopeFromAuthorizedWindow": true,
+  "firstUnexpectedFailureStops": true,
+  "automaticRetries": 0,
+  "cases": [
+    {"id":"E2E-N01","mode":"SELECT_AND_HTTP_READ","actions":["ConsultarCorreccionNombre","Consultar con otra cuenta expresamente autorizada"],"assertions":["Lectura propia autorizada","Rechazo sin datos a cuenta o empresa ajena","Estado y originales sin cambios"]},
+    {"id":"E2E-N02","mode":"AUTHORIZED_CORRECTION","helper":"runNameCorrectionRoundTrip","actions":["CorregirNombreArchivo","Reabrir mediante conductor existente","ConsultarCorreccionNombre con la misma clave"],"assertions":["Una versión nueva y auditoría","Originales e intentos sin cambios","Detención conservada","Sin escritor ni reanudación"]},
+    {"id":"E2E-N03","mode":"AUTHORIZED_CONCURRENCY_OR_LOST_ACK","actions":["Usar dos sesiones o el interceptor de respuesta perdida existente","Solicitar correcciones sobre la misma revisión","Consultar claves sin retry automático"],"assertions":["Una sola corrección confirmada en la carrera","Conflicto previsto o acuse resuelto por consulta","Ningún escritor iniciado"]},
+    {"id":"E2E-N04","mode":"AUTHORIZED_RECOVERY_AND_STORAGE","helper":"verifyCorrectedNameStorage","actions":["Recuperar archivo con el control existente","Corregir nombre del mismo archivo","Continuación explícita autorizada","Guardar solo el archivo autorizado","Comprobar destinos por IDs"],"assertions":["Reserva probada sin inicio antes de corregir","Un único documento del mismo archivo/lote","Nombre efectivo coherente","Inventario de entrada y bytes conservados"]},
+    {"id":"E2E-N05","mode":"SELECT_AND_HTTP_READ","actions":["Consultar lote sin correcciones con conductores existentes","Cambiar filtros","Consultar resultados confirmados"],"assertions":["Comportamiento histórico conservado","Ninguna mutación durante la consulta"]}
+  ]
+}

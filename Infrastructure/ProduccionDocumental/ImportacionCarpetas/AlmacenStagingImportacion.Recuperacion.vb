@@ -27,7 +27,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Autorizar(contexto)
         Dim inicio = copia.Inicio
         If inicio.LoteId <> _lote.LoteId OrElse inicio.RaizId <> _archivo.RaizId OrElse inicio.ArchivoId <> _archivo.ArchivoId OrElse inicio.IntentoId <> _archivo.IntentoActivoId OrElse inicio.UsuarioRef <> contexto.UsuarioRef OrElse inicio.AmbitoRef <> contexto.AmbitoRef OrElse inicio.NivelRef <> contexto.NivelRef OrElse inicio.RevisionLote > _lote.Revision OrElse inicio.RevisionArchivo > _archivo.Revision Then Throw Incierto()
-        If inicio.ContextoHash <> HuellaStagingV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> _lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaStagingV2(New With {_archivo.StagingRef, _archivo.BytesRecibidos, _archivo.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaStagingV2(_archivo.ValoresEfectivos) Then Throw Incierto()
+        If inicio.ContextoHash <> HuellaStagingV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> _lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaStagingV2(New With {_archivo.StagingRef, _archivo.BytesRecibidos, _archivo.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaStagingV2(CorreccionNombreImportacion.ValoresAlmacenamiento(_archivo)) Then Throw Incierto()
         If inicio.Original.NodoRef <> EpocaStagingV2 Then Throw NoDisponible()
         Return AbrirOriginalV2(contexto, inicio.Original)
     End Function

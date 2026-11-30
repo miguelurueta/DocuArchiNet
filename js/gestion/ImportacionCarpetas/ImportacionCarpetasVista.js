@@ -146,6 +146,7 @@
             action(name, value);
         }
         function change(event) { if (event.type === "change" && event.target.getAttribute("data-doc111-profile") === "1") { action("perfil", event.target.value); }
+            if(event.target.hasAttribute('data-doc130-field')){action(event.target.getAttribute('data-doc130-field')==='nombre'?'editar-nombre':'motivo-nombre',event.target.value);}
             if(event.type==="change" && event.target.hasAttribute("data-doc128-fecha")){action("fecha-importacion",event.target.value);}
             if (event.target.hasAttribute("data-doc111-filter")) { var group = event.target.closest("[data-doc111-filtros]"), key = group.getAttribute("data-doc111-filtros"); filterDrafts[key] = filterDrafts[key] || {}; Array.prototype.forEach.call(group.querySelectorAll("[data-doc111-filter]"), function (field) { filterDrafts[key][field.getAttribute("data-doc111-filter")] = field.value; }); }
         }
@@ -291,6 +292,26 @@
             if(!queryModal.open){queryModal.showModal();}
         }
 
+        function renderNombre(model) {
+            var c=model.correccionNombre;if(!c || c.loteId!==model.loteId){return;}
+            var data=c.datos,box=node('section',undefined,'doc130-name'),heading=node('h3','Nombre del archivo '+c.archivoId),fields=node('div',undefined,'doc130-name-fields'),nameId='doc130-nombre-'+c.archivoId,reasonId='doc130-motivo-'+c.archivoId,errorId='doc130-error-'+c.archivoId;
+            heading.tabIndex=-1;box.setAttribute('data-doc130-editor','');box.setAttribute('aria-label','Corrección del nombre');
+            add(box,heading,node('p','Nombre original: '+data.nombreOriginal),node('p','Nombre de almacenamiento: '+data.nombreEfectivo),node('p','La corrección conserva el PDF, la tipología y los índices del plan. Guardarla no almacena el documento ni reanuda el lote.'));
+            if(data.requiereIndices){box.appendChild(node('p','Preparar índices seguirá siendo un paso separado antes del guardado.'));}
+            if(!data.elegible){var reasons={OPERACION_EN_CURSO:'Hay una operación activa o incierta. Revisa su intento; una reserva sin inicio requiere Recuperar archivo primero.',ORIGINAL_NO_COMPROBADO:'El PDF recibido debe estar disponible e íntegro antes de corregir el nombre.',ESQUEMA_NO_DISPONIBLE:'La corrección de nombres no está disponible en este momento.',CORRECCION_NO_PERMITIDA:'Este archivo ya tiene un efecto documental o no admite una corrección en su estado actual.',EXPEDIENTE_NO_DISPONIBLE:'El expediente debe estar confirmado y sin operaciones activas.'};box.appendChild(node('p',reasons[data.codigo] || 'El servidor no permite corregir este archivo en su estado actual.','notice warn'));}
+            var name=node('input'),reason=node('textarea'),locked=ocupado(model)||c.incierta||!data.elegible;
+            name.id=nameId;name.value=c.nombre;name.maxLength=160;name.disabled=locked;name.setAttribute('data-doc130-field','nombre');
+            reason.id=reasonId;reason.value=c.motivo;reason.maxLength=500;reason.rows=3;reason.disabled=locked;reason.setAttribute('data-doc130-field','motivo');
+            var nameLabel=node('label','Nombre PDF corregido'),reasonLabel=node('label','Motivo de la corrección');nameLabel.htmlFor=nameId;reasonLabel.htmlFor=reasonId;
+            add(fields,nameLabel,name,reasonLabel,reason);box.appendChild(fields);
+            if(c.error){var error=node('p',c.error,'notice warn');error.id=errorId;error.setAttribute('role','alert');box.appendChild(error);name.setAttribute('aria-describedby',errorId);name.setAttribute('aria-invalid','true');}
+            if(c.incierta){var warning=node('p','Esta corrección no tiene un resultado confirmado. Consulta su clave antes de continuar; el PDF no se guardará automáticamente.','notice warn');warning.setAttribute('role','status');box.appendChild(warning);}
+            var actions=node('div',undefined,'doc130-name-actions');
+            add(actions,button('Consultar resultado de corrección','consultar-nombre',null,ocupado(model)),button(c.incierta?'Resultado por comprobar':'Cerrar revisión del nombre','cancelar-nombre',null,ocupado(model)||c.incierta));
+            if(c.incierta && c.puedeReenviar){actions.appendChild(button('Reenviar la misma corrección','reenviar-nombre',null,ocupado(model)));}
+            else if(!c.incierta && data.elegible){actions.appendChild(button('Confirmar corrección del nombre','guardar-nombre',null,ocupado(model)));}
+            box.appendChild(actions);content.prepend(box);
+        }
         function render(model) {
             close.disabled=model.controles ? !model.controles.puedeCerrar : !!model.transicionPendiente;
             var exitActive=!!(model.coordinacion&&model.coordinacion.activa||model.busy&&(model.loteId||model.progresoPreparacion||model.faseSolicitud==='PrepararPlan'||model.faseSolicitud==='ConfirmarPlan')),exitLabel=exitActive?'Pausar y salir':'Cerrar',exitText=close.querySelector('span');
@@ -426,6 +447,7 @@
                         candidates.push({button:operationButton,group:group,resource:resource,root:raiz,title:labels[phase]});
                     });
                     var choose = button("Ver acciones","ver-accion",{tipo:raiz ? "RAICES" : "ARCHIVOS",id:resource.recursoId},ocupado(model)); choose.setAttribute("aria-label","Ver acciones de " + (raiz ? "carpeta " : "archivo ") + resource.recursoId); group.appendChild(choose);
+                    if(model.puedeConsultarNombre && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir nombre ':'Ver nombre ')+resource.recursoId,'ver-nombre',resource.recursoId,ocupado(model)||!!(model.correccionNombre&&model.correccionNombre.incierta)));}
                     if(raiz && model.reseleccionCarpetaDisponible && (model.consulta || model.coordinacion && model.coordinacion.estado === "needs-original") && ["COMPLETADA","BLOQUEADO","CANCELADA"].indexOf(resource.estado) === -1){group.appendChild(button("Vincular carpeta de originales","vincular-carpeta",resource.recursoId,ocupado(model) || model.mutacionIncierta));}
                     if (raiz && resource.estado === "PENDIENTE" && !resource.expedienteId && !resource.tieneIntentoActivo && resource.recepcionListaParaCrear !== true) {
                         var scope = model.estado && model.estado.ambitoIntegridad === "LOTE" ? "del lote" : "de esta carpeta";
@@ -514,12 +536,16 @@
             else if (model.estado) { configValues.push(["Integridad",[model.estado.modoIntegridad,model.estado.ambitoIntegridad].filter(Boolean).join(" / ") || "Definida por el perfil confirmado"]); }
             if(model.plan){configValues.push(['Referencia de revisión','plan '+model.plan.planId]);}
             var pairs = node("dl",undefined,"kv"); configValues.forEach(function (v) { add(pairs,node("dt",v[0]),node("dd",v[1] == null ? "No disponible" : v[1])); }); add(summary,pairs,node("p","Cerrar conserva la referencia del lote confirmado. Los archivos locales pendientes pueden requerir una nueva selección.","small muted"));
-            organizeFooter(); scroll.scrollTop = oldScroll;
+            renderNombre(model);organizeFooter(); scroll.scrollTop = oldScroll;
             if (queryModal.open && queryPurpose==='reference' && model.mensaje) { var error = queryBody.querySelector("[role=alert]"); if (!error) { error = node("p",undefined,"notice warn"); error.setAttribute("role","alert"); queryBody.appendChild(error); } error.textContent = model.mensaje; }
             if (restore && !queryModal.open && !closeModal.open) {
                 var replacement = model.fechaImportacionError ? content.querySelector("[data-doc128-fecha]:not(:disabled)") : referenceFocused ? content.querySelector("[data-doc111-reference]:not(:disabled)") : focusFilter ? content.querySelector('[data-doc111-filtros="' + focusPanelKey + '"] [data-doc111-filter="' + focusFilter + '"]') : focusAction ? Array.prototype.filter.call(dialog.querySelectorAll("[data-doc111-action]"), function (b) { return b.getAttribute("data-doc111-action") === focusAction && JSON.stringify(b.doc111Value) === focusValue && !b.disabled; })[0] : content.querySelector("[data-doc111-profile]");
                 (replacement && !replacement.disabled ? replacement : dialog).focus();
                 if (!ocupado(model)) { pendingFocus = null; }
+            }
+            if(model.correccionNombre && model.correccionNombre.focus && !ocupado(model)){
+                var editor=content.querySelector('[data-doc130-editor]'),focusName=editor&&editor.querySelector('input:not(:disabled)');
+                if(editor){(focusName || editor.querySelector('h3')).focus();model.correccionNombre.focus=false;}
             }
         }
         return {render:render, confirmarCierre:confirmarCierre, picker:picker, reselector:reselector, reselectorCarpeta:reselectorCarpeta, enfocar:function () { dialog.focus(); }, destruir:function () { resolverCierre(false,true); dialog.removeEventListener("click", click); dialog.removeEventListener("change", change); dialog.removeEventListener("input", change); dialog.removeEventListener("keydown", key); if (queryModal.open) { queryModal.close(); } if(decisionModal.open){decisionModal.close();} overlay.remove(); doc.body.style.overflow = previousOverflow; if (previousFocus && previousFocus.isConnected) { previousFocus.focus(); } }};

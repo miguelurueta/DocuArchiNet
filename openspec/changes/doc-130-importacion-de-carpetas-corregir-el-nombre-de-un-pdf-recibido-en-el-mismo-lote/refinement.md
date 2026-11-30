@@ -58,3 +58,8 @@ Inspección sobre `6004671b` en la carpeta principal, 2026-11-30. No se consult�
 Doce decisiones y doce requisitos se desarrollan en design/spec/tasks. Las capacidades descritas son obligaciones futuras de implementación. El [inventario](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc130-inventario) separa rutas existentes y nuevas propuestas.
 
 Sin modificaciones de producto, build, SQL, autenticación, recuperación real ni E2E en esta etapa. La aprobación técnica no concede autorización de esas operaciones. Auditoría: `npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-130 --sync`.
+
+
+## Implementación local — 2026-11-30
+
+Implementados contratos, persistencia, vinculación de firma del intento, proyección, adaptadores/recuperación/consolidación y UI. Límite efectivo de 160 caracteres por staging; anuncio de contrato en bootstrap preserva servidores anteriores. 31/33 tareas locales, sin DDL, despliegue ni E2E reales. [Evidencia y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

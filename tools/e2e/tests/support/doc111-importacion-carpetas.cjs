@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ReconciliarRecurso', 'RecuperarDocumentoV2']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -27,6 +27,41 @@ function recoveryResponse(value,request,code) {
   const confirmed=value.estado==='CONFIRMADO'&&value.codigo==='DOCUMENTO_CONFIRMADO'&&value.cierreSinInvocacion===false&&value.documentoConfirmado===true&&id(value.documentoId)&&id(value.inventarioId);
   check(closedControl||confirmed,'RESPONSE_INVALID');
   return Object.fromEntries(fields.map(k=>[k,value[k]]));
+}
+function nameCorrectionRequest(value, mutation=false) {
+  const keys=mutation?['loteId','archivoId','revisionArchivoEsperada','revisionLoteEsperada','versionCorreccionEsperada','claveOperacion','nombrePropuesto','motivo']:['loteId','archivoId','claveOperacion'];
+  closed(value,keys);check(id(value.loteId)&&id(value.archivoId),'NAME_SCOPE_INVALID');
+  check(value.claveOperacion==null&&!mutation||typeof value.claveOperacion==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(value.claveOperacion),'NAME_KEY_INVALID');
+  if(mutation){
+    check(Object.keys(value).length===keys.length&&['revisionArchivoEsperada','revisionLoteEsperada'].every(k=>Number.isInteger(value[k])&&value[k]>0&&value[k]<4294967294)&&Number.isInteger(value.versionCorreccionEsperada)&&value.versionCorreccionEsperada>=0&&value.versionCorreccionEsperada<4294967294,'NAME_REVISION_INVALID');
+    check(typeof value.nombrePropuesto==='string'&&value.nombrePropuesto.length<=160&&/\.pdf$/i.test(value.nombrePropuesto)&&!/[\\/<>:"|?*'\u0000-\u001f]/.test(value.nombrePropuesto)&&typeof value.motivo==='string'&&value.motivo.trim().length>0&&value.motivo.length<=500,'NAME_PAYLOAD_INVALID');
+  }
+  return Object.fromEntries(keys.filter(k=>k in value).map(k=>[k,value[k]]));
+}
+function assertNameCorrectionAuthorization(authorization,request,mutation=false){
+  const scope=authorization?.nameCorrection;
+  check(authorization?.environment===true&&authorization.account===true&&authorization.select===true&&scope?.issueKey==='DOC-130'&&/^[a-f0-9]{32}$/.test(scope.windowId||'')&&scope.loteId===request.loteId&&scope.archivoId===request.archivoId,'NAME_AUTHORIZATION_REQUIRED');
+  if(mutation)check(authorization.effects===true&&authorization.discardable===true&&scope.write===true&&Array.isArray(scope.names)&&scope.names.includes(request.nombrePropuesto),'NAME_WRITE_AUTHORIZATION_REQUIRED');
+}
+function nameCorrectionResponse(data,request,mutation=false){
+  check(data&&typeof data==='object'&&!Array.isArray(data),'NAME_RESPONSE_INVALID');
+  if(mutation){check(data.claveOperacion===request.claveOperacion&&data.nombre===request.nombrePropuesto&&data.versionCorreccion===request.versionCorreccionEsperada+1&&data.revisionArchivo===request.revisionArchivoEsperada+1&&data.revisionLote===request.revisionLoteEsperada+1,'NAME_RESPONSE_INVALID');}
+  else{check(data.loteId===request.loteId&&data.archivoId===request.archivoId&&typeof data.nombreOriginal==='string'&&typeof data.nombreEfectivo==='string'&&typeof data.elegible==='boolean'&&Number.isInteger(data.versionCorreccion)&&data.versionCorreccion>=0&&['revisionArchivo','revisionLote'].every(k=>Number.isInteger(data[k])&&data[k]>0),'NAME_RESPONSE_INVALID');}
+  return data;
+}
+// Recorrido N02, compuesto sobre el conductor, autenticación y controles
+// existentes. La autorización/ventana consumible sigue a cargo del ejecutor.
+async function runNameCorrectionRoundTrip(driver,controls,request,authorization){
+  request=nameCorrectionRequest(request,true);assertNameCorrectionAuthorization(authorization,request,true);
+  const before=await controls.snapshotNombre(request.loteId,request.archivoId);
+  const result=await driver.request('CorregirNombreArchivo',request);
+  nameCorrectionResponse(result,request,true);
+  await driver.reopen(request.loteId);
+  const read=await driver.request('ConsultarCorreccionNombre',{loteId:request.loteId,archivoId:request.archivoId,claveOperacion:request.claveOperacion});
+  const after=await controls.snapshotNombre(request.loteId,request.archivoId);
+  check(JSON.stringify(before.original)===JSON.stringify(after.original)&&JSON.stringify(before.intentos)===JSON.stringify(after.intentos)&&before.detencion===after.detencion,'NAME_ORIGINAL_OR_EFFECT_CHANGED');
+  check(after.correcciones.length===before.correcciones.length+1&&read.nombreEfectivo===request.nombrePropuesto&&read.resultadoOperacion?.claveOperacion===request.claveOperacion,'NAME_NOT_PERSISTED');
+  return {status:'PASS',scenario:'E2E-N02',version:result.versionCorreccion,documentWrites:0,resumeRequests:0};
 }
 function validateProfile(p) {
   closed(p, ['baseUrl', 'module', 'ignoreHttpsErrors', 'timeoutMilliseconds', 'odbcDsn', 'docuarchiOdbcDsn', 'nivelRef', 'versionId', 'mode', 'pdfFixture', 'rootNames', 'expectations', 'fechaInicialImportacion']);
@@ -186,7 +221,8 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
       {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation);
@@ -203,6 +239,7 @@ function createDriver(auth, profile, authorization, options = {}) {
       error.serverCode=codes.includes(body.codigo)?body.codigo:'NO_CLASIFICADO';
       throw error;
     }
+    if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation))return nameCorrectionResponse(body.datos,payload,operation==='CorregirNombreArchivo');
     return operation==='RecuperarDocumentoV2'?recoveryResponse(body.datos,payload,body.codigo):body.datos;
   }
   async function pages(loteId, tipo) {
@@ -362,7 +399,15 @@ function createSelectControls(query) {
       ]) check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='0','DOCUMENT_ALREADY_PRESENT');
     }
   }
-  return {snapshot, verify, assertNoDocuments, verifyKnownDocument};
+  async function snapshotNombre(loteId,archivoId){
+    check(id(loteId)&&id(archivoId),'NAME_SCOPE_INVALID');
+    const original=one(await rows('RA','SELECT f.archivo_id,f.raiz_id,f.cliente_archivo_id,f.origen_doc,f.ruta_hash,f.staging_ref,f.bytes_previstos,f.bytes_recibidos,f.contenido_hash,f.plan_valores_doc,f.valores_efectivos_doc FROM ra_integracion_archivo f INNER JOIN ra_integracion_raiz r ON r.raiz_id=f.raiz_id WHERE r.lote_id=? AND f.archivo_id=?',[loteId,archivoId]),'NAME_FILE_NOT_FOUND');
+    const lot=one(await rows('RA','SELECT detencion_solicitada FROM ra_integracion_lote WHERE lote_id=?',[loteId]),'NAME_LOT_NOT_FOUND');
+    const correcciones=await rows('RA','SELECT version,clave_operacion,datos_doc,evento_id FROM ra_integracion_nombre_correccion WHERE lote_id=? AND archivo_id=? ORDER BY version',[loteId,archivoId]);
+    const intentos=await rows('RA','SELECT intento_id,fase,estado,evidencia_doc FROM ra_integracion_intento WHERE lote_id=? AND archivo_id=? ORDER BY intento_id',[loteId,archivoId]);
+    return {original,detencion:lot.detencion_solicitada,correcciones,intentos};
+  }
+  return {snapshot, snapshotNombre, verify, assertNoDocuments, verifyKnownDocument};
 }
 
 // Recuperacion explicita de un lote existente. Nunca prepara/confirma/recibe/crea.
@@ -551,4 +596,4 @@ async function prepareFileReservationFixture(driver,profile,bytes,runId,referenc
     const fixed=await driver.request('AvanzarLote',{loteId:lot.loteId,recursoId:file.recursoId,fase:'MATERIALIZAR_VALORES',revisionEsperada:fresh.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});check(fixed.estado==='CONFIRMADO','PHASE_NOT_CONFIRMED');}
   return{planId:plan.planId,lotId:lot.loteId,files:ordered.map(f=>f.recursoId),expedientId:created.expedienteId,relationId:created.relacionNivelId};
 }
-module.exports={MODES,FILE_NAME,validateProfile,readFixture,assertAuthorizations,classifyLoginMessage,classifyLoginPostback,classifyLoginPostbackResponse,loginObservation,openSession,createDriver,createSelectControls,runRec,runResume,runReconciliationResume,runCompletedVerification,prepareFileReservationFixture};
+module.exports={nameCorrectionRequest,assertNameCorrectionAuthorization,nameCorrectionResponse,runNameCorrectionRoundTrip,MODES,FILE_NAME,validateProfile,readFixture,assertAuthorizations,classifyLoginMessage,classifyLoginPostback,classifyLoginPostbackResponse,loginObservation,openSession,createDriver,createSelectControls,runRec,runResume,runReconciliationResume,runCompletedVerification,prepareFileReservationFixture};

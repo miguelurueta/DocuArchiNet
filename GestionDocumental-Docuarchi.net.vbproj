@@ -8750,6 +8750,11 @@
     <Compile Include="webservice\WebServiceImportacionExcel.asmx.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionModels.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasModels.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.CorreccionNombre.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionCorreccionNombreImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreDtos.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.CorreccionNombre.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ControlArchivoIndependienteImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PreparacionSegmentadaImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\PreparacionSegmentadaDtos.vb" />

@@ -165,3 +165,8 @@ Los escritores legacy concatenan valores en parte de su ruta. Mantener TextoLega
 ## Open Questions
 
 No quedan decisiones de producto sin definir en este corte. La definición física desplegada, las credenciales de prueba, el ambiente y datos descartables son comprobaciones/insumos de ejecución futuros; no se infiere su disponibilidad. El inventario y los tests deben comprobar los nombres de funciones propuestos al implementarlos.
+
+
+## Implementación local — 2026-11-30
+
+Implementados contratos, persistencia, vinculación de firma del intento, proyección, adaptadores/recuperación/consolidación y UI. Límite efectivo de 160 caracteres por staging; anuncio de contrato en bootstrap preserva servidores anteriores. 31/33 tareas locales, sin DDL, despliegue ni E2E reales. [Evidencia y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

@@ -66,6 +66,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
             End Using
         End Using
         If vista.Intentos.Count > maximo Then Throw NoDisponible()
+        CompletarNombresConsolidacion(conexion, tx, contexto, loteId, vista.Archivos)
         Return vista
     End Function
 

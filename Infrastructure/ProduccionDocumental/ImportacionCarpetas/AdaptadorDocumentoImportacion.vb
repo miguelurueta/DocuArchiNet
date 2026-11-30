@@ -30,7 +30,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         _autorizar(comando)
         If Not _iniciar(comando, Copiar(datos)) Then Throw New PerfilImportacionException("CONFLICTO_REVISION", "El intento ya no puede iniciar almacenamiento.")
         intento.EsNuevaReserva = False
-        Dim resultado As New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.Archivo.ValoresEfectivos}
+        Dim resultado As New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.ValoresAlmacenamiento}
         Dim retenido As IRetencionVerificadaImportacion = Nothing
         Dim salida As New SalidaAlmacenamientoLegacy()
         Dim concluida As Boolean = False
@@ -39,7 +39,7 @@ Public Partial Class AdaptadorDocumentoImportacion
                 _autorizar(comando)
                 retenido = _staging.ConservarVerificado(contexto)
                 If retenido Is Nothing OrElse retenido.Recepcion Is Nothing OrElse retenido.Recepcion.StagingRef <> archivo.StagingRef OrElse retenido.Recepcion.ContenidoHash <> archivo.ContenidoHash OrElse retenido.Recepcion.BytesRecibidos <> archivo.BytesPrevistos Then Throw New IOException()
-                Dim copia = _staging.CrearCopiaTrabajo(contexto, archivo.StagingRef, archivo.NombreOriginal)
+                Dim copia = _staging.CrearCopiaTrabajo(contexto, archivo.StagingRef, comando.NombreEfectivo)
                 VerificarCopia(comando, copia)
                 _autorizar(comando)
                 _invocar(comando, Copiar(datos), copia, salida)
@@ -50,7 +50,7 @@ Public Partial Class AdaptadorDocumentoImportacion
             End Try
             If salida.DocumentoId > 0 Then resultado.DocumentoId = salida.DocumentoId.ToString(CultureInfo.InvariantCulture)
             If salida.InventarioId > 0 Then resultado.InventarioId = salida.InventarioId.ToString(CultureInfo.InvariantCulture)
-            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = archivo.NombreOriginal AndAlso salida.GabineteNombre = datos.GabineteNombre Then
+            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
                 Try
                     _autorizar(comando)
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
@@ -77,7 +77,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         End Try
     End Function
     Private Shared Sub VerificarCopia(comando As ComandoAlmacenamientoCarpetas, ruta As String)
-        If String.IsNullOrWhiteSpace(ruta) OrElse Not Path.IsPathRooted(ruta) OrElse Path.GetFileName(ruta) <> comando.Archivo.NombreOriginal Then Throw New IOException()
+        If String.IsNullOrWhiteSpace(ruta) OrElse Not Path.IsPathRooted(ruta) OrElse Path.GetFileName(ruta) <> comando.NombreEfectivo Then Throw New IOException()
         Using entrada As New FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read), sha = SHA256.Create()
             If entrada.Length.ToString(CultureInfo.InvariantCulture) <> comando.Archivo.BytesPrevistos OrElse BitConverter.ToString(sha.ComputeHash(entrada)).Replace("-", "").ToLowerInvariant() <> comando.Archivo.ContenidoHash Then Throw New IOException()
         End Using

@@ -1,16 +1,15 @@
-# DOC-130 — Interfaz
+# DOC-130 — Implementación local
 
 - Ticket: DOC-130
 - Cambio OpenSpec: doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote
 - Clasificacion: cross_cutting (Transversal)
-- Corte: planificación revisada por Codex el 2026-11-30; producto aún sin implementar.
 
 ## Superficies UI
 
-Detalle de archivo en ImportacionCarpetasVista, estado de operación en ImportacionCarpetas y transporte ASMX en ImportacionCarpetasApi. Mostrar Corregir nombre solo tras consulta autorizada, original/efectivo, motivo obligatorio y explicación sobre índices. La consulta pública ofrece motivos legibles cuando no es elegible.
-
-Ante reserva sin inicio: Recuperar archivo → consultar revisiones → corregir. Corregir mantiene detención y exige otra acción para Reanudar importación o Continuar importación. Respuesta perdida requiere consulta por clave; doble clic y respuestas de otro recurso no repiten efectos. Filtros no deben ocultar la recuperación del recurso ya seleccionado.
+Bootstrap anuncia versión de contrato; la vista anterior se conserva si el servidor no la anuncia. El detalle permite consultar y corregir nombre/motivo, mostrando original/efectivo y los motivos de bloqueo. El guardado de la corrección no inicia fases documentales ni levanta la detención. La continuación existente requiere otro clic explícito.
 
 ## Validacion visual
 
-NO_EJECUTADO para la nueva función: aún no hay formulario implementado. La tarea 5.7 exige teclado, foco inicial/restaurado, etiquetas y errores asociados, mensajes accesibles, nombres escapados y pantalla estrecha. La futura QA con fixtures locales se registra separada de E2E autenticada. No se considera acreditada por capturas históricas.
+Codex inspeccionó capturas locales 1280×1000 y390×844. Ocho casos Chromium comprueban compatibilidad, etiquetas/foco/Tab, errores, cancelación/doble clic, acuse perdido/malformado, reapertura y continuación explícita. API sintética y cero red real; esta QA no acredita la E2E pendiente.
+
+[Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

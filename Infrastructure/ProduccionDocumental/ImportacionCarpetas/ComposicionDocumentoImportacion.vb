@@ -13,6 +13,7 @@ Public NotInheritable Class ComposicionDocumentoImportacion
         Dim validarOrigen = ComposicionReconciliacionImportacion.GuardiaOrigenRecuperacionV2(http, ra, da)
         Dim repositorio As New MySqlImportacionCarpetasRepository(ra)
         Dim raiz = http.Server.MapPath("~/")
+        Dim catalogos As New PerfilImportacionCatalogAdapter(ra, da)
         Return New CoordinadorImportacionCarpetas(
             Function()
                 validarOrigen()
@@ -28,6 +29,6 @@ Public NotInheritable Class ComposicionDocumentoImportacion
             End Sub,
             AddressOf repositorio.ObtenerBarreraDocumental, AddressOf repositorio.ObtenerArchivo, AddressOf repositorio.ObtenerIntentoAlmacenamiento,
             Function(lote, archivo) New AlmacenStagingImportacion(raiz, limites, lote, archivo),
-            Function(almacen) AdaptadorDocumentoImportacion.EnlazarV2(New AdaptadorDocumentoImportacion(http, almacen), repositorio.CrearPersistenciaDocumentoV2(), AddressOf repositorio.ObtenerLote))
+            Function(almacen) AdaptadorDocumentoImportacion.EnlazarV2(New AdaptadorDocumentoImportacion(http, almacen), repositorio.CrearPersistenciaDocumentoV2(), AddressOf repositorio.ObtenerLote), AddressOf catalogos.ValidarArchivoNombreCorregido)
     End Function
 End Class
