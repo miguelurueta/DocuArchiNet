@@ -14,6 +14,8 @@ QA visual local por Codex con fixtures/API sintéticos; no firma humana. Recorri
 
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).
 
+Preparación posterior de N03:148/148 pruebas locales PASS, CLI `--check` PASS y spec con sintaxis válida. Manifiesto versión2 reutiliza el mismo ejecutor, dos sesiones de cuenta141/empresa2, carrera con conflicto previsto y resolución de entrega de acuse suprimida mediante consulta. Ventana nueva PENDING_AUTHORIZATION con un lote/documento y tres correcciones; sin nuevas conexiones reales, DDL ni despliegue. [Recorrido y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-preparacion-20261130.md). La cifra132 anterior corresponde al soporte antes de esta extensión.
+
 ## Continuación del conductor existente
 
 129/129 pruebas locales del soporte DOC111/114/117, ODBC y leases; entrada name-profile en el spec/CLI anteriores. El subconjunto de un PDF no cubre otra cuenta, carrera/acuse perdido, recuperación ni regresión histórica real. [Evidencia de reutilización](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md). E2E autenticada aún NO_EJECUTADA.

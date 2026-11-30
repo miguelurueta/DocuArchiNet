@@ -14,4 +14,6 @@ Corregir el nombre de almacenamiento de un PDF recibido en el mismo archivo/lote
 
 [Resultado real y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-resultado-real-lote63-20261130.md).
 
+[N03 preparado con el ejecutor existente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-preparacion-20261130.md): dos sesiones de la misma cuenta, carrera y acuse perdido;148/148 locales PASS. Ventana nueva pendiente de autorizar un lote y tres correcciones; sin nueva ejecución real ni cambios en producto/DLL.
+
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

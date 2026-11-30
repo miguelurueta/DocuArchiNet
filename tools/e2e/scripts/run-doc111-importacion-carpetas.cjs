@@ -71,6 +71,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       confirmations.find(([k])=>k==='environment')[1]='Autoriza DOC-130 en '+profile.baseUrl;
       confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta de pruebas '+nameProfile.actorRef+' / empresa '+nameProfile.ambitoRef;
       confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; una corrección y un almacenamiento; primer fallo detiene sin retry';
+      if(nameProfile.version===2)confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; dos sesiones de la misma cuenta; cuatro solicitudes de corrección (tres versiones y un conflicto previsto), supresión de un acuse al cliente y un almacenamiento; primer fallo inesperado detiene sin retry';
       confirmations.find(([k])=>k==='discardable')[1]='Confirma que la raíz DOC130 y el PDF del perfil son descartables autorizados; se conservarán al terminar';
     }
     if(degradationProfile){const entry=confirmations.find(([key])=>key==='effects');entry[1]='Autoriza ocultar/restaurar exclusivamente ra_integracion_evento y almacenar/incorporar un PDF en el expediente 467, conservando recursos y lotes 2 a 5';confirmations.find(([key])=>key==='discardable')[1]='Confirma que el expediente de pruebas 467 y el PDF son recursos autorizados; se conservaran al terminar';}
@@ -88,6 +89,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_PARTIAL_PROPOSAL:partialProposal?JSON.stringify(partialProposal):'',
       DOC111_E2E_DEGRADATION_PROFILE:degradationProfile?JSON.stringify(degradationProfile):'',
       DOC111_E2E_NAME_PROFILE:nameProfile?JSON.stringify(nameProfile):'',
+      DOC111_AUTH_NAME_EXTENDED:String(nameProfile?.version===2&&authorization.effects==='true'),
       DOC111_E2E_USER:secrets.user,DOC111_E2E_PASSWORD:secrets.password,
       DOC111_E2E_ODBC_DSN:profile.odbcDsn,DOC111_DA_E2E_ODBC_DSN:profile.docuarchiOdbcDsn,
       DOC111_E2E_MYSQL_USER:secrets.dbUser,DOC111_E2E_MYSQL_PASSWORD:secrets.dbPassword,
@@ -183,8 +185,9 @@ function safeNameResult(line,mode,manifest){
  let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
  const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
  const flags=['ownerRead','roundTrip','storageByIds','originalPreserved'];
- if(value.status!=='PASS'||value.mode!==mode||value.windowId!==manifest.windowId||!id(value.loteId)||!id(value.archivoId)||value.roots!==1||value.documents!==1||value.corrections!==1||!flags.every(k=>value[k]===true)||!['concurrency','otherAccount','recovery'].every(k=>value[k]===false)||!/^[a-f0-9]{40}$/.test(value.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(value[k])))return null;
- return {status:'PASS',mode,windowId:manifest.windowId,loteId:value.loteId,archivoId:value.archivoId,roots:1,documents:1,corrections:1,...Object.fromEntries(flags.map(k=>[k,true])),concurrency:false,otherAccount:false,recovery:false,head:value.head,codeSha256:value.codeSha256,driverSha256:value.driverSha256};
+ const extended=manifest.version===2,corrections=extended?3:1;
+ if(value.status!=='PASS'||value.mode!==mode||value.windowId!==manifest.windowId||!id(value.loteId)||!id(value.archivoId)||value.roots!==1||value.documents!==1||value.corrections!==corrections||!flags.every(k=>value[k]===true)||value.concurrency!==extended||(extended?value.lostAck!==true:value.lostAck!=null&&value.lostAck!==false)||!['otherAccount','recovery'].every(k=>value[k]===false)||!/^[a-f0-9]{40}$/.test(value.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(value[k])))return null;
+ return {status:'PASS',mode,windowId:manifest.windowId,loteId:value.loteId,archivoId:value.archivoId,roots:1,documents:1,corrections,...Object.fromEntries(flags.map(k=>[k,true])),concurrency:extended,lostAck:extended,otherAccount:false,recovery:false,head:value.head,codeSha256:value.codeSha256,driverSha256:value.driverSha256};
 }
 function safeNameControl(line,manifest){
  const prefix='DOC111_NAME_CONTROL=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!line.startsWith(prefix))return null;

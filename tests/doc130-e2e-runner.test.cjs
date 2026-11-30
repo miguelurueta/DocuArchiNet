@@ -7,6 +7,36 @@ const windowId='a'.repeat(32);
 const manifest=()=>({version:1,issueKey:'DOC-130',windowId,actorRef:'141',ambitoRef:'2',originalName:'original.pdf',correctedName:'corregido.pdf',motivo:'Corregir el nombre de prueba',dllSha256:'b'.repeat(64)});
 const profile=()=>({...JSON.parse(fs.readFileSync(path.resolve(__dirname,'../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json'),'utf8')),mode:'LOTE',rootNames:['DOC130-'+windowId.slice(0,12)+'-prueba','no-utilizada']});
 const authorization=()=>({environment:true,account:true,effects:true,discardable:true,select:true,nameWindow:windowId});
+const extendedManifest=()=>({...manifest(),version:2,raceNames:['carrera-a.pdf','carrera-b.pdf'],lostAckName:'final.pdf'});
+
+test('DOC130 E2E: manifiesto ampliado exige nombres distintos y contrato cerrado sin ampliar v1',()=>{
+ assert.deepEqual(validateWindow(extendedManifest(),profile()),extendedManifest());
+ for(const change of [m=>m.raceNames.pop(),m=>m.raceNames=['x.pdf','x.pdf'],m=>m.lostAckName=m.correctedName,m=>m.raceNames[0]='no.pdf\'',m=>m.version=3,m=>m.extra=true]){
+  const m=extendedManifest();change(m);assert.throws(()=>validateWindow(m,profile()),/DOC111_/);
+ }
+ assert.throws(()=>validateWindow({...manifest(),raceNames:['a.pdf','b.pdf']},profile()),/WINDOW_INVALID/);
+});
+
+test('DOC130 E2E: reporte ampliado exige carrera/acuse perdido y conserva pendientes otra cuenta y recuperación',()=>{
+ const m=extendedManifest(),value={status:'PASS',mode:'LOTE',windowId,loteId:'21',archivoId:'41',roots:1,documents:1,corrections:3,ownerRead:true,roundTrip:true,storageByIds:true,originalPreserved:true,concurrency:true,lostAck:true,otherAccount:false,recovery:false,head:'a'.repeat(40),codeSha256:'b'.repeat(64),driverSha256:'c'.repeat(64)};
+ const line=v=>'DOC111_NAME_RESULT='+JSON.stringify(v);
+ assert.equal(runner.safeNameResult(line(value),'LOTE',m).corrections,3);
+ for(const change of [{corrections:1},{concurrency:false},{lostAck:false},{otherAccount:true},{recovery:true}])assert.equal(runner.safeNameResult(line({...value,...change}),'LOTE',m),null);
+ assert.equal(runner.safeNameResult(line(value),'LOTE',manifest()),null);
+});
+
+test('DOC130 E2E: autorización ampliada se solicita con presupuesto concreto y se transmite al spec previo',async()=>{
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),'doc130-extended-'));const labels=[];let captured;
+ try{
+  fs.writeFileSync(path.join(folder,'profile.json'),JSON.stringify(profile()));fs.writeFileSync(path.join(folder,'window.json'),JSON.stringify(extendedManifest()));
+  await assert.rejects(runner.main(['--profile',path.join(folder,'profile.json'),'--scenario','LOTE','--name-profile',path.join(folder,'window.json')],{
+   requireInteractiveConsole(){},collectConfirmation:async(target,key,label)=>{labels.push(label);target[key]='true';},collectValue:async(target,key)=>target[key]='PRIVATE',
+   runChild:async(_exe,args,_cwd,environment)=>{captured=environment;assert.equal(environment.DOC111_AUTH_NAME_EXTENDED,'true');assert.ok(args.includes('--retries=0'));assert.ok(args.includes('--max-failures=1'));return {code:2};}
+  }),/DOC111_REC_FAILED/);
+  assert.ok(labels.some(label=>label.includes('cuatro solicitudes')&&label.includes('tres versiones')&&label.includes('dos sesiones')));
+  assert.equal(captured.DOC111_E2E_PASSWORD,undefined);assert.equal(captured.DOC111_E2E_MYSQL_PASSWORD,undefined);
+ }finally{fs.rmSync(folder,{recursive:true,force:true});}
+});
 test('DOC130 E2E: fallo local del comprobador conserva categoría cerrada sin mensaje privado',()=>{
  const {safeNameFailureCode}=require('../tools/e2e/tests/support/doc130-correccion-nombre.cjs');
  assert.equal(safeNameFailureCode(Error('DOC111_NAME_ORIGINAL_CHANGED')),'DOC111_NAME_ORIGINAL_CHANGED');

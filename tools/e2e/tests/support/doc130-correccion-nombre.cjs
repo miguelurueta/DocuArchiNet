@@ -4,22 +4,27 @@ const crypto=require('node:crypto');
 const shared=require('./doc111-importacion-carpetas.cjs');
 const {createPlanControls}=require('./doc114-plan-importacion.cjs');
 const {verifyCorrectedNameStorage}=require('./doc117-almacenamiento.cjs');
+const {runNameCorrectionRace,runNameCorrectionLostAck,suppressCorrectionResponse}=require('./doc130-name-race.cjs');
 const check=(ok,code)=>{if(!ok)throw Error('DOC111_NAME_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const key=()=>crypto.randomBytes(16).toString('hex');
 function validateWindow(m,profile){
  shared.validateProfile(profile);
  const fields=['version','issueKey','windowId','actorRef','ambitoRef','originalName','correctedName','motivo','dllSha256'];
+ if(m?.version===2)fields.push('raceNames','lostAckName');
  check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k)),'WINDOW_INVALID');
- check(m.version===1&&m.issueKey==='DOC-130'&&/^[a-f0-9]{32}$/.test(m.windowId)&&id(m.actorRef)&&id(m.ambitoRef)&&/^[a-f0-9]{64}$/.test(m.dllSha256),'WINDOW_INVALID');
+ check([1,2].includes(m.version)&&m.issueKey==='DOC-130'&&/^[a-f0-9]{32}$/.test(m.windowId)&&id(m.actorRef)&&id(m.ambitoRef)&&/^[a-f0-9]{64}$/.test(m.dllSha256),'WINDOW_INVALID');
  check(['LOTE','EXPEDIENTE'].includes(profile.mode)&&profile.rootNames[0].startsWith('DOC130-'+m.windowId.slice(0,12)+'-'),'FIXTURE_SCOPE_INVALID');
- for(const name of [m.originalName,m.correctedName])shared.nameCorrectionRequest({loteId:'1',archivoId:'1',revisionArchivoEsperada:1,revisionLoteEsperada:1,versionCorreccionEsperada:0,claveOperacion:'check',nombrePropuesto:name,motivo:m.motivo},true);
+ const names=[m.originalName,m.correctedName];
+ if(m.version===2){check(Array.isArray(m.raceNames)&&m.raceNames.length===2,'WINDOW_INVALID');names.push(...m.raceNames,m.lostAckName);check(new Set(names).size===5,'WINDOW_INVALID');}
+ for(const name of names)shared.nameCorrectionRequest({loteId:'1',archivoId:'1',revisionArchivoEsperada:1,revisionLoteEsperada:1,versionCorreccionEsperada:0,claveOperacion:'check',nombrePropuesto:name,motivo:m.motivo},true);
  check(/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(m.originalName)&&m.originalName!==m.correctedName,'FIXTURE_SCOPE_INVALID');
  return m;
 }
-async function runSingleFileWindow({auth,profile,bytes,manifest,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
+async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
  validateWindow(manifest,profile);shared.assertAuthorizations(authorization);
  check(authorization.nameWindow===manifest.windowId,'AUTHORIZATION_REQUIRED');
+ if(manifest.version===2)check(peerAuth&&peerAuth!==auth&&authorization.nameExtendedWindow===manifest.windowId,'EXTENDED_AUTHORIZATION_REQUIRED');
  const controls=(factories.createSelectControls||shared.createSelectControls)(query);
  const planControls=(factories.createPlanControls||createPlanControls)(query,profile,{userRef:manifest.actorRef,ambitoRef:manifest.ambitoRef});
  const grant={...authorization};
@@ -41,7 +46,7 @@ async function runSingleFileWindow({auth,profile,bytes,manifest,authorization,qu
   let root=one(await driver.pages(loteId,'RAICES')),file=one(await driver.pages(loteId,'ARCHIVOS'));
   check(root.idCliente==='r1'&&file.idCliente==='a1'&&id(root.recursoId)&&id(file.recursoId),'INVENTORY_CHANGED');
   archivoId=file.recursoId;onReference({loteId,archivoId,raizId:root.recursoId});
-  grant.nameCorrection={issueKey:'DOC-130',windowId:manifest.windowId,loteId,archivoId,write:true,names:[manifest.correctedName]};
+  grant.nameCorrection={issueKey:'DOC-130',windowId:manifest.windowId,loteId,archivoId,write:true,names:manifest.version===2?[manifest.correctedName,...manifest.raceNames,manifest.lostAckName]:[manifest.correctedName]};
   await driver.receive(loteId,file,bytes,manifest.originalName);
   root=one(await driver.pages(loteId,'RAICES'));
   const created=await driver.request('AvanzarLote',{loteId,recursoId:root.recursoId,fase:'CREAR_EXPEDIENTE',revisionEsperada:root.revision,claveOperacion:key()});
@@ -54,21 +59,36 @@ async function runSingleFileWindow({auth,profile,bytes,manifest,authorization,qu
   check(String(retained.original.bytes_previstos)===String(bytes.length)&&String(retained.original.bytes_recibidos)===String(bytes.length)&&String(retained.original.contenido_hash).toLowerCase()===crypto.createHash('sha256').update(bytes).digest('hex'),'RECEIVED_BYTES_CHANGED');
   const correction={loteId,archivoId,revisionArchivoEsperada:initial.revisionArchivo,revisionLoteEsperada:initial.revisionLote,versionCorreccionEsperada:0,claveOperacion:key(),nombrePropuesto:manifest.correctedName,motivo:manifest.motivo};
   await shared.runNameCorrectionRoundTrip(driver,controls,correction,grant);
+  if(manifest.version===2){
+   const peer=(factories.createDriver||shared.createDriver)(peerAuth,profile,grant);await peer.refreshToken();
+   const command=(current,name)=>({loteId,archivoId,revisionArchivoEsperada:current.revisionArchivo,revisionLoteEsperada:current.revisionLote,versionCorreccionEsperada:current.versionCorreccion,claveOperacion:key(),nombrePropuesto:name,motivo:manifest.motivo});
+   const current=await driver.request('ConsultarCorreccionNombre',{loteId,archivoId});
+   await runNameCorrectionRace({driver,peer,controls,requests:manifest.raceNames.map(name=>command(current,name)),authorization:grant});
+   const next=await driver.request('ConsultarCorreccionNombre',{loteId,archivoId});
+   const request=command(next,manifest.lostAckName);
+   await runNameCorrectionLostAck({driver,controls,request,authorization:grant,createLostDriver:checkpoint=>{
+    const loss=suppressCorrectionResponse({auth,profile,request,checkpoint});
+    const lostDriver=(factories.createDriver||shared.createDriver)(loss.session,profile,grant);
+    // Obtiene token de la página existente; no crea otra sesión/login.
+    return {driver:{request:async(...args)=>{await lostDriver.refreshToken();return lostDriver.request(...args);}},wasDropped:loss.wasDropped};
+   }});
+  }
   const beforeStore=await controls.snapshotNombre(loteId,archivoId);
+  const effectiveName=manifest.version===2?manifest.lostAckName:manifest.correctedName,corrections=manifest.version===2?3:1;
   const expected=structuredClone(profile.expectations[0]);
   const record=JSON.parse(beforeStore.correcciones.at(-1).datos_doc);
-  check(record.LoteId===loteId&&record.ArchivoId===archivoId&&record.UsuarioRef===manifest.actorRef&&record.AmbitoRef===manifest.ambitoRef&&record.ClaveOperacion===correction.claveOperacion&&record.Nombre?.Nombre===manifest.correctedName&&record.Nombre.Version===1&&Array.isArray(record.Nombre.CamposNombre),'CORRECTION_BINDING_INVALID');
-  for(const field of record.Nombre.CamposNombre){const matches=expected.indices.filter(i=>i.referencia===field);check(matches.length===1,'PROJECTION_NOT_EXPECTED');matches[0].valor=manifest.correctedName;}
+  check(record.LoteId===loteId&&record.ArchivoId===archivoId&&record.UsuarioRef===manifest.actorRef&&record.AmbitoRef===manifest.ambitoRef&&(manifest.version===2||record.ClaveOperacion===correction.claveOperacion)&&record.Nombre?.Nombre===effectiveName&&record.Nombre.Version===corrections&&beforeStore.correcciones.length===corrections&&Array.isArray(record.Nombre.CamposNombre),'CORRECTION_BINDING_INVALID');
+  for(const field of record.Nombre.CamposNombre){const matches=expected.indices.filter(i=>i.referencia===field);check(matches.length===1,'PROJECTION_NOT_EXPECTED');matches[0].valor=effectiveName;}
   file=one(await driver.pages(loteId,'ARCHIVOS'));
   const stored=await driver.request('AvanzarLote',{loteId,recursoId:archivoId,fase:'ALMACENAR',revisionEsperada:file.revision,claveOperacion:key()});
   check(stored.archivoId===archivoId&&stored.loteId===loteId,'STORAGE_SCOPE_CHANGED');
   const view=await controls.snapshot(loteId);
-  await verifyCorrectedNameStorage(controls,view,root.recursoId,stored,expected,manifest.correctedName);
+  await verifyCorrectedNameStorage(controls,view,root.recursoId,stored,expected,effectiveName);
   const afterStore=await controls.snapshotNombre(loteId,archivoId);
   check(JSON.stringify(beforeStore.original)===JSON.stringify(afterStore.original)&&beforeStore.detencion===afterStore.detencion,'ORIGINAL_CHANGED');
   const confirmed=view.attempts.filter(t=>t.fase==='ALMACENAR'&&String(t.archivo_id)===archivoId);
   check(confirmed.length===1&&confirmed[0].estado==='CONFIRMADO','SINGLE_WRITER_NOT_PROVEN');
-  return {status:'PASS',mode:profile.mode,windowId:manifest.windowId,loteId,archivoId,roots:1,documents:1,corrections:1,ownerRead:true,roundTrip:true,storageByIds:true,originalPreserved:true,concurrency:false,otherAccount:false,recovery:false};
+  return {status:'PASS',mode:profile.mode,windowId:manifest.windowId,loteId,archivoId,roots:1,documents:1,corrections,ownerRead:true,roundTrip:true,storageByIds:true,originalPreserved:true,concurrency:manifest.version===2,lostAck:manifest.version===2,otherAccount:false,recovery:false};
  }catch(error){firstError=error;throw error;}
  finally{
   // Controles finales independientes; nunca reenvían un comando fallido.

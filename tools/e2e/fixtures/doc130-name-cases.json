@@ -7,6 +7,14 @@
   "automaticRetries": 0,
   "existingRunner": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
   "runnerOption": "--name-profile",
+  "extendedSubset": {
+    "manifestVersion": 2, "status": "PREPARED_NOT_EXECUTED", "newPlans": 1, "newLots": 1,
+    "newRoots": 1, "newPdfs": 1, "newDocuments": 1, "applicationSessions": 2,
+    "correctionPosts": 4, "confirmedCorrections": 3, "expectedConflicts": 1,
+    "clientDeliverySuppressions": 1, "automaticRetries": 0,
+    "covers": ["N02", "N03 carrera y consulta de acuse perdido", "N04 almacenamiento sin recuperación"],
+    "doesNotCover": ["N01 otra cuenta", "N04 recuperación", "N05 lote histórico"]
+  },
   "runnableSubset": {
     "newPlans": 1, "newLots": 1, "newRoots": 1, "newPdfs": 1, "newDocuments": 1, "corrections": 1,
     "covers": ["Lectura del propietario N01", "Roundtrip N02", "Almacenamiento por IDs N04 sin recuperación"],
