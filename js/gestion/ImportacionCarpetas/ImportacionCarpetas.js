@@ -89,7 +89,9 @@
     function puedeCerrarReservaSinInicio(model, resource) {
         var state=model.estado, files=model.resultados, roots=model.raices;
         function id(value) { return typeof value==='string' && /^[1-9][0-9]{0,9}$/.test(value) && Number(value)<=4294967295; }
-        return state.loteId===model.loteId && state.estado==='EN_CURSO' && state.hayIncertidumbre===false && state.escritorVivo!==true && Number.isInteger(state.revision) && state.revision>0 &&
+        // escritorVivo tambien incluye RESERVADO: no impide solicitar la comprobacion.
+        // El servidor decide el cierre con el diario y las revisiones bajo el mutex del lote.
+        return state.loteId===model.loteId && state.estado==='EN_CURSO' && state.hayIncertidumbre===false && Number.isInteger(state.revision) && state.revision>0 &&
             files && files.loteId===model.loteId && files.tipo==='ARCHIVOS' && files.revisionLectura===state.revision &&
             roots && roots.loteId===model.loteId && roots.tipo==='RAICES' && roots.revisionLectura===state.revision && Array.isArray(roots.elementos) &&
             Number.isInteger(resource.revision) && resource.revision>0 && resource.estado==='EN_CURSO' && resource.estadoRecepcion==='RECIBIDO' && resource.valoresEfectivosFijados===true && resource.tieneIntentoActivo===true && !resource.documentoId && id(resource.intentoActivoId) &&

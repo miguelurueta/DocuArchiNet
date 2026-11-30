@@ -5,10 +5,16 @@ const {fixture,consult}=require('./support/doc120-importacion-browser.cjs');
 const out=path.resolve(__dirname,'../.tmp/importacion-recuperacion-ui');fs.mkdirSync(out,{recursive:true});
 
 function recoveryModel(){return {loteId:'62',estado:{loteId:'62',estado:'EN_CURSO',revision:8,hayIntentosActivos:true,hayIncertidumbre:false,detencionSolicitada:false,accionesPermitidas:['SOLICITAR_CIERRE_SIN_INICIO']},raices:{loteId:'62',tipo:'RAICES',revisionLectura:8,elementos:[{recursoId:'52',estado:'EXPEDIENTE_CONFIRMADO',expedienteId:'704',relacionNivelId:'1128',tieneIntentoActivo:false}]},resultados:{loteId:'62',tipo:'ARCHIVOS',revisionLectura:8,elementos:[{recursoId:'3113',raizId:'52',revision:5,estado:'EN_CURSO',estadoRecepcion:'RECIBIDO',valoresEfectivosFijados:true,tieneIntentoActivo:true,intentoActivoId:'6161'}]}};}
+test('La reserva real marcada como escritor vivo permite solicitar comprobación sin ofrecer almacenamiento ni reanudación',()=>{
+ const model=recoveryModel();Object.assign(model.estado,{procesamientoIndependiente:true,escritorVivo:true,detencionSolicitada:true});
+ assert.deepEqual(core.accionesRecurso(model,model.resultados.elementos[0],false),['CERRAR_RESERVA']);
+ assert.equal(core.bloqueoFlujo(model).recuperable,true);
+ assert.deepEqual(core.accionesRecurso(model,model.raices.elementos[0],true),[]);
+});
 test('Recuperación exige permiso, lecturas coherentes y archivo recibido sin documento confirmado',()=>{
  const initial=recoveryModel();assert.deepEqual(core.accionesRecurso(initial,initial.resultados.elementos[0],false),['CERRAR_RESERVA']);assert.equal(core.bloqueoFlujo(initial).recuperable,true);
  initial.estado.detencionSolicitada=true;assert.deepEqual(core.accionesRecurso(initial,initial.resultados.elementos[0],false),['CERRAR_RESERVA']);
- const changes=[m=>m.estado.accionesPermitidas=[],m=>m.estado.loteId='61',m=>m.estado.estado='DETENIDO',m=>m.estado.escritorVivo=true,m=>m.estado.hayIncertidumbre=true,m=>m.estado.revision=0,m=>m.resultados.revisionLectura=7,m=>m.raices.revisionLectura=7,m=>m.mutacionIncierta=true,m=>m.busy=true,m=>m.resultados.elementos[0].estado='COMPLETADO',m=>m.resultados.elementos[0].estadoRecepcion='PENDIENTE',m=>m.resultados.elementos[0].valoresEfectivosFijados=false,m=>m.resultados.elementos[0].tieneIntentoActivo=false,m=>m.resultados.elementos[0].documentoId='5003',m=>m.resultados.elementos[0].intentoActivoId='4294967296',m=>m.resultados.elementos[0].intentoActivoId='06161',m=>m.raices.elementos[0].tieneIntentoActivo=true,m=>m.raices.elementos[0].estado='CREANDO',m=>m.raices.elementos[0].expedienteId=null];
+ const changes=[m=>m.estado.accionesPermitidas=[],m=>m.estado.loteId='61',m=>m.estado.estado='DETENIDO',m=>m.raices.tipo='ARCHIVOS',m=>m.estado.hayIncertidumbre=true,m=>m.estado.revision=0,m=>m.resultados.revisionLectura=7,m=>m.raices.revisionLectura=7,m=>m.mutacionIncierta=true,m=>m.busy=true,m=>m.resultados.elementos[0].estado='COMPLETADO',m=>m.resultados.elementos[0].estadoRecepcion='PENDIENTE',m=>m.resultados.elementos[0].valoresEfectivosFijados=false,m=>m.resultados.elementos[0].tieneIntentoActivo=false,m=>m.resultados.elementos[0].documentoId='5003',m=>m.resultados.elementos[0].intentoActivoId='4294967296',m=>m.resultados.elementos[0].intentoActivoId='06161',m=>m.raices.elementos[0].tieneIntentoActivo=true,m=>m.raices.elementos[0].estado='CREANDO',m=>m.raices.elementos[0].expedienteId=null];
  for(const change of changes){const m=recoveryModel();change(m);assert.deepEqual(core.accionesRecurso(m,m.resultados.elementos[0],false),[]);}
 });
 
@@ -35,7 +41,7 @@ async function installRecovery(page,outcome='success'){
    if(op==='ConsultarLote'||op==='ConsultarRecursosLote'){
     const callback=this.onload;this.onload=()=>{
      const envelope=JSON.parse(this.responseText),data=envelope.datos,state=window.recoveryState,revision=state==='active'?8:state==='ready'?9:10;
-     if(op==='ConsultarLote')Object.assign(data,{estado:'EN_CURSO',revision,hayIntentosActivos:state==='active',hayIncertidumbre:false,detencionSolicitada:false,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA',state==='active'?'SOLICITAR_CIERRE_SIN_INICIO':'SOLICITAR_AVANCE']});
+     if(op==='ConsultarLote')Object.assign(data,{estado:'EN_CURSO',revision,procesamientoIndependiente:true,escritorVivo:state==='active',hayIntentosActivos:state==='active',hayIncertidumbre:false,detencionSolicitada:false,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA',state==='active'?'SOLICITAR_CIERRE_SIN_INICIO':'SOLICITAR_AVANCE']});
      else{
       data.revisionLectura=revision;
       if(request.tipo==='RAICES')data.elementos.forEach(r=>Object.assign(r,{estado:'EXPEDIENTE_CONFIRMADO',expedienteId:'704',relacionNivelId:'1128',revision:3}));

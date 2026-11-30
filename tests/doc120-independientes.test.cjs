@@ -30,6 +30,12 @@ function fixture(count=3,options={}){
  Object.assign(f,{engine,close(){live=false;engine.destruir();}});return f;
 }
 const tick=()=>new Promise(setImmediate);
+test('La solicitud de comprobar una reserva no autoriza al coordinador a liberar, guardar ni reanudar',async()=>{
+ const f=fixture(1);
+ Object.assign(f.state,{detencionSolicitada:true,hayIntentosActivos:true,escritorVivo:true,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','SOLICITAR_CIERRE_SIN_INICIO']});
+ Object.assign(f.files[0],{estado:'EN_CURSO',tieneIntentoActivo:true,intentoActivoId:'6161'});
+ await f.engine.iniciar();assert.deepEqual(f.calls,[]);assert.equal(f.state.detencionSolicitada,true);assert.equal(f.files[0].intentoActivoId,'6161');
+});
 async function waitDecision(f){for(let i=0;i<20&&f.engine.estado().estado!=='awaiting-decision';i++)await tick();assert.equal(f.engine.estado().estado,'awaiting-decision');}
 test('IND01: A confirmado; B ausente espera decision; continuar guarda C y conserva B pendiente',async()=>{
  const f=fixture(3,{unavailable:'79',focal:true}),run=f.engine.iniciar();await waitDecision(f);
