@@ -235,7 +235,7 @@ function createDriver(auth, profile, authorization, options = {}) {
     if(response.status() !== 200 || !body.ok){
       const error=new Error('DOC111_OPERATION_NOT_CONFIRMED');
       error.operation=operation;error.httpStatus=response.status();
-      const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO'];
+      const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
       error.serverCode=codes.includes(body.codigo)?body.codigo:'NO_CLASIFICADO';
       throw error;
     }
@@ -401,9 +401,9 @@ function createSelectControls(query) {
   }
   async function snapshotNombre(loteId,archivoId){
     check(id(loteId)&&id(archivoId),'NAME_SCOPE_INVALID');
-    const original=one(await rows('RA','SELECT f.archivo_id,f.raiz_id,f.cliente_archivo_id,f.origen_doc,f.ruta_hash,f.staging_ref,f.bytes_previstos,f.bytes_recibidos,f.contenido_hash,f.plan_valores_doc,f.valores_efectivos_doc FROM ra_integracion_archivo f INNER JOIN ra_integracion_raiz r ON r.raiz_id=f.raiz_id WHERE r.lote_id=? AND f.archivo_id=?',[loteId,archivoId]),'NAME_FILE_NOT_FOUND');
+    const original=one(await rows('RA','SELECT f.archivo_id,f.raiz_id,f.cliente_archivo_id,f.origen_doc,f.ruta_hash,f.staging_ref,f.bytes_previstos,f.bytes_recibidos,HEX(f.contenido_hash) AS contenido_hash,f.plan_valores_doc,f.valores_efectivos_doc FROM ra_integracion_archivo f INNER JOIN ra_integracion_raiz r ON r.raiz_id=f.raiz_id WHERE r.lote_id=? AND f.archivo_id=?',[loteId,archivoId]),'NAME_FILE_NOT_FOUND');
     const lot=one(await rows('RA','SELECT detencion_solicitada FROM ra_integracion_lote WHERE lote_id=?',[loteId]),'NAME_LOT_NOT_FOUND');
-    const correcciones=await rows('RA','SELECT version,clave_operacion,datos_doc,evento_id FROM ra_integracion_nombre_correccion WHERE lote_id=? AND archivo_id=? ORDER BY version',[loteId,archivoId]);
+    const correcciones=await rows('RA',"SELECT c.version,c.clave_operacion,c.datos_doc,c.evento_id FROM ra_integracion_nombre_correccion c INNER JOIN ra_integracion_evento e ON e.evento_id=c.evento_id AND e.lote_id=c.lote_id AND e.recurso_tipo='ARCHIVO' AND e.recurso_id=c.archivo_id AND e.accion='CORREGIR_NOMBRE_ARCHIVO' WHERE c.lote_id=? AND c.archivo_id=? ORDER BY c.version",[loteId,archivoId]);
     const intentos=await rows('RA','SELECT intento_id,fase,estado,evidencia_doc FROM ra_integracion_intento WHERE lote_id=? AND archivo_id=? ORDER BY intento_id',[loteId,archivoId]);
     return {original,detencion:lot.detencion_solicitada,correcciones,intentos};
   }

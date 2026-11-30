@@ -43,9 +43,11 @@ async function inspectPublications({manifest,auth,profile,authorization,createCl
  return {status:'PASS',scenario:'ALM-01-PUBLICATIONS-READONLY',manifestSha256:sha(manifest),publications:results,preparations:0,confirmations:0,uploads:0,documents:0,rootAbsenceVerified:false,executionAuthorized:false};
 }
 async function verifyCorrectedNameStorage(controls,view,rootId,result,expected,nombre){
- check(result&&result.estado==='CONFIRMADO'&&typeof nombre==='string'&&nombre.length>0,'CORRECTED_DOCUMENT_NOT_CONFIRMED');
+ const id=value=>typeof value==='string'&&/^[1-9][0-9]{0,9}$/.test(value)&&BigInt(value)<=4294967295n;
+ check(result&&result.estado==='CONFIRMADO'&&id(result.documentoId)&&id(result.inventarioId)&&typeof nombre==='string'&&nombre.length>0,'CORRECTED_DOCUMENT_NOT_CONFIRMED');
  // Reutiliza la comprobación por IDs de documento, gabinete e incorporación.
- await controls.verifyKnownDocument(view,rootId,result,expected,nombre);
+ // El ASMX devuelve camelCase; el comprobador existente recibe el modelo VB.
+ await controls.verifyKnownDocument(view,rootId,{DocumentoId:result.documentoId,InventarioId:result.inventarioId},expected,nombre);
  return {status:'PASS',scenario:'E2E-N04',documentId:result.documentoId,inventoryId:result.inventarioId};
 }
 module.exports={verifyCorrectedNameStorage,validateManifest,comparePublication,inspectPublications,sha};

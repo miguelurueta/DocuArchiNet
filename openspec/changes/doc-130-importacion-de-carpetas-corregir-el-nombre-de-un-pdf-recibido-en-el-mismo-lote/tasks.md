@@ -50,3 +50,7 @@ Implementación local: 31/33 tareas completas; E2E real y cierre integral abiert
 - [x] 5.8 [S] Actualizar guía, contratos y tabla de funciones finales. Área/archivos: `Diseno/; Validacion/; Doc/Tecnica/Opsxj del cambio`. Origen: D-12, RQ-12. Verificación: Cada función tiene ruta, ubicación, parámetros y retorno; evidencia distingue ejecutado de no ejecutado.
 - [x] 5.9 [S] Revisar procedimiento de despliegue y retorno con vínculos existentes. Área/archivos: `guía SQL y documentación técnica`. Origen: D-11, RQ-11. Verificación: No se propone borrar tablas ni volver a lector incompatible tras registrar correcciones.
 - [ ] 5.10 [S] Validar, registrar e informar la entrega y sincronización Git. Área/archivos: `artefactos OpenSpec y Git de la carpeta principal`. Origen: D-12, RQ-12. Verificación: Refinement/gobierno requeridos PASS con evidencia real, tareas completas y estado remoto comprobado antes de archivo.
+
+## Continuación E2E — 2026-11-30
+
+Reutilizado el CLI/spec DOC111 mediante name-profile, controles DOC114, reapertura DOC119 y comprobador DOC117. 129/129 pruebas locales del soporte; subconjunto de un PDF preparado, sin conexiones, DDL ni despliegue. N01–N05 reales y cierre integral permanecen abiertos; 31/33. [Alcance ejecutable y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md).

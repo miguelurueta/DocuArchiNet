@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC130: recorrido de un PDF conectado al ejecutor existente — 2026-11-30
+
+`run-doc111-importacion-carpetas.cjs --name-profile <manifiesto-local>` reutiliza spec/sesión/transporte DOC111, controles de plan DOC114, reapertura DOC119 y comprobador por IDs DOC117. Perfil EXPEDIENTE o LOTE, raíz nueva vinculada a ventana y un plan/lote/expediente/PDF/corrección/documento como máximos. Valida huella de DLL, consume la ventana con el lease existente antes del primer SELECT y exige anuncio del contrato DOC130. Primer fallo detiene sin retry; controles finales SELECT independientes y diagnóstico inicial conservado. No combinar con resume/verify/degradation/partial/diagnose. `--check` no conecta ni consume la ventana.
+
+129/129 comprobaciones locales PASS, sin conexión real. Corrige la adaptación de IDs ASMX camelCase al modelo del comprobador DOC117. Lectura del propietario/N02/almacenamiento fresco preparados; otra cuenta, concurrencia/acuse perdido, recuperación y regresión histórica real permanecen abiertos. Preparación PREPARED_NOT_AUTHORIZED y DLL anterior activa; no ejecutar SQL, desplegar o autenticar sin autorización específica. [Alcance y evidencia](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md). Las ventanas históricas consumidas se conservan.
+
 ## DOC128: cambio archivado y especificación sincronizada — 2026-11-29
 
 36/36 tareas completas; E2E aplicable por ventanas autorizadas, QA visual local de Codex y gobierno PASS. Siete archivos archivados en openspec/changes/archive/2026-11-29-doc-128-importacion-actualiza-fecha-inicial; especificación principal openspec/specs/importacion-actualiza-fecha-inicial/spec.md con12 requisitos/31 escenarios idénticos al delta normativo.15 enlaces relativos reajustados. [Archivo y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc128-implementacion-local-20261127.md#archivo-local-doc128). No repetir ventanas consumidas ni borrar/convertir/confirmar sus recursos; archivo documental sin consultas, cargas o efectos de negocio nuevos. Publicación de rama y acciones remotas se comunican aparte. Los apartados siguientes conservan cortes históricos.

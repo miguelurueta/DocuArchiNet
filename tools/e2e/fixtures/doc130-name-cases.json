@@ -5,6 +5,13 @@
   "scopeFromAuthorizedWindow": true,
   "firstUnexpectedFailureStops": true,
   "automaticRetries": 0,
+  "existingRunner": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
+  "runnerOption": "--name-profile",
+  "runnableSubset": {
+    "newPlans": 1, "newLots": 1, "newRoots": 1, "newPdfs": 1, "newDocuments": 1, "corrections": 1,
+    "covers": ["Lectura del propietario N01", "Roundtrip N02", "Almacenamiento por IDs N04 sin recuperación"],
+    "doesNotCover": ["Otra cuenta N01", "Concurrencia/acuse perdido N03", "Recuperación N04", "Lote histórico N05"]
+  },
   "cases": [
     {"id":"E2E-N01","mode":"SELECT_AND_HTTP_READ","actions":["ConsultarCorreccionNombre","Consultar con otra cuenta expresamente autorizada"],"assertions":["Lectura propia autorizada","Rechazo sin datos a cuenta o empresa ajena","Estado y originales sin cambios"]},
     {"id":"E2E-N02","mode":"AUTHORIZED_CORRECTION","helper":"runNameCorrectionRoundTrip","actions":["CorregirNombreArchivo","Reabrir mediante conductor existente","ConsultarCorreccionNombre con la misma clave"],"assertions":["Una versión nueva y auditoría","Originales e intentos sin cambios","Detención conservada","Sin escritor ni reanudación"]},

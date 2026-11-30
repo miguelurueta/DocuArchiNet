@@ -87,6 +87,8 @@ En cliente, `consultarNombre`, `enviarCorreccionNombre` y `action` en Importacio
 
 ## Límites y trabajo abierto
 
+Continuación del soporte: [reutilización E2E y alcance ejecutable](doc130-e2e-reutilizacion-20261130.md), con 129 pruebas locales y entrada `--name-profile` en el comando DOC111. No constituye ejecución autenticada ni altera los resultados de producto de este corte.
+
 No se implementan eliminación, reemplazo de bytes, modificación de tipología/índices históricos, admisión de comillas ni el diagnóstico persistente general DOC131. Las correcciones se limitan a un lote sin escritores/incertidumbre, raíz confirmada/PARCIAL con identidad y archivo RECIBIDO/NO_INICIADO sin efectos previos incompatibles. Una clasificación/índice histórico inválido requiere su tratamiento propio; cambiar el nombre no lo sustituye.
 
 Permanece abierta la tarea 5.6 (E2E real N01–N05, instalación y ambiente/cuentas/datos/efectos autorizados) y la 5.10 (gobierno/cierre integral y sincronización de entrega). No archivar ni cerrar DOC130 como aceptado operativamente por los resultados locales.

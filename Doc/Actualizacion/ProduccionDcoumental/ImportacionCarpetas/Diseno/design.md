@@ -495,7 +495,13 @@ Refinamiento 2026-11-30 sobre `6004671b`. Implementación local verificada; el i
 | `tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs` | Implementado local; ver evidencia | Contrato de esquema derivado del SQL; sin ejecutar DDL. |
 | `tests/doc130-e2e-reuse.test.cjs` | Implementado local; ver evidencia | Rechazo de alcance/ventana y transporte sin retry; casos locales. |
 | `tools/e2e/fixtures/doc130-name-cases.json` | Implementado local; ver evidencia | N01–N05 propuestos; no ejecutados en ambiente real. |
+| `tools/e2e/tests/support/doc130-correccion-nombre.cjs` | Verificado local; E2E real pendiente | Composición de un PDF sobre DOC111/114/117; no crea autenticación/transporte. |
+| `tests/doc130-e2e-runner.test.cjs` | Verificado local; E2E real pendiente | Protocolo completo con conexiones sustituidas, fallos por fase y entrada CLI anterior. |
+| `tools/e2e/scripts/run-doc111-importacion-carpetas.cjs` | Verificado local; E2E real pendiente | Opción name-profile; conserva consola y spec anteriores. |
+| `tools/e2e/tests/doc111-importacion-carpetas.spec.cjs` | Verificado local; E2E real pendiente | Ventana consumible, pin DLL y rama DOC130 en el spec existente. |
 
 Documentación de esta etapa: refinement/design/spec/tasks del cambio activo y cinco documentos `Doc/Tecnica/Opsxj` del mismo cambio. `Validacion/doc130-refinamiento-20261130.md` conserva la evidencia del refinamiento anterior; `Validacion/doc130-implementacion-local-20261130.md` registra las funciones y resultados de la implementación local. Los consumidores sin modificación se identifican en el inventario.
 
 [Implementación y evidencia local DOC130](../Validacion/doc130-implementacion-local-20261130.md). Las rutas propuestas ya entregadas están registradas en el proyecto cuando requieren Compile; documentación y SQL son entrega manual en Git.
+
+[Reutilización E2E DOC130](../Validacion/doc130-e2e-reutilizacion-20261130.md): 129/129 locales; conexión al ejecutor previo, sin E2E real.

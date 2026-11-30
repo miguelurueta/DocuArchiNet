@@ -63,3 +63,7 @@ Sin modificaciones de producto, build, SQL, autenticación, recuperación real n
 ## Implementación local — 2026-11-30
 
 Implementados contratos, persistencia, vinculación de firma del intento, proyección, adaptadores/recuperación/consolidación y UI. Límite efectivo de 160 caracteres por staging; anuncio de contrato en bootstrap preserva servidores anteriores. 31/33 tareas locales, sin DDL, despliegue ni E2E reales. [Evidencia y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).
+
+## Continuación E2E — 2026-11-30
+
+Reutilizado el CLI/spec DOC111 mediante name-profile, controles DOC114, reapertura DOC119 y comprobador DOC117. 129/129 pruebas locales del soporte; subconjunto de un PDF preparado, sin conexiones, DDL ni despliegue. N01–N05 reales y cierre integral permanecen abiertos; 31/33. [Alcance ejecutable y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md).

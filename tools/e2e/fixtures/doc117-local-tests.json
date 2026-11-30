@@ -1,4 +1,6 @@
 [
+  "tests/doc130-e2e-reuse.test.cjs",
+  "tests/doc130-e2e-runner.test.cjs",
   "tests/doc117-alm01-driver.test.cjs",
   "tests/doc117-alm02-candidate.test.cjs",
   "tests/doc117-alm02-internal.test.cjs",
