@@ -8,13 +8,13 @@ const manifest=()=>({version:1,issueKey:'DOC-130',windowId,actorRef:'141',ambito
 const profile=()=>({...JSON.parse(fs.readFileSync(path.resolve(__dirname,'../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json'),'utf8')),mode:'LOTE',rootNames:['DOC130-'+windowId.slice(0,12)+'-prueba','no-utilizada']});
 const authorization=()=>({environment:true,account:true,effects:true,discardable:true,select:true,nameWindow:windowId});
 function fixture(failOperation,controlFailure=false){
- const calls=[],controls=[],m=manifest(),p=profile();let corrected=false,saved=false,lastCorrection;
+ const calls=[],controls=[],requests=[],m=manifest(),p=profile();let corrected=false,saved=false,lastCorrection;
  const resource={idCliente:'r1',recursoId:'31',revision:2},file={idCliente:'a1',recursoId:'41',revision:3};
  const bytes=Buffer.from('%PDF-synthetic');
  const original={archivo_id:'41',contenido_hash:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),bytes_previstos:String(bytes.length),bytes_recibidos:String(bytes.length),valores_efectivos_doc:'unchanged'};
  const counts={plans:'0',lots:'0',roots:'0',documents:'0'};
  const driver={refreshToken:async()=>{},pages:async(_lot,type)=>[type==='RAICES'?resource:file],receive:async()=>{calls.push('RecibirArchivo');if(failOperation==='RecibirArchivo')throw Error('DOC111_FIRST_FAILURE');},reopen:async()=>{calls.push('Reabrir');},request:async(operation,request)=>{
-  calls.push(operation);if(operation===failOperation)throw Error('DOC111_FIRST_FAILURE');
+  calls.push(operation);requests.push({operation,request:structuredClone(request)});if(operation===failOperation)throw Error('DOC111_FIRST_FAILURE');
   switch(operation){
    case 'AbrirImportacion':return {nivelRef:p.nivelRef};
    case 'PrepararPlan':counts.plans='1';return {planId:'11',revision:1,planHash:'hash',snapshot:{VersionId:p.versionId,Configuracion:{ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:p.mode}},resultado:{PuedeConfirmar:true,UnidadesElegibles:['r1']}};
@@ -33,7 +33,7 @@ function fixture(failOperation,controlFailure=false){
  const select={snapshotNombre:async()=>snapshots(),snapshot:async()=>({attempts:saved?[{fase:'ALMACENAR',archivo_id:'41',estado:'CONFIRMADO'}]:[]}),verifyKnownDocument:async(_view,root,result)=>{calls.push('VerificarPorIds');assert.equal(root,'31');assert.deepEqual(result,{DocumentoId:'71',InventarioId:'81'});}};
  let countReads=0;
  const plans={snapshot:async()=>{countReads++;if(controlFailure&&countReads>1)throw Error('DOC111_CONTROL_FAILURE');return {...counts};},verifyPlan:async()=>calls.push('VerificarPlan')};
- return {calls,controls,original,options:{auth:{},profile:p,bytes,manifest:m,authorization:authorization(),query:async()=>{throw Error('NO_REAL_SQL');},onControl:info=>controls.push(info),factories:{createDriver:()=>driver,createSelectControls:()=>select,createPlanControls:()=>plans}}};
+ return {calls,controls,requests,original,options:{auth:{},profile:p,bytes,manifest:m,authorization:authorization(),query:async()=>{throw Error('NO_REAL_SQL');},onControl:info=>controls.push(info),factories:{createDriver:()=>driver,createSelectControls:()=>select,createPlanControls:()=>plans}}};
 }
 test('DOC130 E2E: ASMX camelCase se adapta al comprobador DOC117 por IDs conocidos',async()=>{
  let received;await verifyCorrectedNameStorage({verifyKnownDocument:async(...args)=>received=args},{},'3',{estado:'CONFIRMADO',documentoId:'7',inventarioId:'8'},{},'nombre.pdf');
@@ -55,6 +55,16 @@ test('DOC130 E2E: recorrido compuesto hace un solo plan/lote/PDF/corrección/alm
  const f=fixture();const result=await runSingleFileWindow(f.options);assert.equal(result.storageByIds,true);assert.equal(result.concurrency,false);assert.equal(result.recovery,false);
  for(const op of ['PrepararPlan','ConfirmarPlan','RecibirArchivo','CorregirNombreArchivo','VerificarPorIds'])assert.equal(f.calls.filter(s=>s===op).length,1);
  assert.equal(f.calls.filter(s=>s==='AvanzarLote').length,3);assert.ok(f.calls.indexOf('VerificarPlan')<f.calls.indexOf('ConfirmarPlan'));assert.ok(f.calls.indexOf('Reabrir')<f.calls.indexOf('VerificarPorIds'));assert.equal(f.controls.at(-1).status,'COMPLETE');
+});
+test('DOC130 E2E: fecha de importación pertenece a cada raíz del contrato ASMX cerrado',async()=>{
+ const f=fixture();f.options.profile.fechaInicialImportacion='2024-02-29';await runSingleFileWindow(f.options);
+ const request=f.requests.find(r=>r.operation==='PrepararPlan').request;
+ assert.deepEqual(Object.keys(request).sort(),['archivos','nivelRef','raices','versionId']);
+ assert.equal(request.raices.length,1);assert.equal(request.raices[0].fechaInicialImportacion,'2024-02-29');
+});
+test('DOC130 E2E: perfil histórico conserva ausencia de fecha en solicitud y raíces',async()=>{
+ const f=fixture();await runSingleFileWindow(f.options);const request=f.requests.find(r=>r.operation==='PrepararPlan').request;
+ assert.equal(Object.hasOwn(request,'fechaInicialImportacion'),false);assert.equal(Object.hasOwn(request.raices[0],'fechaInicialImportacion'),false);
 });
 test('DOC130 E2E: cada primer fallo corta efectos posteriores sin retry y conserva el primer diagnóstico',async()=>{
  for(const operation of ['AbrirImportacion','PrepararPlan','ConfirmarPlan','RecibirArchivo','CREAR_EXPEDIENTE','MATERIALIZAR_VALORES','CorregirNombreArchivo','ALMACENAR']){

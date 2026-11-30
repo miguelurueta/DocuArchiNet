@@ -31,7 +31,7 @@ async function runSingleFileWindow({auth,profile,bytes,manifest,authorization,qu
  try{
   const opened=await driver.request('AbrirImportacion',{nivelRef:profile.nivelRef});check(opened.nivelRef===profile.nivelRef,'DESTINATION_CHANGED');
   const request={nivelRef:profile.nivelRef,versionId:profile.versionId,raices:[{seleccionId:'s1',idCliente:'r1',nombre:rootName}],archivos:[{idCliente:'a1',raizIdCliente:'r1',nombre:manifest.originalName,rutaRelativa:rootName+'/'+manifest.originalName,bytes:String(bytes.length),ultimaModificacionLocal:'0'}]};
-  if(profile.fechaInicialImportacion!==undefined)request.fechaInicialImportacion=profile.fechaInicialImportacion;
+  if(profile.fechaInicialImportacion!==undefined)request.raices[0].fechaInicialImportacion=profile.fechaInicialImportacion;
   const plan=await driver.request('PrepararPlan',request);
   check(id(plan.planId),'PLAN_INVALID');onReference({planId:plan.planId});
   check(plan.resultado?.PuedeConfirmar===true&&plan.resultado.UnidadesElegibles?.length===1&&plan.snapshot?.VersionId===profile.versionId&&plan.snapshot.Configuracion?.ModoIntegridad==='COMPLETO_OBLIGATORIO'&&plan.snapshot.Configuracion.AmbitoIntegridad===profile.mode,'PLAN_NOT_ELIGIBLE');

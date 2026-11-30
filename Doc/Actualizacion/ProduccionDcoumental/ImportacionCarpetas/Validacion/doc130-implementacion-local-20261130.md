@@ -1,5 +1,8 @@
 # DOC-130 — Implementación local, 2026-11-30
 
+Actualización posterior: [tablas verificadas, DLL activa y parada E2E diagnosticada](doc130-esquema-activo-e2e-detenida-20261130.md).
+El resto de este documento conserva el corte de implementación local anterior a la activación.
+
 Implementación sobre `caee9770` en la carpeta principal. 31 de 33 tareas locales completadas; E2E autenticada y cierre operativo abiertos. El SQL se entrega para aplicación manual autorizada y la DLL nueva permanece en salida de compilación aislada. La aplicación activa conserva su DLL anterior.
 
 ## Comportamiento implementado

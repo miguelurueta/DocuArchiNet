@@ -1,5 +1,9 @@
 # DOC-130 — Reutilización E2E, 2026-11-30
 
+Estado posterior: [esquema verificado y DLL activa; E2E detenida en el contrato de fecha](doc130-esquema-activo-e2e-detenida-20261130.md).
+El guion quedó corregido y131 pruebas locales pasaron; la E2E no se repitió.
+Los apartados siguientes conservan los cortes previos.
+
 ## Ventana autorizada detenida durante captura privada
 
 El usuario autorizó instalación SQL10, activación local y el recorrido de un PDF. Ventana `4a5c6eb1831cf7e2dfd9e4fcd120f066`, fuentes fijadas en `95c9ffaa`, consola20376: cerrada con código2 a2026-11-30T21:09:47.8188239Z. Dos SELECT concluidos identificaron la cuenta141/empresa2 y comprobaron la presencia de tablas/índice. El proceso se detuvo en PRIVATE_INSTALL_INPUT, antes de abrir el instalador, con DOC130_WINDOW_STOPPED; la causa concreta de la interrupción de captura no quedó registrada. No atribuirla a una clave incorrecta o falta de permisos comprobada.
