@@ -1,5 +1,13 @@
 # DOC-130 — Reutilización E2E, 2026-11-30
 
+## Ventana autorizada detenida durante captura privada
+
+El usuario autorizó instalación SQL10, activación local y el recorrido de un PDF. Ventana `4a5c6eb1831cf7e2dfd9e4fcd120f066`, fuentes fijadas en `95c9ffaa`, consola20376: cerrada con código2 a2026-11-30T21:09:47.8188239Z. Dos SELECT concluidos identificaron la cuenta141/empresa2 y comprobaron la presencia de tablas/índice. El proceso se detuvo en PRIVATE_INSTALL_INPUT, antes de abrir el instalador, con DOC130_WINDOW_STOPPED; la causa concreta de la interrupción de captura no quedó registrada. No atribuirla a una clave incorrecta o falta de permisos comprobada.
+
+Cero DDL, sesiones de aplicación, correcciones, planes/lotes/expedientes/documentos nuevos o ejecuciones E2E. La DLL activa conserva `578d663c9b1b21fe1dff33dbc672ba4b68e091f0675aeeba1b3ea533b3ff8a0f`. Credenciales liberadas; autorización y ventana registradas CONSUMED_STOPPED. Sin retry ni reapertura automática. El resumen excluido permanece en `.tmp/doc130-implementacion/e2e-window/execution-summary.json`; los apartados siguientes describen la preparación anterior.
+
+Para continuar la instalación se necesita introducir una cuenta MySQL con permiso CREATE TABLE mediante la consola privada; la cuenta de los controles mantiene su función exclusivamente SELECT. No se pide ejecutar comandos ni compartir contraseñas por chat. Tareas31/33: 5.6 y 5.10 siguen abiertas.
+
 Continuación sobre `7a2f40af`. Se conectó un recorrido de un PDF al comando y al spec E2E DOC111 existentes. No se creó otro login, transporte HTTP, escritor o ejecutor Playwright. Estado: preparación local verificada; E2E autenticada NO_EJECUTADA. DOC130 conserva 31/33 tareas, con 5.6 y 5.10 abiertas.
 
 ## Recorrido preparado y alcance

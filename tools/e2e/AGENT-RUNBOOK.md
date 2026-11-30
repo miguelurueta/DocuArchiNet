@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC130: ventana autorizada detenida antes de instalar — 2026-11-30
+
+`4a5c6eb1831cf7e2dfd9e4fcd120f066` CONSUMED_STOPPED, fuentes95c9ffaa: dos SELECT concluidos, consola20376 exit2 durante PRIVATE_INSTALL_INPUT, causa de captura no registrada. Cero DDL, login de aplicación, cambios de DLL, recursos nuevos o E2E autenticada; credenciales liberadas. No reutilizar esta consola/claim ni reintentar automáticamente. El usuario necesita introducir una cuenta MySQL con permiso de instalación en la consola privada; no pedir comandos o claves por chat. [Resultado y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md#ventana-autorizada-detenida-durante-captura-privada). Las secciones siguientes conservan la preparación histórica.
+
 ## DOC130: recorrido de un PDF conectado al ejecutor existente — 2026-11-30
 
 `run-doc111-importacion-carpetas.cjs --name-profile <manifiesto-local>` reutiliza spec/sesión/transporte DOC111, controles de plan DOC114, reapertura DOC119 y comprobador por IDs DOC117. Perfil EXPEDIENTE o LOTE, raíz nueva vinculada a ventana y un plan/lote/expediente/PDF/corrección/documento como máximos. Valida huella de DLL, consume la ventana con el lease existente antes del primer SELECT y exige anuncio del contrato DOC130. Primer fallo detiene sin retry; controles finales SELECT independientes y diagnóstico inicial conservado. No combinar con resume/verify/degradation/partial/diagnose. `--check` no conecta ni consume la ventana.
