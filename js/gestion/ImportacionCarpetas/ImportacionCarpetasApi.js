@@ -218,7 +218,12 @@
         var relative=text(reference.rutaRelativa,1024);if(/^(?:[A-Za-z]:|[\\/])/.test(relative)){relative='';}
         var confirmed=error.lecturaPosterior===true;
         return {titulo:confirmed?"Operación confirmada; consulta pendiente":code==='TIEMPO_AGOTADO'?"Se agotó el tiempo de espera":code==='ERROR_RED'||code==='ERROR_TRANSPORTE'?"Se interrumpió la comunicación":"No se pudo completar la fase",
-            causa:cause,codigo:code,fase:phases[reference.fase],tipo:reference.tipo,nombre:text(reference.nombre,255),rutaRelativa:relative,
+            causa:cause,codigo:code,httpStatus:Number.isInteger(error.httpStatus)&&error.httpStatus>=100&&error.httpStatus<=599?error.httpStatus:null,
+            incidencias:(Array.isArray(error.incidencias)?error.incidencias:[]).slice(0,128).map(function(item){
+                var knownIncident=item&&Object.prototype.hasOwnProperty.call(diagnosticos,item.Codigo);
+                var field=item&&typeof item.Campo==='string'&&/^(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)$/.test(item.Campo)?item.Campo:'seleccion';
+                return {campo:field,codigo:knownIncident?item.Codigo:'COMPROBACION_NO_COMPLETADA',mensaje:detalleIncidencia(item)};
+            }),fase:phases[reference.fase],tipo:reference.tipo,nombre:text(reference.nombre,255),rutaRelativa:relative,
             id:/^[1-9][0-9]{0,9}$/.test(reference.recursoId||reference.id||'')&&Number(reference.recursoId||reference.id)<=4294967295?reference.recursoId||reference.id:null,
             posicion:Number.isInteger(reference.posicion)&&reference.posicion>0&&Number.isInteger(reference.total)&&reference.posicion<=reference.total?reference.posicion:null,total:reference.total,
             certeza:confirmed?"La operación quedó confirmada. Falló la consulta posterior; el resultado confirmado se conserva.":error.resultadoIncierto?"Todavía no se sabe si esta operación terminó. El servidor puede seguir procesándola.":"Esta solicitud no obtuvo una confirmación válida. Revisa el estado registrado del recurso.",

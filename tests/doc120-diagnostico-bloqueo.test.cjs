@@ -11,7 +11,7 @@ async function activeFile(page,failOnStore=false){
    const request=JSON.parse(body).solicitud;
    if(this.operation==='AvanzarLote'&&request.fase==='ALMACENAR'){
     calls.push({operation:this.operation,request});window.diagnosticFailed=true;
-    this.status=409;this.responseText=JSON.stringify({ok:false,codigo:'CAPACIDAD_NO_DISPONIBLE',mensaje:'PRIVATE_SQL_PASSWORD_MARKER',incidencias:[],operacionId:'b'.repeat(32),datos:{intentoId:'6161'}});
+    this.status=409;this.responseText=JSON.stringify({ok:false,codigo:'CAPACIDAD_NO_DISPONIBLE',mensaje:'PRIVATE_SQL_PASSWORD_MARKER',incidencias:[{Campo:'almacenamiento',Codigo:'NOMBRE_ARCHIVO_INVALIDO',Mensaje:'PRIVATE_SQL_PASSWORD_MARKER'},{Campo:'PRIVATE_PATH',Codigo:'PRIVATE_CODE',Mensaje:'PRIVATE_SQL_PASSWORD_MARKER'}],operacionId:'b'.repeat(32),datos:{intentoId:'6161'}});
     queueMicrotask(()=>this.onload());return;
    }
    if(this.operation==='ConsultarLote'||this.operation==='ConsultarRecursosLote'){
@@ -65,6 +65,11 @@ test('DOC120-DIAG02: conserva el motivo público tras HTTP 409 y consultas sin e
  assert.match(await panel.textContent(),/CAPACIDAD_NO_DISPONIBLE/);
  assert.match(await panel.textContent(),/b{32}/);
  assert.match(await panel.textContent(),/dependencia necesaria/);
+ assert.match(await panel.textContent(),/Respuesta HTTP: 409/);
+ assert.match(await panel.textContent(),/Detalle devuelto por el servidor/);
+ assert.match(await panel.textContent(),/almacenamiento · NOMBRE_ARCHIVO_INVALIDO/);
+ assert.match(await panel.textContent(),/Revise su nombre y extensión/);
+ assert.doesNotMatch(await panel.textContent(),/PRIVATE_PATH|PRIVATE_CODE/);
  assert.doesNotMatch(await panel.textContent(),/no incluye el error original/);
  assert.doesNotMatch(await page.locator('body').textContent(),/PRIVATE_SQL_PASSWORD_MARKER/);
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='AvanzarLote').length),1);

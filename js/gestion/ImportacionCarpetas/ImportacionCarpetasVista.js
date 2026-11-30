@@ -202,6 +202,15 @@
             filterActions.appendChild(button("Aplicar filtros de " + (roots ? "carpetas" : "archivos"), roots ? "filtrar-raices" : "filtrar-resultados", null, busy));
             filterActions.appendChild(button("Limpiar filtros de " + (roots ? "carpetas" : "archivos"), roots ? "limpiar-raices" : "limpiar-resultados", null, busy)); add(group,fields,filterActions); panel.appendChild(add(node("div",undefined,"detail-body"),group)); parent.appendChild(panel);
         }
+        function incidenciasServidor(parent,detail) {
+            if(detail.httpStatus){parent.appendChild(node('p','Respuesta HTTP: '+detail.httpStatus,'small muted'));}
+            if(detail.incidencias && detail.incidencias.length){
+                parent.appendChild(node('h5','Detalle devuelto por el servidor'));
+                var list=node('ul');
+                detail.incidencias.forEach(function(item){list.appendChild(node('li',item.campo+' · '+item.codigo+': '+item.mensaje));});
+                parent.appendChild(list);
+            }
+        }
         function diagnosticoBloqueo(parent,model,blocking) {
             var resource=blocking.recurso, last=model.ultimaOperacion;
             var same=last && last.estado==='SIN_CONFIRMAR' && last.loteId===model.loteId && resource && last.recursoId===resource.recursoId && last.tipo===blocking.tipo;
@@ -211,6 +220,7 @@
             var body=disclosure(parent,key,'Ver error y diagnóstico',false), fields=node('dl',undefined,'doc120-operation-detail');
             body.parentElement.className+=' doc120-block-diagnostic';
             body.appendChild(node('p',detail?detail.causa:'Esta consulta no incluye el error original de la solicitud. Se muestra el estado registrado; no permite determinar si la operación continúa o quedó interrumpida.'));
+            if(detail){incidenciasServidor(body,detail);}
             function field(label,value){if(value!==undefined && value!==null && value!==''){add(fields,node('dt',label),node('dd',value));}}
             field('Lote',model.loteId);
             field('Fase',detail?detail.fase:{RECEPCION:'Recepción del PDF',CREAR_EXPEDIENTE:'Creación del expediente',ALMACENAR:'Guardado del documento'}[blocking.fase]);
@@ -254,7 +264,7 @@
                 add(execution,fields,node('p',detail.certeza),node('p',flow.consultandoResultado?'Se está consultando el resultado del lote. No se repetirá esta operación ni se iniciará el siguiente archivo.':detail.siguiente,'doc120-operation-next'));
                 if(detail.consultaPosterior){execution.appendChild(node('p',detail.consultaPosterior));}
                 var support=node('details',undefined,'doc120-operation-support');support.appendChild(node('summary','Ver error y diagnóstico'));
-                support.appendChild(node('p','Código: '+detail.codigo+' · lote '+model.loteId+' · '+(detail.tipo==='RAICES'?'carpeta ':'archivo ')+detail.id+(detail.intentoId?' · intento '+detail.intentoId:'')+(detail.operacionId?' · diagnóstico '+detail.operacionId:''),'small muted'));execution.appendChild(support);
+                support.appendChild(node('p','Código: '+detail.codigo+' · lote '+model.loteId+' · '+(detail.tipo==='RAICES'?'carpeta ':'archivo ')+detail.id+(detail.intentoId?' · intento '+detail.intentoId:'')+(detail.operacionId?' · diagnóstico '+detail.operacionId:''),'small muted'));incidenciasServidor(support,detail);execution.appendChild(support);
             }
             else if(reference){execution.appendChild(node('p',(reference.tipo==='RAICES'?'Carpeta':'Archivo')+(reference.posicion?' '+reference.posicion+' de '+reference.total:'')+': '+reference.nombre+' · referencia '+reference.id,'current-folder'));}
             var transport=reference&&reference.fase==='RECEPCION'&&model.transferencia&&Number.isSafeInteger(model.transferencia.enviados)&&Number.isSafeInteger(model.transferencia.total)?model.transferencia.enviados+' de '+model.transferencia.total+' bytes de la solicitud enviados':'';
