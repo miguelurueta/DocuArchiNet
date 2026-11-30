@@ -99,5 +99,8 @@ test('DOC120-STOP06: nombre largo como texto, consulta fallida y cierre no repit
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.evaluate(()=>releaseDiagnostic());await page.getByRole('button',{name:'Consultar resultado',exact:true}).waitFor();
  assert.match(await panel.textContent(),/Se interrumpió la comunicación/);assert.match(await panel.textContent(),/La consulta posterior también falló/);assert.doesNotMatch(await panel.textContent(),/PRIVATE/);assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='AvanzarLote'&&c.request.fase==='ALMACENAR').length),1);
- await page.getByRole('button',{name:'Cerrar',exact:true}).click();assert.equal(await page.locator('.doc111-overlay').count(),0);
+ await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await page.locator('.doc120-close-modal[open] [data-doc111-action="confirmar-cierre"]').click();
+ await page.locator('.doc111-overlay').waitFor({state:'hidden'});
+ assert.equal(await page.locator('.doc111-overlay').count(),0);
 }));

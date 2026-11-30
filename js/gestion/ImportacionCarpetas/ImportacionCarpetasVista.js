@@ -128,7 +128,7 @@
             if (name === "ayuda") { queryPurpose='help';queryReturnFocus = target; queryTitle.textContent = "Cómo continuar la importación"; queryBody.textContent = "Selecciona perfil y carpetas, prepara la revisión y confirma el plan. Confirmar e importar coordina envío, creación, datos y guardado. Puedes pausar antes de la siguiente operación; consultar o verificar nunca reanuda automáticamente. Para retomar, consulta la referencia y reselecciona los originales pendientes. Las operaciones inciertas requieren consultar o verificar su intento."; queryModal.showModal(); return; }
             if (name === "ver-accion") { selectedResource = value; pendingFocus = null; render(currentModel); scroll.scrollTop = 0; var primary = footer.querySelector(".doc111-primary:not(:disabled)"); if (primary) { primary.focus({preventScroll:true}); } return; }
             if (name === "ver-importacion") { selectedResource = null; render(currentModel); scroll.scrollTop = 0; var resume=footer.querySelector('.doc111-primary:not(:disabled)');if(resume){resume.focus({preventScroll:true});}return; }
-            if (name === "ver-bloqueo") { scroll.scrollTop = 0; var blockedHeading = content.querySelector(".doc111-next h4"); if (blockedHeading) { blockedHeading.tabIndex = -1; blockedHeading.focus({preventScroll:true}); } return; }
+            if (name === "ver-bloqueo") { scroll.scrollTop = 0; var blockedDiagnostic = content.querySelector(".doc120-block-diagnostic"), blockedHeading = content.querySelector(".doc111-next h4"); if (blockedDiagnostic) { blockedDiagnostic.open = true; blockedDiagnostic.querySelector("summary").focus({preventScroll:true}); blockedDiagnostic.scrollIntoView({block:'start'}); } else if (blockedHeading) { blockedHeading.tabIndex = -1; blockedHeading.focus({preventScroll:true}); } return; }
             if (["fase","reconciliar","enviar"].indexOf(name) !== -1) { scroll.scrollTop = 0; }
             if (/^(filtrar|limpiar)-/.test(name)) { delete filterDrafts[name.indexOf("raices") !== -1 ? "RAICES" : "ARCHIVOS"]; }
             if (name === "consultar-referencia") { value = target.closest("[data-doc111-query-form]").querySelector("[data-doc111-reference]").value; }
@@ -202,6 +202,29 @@
             filterActions.appendChild(button("Aplicar filtros de " + (roots ? "carpetas" : "archivos"), roots ? "filtrar-raices" : "filtrar-resultados", null, busy));
             filterActions.appendChild(button("Limpiar filtros de " + (roots ? "carpetas" : "archivos"), roots ? "limpiar-raices" : "limpiar-resultados", null, busy)); add(group,fields,filterActions); panel.appendChild(add(node("div",undefined,"detail-body"),group)); parent.appendChild(panel);
         }
+        function diagnosticoBloqueo(parent,model,blocking) {
+            var resource=blocking.recurso, last=model.ultimaOperacion;
+            var same=last && last.estado==='SIN_CONFIRMAR' && last.loteId===model.loteId && resource && last.recursoId===resource.recursoId && last.tipo===blocking.tipo;
+            var detail=same && model.detalleErrorOperacion;
+            if(detail && (detail.id!==resource.recursoId || detail.tipo!==blocking.tipo)){detail=null;}
+            var key='diagnostico-'+model.loteId+'-'+blocking.tipo+'-'+(resource?resource.recursoId:'lote')+'-'+(resource&&resource.intentoActivoId||'');
+            var body=disclosure(parent,key,'Ver error y diagnóstico',false), fields=node('dl',undefined,'doc120-operation-detail');
+            body.parentElement.className+=' doc120-block-diagnostic';
+            body.appendChild(node('p',detail?detail.causa:'Esta consulta no incluye el error original de la solicitud. Se muestra el estado registrado; no permite determinar si la operación continúa o quedó interrumpida.'));
+            function field(label,value){if(value!==undefined && value!==null && value!==''){add(fields,node('dt',label),node('dd',value));}}
+            field('Lote',model.loteId);
+            field('Fase',detail?detail.fase:{RECEPCION:'Recepción del PDF',CREAR_EXPEDIENTE:'Creación del expediente',ALMACENAR:'Guardado del documento'}[blocking.fase]);
+            if(resource){
+                field(blocking.tipo==='RAICES'?'Carpeta':'Archivo',resource.recursoId);
+                field('Nombre',resource.nombre||resource.rutaRelativa);
+                field('Estado registrado',resource.estado);
+                field('Recepción',resource.estadoRecepcion);
+                field('Intento',resource.intentoActivoId);
+            }
+            if(detail){field('Código de la solicitud',detail.codigo);field('Referencia de diagnóstico',detail.operacionId);}
+            body.appendChild(fields);
+            body.appendChild(node('p',blocking.verificable?'Usa «Verificar intento» para comprobar el resultado sin repetir la operación.':blocking.retomable?'Usa «Retomar creación» para continuar el intento autorizado del mismo expediente.':'Actualizar estado solo consulta. Si el bloqueo permanece, conserva estas referencias para revisar el intento antes de repetir el guardado o la creación.'));
+        }
         function coordinacionVista(model,guide) {
             var flow=model.coordinacion, state=model.estado, done=state&&state.estado==='COMPLETADO', running=flow&&flow.activa;
             if (!state || model.bloqueoFlujo && !model.bloqueoFlujo.requiereConsulta && !running && !model.transicionPendiente && !(flow&&flow.estado==='blocked'&&model.detalleErrorOperacion)) { return; }
@@ -230,7 +253,7 @@
                 [['Fase afectada',detail.fase],[detail.tipo==='RAICES'?'Carpeta':'Archivo',detail.nombre],['Posición en el lote',detail.posicion?detail.posicion+' de '+detail.total:null],['Ruta dentro de la selección',detail.rutaRelativa],['Estado consultado',detail.estadoConsultado]].forEach(function(item){if(item[1]){add(fields,node('dt',item[0]),node('dd',item[1]));}});
                 add(execution,fields,node('p',detail.certeza),node('p',flow.consultandoResultado?'Se está consultando el resultado del lote. No se repetirá esta operación ni se iniciará el siguiente archivo.':detail.siguiente,'doc120-operation-next'));
                 if(detail.consultaPosterior){execution.appendChild(node('p',detail.consultaPosterior));}
-                var support=node('details',undefined,'doc120-operation-support');support.appendChild(node('summary','Datos para soporte'));
+                var support=node('details',undefined,'doc120-operation-support');support.appendChild(node('summary','Ver error y diagnóstico'));
                 support.appendChild(node('p','Código: '+detail.codigo+' · lote '+model.loteId+' · '+(detail.tipo==='RAICES'?'carpeta ':'archivo ')+detail.id+(detail.intentoId?' · intento '+detail.intentoId:'')+(detail.operacionId?' · diagnóstico '+detail.operacionId:''),'small muted'));execution.appendChild(support);
             }
             else if(reference){execution.appendChild(node('p',(reference.tipo==='RAICES'?'Carpeta':'Archivo')+(reference.posicion?' '+reference.posicion+' de '+reference.total:'')+': '+reference.nombre+' · referencia '+reference.id,'current-folder'));}
@@ -440,7 +463,7 @@
                 var guide = node("section",undefined,"action-panel doc111-next"), execution = node("div",undefined,"execution-message"); guide.setAttribute("aria-label","Siguiente acción disponible");
                 add(execution,node("div",blocking && !blocking.retomable && !ocupado(model) ? "Estado que impide continuar" : "Siguiente acción disponible","eyebrow"),node("h4",ocupado(model) ? blocking && !blocking.solicitando ? "Consultando el estado registrado" : "Operación en curso" : guideTitle || (model.mutacionIncierta ? "Consulta el estado antes de repetir" : chosen && chosen.documentoId ? "El documento está guardado" : "Consulta los resultados y los requisitos pendientes")),node("p",ocupado(model) ? model.mensaje || "Espera la respuesta del servidor. No repitas la operación." : guideCopy || "La consulta no confirma planes, recibe archivos, crea expedientes ni almacena documentos. Los efectos inciertos requieren verificar su resultado."));
                 if (chosen) { phaseList(execution,chosen,chosenIsRoot,model); } add(guide,add(node("div",undefined,"action-glyph"),icon(glyph || "info")),execution);
-                if (blocking) { guide.className += " warn"; var diagnostic = add(node("p",undefined,"current-folder"),node("strong","Referencia para revisar: "),node("span","lote " + model.loteId + (chosen ? " · " + (chosenIsRoot ? "carpeta " : "archivo ") + chosen.recursoId : "") + (chosen && chosen.intentoActivoId ? " · intento " + chosen.intentoActivoId : ""))); execution.appendChild(diagnostic); var lastOperation = model.ultimaOperacion; if (lastOperation && lastOperation.estado === "SIN_CONFIRMAR") { execution.appendChild(node("p",(lastOperation.codigo ? "Código: " + lastOperation.codigo : "Respuesta sin confirmar") + (lastOperation.operacionId ? " · operación " + lastOperation.operacionId : ""),"small muted")); } }
+                if (blocking) { guide.className += " warn"; var diagnostic = add(node("p",undefined,"current-folder"),node("strong","Referencia para revisar: "),node("span","lote " + model.loteId + (chosen ? " · " + (chosenIsRoot ? "carpeta " : "archivo ") + chosen.recursoId : "") + (chosen && chosen.intentoActivoId ? " · intento " + chosen.intentoActivoId : ""))); execution.appendChild(diagnostic); var lastOperation = model.ultimaOperacion; if (lastOperation && lastOperation.estado === "SIN_CONFIRMAR") { execution.appendChild(node("p",(lastOperation.codigo ? "Código: " + lastOperation.codigo : "Respuesta sin confirmar") + (lastOperation.operacionId ? " · operación " + lastOperation.operacionId : ""),"small muted")); } diagnosticoBloqueo(execution,model,blocking); }
                 else if (model.estado && model.estado.estado === "COMPLETADO") { guide.className += " complete"; }
                 var selectedHeader = node("div",undefined,"table-head"), selectedCopy = add(node("div"),node("span",chosen ? (chosenIsRoot ? "Carpeta seleccionada" : "Archivo seleccionado") + " · referencia " + chosen.recursoId : "Lote " + model.loteId,"small muted"),node("h4",chosen ? chosen.nombre || chosen.rutaRelativa : "Resultados de la importación")), refreshControl = node("div",undefined,"query-control");
                 add(refreshControl,statusButton,model.ultimaConsulta ? feedback : null); add(selectedHeader,selectedCopy,refreshControl); content.insertBefore(selectedHeader,content.querySelector(".doc111-filter-panel")); content.insertBefore(guide,content.querySelector(".doc111-filter-panel"));
