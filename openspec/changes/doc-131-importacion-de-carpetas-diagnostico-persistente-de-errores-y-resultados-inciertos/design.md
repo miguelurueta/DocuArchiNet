@@ -1,170 +1,224 @@
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
+# Diseño DOC-131 — Diagnóstico persistente separado del control
+
 ## Context
 
-DOC-131: Importación de carpetas: diagnóstico persistente de errores y resultados inciertos
+Inspección documental sobre `52722329`,2026-12-01, carpeta principal. Ver proposal.md y contexto Jira. Sin conexión a aplicación/BD. Los artefactos generados existían pero contenían copias del prompt y tareas genéricas; su existencia no aprobaba el diseño.
 
-## Jira Details
+`EjecutarEntradaOperativa` y el handler real `generic_control/ImportacionCarpetasUpload.ashx.vb` generan operacionId y usan HttpContext.Items. `Registrar` conserva marcadores cerrados en TraceListeners; `Adjuntar` comparte incidencias solo en la petición. Coordinadores y adaptadores capturan fallos de escritor/verificación/checkpoint y pueden terminar con un resultado posterior: registrar solo el catch del ASMX perdería esas causas. `detalleErrorOperacion`/`ultimaOperacion` residen en memoria y `diagnosticoBloqueo` advierte que una consulta reabierta no incluye el error original.
 
-> Pendiente de implementación. Prompt revisado con opsxj:prompt-review, perfil legacy-webforms-vb: 0 bloqueantes, 0 mayores, 0 menores y 1 aviso informativo. Revisión semántica local por Codex.
-> Fuente: Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Prompts/02-diagnostico-persistente.md · SHA-256 del texto con saltos LF: 5f12c428bb341bc52aa429d1e904bab451f4f1887e90cd76867486f6001b0be5
-> El documento adjunto conserva el prompt completo. Su publicación en Jira no ejecuta la implementación ni autoriza pruebas reales.
-> Prompt completo
-> # Prompt 02 — Diagnóstico persistente de importación
->
-> ## ROL ESPERADO
->
-> Actúa como arquitecto y desarrollador responsable de DocuArchiNet, con experiencia en ASP.NET WebForms, VB.NET, JavaScript y MySQL 5.1.
->
-> ## Objetivo
->
-> Permitir que el usuario consulte desde la interfaz un diagnóstico seguro y persistente de las operaciones de importación, incluso después de cerrar la ventana, recargar o iniciar otra sesión autorizada.
->
-> El criterio de producto es que los fallos observados no queden sin explicación visible. Cuando la causa exacta no pueda establecerse, muestra una clasificación explícita, el grado de certeza, una referencia investigable y el siguiente paso permitido por el servidor. No prometas identificar cualquier causa ni confundas una operación pendiente con un error demostrado.
->
-> Este documento describe trabajo pendiente. Su creación no equivale a implementar la función ni autoriza operaciones sobre datos reales.
->
-> ## Contexto y lectura inicial
->
-> Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía existente](../00-guia-ejecucion-prompts.md), los prompts [10](../10-prompt-coordinacion-recuperacion.md), [11](../11-prompt-seguimiento-operacion.md) y los contratos vigentes de `Diseno/`.
->
-> Verifica el estado del repositorio y conserva sus cambios locales. Las rutas de código citadas a continuación son relativas a su raíz.
->
-> El corte histórico `b8b78e22` dispone de mensajes públicos, códigos, incidencias, estado HTTP y referencias de operación. Parte del diagnóstico reside en memoria del cliente. Una consulta posterior puede informar que no incluye el error original. Ya existen recuperación de reservas, verificación de intentos y reanudación controlada; esta entrega debe integrarse con esas decisiones del servidor.
->
-> La validación histórica de 226 pruebas del cliente, harness .NET y compilación completa no acredita esta función nueva. Los identificadores del caso lote 62/archivo 4023/intento 7982 son referencias de investigación, no autorización ni datos fijos de producto o pruebas.
->
-> Inspecciona especialmente:
->
-> - `DiagnosticoOperacionImportacion` en `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb`.
-> - Los coordinadores y el servicio de consulta de esa carpeta.
-> - Los eventos, intentos y repositorios actuales de importación.
-> - Los modelos, DTOs y entradas de `webservice/WebServiceImportacionCarpetas*`.
-> - `ImportacionCarpetasApi.js`, `ImportacionCarpetas.js` e `ImportacionCarpetasVista.js`.
-> - Las pruebas existentes de diagnóstico, pérdida de respuesta, autoridad y recuperación.
->
-> ## PRECONDICIONES DE RUTAS
->
-> Antes de implementar, inventariar los archivos exactos existentes y propuestos en `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md`: responsabilidad, consumidores, contratos afectados y estado existente/nuevo. Reutiliza los registros y puntos de captura actuales cuando cumplan las garantías requeridas; la tabla siguiente delimita responsabilidades y no impone crear otra arquitectura.
->
-> | Responsabilidad | Ubicación | Trabajo de esta entrega |
-> |---|---|---|
-> | Modelos y puertos | `Modelo/ProduccionDocumental/ImportacionCarpetas/` | Diagnóstico, certeza y referencias de correlación. |
-> | DTOs | `DTOs/ProduccionDocumental/ImportacionCarpetas/` | Proyección pública autorizada, paginación y compatibilidad. |
-> | Servicio | `Services/ProduccionDocumental/ImportacionCarpetas/` | Clasificación, captura y consulta coherente con el resultado documental. |
-> | Repositorios | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/` | Persistencia y lecturas acotadas de diagnósticos e historial. |
-> | Entrada y vista | `webservice/WebServiceImportacionCarpetas.asmx.vb`, `Gestion/WebFormProducionDocumental.aspx` y `js/gestion/ImportacionCarpetas/` | Consulta ASMX y presentación en la ventana existente. |
-> | Validación | `tests/` y `tools/e2e/` | Ampliación de suites, fixtures y recorridos existentes. |
->
-> Registrar explícitamente los archivos nuevos que lo requieran en `GestionDocumental-Docuarchi.net.vbproj`, con el tipo Compile/Content apropiado. Comprobar que su inclusión y sus referencias conservan la compilación y la composición de la aplicación.
->
-> ## Diseño e implementación
->
-> 1. Documenta primero el modelo de diagnóstico, responsables de captura y consulta, contratos, rutas, persistencia, límites y compatibilidad. Después implementa el alcance definido.
-> 2. Evalúa los eventos y estructuras existentes antes de añadir persistencia. Vincula el diagnóstico a lote, recurso, fase, operación e intento cuando este exista. Registra fecha, código público, causa legible, certeza del resultado y referencia de correlación técnica. Distingue el estado observado del estado vigente.
-> 3. Distingue rechazo conocido, fallo técnico, espera, comunicación interrumpida y resultado incierto. Una respuesta perdida no prueba que el servidor haya fallado ni que el documento no se haya guardado. No inventes un intento cuando la solicitud no llegó a reservarlo.
-> 4. Conserva el diagnóstico original y relaciona las consultas y recuperaciones posteriores. Una lectura correcta no debe borrar el error histórico ni mantener una incertidumbre que una nueva evidencia ya resolvió.
-> 5. Publica únicamente campos controlados. Usa mensajes y clasificaciones seguras; mantén secretos, conexiones, SQL, rutas internas y mensajes privados fuera de respuestas y registros públicos. Vincula los detalles técnicos privados mediante una referencia apropiada.
-> 6. Un fallo del propio registro diagnóstico debe preservar el resultado de negocio. Nunca conviertas un documento confirmado en fallo, repitas un escritor, liberes una reserva ni cambies auditoría documental para compensar un error de diagnóstico. Si no fue posible conservar el detalle, informa esa limitación sin inventar una causa.
-> 7. Diseña la captura teniendo en cuenta excepciones y rollback de la operación principal: no afirmes persistencia si el registro se perdió junto con la transacción. La solución debe mantener la separación entre diagnóstico y certeza del efecto documental.
-> 8. Implementa consultas autorizadas, acotadas y paginadas. Revalida usuario, empresa, lote, destino y permisos; los identificadores de correlación no son credenciales. La consulta no ejecuta almacenamiento, recuperación ni reanudación.
-> 9. Integra el diagnóstico en la ventana moderna existente. Muestra el recurso y fase afectados, qué se sabe, qué sigue sin confirmación y las acciones vigentes del servidor. Para una causa desconocida, ofrece una clasificación como «Error no clasificado» y su referencia, cuando exista evidencia de un fallo.
-> 10. Conserva la compatibilidad con históricos sin diagnóstico y clientes anteriores. Define límites de tamaño, frecuencia y retención conforme a las políticas existentes; evita consultas o registros ilimitados durante la coordinación de lotes grandes.
->
-> ## RESTRICCIONES CRÍTICAS
->
-> - Esta entrega añade observabilidad y consulta. Los controles vigentes siguen siendo responsables de corregir, verificar, recuperar, guardar y reanudar.
-> - Coordina el contrato con el [prompt 01](01-corregir-nombre-recibido.md), manteniendo independientes sus implementaciones cuando sea posible.
-> - Mantén WebForms, .NET Framework 4.6.1, ASMX/ASHX, las fronteras existentes y la experiencia moderna oficial.
-> - Si necesitas esquema adicional, entrega SQL manual compatible con MySQL 5.1, con precondiciones, repetición y recuperación de DDL parcial. Su ejecución requiere autorización específica. No presupongas JSON nativo ni otras capacidades de versiones posteriores.
-> - Las consultas de control serán exclusivamente `SELECT`. Conserva evidencias de ejecución y secretos en ubicaciones locales excluidas de Git.
->
-> ## CRITERIOS DE ACEPTACIÓN
->
-> El comportamiento esperado debe verificarse con una secuencia funcional documentada:
->
-> 1. Cuando una operación observada falla, la captura conserva su código público, recurso, fase y referencia, así como el grado de certeza y el intento si llegó a existir.
-> 2. Un usuario autorizado cierra, recarga o inicia otra sesión y recupera el diagnóstico persistido del mismo recurso. Los históricos sin detalle muestran esa ausencia sin inventar la causa.
-> 3. Una consulta posterior presenta el estado vigente y conserva el contexto histórico. Si confirma el guardado, la interfaz lo informa como confirmado; el error anterior no habilita otro almacenamiento.
-> 4. Una respuesta perdida o una reserva pendiente se muestran con su incertidumbre real. La señal `escritorVivo` puede incluir RESERVADO y no demuestra ejecución física ni permite diagnosticar un fallo por antigüedad.
-> 5. Los intentos de consultar recursos de otra empresa o de un usuario sin permiso se deniegan, y los datos públicos excluyen mensajes privados, credenciales y detalles de conexión.
-> 6. Si falla el registro diagnóstico o se revierte la operación principal, la respuesta conserva la certeza disponible del negocio, el siguiente paso permitido y una limitación explícita cuando no hay detalle recuperable. El registro diagnóstico no vuelve a ejecutar el escritor ni convierte un guardado confirmado en fallo.
->
-> ## PRUEBAS OBLIGATORIAS
->
-> Reutiliza las suites existentes y añade pruebas significativas para:
->
-> - Recuperar el mismo diagnóstico después de cerrar, recargar e iniciar una sesión autorizada.
-> - Errores conocidos, fallos no clasificados y operaciones pendientes sin evidencia de error.
-> - Respuesta perdida con guardado posteriormente confirmado y con resultado todavía incierto.
-> - Rechazo previo a reservar, sin fabricar referencias de intento.
-> - Fallo del almacenamiento del diagnóstico y rollback de la operación principal.
-> - Permisos revocados, empresa ajena, referencias manipuladas y consultas concurrentes.
-> - Diagnósticos extensos, datos privados, paginación y lotes grandes.
-> - Cambio posterior de estado y conservación del contexto histórico sin habilitar acciones obsoletas.
-> - Ausencia de reintentos, documentos duplicados o cambios de negocio por consultar.
-> - Compatibilidad con registros históricos y los recorridos actuales de importación, pausa y recuperación.
->
-> ### E2E integrada al cambio y criterio de cierre
->
-> La E2E es parte integral del mismo cambio funcional: código, pruebas locales, validación real autorizada y evidencia saneada forman su unidad de entrega y criterio de cierre. Reutiliza exclusivamente la infraestructura existente de `tools/e2e/`: autenticación, configuración, validadores, utilidades y evidencias. No crear login, arnés, proyecto Playwright, configuración ni `.env` paralelos; amplía los fixtures existentes.
->
-> Antes de autenticar, lee `AGENTS.md` y `tools/e2e/AGENT-RUNBOOK.md`, confirma el ambiente, las cuentas y los datos descartables expresamente autorizados. No reutilices ventanas consumidas ni recursos históricos como datos descartables. La autorización de esta revisión documental no autoriza esa ejecución futura.
->
-> Usa secretos efímeros. No exponer, imprimir ni persistir credenciales, cookies, tokens o cadenas de conexión. Los controles previos y posteriores serán solo SELECT, acotados al alcance autorizado; conserva evidencia saneada en ubicaciones excluidas de Git.
->
-> Define y ejecuta, dentro de la autorización disponible:
->
-> - E2E-D01: operación expresamente autorizada con fallo controlado, seguida de cierre, recarga y consulta del mismo diagnóstico por el usuario autorizado.
-> - E2E-D02: autorización y lectura sin mutación; denegar una cuenta/empresa ajena y comprobar que consultar no cambia archivos, intentos ni documentos.
-> - E2E-D03: escrituras autorizadas y respuesta perdida, con consulta posterior que distingue guardado confirmado de resultado incierto sin duplicar efectos.
-> - E2E-D04: concurrencia de consultas y registro de errores, tamaño/paginación e historial; comprobar correlación y ausencia de divulgación entre recursos.
-> - E2E-D05: regresión de lectura de históricos sin diagnóstico, recuperación de reservas y presentación de resultados confirmados.
->
-> Los fallos internos del propio registrador y la interacción con rollback se verifican además con pruebas locales deterministas. Una inyección de fallos en ambiente real requiere su autorización específica y mecanismos existentes; no alteres el ambiente para forzarla fuera de esa ventana.
->
-> Respeta los gates y controles de seguridad existentes, sin habilitar arbitrariamente flags, usuarios o grupos ni introducir mecanismos de activación de la experiencia moderna. No cerrar la aceptación operativa sin validación autorizada. Si falta autorización o una dependencia, registra el bloqueo explícito de la E2E y lo pendiente: los mocks y simulaciones locales no sustituyen esa evidencia ni permiten fabricar éxito real.
->
-> Ejecuta y registra las pruebas de cliente y harness .NET pertinentes y una compilación MSBuild de `GestionDocumental-Docuarchi.net.vbproj` según el impacto. Conserva comandos, versiones de código, resultados, errores/advertencias y ubicación de los logs, distinguiendo las comprobaciones locales de la E2E real.
->
-> ## DOCUMENTACIÓN TÉCNICA
->
-> Ubica y actualiza la documentación existente de esta capacidad en `Diseno/` y `Validacion/`; si falta una ruta necesaria, documenta su ausencia y la ubicación propuesta. Describe el flujo paso a paso de captura, persistencia, rollback, respuesta, recarga y consulta posterior, sus request/response y sus fronteras con las operaciones documentales.
->
-> Incluye una tabla de funciones creadas o modificadas con Función, Ruta, Ubicación, Parámetros y Responsabilidad/retorno. Documenta catálogo de códigos públicos, certeza, correlación con registros técnicos, paginación, retención y compatibilidad con históricos y clientes anteriores.
->
-> ## ENTREGABLE FINAL
->
-> Entrega el diseño, tareas concretas, contratos, migración si aplica, implementación, evidencia de pruebas, limitaciones y pasos de consulta desde la interfaz. Identifica qué fallos se capturan y cuáles permanecen sin causa exacta o sin persistencia disponible.
->
-> Registra los cambios verificados en Git y comunica su sincronización con el remoto. Prepara cualquier activación como un resultado concreto y verificable antes de solicitar su aprobación.
+No existen `webservice/WebServiceImportacionCarpetas.ashx.vb` ni `ComposicionConsultaImportacion.vb`: la recepción y la consulta se componen en las rutas reales inventariadas abajo. La nueva capacidad no requiere esas capas ficticias.
 
 ## Goals / Non-Goals
 
-**Goals**
-- Refinar alcance tecnico usando el contexto completo de Jira.
-- Definir decisiones arquitectonicas, riesgos y plan de migracion.
+Conservar observaciones comprobadas y permitir consultarlas con autoridad vigente sin cambiar el resultado ni el diario de negocio. Capturar metadatos seguros de mutaciones; las lecturas existentes y la consulta diagnóstica permanecen SELECT. Errores anteriores a ejecutar código autorizado, caída del proceso antes del flush, infraestructura totalmente caída y fallos exclusivos del navegador pueden carecer de registro durable. Se muestra ese límite, no una causa inventada.
 
-**Non-Goals**
-- Cambios fuera del alcance descrito por el ticket.
+No implementar DOC130 otra vez, nuevos permisos/roles, gates de experiencia moderna, trabajadores desatendidos, reparación documental, limpieza/purga automática, reemplazo de PDF ni almacenamiento de excepciones completas.
 
 ## Decisions
 
-1. Las decisiones funcionales y tecnicas se completan durante `opsxj:refine`; no se inyectan politicas de otro perfil tecnologico.
+### D-01 — Identidad y observación histórica
 
-## Perfil tecnologico
+Un diagnóstico conserva la operación observada, sus referencias comprobadas y su fecha, separado del estado vigente y de las evidencias documentales.
 
-- Perfil de revision: legacy-webforms-vb (v1).
-- Alcance: ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual.
-- Este perfil orienta la revision tecnica; no reemplaza los requisitos funcionales ni arquitectonicos del ticket.
+Garantía RQ-01: El historial no sustituye plan, intento, bytes, nombre corregido, IDs, revisiones ni acciones vigentes.
 
-## Risks / Trade-offs
+Evidencia inspeccionada: ServicioPerfilImportacion.vb: DiagnosticoOperacionImportacion; ImportacionCarpetas.js: ultimaOperacion.
 
-- El refinamiento debe identificar compatibilidad, riesgos y limites del modulo afectado antes de iniciar cambios.
+### D-02 — Clasificación y certeza
+
+Separar clasificación del incidente y certeza del efecto. Usar prueba del coordinador/checkpoint, nunca tipo de excepción, timeout, antigüedad o escritorVivo como prueba de ausencia de efecto.
+
+Garantía RQ-02: Una espera sin evidencia de error no se presenta como fallo demostrado; un acuse perdido no permite repetir un efecto.
+
+Evidencia inspeccionada: CoordinadorImportacionCarpetas.Documento.vb y .Creacion.vb: captura y lectura posterior; ImportacionCarpetasApi.js: detalleOperacion.
+
+### D-03 — Captura en los límites existentes
+
+Acumular observaciones tipadas durante la petición y finalizar una sola captura después de que termine la operación principal, incluidos los errores absorbidos por adaptadores/coordinadores.
+
+Garantía RQ-03: La captura cubre ASMX operativo y recepción multipart autorizadas; las consultas no generan registros ni recursión diagnóstica.
+
+Evidencia inspeccionada: WebServiceImportacionCarpetas.asmx.vb: EjecutarEntradaOperativa; generic_control/ImportacionCarpetasUpload.ashx.vb: ProcessRequest; adaptadores existentes.
+
+### D-04 — Persistencia aislada y una fila por operación
+
+Añadir una tabla independiente ra_integracion_diagnostico, una fila inmutable por operacionId del servidor, mediante conexión/transacción separadas y después del commit o rollback principal.
+
+Garantía RQ-04: Un rollback de negocio no borra el diagnóstico que pudo registrarse; no se añaden eventos al diario de control ni se reescriben evidencias.
+
+Evidencia inspeccionada: Sql/02-carga-carpetas-mysql51.sql: intento/evento; MySqlImportacionCarpetasRepository.CorreccionNombre.vb: HistorialNombreSinInicio.
+
+### D-05 — Fallo del registrador sin compensación
+
+Registrar una sola vez, con apertura y comando acotados, sin retry, nueva transacción de negocio, trabajo en segundo plano ni escritura compensatoria.
+
+Garantía RQ-05: Una falla o un acuse incierto del diagnóstico no cambia ok/codigo/HTTP/datos del negocio y nunca repite un escritor ni libera una reserva.
+
+Evidencia inspeccionada: DiagnosticoOperacionImportacion.Registrar: trace aislado; respuesta operativa y checkpoints V2 existentes.
+
+### D-06 — Consulta autorizada y paginada
+
+Reutilizar autoridad de sesión/importación, propietario, empresa, destino y recurso; agregar una consulta de solo lectura con cursor estable y pertenencia revalidada.
+
+Garantía RQ-06: Una referencia de operación no otorga acceso; otra cuenta incluso en la misma empresa no lee el diagnóstico ajeno.
+
+Evidencia inspeccionada: ServicioConsultaImportacion.vb: Autorizar/ConsultarConfirmacion; MySqlImportacionCarpetasRepository.Consulta.vb: SELECT sin FOR UPDATE.
+
+### D-07 — Interfaz y acciones vigentes
+
+Integrar el historial en Ver error y diagnóstico y en la consulta de la ventana moderna; mantener separados observación local, historial servidor y estado actual.
+
+Garantía RQ-07: Respuestas tardías, recarga y filtros no mezclan recursos; solo las acciones actuales del servidor habilitan corregir, verificar, recuperar o continuar.
+
+Evidencia inspeccionada: ImportacionCarpetasVista.js: diagnosticoBloqueo; ImportacionCarpetas.js: consultar/action; fixture doc120-importacion-browser.cjs.
+
+### D-08 — Compatibilidad y ausencia de detalle
+
+Anunciar solo la capacidad diagnóstica nueva; conservar clientes anteriores, lectores y representaciones históricas de plan/evidencia.
+
+Garantía RQ-08: Sin esquema o diagnóstico previo se informa ausencia o indisponibilidad, sin bloquear el negocio ni inventar un error original.
+
+Evidencia inspeccionada: ImportacionCarpetasApi.js: sobre; ServicioConsultaImportacion; Gestion/WebFormProducionDocumental.aspx; compatibilidad DOC128/DOC130.
+
+### D-09 — Proyección pública cerrada
+
+Reutilizar catálogo de códigos/campos y construir una representación tipada; nunca almacenar ni publicar texto de excepción, SQL, conexiones, tokens, rutas físicas o payloads originales.
+
+Garantía RQ-09: Las respuestas y el historial solo contienen códigos, mensajes controlados, referencias y contexto permitido, con límites explícitos y referencia técnica segura.
+
+Evidencia inspeccionada: DiagnosticoOperacionImportacion.Publicar/CampoSeguro/Incidencia/Registrar; tests/ImportacionCarpetasMensajesBehaviorTests.cs.
+
+### D-10 — Límites, retención y migración
+
+Entregar SQL manual simple MySQL5.1 y guía de preflight/capacidad/retorno; limitar tamaño y costo por solicitud, sin purga automática nueva.
+
+Garantía RQ-10: DDL y mantenimiento requieren autorización propia; se conservan diagnósticos existentes y la falta de una política diagnóstica aprobada no autoriza borrar.
+
+Evidencia inspeccionada: Sql/02-carga-carpetas-mysql51.sql; Sql/10-instalar-correccion-nombre-mysql51.sql; ServicioConsultaImportacion.DiagnosticarRetencion.
+
+### D-11 — Pruebas específicas y reutilización
+
+Ampliar suites y ejecutores existentes con escenarios de persistencia/consulta y un plan E2E por ventana, diferenciando evidencia real previa de las garantías nuevas.
+
+Garantía RQ-11: Los dobles no acreditan commit/rollback real; las autorizaciones, datos y excepciones de DOC130 no se transfieren a DOC131.
+
+Evidencia inspeccionada: tests/doc120-diagnostico-bloqueo.test.cjs; tests/doc120-parada-diagnostico.test.cjs; harness net461; runner DOC111 y soporte DOC119/DOC117.
+
+### D-12 — Entrega verificable
+
+Documentar contratos, rutas, funciones, cobertura, comandos y límites; registrar en la carpeta principal y comunicar Git/remoto.
+
+Garantía RQ-12: El refinamiento no acredita implementación, migración, despliegue ni E2E. DOC130 continúa cerrado y sus vínculos/recuperación se preservan.
+
+Evidencia inspeccionada: AGENTS.md; Doc/Tecnica/Opsxj; Diseno/design.md; Validacion; manifiesto OPSXJ.
+
+## Alternativas revisadas
+
+Se descarta depender solo de memoria/sessionStorage: no conserva el detalle entre sesiones. Reutilizar únicamente el resultado del intento pierde rechazos anteriores a reservar y mensajes absorbidos. Reutilizar Trace como base pública no aporta paginación/autorización ni prueba de persistencia. Añadir eventos diagnósticos a ra_integracion_evento cambia conteos y predicados exactos usados por recuperación y DOC130; además el rollback principal puede perderlos. Por ello se añade una tabla de observabilidad sin modificar ese diario. No se crea un servicio de logging general ni un ejecutor alternativo.
+
+## Contrato de captura y certeza
+
+Inicializar un buffer por operacionId existente. Solo fijar contexto después de sesión/token y autorización vigente de destino/recurso: usuario/empresa/nivel provienen del servidor, nunca del DTO. Las referencias de petición son candidatas hasta verificar su pertenencia. Un rechazo de acceso no genera detalle consultable del recurso ajeno. Sin contexto vinculable se conserva respuesta/traza segura y se informa NO_VINCULABLE; no se fabrica plan/lote/intento.
+
+Acumular hasta4 puntos cerrados y16 incidencias públicas; conservar primera causa, resultado final observado y contadores de detalle limitado. Registrar mutaciones autorizadas terminadas, incluso confirmadas, para poder consultar su resultado cuando el acuse se pierda. No registrar solicitudes de consulta, lecturas de partes, descargas ni cada iteración interna. Las excepciones siguen el saneamiento actual y los adaptadores conservan sus checkpoints; no se los vuelve a llamar desde el registrador.
+
+Clasificación: RECHAZO_CONOCIDO, FALLO_TECNICO, ERROR_NO_CLASIFICADO, RESULTADO_OBSERVADO; una comunicación perdida es observación local, no fallo técnico del servidor deducido. Certeza observada: NO_INICIADO solo con prueba, PENDIENTE, INCIERTO o CONFIRMADO según el resultado comprobado, nunca según excepción/HTTP/edad. CONFIRMADO siempre corresponde a la fase observada: recepción confirmada no significa documento almacenado ni lote completado. En una respuesta confirmada con error histórico ambos datos se conservan. Si falta evidencia de certeza, usar INCIERTO, no un rechazo cierto.
+
+Finalizar después de retornar o salir por excepción de la operación y después de disponer sus transacciones. El buffer no hace SQL desde el escritor. Usar una conexión independiente de RA, sin transacción ambiente y sin locks/FKs sobre filas de negocio. Nunca inicializar un escritor, recuperar, detener o cambiar revisión para conseguir un diagnóstico.
+
+Política propuesta: una fila por operacionId, hasta16KiB de documento ASCII canónico escapado,4 puntos y16 incidencias. El recorte de colecciones se declara en detalleLimitado; no se cortan IDs/códigos. Apertura y comando con espera máxima2s cada uno, un intento, sin retry; comprobar soporte real del proveedor al implementar. Si el registro no confirma su acuse se informa NO_CONFIRMADO, que admite que la fila sí exista. REGISTRADO requiere acuse comprobado; NO_DISPONIBLE indica esquema/capacidad ausente; NO_VINCULABLE indica falta de contexto autorizado. Ninguno reemplaza código/HTTP/datos del negocio. Si falla el buffer, se devuelve la misma certeza y una limitación segura.
+
+## Persistencia propuesta
+
+Nueva ra_integracion_diagnostico: diagnostico_id INT UNSIGNED autoincremental; operacion_ref CHAR(32) ASCII único; ambito_ref, usuario_ref, nivel_ref VARCHAR(128) ASCII; sello_destino BINARY(32); plan_id/lote_id/raiz_id/archivo_id/intento_id INT UNSIGNED NULL solo si comprobados; fase/codigo_publico/clasificacion/certeza en vocabulario cerrado; ocurrido_utc DATETIME UTC; diagnostico_doc TEXT ASCII canónico con máximo16KiB.
+
+Índices propuestos: contexto(ambito_ref,usuario_ref,nivel_ref,diagnostico_id), lote(ambito_ref,usuario_ref,lote_id,diagnostico_id), recurso(lote_id,archivo_id,diagnostico_id), plan(plan_id,diagnostico_id), único operacion_ref. Sin FK a plan/lote/intento: evita bloquear la observabilidad con una transacción principal y permite una observación autorizada anterior a reservar. La lectura comprueba pertenencia vigente de cada referencia solicitada. No es auditoría documental ni evidencia de ausencia de efecto. No se inserta Exception.Message, stack, SQL, parámetros, nombres/rutas físicas, payload original, conexiones ni driver privado en la fila.
+
+Un duplicado de operacion_ref conserva la fila inicial: no se actualiza y no se dispara otro efecto. Probar concordancia de identidad; una colisión incompatible falla como registro no confirmado, nunca reasigna dueño. Un rollback de la transacción propia del registrador no afirma que la fila se guardó. La capacidad comprueba definición física, no solo existencia de tabla. El crecimiento es proporcional a peticiones mutadoras, no a lecturas; la retención de staging no se reutiliza para borrar diagnósticos. Sin política diagnóstica aprobada no hay purga automática; documentar el costo de crecimiento y el mantenimiento futuro separado.
+
+## Consulta pública propuesta
+
+Nuevo WebMethod `ConsultarDiagnosticosImportacion` en el ASMX operativo, con DTO propio y el guard existente. Entrada cerrada: nivelRef obligatorio; loteId o planId opcionales mutuamente excluyentes; tipoRecurso/recursoId coherentes con su padre; operacionId opcional de32hex; antesDeId/hastaId como IDs canónicos opcionales; tamanoPagina20 por defecto, máximo100 y nunca mayor que la política existente. Sin actor, empresa, sello, rutas ni mensajes aportados por cliente.
+
+Sin padre se lista únicamente el contexto autorizado del propietario/nivel, incluidos fallos previos al lote. Con padre, reutilizar ObtenerContextoPlan/ObtenerContextoLote, destino y AutorizarRecursos; con recurso verificar su pertenencia. La misma empresa no habilita otro propietario. El filtro de correlación no sustituye esos controles. Consulta SELECT sin FOR UPDATE; orden diagnostico_id DESC, límite superior fijado en primera página, cursor exclusivo anterior y LIMIT(tamaño+1). No COUNT global, OFFSET ni carga de manifiestos por cada fila; no se publica un total no comprobado.
+
+Salida: capacidad/disponibilidad, elementos con diagnosticoId/operacionId/fecha/fase/código/clasificación/certezaObservada/referencias comprobadas/incidencias seguras/detalleLimitado, hastaId y siguienteCursor. Historial vacío se distingue de capacidad no disponible; ni uno ni otro demuestra que una operación no llegó. Los mensajes se fabrican desde catálogo. El estado actual y acciones se obtienen con ConsultarLote/ConsultarRecursoLote existentes para el recurso seleccionado, sin una consulta por cada registro. Las revisiones/lecturas se muestran por separado; una lectura fallida no revoca una confirmación histórica ni habilita continuar.
+
+Respuesta de mutación: metadato HTTP aditivo opcional `diagnostico` con operacionId y estadoPersistencia. Conservar ok/codigo/mensaje/incidencias/datos y probar deserialización de clientes anteriores. No añadir campos a plan ni evidencias V2. El metadato no autoriza leer otra cuenta. Servidor anterior sin anuncio mantiene el flujo anterior; esquema ausente no bloquea una importación ya disponible.
+
+## Interfaz
+
+Usar el panel existente de diagnóstico con sección de historial, recurso/fase/fecha, causa conocida o clasificación explícita y referencia. Cerrar/recargar vuelve a consultar al servidor; no depender de ultimaOperacion para recuperar historia. Conservar el mensaje local de transporte por separado si existe: no enviarlo a persistencia como hecho del servidor. Mostrar estado actual usando la consulta existente y preservar sus acciones. Consultar diagnóstico no llama Recuperar, Corregir nombre, Reanudar ni Continuar. Usar barrera por ventana/lote/recurso/cursor/operación para respuestas tardías; texto escapado, foco y teclado/pantalla390px. Un historial completo puede paginarse, sin desbordar la vista ni convertir un error antiguo en aviso actual de fallo.
+
+## Inventario único de rutas
+
+Las siguientes rutas son relativas a la raíz. Existente no significa que la capacidad nueva esté implementada. Los nuevos archivos siguen siendo propuestas hasta la fase de aplicación; no se crean en este refinamiento.
+
+| Estado | Ruta | Responsabilidad/consumidor |
+|---|---|---|
+| Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb` | Contexto/IDs/estados; conservar huellas y modelos históricos. |
+| Existente | `DTOs/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionDtos.vb` | Sobre RespuestaPerfilImportacion; metadato HTTP aditivo opcional de persistencia. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb` | DiagnosticoOperacionImportacion; catálogo/proyección/traza; permitir parcial de captura. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb` | Contexto autorizado antes del lote y resultado de preparación. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb` | Contexto y referencias de preparación segmentada sin copiar partes/manifiesto. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb` | Referencia autorizada de recepción; no fabricar intento ni contenido. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb` | Autorizar y lectura actual; reutilizar sin efectos. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Creacion.vb` | Referencia de la reserva y resultado observado en catches. |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Documento.vb` | Referencia de archivo/intento y resultado observado en catches. |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorExpedienteImportacion.vb` | Puntos de escritor/verificación/checkpoint existentes. |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.vb` | Puntos de escritor/verificación/checkpoint existentes. |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasRequestGuard.vb` | Reutilizar sesión/token/origen/forma cerrada; no leer payload otra vez. |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb` | Conexión RA y autoridad compartidas; no cambiar diario. |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consulta.vb` | SELECT autorizado y sin FOR UPDATE. |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb` | Consumidor protegido: diario exacto de cierre sin inicio. |
+| Existente | `webservice/WebServiceImportacionCarpetas.asmx.vb` | EjecutarEntradaOperativa, CrearConsultaOperativa y nuevo WebMethod. |
+| Existente | `webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb` | Entradas segmentadas; excluir consultas de la captura durable. |
+| Existente | `webservice/WebServiceImportacionCarpetas.Composicion.vb` | Composición actual; frontera de dependencias de captura. |
+| Existente | `generic_control/ImportacionCarpetasUpload.ashx.vb` | Handler real de recepción: ProcessRequest y CrearServicio. |
+| Existente | `js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js` | Transporte y catálogo público; consulta nueva sin retry. |
+| Existente | `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js` | Estado de historial, recarga y barreras de respuestas tardías. |
+| Existente | `js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js` | diagnosticoBloqueo y panel de historial. |
+| Existente | `js/gestion/ImportacionCarpetas/ImportacionCarpetas.css` | Foco/paginación/respuesta estrecha del panel existente. |
+| Existente | `Gestion/WebFormProducionDocumental.aspx` | Anuncio de capacidad diagnóstica, sin gate de experiencia moderna. |
+| Existente | `Gestion/WebFormProducionDocumental.aspx.vb` | Composición/bootstrap de disponibilidad diagnóstica. |
+| Existente | `GestionDocumental-Docuarchi.net.vbproj` | Registrar Compile/Content de cada archivo nuevo. |
+| Nuevo propuesto | `Modelo/ProduccionDocumental/ImportacionCarpetas/DiagnosticoPersistenteImportacion.vb` | Observación tipada, política acotada y puertos de escritura/lectura. |
+| Nuevo propuesto | `DTOs/ProduccionDocumental/ImportacionCarpetas/DiagnosticoImportacionDtos.vb` | Solicitud cerrada, historial público y estado de persistencia. |
+| Nuevo propuesto | `Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb` | Buffer por petición, saneamiento y finalización aislada. |
+| Nuevo propuesto | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.Diagnostico.vb` | Autorización y consulta pública paginada. |
+| Nuevo propuesto | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb` | INSERT propio y SELECT paginado de una tabla. |
+| Nuevo propuesto | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDiagnosticoImportacion.vb` | Factory productiva y delegados de pruebas. |
+| Nuevo propuesto | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-diagnostico-persistente-mysql51.sql` | Un CREATE TABLE IF NOT EXISTS simple; no ejecución automática. |
+| Nuevo propuesto | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-aplicacion-diagnostico-persistente.md` | Preflight SELECT, capacidad, retención y retorno. |
+| Nuevo propuesto | `tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs` | Casos nuevos en el harness Framework existente. |
+| Nuevo propuesto | `tests/doc131-diagnostico-persistente.test.cjs` | Contratos cliente/ASMX/capacidad sin red real. |
+| Nuevo propuesto | `tests/doc131-diagnostico-browser.test.cjs` | Ampliación de fixtures Chromium DOC120. |
+| Nuevo propuesto | `tests/doc131-e2e-reuse.test.cjs` | Prueba local de protocolo del ejecutor reutilizado. |
+| Nuevo propuesto | `tools/e2e/fixtures/doc131-diagnostic-cases.json` | Casos y límites, sin secretos o IDs históricos fijos. |
+
+Los tests nativos se registran en PerfilImportacionBehaviorTestRunner.cs y doc110-perfil-importacion-behavior.test.cjs existentes; no hay otro proyecto de pruebas. Añadir a vbproj los nuevos Compile/Content. Para E2E ampliar run-doc111-importacion-carpetas.cjs, tests/doc111-importacion-carpetas.spec.cjs y support/doc111-importacion-carpetas.cjs con casos diagnósticos; reutilizar DOC119 para reapertura/autoridad y DOC117 para control físico. No crear login, configuración o .env paralelo.
+
+## Pruebas y aceptación real por capacidad
+
+Reutilizar los escenarios locales de mensajes, bloqueo reabierto, parada, consulta posterior confirmada, devolución de acuse V2 y fixtures nativos/Chromium existentes. Extenderlos con proveedor en memoria/SQL controlado para fallo del registrador, commit/rollback, captura múltiple/duplicate key, autoridad de otra cuenta misma empresa, y bytes de control idénticos. Eso no prueba un commit real de MySQL.
+
+D01: fallo controlado autorizado antes de efecto y diagnóstico tras cerrar/recargar/nueva sesión. D02: consulta autorizada negativa y SELECT de invariantes sin mutación. D03: entrega de acuse suprimida al cliente y lectura posterior confirmada o incierta, sin segundo escritor. D04: consultas solapadas, cursor/tamaño/historial y correlación entre recursos. D05: ausencia de diagnóstico y regresión de lectura/recuperación/resultado confirmado. Cada estado se registra como EJECUTADO/REUTILIZADO/PENDIENTE/EXCLUIDO solo con decisión expresa y procedencia.
+
+Plan de reutilización propuesto: encadenar D01 y D03 en un único lote/archivo nuevo autorizado; usar nombre rechazado antes de almacenar, corregirlo con DOC130 existente y permitir como máximo un guardado. Consultas y reaperturas se reutilizan entre D01/D02/D04; tamaño extremo/fallo del registrador/rollback se inyectan localmente, no en IIS. Garantías comunes de autoridad/concurrencia pueden reutilizar evidencia previa solo tras comparar código y cubrir el endpoint nuevo; no repetir indiscriminadamente suites enteras. Las exclusiones/aceptaciones limitadas de DOC130 no cierran DOC131 automáticamente. D05 puede comprobar historial ausente antes de la primera observación del mismo fixture y compatibilidad histórica local; cualquier cobertura real adicional se decide en el plan específico, sin reutilizar lotes63/64.
+
+Antes de autenticar concretar manifiesto único de ambiente, cuentas, recursos, efectos, límites de HTTP/SELECT y tiempo; primer fallo inesperado detiene, retry0 y sin cleanup reparador. No hay autorización actual de una E2E nueva, escrituras SQL o despliegue. La aceptación no se cierra con los tests locales o documentos de este refinamiento.
 
 ## Migration Plan
 
-1. Completar y aprobar `refinement.md` antes de marcar tareas de implementacion.
-2. Sincronizar cada decision con design, spec y tasks mediante `opsxj:refine --sync`.
+1. Implementar lectores y detección de capacidad junto con SQL11 manual simple y guía de definición/índices/límites. No ejecutar DDL desde aplicación.
+2. Verificar ausencia/incompatibilidad sin alterar el flujo operativo. Instalar una tabla solo en destino expresamente autorizado y comprobar con SELECT; MySQL5.1 no permite prometer rollback transaccional del DDL.
+3. Compilar net461 y pasar las suites específicas más regresión de control/nombre/recuperación. Preparar despliegue revisable y ventana E2E acotada.
+4. Publicar capacidad diagnóstica con la misma experiencia moderna; no añadir listas de usuarios ni flags de activación de importación. No cambiar permisos como parte del diagnóstico.
+5. Para retirar, deshabilitar nuevas capturas por capacidad manteniendo tabla/lectura e importar con sus controles vigentes. No borrar diagnósticos ni modificar intentos para volver atrás.
 
-## Open Questions
+## Risks / Trade-offs
 
-- TBD
+Captura perdida antes del flush o almacenamiento caído: límite explícito, certeza de negocio intacta, traza cerrada existente; no promesa de observabilidad universal. Persistencia separada puede conservar solo parte del contexto: IDs solo comprobados y lectura actual independiente. Espera adicional: conexión/comando acotados y sin retry. Deriva de catálogo: códigos desconocidos se clasifican, nunca se publica texto privado. Crecimiento del historial: una fila por petición mutadora y consultas paginadas; mantenimiento/retención destructiva fuera de alcance hasta política expresa. El nuevo sobre HTTP requiere comprobación de clientes anteriores; planes/evidencias y diario se mantienen intactos.
+
+No quedan decisiones de producto necesarias sin resolver. Definición física del destino, credenciales y presupuesto real se verifican al preparar la ejecución autorizada; no se presupone su disponibilidad.

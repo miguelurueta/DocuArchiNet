@@ -5,7 +5,9 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "manual_qa",
+    "build",
+    "e2e"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/01-ResumenTecnico.md",
