@@ -25,7 +25,7 @@ function fixture(){
   if(url.endsWith('/ConsultarCorreccionNombre')){
    calls.push('READ_NAME');return {status:()=>200,json:async()=>({ok:true,datos:{loteId:'64',archivoId:'4130',elegible:true,nombreOriginal:'original.pdf',nombreEfectivo:version===2?'carrera.pdf':'final.pdf',versionCorreccion:version,revisionArchivo:version===2?5:6,revisionLote:version===2?9:10,resultadoOperacion:p.claveOperacion?operationResult:null}})};
   }
-  assert.ok(url.endsWith('/AvanzarLote'));assert.equal(p.fase,'ALMACENAR');assert.equal(p.recursoId,'4130');assert.equal(p.revisionEsperada,6);calls.push('STORE');if(failStorage)throw Error('PRIVATE_STORAGE');saved=true;
+  assert.ok(url.endsWith('/AvanzarLote'));assert.equal(options.timeout,180000);assert.equal(p.fase,'ALMACENAR');assert.equal(p.recursoId,'4130');assert.equal(p.revisionEsperada,6);calls.push('STORE');if(failStorage)throw Error('PRIVATE_STORAGE');saved=true;
   return {status:()=>200,json:async()=>({ok:true,datos:{loteId:'64',archivoId:'4130',estado:'CONFIRMADO',documentoId:'72',inventarioId:'82'}})};
  }}}};
  const plans={snapshot:async()=>({plans:'12',lots:'2',roots:'2',documents:saved?'2':'1'})};
@@ -60,6 +60,10 @@ test('DOC130 continuación: fallo de corrección o almacenamiento corta sin retr
 test('DOC130 continuación: un plan nuevo o vínculo de intento discordante nunca permite PASS',async()=>{
  const f=fixture();let reads=0;f.plans.snapshot=async()=>({plans:++reads>1?'13':'12',lots:'2',roots:'2',documents:reads>1?'2':'1'});await assert.rejects(f.run(),/EFFECT_BUDGET_EXCEEDED/);assert.equal(f.reports.at(-1).status,'FAILED');
  const g=fixture();g.options.query=async()=>[{intento_id:'8000',version:2,datos_doc:'{}'}];await assert.rejects(g.run(),/STORAGE_BINDING_INVALID/);
+});
+test('DOC130 continuación: un transporte fallido conserva fase y operación sin secretos',async()=>{
+ const f=fixture();f.failStorage();const {safeNameFailureCode}=require('../tools/e2e/tests/support/doc130-correccion-nombre.cjs');
+ await assert.rejects(f.run(),error=>{assert.equal(error.namePhase,'STORAGE_COMMAND');assert.equal(safeNameFailureCode(error),'DOC111_NAME_TRANSPORT_ADVANCE');assert.doesNotMatch(error.message,/PRIVATE/);return true;});assert.equal(f.calls.filter(c=>c==='STORE').length,1);
 });
 test('DOC130 continuación: CLI sanea referencias existentes y cobertura parcial, sin atribuir carrera',async()=>{
  const f=fixture(),result={...await f.run(),head:'a'.repeat(40),codeSha256:'b'.repeat(64),driverSha256:'c'.repeat(64),password:'PRIVATE'};

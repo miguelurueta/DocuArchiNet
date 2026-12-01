@@ -10,6 +10,8 @@ Corregir el nombre de almacenamiento de un PDF recibido en el mismo archivo/lote
 
 ## Alcance y compatibilidad
 
+Resultado vigente: [lote64 completado/documento19272 por IDs](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-resultado-real-lote64-20261130.md), intento único7988, versión3 DOC130-final.pdf, originales e historial conservados;21 SELECT independientes PASS. Guion de continuación STOPPED al esperar almacenamiento30s/IIS200 tras94,639s. Ajuste180s del conductor solo para recurso existente coincidente, diagnóstico por operación/fase y202/202 locales PASS, sin repetir el guardado.31/33 y aceptación integral pendientes; los cortes siguientes son históricos.
+
 Último corte: [N03 real detenido por timeout del conductor](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-lote64-timeout-20261130.md), lote64/archivo4130. SELECT confirmó un ganador persistido, ninguna escritura documental; IIS200/409 tardaron32/42s frente al límite30s. Ajustado el guion a90s solo en correcciones de ventana ampliada y mejorado su diagnóstico;189/189 locales PASS. No se repitió E2E;31/33 siguen abiertas5.6/5.10. Los párrafos siguientes conservan el corte anterior.
 
 31/33 tareas completas. Conserva original/plan/bytes/huellas/identidades; proyecta únicamente NOMBRE automático comprobado. Esquema verificado y DLL activa en IIS local. El lote63 quedó completado con un documento y nombre corregido; un control SELECT independiente confirmó el resultado físico después de la parada del guion E2E. E2E integral y cierre siguen abiertos.

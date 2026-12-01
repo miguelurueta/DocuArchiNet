@@ -102,6 +102,8 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
 function safeNameFailureCode(error){
  const message=error?.message||'';
  if(/^DOC111_[A-Z_]{3,70}$/.test(message))return message;
+ const transport=/^DOC110_TRANSPORT_FAILED: (ConsultarCorreccionNombre|CorregirNombreArchivo|AvanzarLote); resultado no confirmado\. Sin reintento automático\.$/.exec(message);
+ if(transport)return {ConsultarCorreccionNombre:'DOC111_NAME_TRANSPORT_LOOKUP',CorregirNombreArchivo:'DOC111_NAME_TRANSPORT_CORRECTION',AvanzarLote:'DOC111_NAME_TRANSPORT_ADVANCE'}[transport[1]];
  if(message==='DOC117_CORRECTED_DOCUMENT_NOT_CONFIRMED')return 'DOC111_NAME_STORAGE_RESPONSE_NOT_CONFIRMED';
  if(/^DOC114_[A-Z_]{3,70}$/.test(message))return 'DOC111_NAME_PLAN_CONTROL_FAILED';
  if(error instanceof TypeError)return 'DOC111_NAME_CHECK_TYPE_ERROR';

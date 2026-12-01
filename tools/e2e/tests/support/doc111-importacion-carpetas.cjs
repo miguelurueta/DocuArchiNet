@@ -224,13 +224,16 @@ function createDriver(auth, profile, authorization, options = {}) {
     if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
-    // N03 real: IIS terminó las dos correcciones en32/42s; el límite30s
-    // cortaba ambas respuestas después de un único commit. Solo esta ventana
-    // ampliada usa90s; las demás operaciones conservan30s y cero retries.
+    // Correcciones N03: IIS32/42s. Almacenar el archivo existente: IIS94.6s.
+    // La espera ampliada está vinculada a la ventana y recurso autorizados.
+    // El transporte sigue enviando una sola vez, sin retries.
     const nameWindow=authorization?.nameCorrection?.windowId;
-    const extendedNameWait=operation==='CorregirNombreArchivo'&&/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
+    const matchingNameWindow=/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
+    const extendedNameWait=operation==='CorregirNombreArchivo'&&matchingNameWindow;
+    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait?90000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait?90000:existingStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});

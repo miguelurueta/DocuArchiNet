@@ -57,6 +57,14 @@ test('DOC130 E2E: fallo local del comprobador conserva categoría cerrada sin me
  assert.equal(safeNameFailureCode(new SyntaxError('PRIVATE_JSON')),'DOC111_NAME_STORED_JSON_INVALID');
  for(const value of [Error('PRIVATE_SQL_AND_PASSWORD'),null,{},Error('DOC117_PRIVATE_DETAIL')])assert.equal(safeNameFailureCode(value),'DOC111_NAME_CHECK_FAILED');
 });
+test('DOC130 E2E: transporte y fase de continuación mantienen diagnóstico cerrado',()=>{
+ const {safeNameFailureCode}=require('../tools/e2e/tests/support/doc130-correccion-nombre.cjs');
+ for(const [operation,code] of [['ConsultarCorreccionNombre','LOOKUP'],['CorregirNombreArchivo','CORRECTION'],['AvanzarLote','ADVANCE']])assert.equal(safeNameFailureCode(Error('DOC110_TRANSPORT_FAILED: '+operation+'; resultado no confirmado. Sin reintento automático.')),'DOC111_NAME_TRANSPORT_'+code);
+ const line=phase=>'DOC111_REC_FAILURE='+JSON.stringify({mode:'EXPEDIENTE',stage:'REC',code:'DOC111_NAME_TRANSPORT_ADVANCE',namePhase:phase,cookie:'PRIVATE'});
+ assert.equal(runner.safeFailure(line('STORAGE_COMMAND'),'EXPEDIENTE').namePhase,'STORAGE_COMMAND');
+ assert.equal(runner.safeFailure(line('PRIVATE_PASSWORD'),'EXPEDIENTE').namePhase,undefined);
+ assert.equal(safeNameFailureCode(Error('DOC110_TRANSPORT_FAILED: PRIVATE_PASSWORD')),'DOC111_NAME_CHECK_FAILED');
+});
 function fixture(failOperation,controlFailure=false){
  const calls=[],controls=[],requests=[],m=manifest(),p=profile();let corrected=false,saved=false,lastCorrection;
  const resource={idCliente:'r1',recursoId:'31',revision:2},file={idCliente:'a1',recursoId:'41',revision:3};

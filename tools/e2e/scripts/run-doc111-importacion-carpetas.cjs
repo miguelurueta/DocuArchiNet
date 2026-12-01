@@ -49,6 +49,8 @@ function safeFailure(line, mode) {
   const observed=loginObservation(r.loginObservation);if(['LOGIN','LOGIN_PEER'].includes(r.stage)&&observed)result.loginObservation=observed;
   const race=require('../tests/support/doc130-name-race.cjs').safeRaceDiagnostics(r.race);
   if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&race)result.race=race;
+  const namePhase=require('../tests/support/doc130-name-continuation.cjs').safeNamePhase(r.namePhase);
+  if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&namePhase)result.namePhase=namePhase;
   const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso','ConsultarCorreccionNombre','CorregirNombreArchivo'];
   const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','NO_CLASIFICADO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
   if(r.code==='DOC111_OPERATION_NOT_CONFIRMED'&&operations.includes(r.operation)&&Number.isInteger(r.httpStatus)&&r.httpStatus>=100&&r.httpStatus<=599&&codes.includes(r.serverCode))Object.assign(result,{operation:r.operation,httpStatus:r.httpStatus,serverCode:r.serverCode});

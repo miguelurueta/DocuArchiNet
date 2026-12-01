@@ -1,6 +1,6 @@
 'use strict';
 async function safePost(request,url,options,label,timeoutMilliseconds=30000){
-  if(![30000,90000].includes(timeoutMilliseconds))throw new Error('DOC110_TIMEOUT_POLICY_INVALID');
+  if(![30000,90000,180000].includes(timeoutMilliseconds))throw new Error('DOC110_TIMEOUT_POLICY_INVALID');
   const operation=/^[A-Za-z]+$/.test(label||'')?label:'Request';
   const started=Date.now();
   try{

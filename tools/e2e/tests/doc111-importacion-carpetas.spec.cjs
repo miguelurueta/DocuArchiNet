@@ -98,7 +98,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     const code = nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
     const observed=loginObservation(error?.loginObservation);
     const race=nameProfile?require('./support/doc130-name-race.cjs').safeRaceDiagnostics(error?.raceDiagnostics):null;
-    console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(['LOGIN','LOGIN_PEER'].includes(stage)&&observed?{loginObservation:observed}:{}),...(race?{race}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
+    const namePhase=nameProfile?require('./support/doc130-name-continuation.cjs').safeNamePhase(error?.namePhase):null;
+    console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(['LOGIN','LOGIN_PEER'].includes(stage)&&observed?{loginObservation:observed}:{}),...(race?{race}:{}),...(namePhase?{namePhase}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
     throw new Error(code); // Sin causa/stack de HTTP, SQL, login o payloads privados.
   }finally{
     if(peerAuth)await peerAuth.context.close().catch(()=>{});

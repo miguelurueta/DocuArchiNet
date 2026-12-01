@@ -1,5 +1,7 @@
 # DOC130: continuación de los casos pendientes del lote64
 
+Resultado posterior: [lote64 completado, documento19272 verificado por IDs](doc130-resultado-real-lote64-20261130.md). Se conserva a continuación la preparación previa199/199; validación final del soporte202/202 y guion original STOPPED por timeout del almacenamiento, sin retry.
+
 El usuario indicó «continua» después del diagnóstico y ajuste del timeout. Se conserva la autorización anterior de cuenta141/empresa2 en IIS local y se prepara una ventana nueva para los casos que no llegaron a ejecutarse: una corrección restante, acuse perdido por entrega al cliente, consulta de esa clave y un almacenamiento del mismo archivo4130. No se repite la carrera detenida ni se vuelve a usar su claim/lease.
 
 ## Presupuesto y precondiciones
