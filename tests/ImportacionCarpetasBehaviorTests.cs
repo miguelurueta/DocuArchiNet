@@ -2235,6 +2235,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public CreationStagingFixture Stage=new CreationStagingFixture();
         public LoteImportacionCarpetas Lot;public RaizImportacionCarpetas Root;public ArchivoImportacionCarpetas FileRecord;public IntentoImportacionCarpetas Attempt;
         public DatosAlmacenamientoImportacion Data;public AdaptadorDocumentoImportacion Adapter;public ComandoAlmacenamientoCarpetas Command;
+        Func<IAlmacenStagingImportacion,AdaptadorDocumentoImportacion> reloadAdapter;
         public int Starts,Writers,Verifications,Checkpoints,Writes,Events,Authorizations;public string CopyPath;
         public bool StartAllowed=true,VerifyResult=true,ThrowWriter,FailCheckpoint,LoseCommitResponse,WrongName,CorruptCopy,RejectWriter,RevokeBeforeWriter,StopDuringWriter;
         public int FailSqlAt;
@@ -2267,8 +2268,10 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,ResultadoEfectoImportacion,bool> verify=(c,d,r)=>{Verifications++;return VerifyResult;};
             Func<ComandoAlmacenamientoCarpetas,ResultadoEfectoImportacion,ResultadoEfectoImportacion> save=(c,r)=>{Checkpoints++;if(FailCheckpoint)throw new Exception("secret checkpoint");var result=Save(c,r);if(LoseCommitResponse)throw new Exception("lost response");return result;};
             var constructor=typeof(AdaptadorDocumentoImportacion).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(x=>x.GetParameters().Length==7);
-            Adapter=(AdaptadorDocumentoImportacion)constructor.Invoke(new object[]{authorize,new Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion>(c=>ReceiptClone(Data)),start,writer,verify,save,store});
+            reloadAdapter=currentStore=>(AdaptadorDocumentoImportacion)constructor.Invoke(new object[]{authorize,new Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion>(c=>ReceiptClone(Data)),start,writer,verify,save,currentStore});
+            Adapter=reloadAdapter(store);
         }
+        public void ReloadAdapter(){Adapter=reloadAdapter(new AlmacenStagingImportacion(Stage.Receipt.Root,Stage.Receipt.Limits,Lot,FileRecord,10,200));}
         public void Rehash(){Lot.Snapshot.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=Lot.Snapshot.Configuracion,Reglas=Lot.Snapshot.Reglas}));}
         public ComandoAlmacenamientoCarpetas Prepare(){return ComandoAlmacenamientoCarpetas.Preparar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}
         public ResultadoEfectoImportacion Run(){Command=Prepare();return Adapter.Almacenar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}

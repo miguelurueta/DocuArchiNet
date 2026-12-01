@@ -1,5 +1,7 @@
 # DOC130: reutilización de pruebas y alcance de aceptación revisado
 
+Seguimiento N04: [encadenamiento local de recuperación/corrección/guardado](doc130-recuperacion-encadenamiento-local-20261201.md),15 casos nativos PASS y un cierre real anterior localizado en DOC111. La recuperación cambió desde la prueba previa; no se marca una nueva E2E ni se cierra5.6 automáticamente con la evidencia acumulada.
+
 Decisión del usuario2026-12-01: excluir la repetición real sobre lotes antiguos y buscar las pruebas de concurrencia y otra cuenta ya realizadas en otros tickets. No se abrieron consolas, sesiones o consultas de aplicación/BD;0 efectos nuevos. Se conservaron los resultados STOPPED y los datos de lotes63/64.
 
 ## Dictamen por escenario
@@ -11,7 +13,7 @@ Decisión del usuario2026-12-01: excluir la repetición real sobre lotes antiguo
 | N03, concurrencia | Aceptación acumulada del criterio funcional; no repetir la carrera por falta de recepción de ambas respuestas del guion. | DOC120: dos sesiones HTTP solapadas, un ganador/un rechazo/revisión antigua rechazada. DOC130: IIS200/409 y una sola versión de corrección persistida; CAS nativo actual de segunda corrección en ambas permutaciones del ganador. El timeout del guion y su STOPPED permanecen registrados. |
 | N03, entrega de respuesta perdida | Conservar el recorrido DOC130 de consulta de clave previo al almacenamiento. | Continuación del lote64: checkpoint, respuesta omitida al driver y consulta de la misma clave sin reenviar; versión3 almacenada y verificada por21 SELECT. |
 | N04, almacenamiento corregido | Resultado funcional confirmado; no reenviar el guardado. | Documento19272/inventario27312, único intento7988 y vínculo a versión3, nombre DOC130-final.pdf, original/huella y nombres históricos conservados. |
-| N04, recuperar antes de corregir | Única comprobación funcional específica aún pendiente. | La QA DOC120 verifica recarga sin repetir efectos; no prueba por sí sola que un intento cerrado sin inicio habilite la corrección DOC130. El lector nuevo exige evidencia y eventos concretos antes de autorizarla. |
+| N04, recuperar antes de corregir | Encadenamiento actual comprobado localmente; aceptación acumulada o nueva ventana real aún por decidir. | DOC111 confirma el cierre real5 con código específico; el test nuevo compone cierre/corrección/guardado con staging real y persistencia doble. Los métodos de recuperación actuales difieren del código previo; no equivale a una E2E nueva de los tres pasos. |
 | N05, lote antiguo sin corrección | Excluido de la E2E real por decisión del usuario; NO se marca como PASS. | Permanecen las pruebas locales de JSON/huellas históricas, contratos y regresiones sin corrección. No se eliminan lectores, compatibilidad ni pruebas existentes. |
 
 ## Prueba real reutilizada de DOC120

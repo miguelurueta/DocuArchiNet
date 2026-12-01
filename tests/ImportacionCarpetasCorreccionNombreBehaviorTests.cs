@@ -142,6 +142,44 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 Check(repository.Reads==0&&repository.Writes==0&&destinationReads==0&&originalOpens==0&&authority.Reservations==0&&f.Source.Writers==0,"DOC130 other owner reached private data or effect");
             }
         });
+        run("close_unstarted_correct_then_store_once",()=>{
+            using(var f=new DocumentPhaseFixture()){
+                var path=f.Source.Stage.PathFor("30");var bytes=File.ReadAllBytes(path);var originalName=f.Source.FileRecord.NombreOriginal;
+                f.AfterReserve=()=>f.Allowed=false;f.Run();f.Allowed=true;f.AfterReserve=null;
+                Check(f.Source.Attempt.Estado=="RESERVADO"&&f.Source.Attempt.Resultado==null&&f.Source.Starts==0&&f.Source.Writers==0,"DOC130 recovery fixture already started");
+                f.Plan.Resultado.Elementos.Clear();f.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="RAIZ",RaizIdCliente=f.Source.Root.ClienteRaizId,Valores=ReceiptClone(f.Source.Root.ValoresPlan)});
+                f.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="ARCHIVO",RaizIdCliente=f.Source.Root.ClienteRaizId,ArchivoIdCliente=f.Source.FileRecord.ClienteArchivoId,Valores=ReceiptClone(f.Source.FileRecord.ValoresPlan)});
+                Func<VistaReconciliacionImportacion> view=()=>new VistaReconciliacionImportacion{Lote=f.Source.Lot,Plan=f.Plan,Raiz=f.Source.Root,Archivo=f.Source.FileRecord,Intento=f.Source.Attempt};
+                var repository=new NombreMemoryRepository{View=NombreView(f)};repository.View.HistorialSinInicio=false;int closeWrites=0,closeEvents=0;
+                var names=new CoordinadorImportacionCarpetas(()=>f.Source.Lot.Contexto,f,n=>f.Source.Lot.Contexto,(c,s)=>{},repository,(c,s,n)=>new List<string>(),(c,s,a)=>{},(l,a)=>new AlmacenStagingImportacion(f.Source.Stage.Receipt.Root,f.Source.Stage.Receipt.Limits,l,a,10,200));
+                Rejected("OPERACION_EN_CURSO",()=>names.CorregirNombreArchivo(NombreRequest(repository.View)));Check(repository.Writes==0,"DOC130 correction bypassed active reservation");
+                var recovery=new CoordinadorImportacionCarpetas(()=>f.Source.Lot.Contexto,f,n=>f.Source.Lot.Contexto,(c,s)=>{},(c,l,i)=>PlanSegmentadoImportacionJson.ClonarReconciliacion(view()),v=>{throw new Exception("Unexpected documentary verification");},(v,r)=>{throw new Exception("Unexpected documentary save");},expected=>{
+                    var result=(ResultadoEfectoImportacion)RepositoryHelper("PersistirCierreReservaSinInicio",expected,view(),1,0,0,new DateTime(2026,12,1,0,0,0,DateTimeKind.Utc),new Func<string,object[],int>((sql,args)=>{closeWrites++;Check(sql.StartsWith("UPDATE ra_integracion_")&&!sql.Contains("SET detencion_solicitada"),"DOC130 close changes document or stop");return 1;}),new Action<ResultadoEfectoImportacion>(r=>closeEvents++));
+                    f.Source.Attempt.Estado="RECHAZADO";f.Source.Attempt.Resultado=ReceiptClone(result);f.Source.Attempt.FinUtc="2026-12-01T00:00:00Z";
+                    f.Source.FileRecord.EstadoEfecto="NO_INICIADO";f.Source.FileRecord.IntentoActivoId=null;f.Source.FileRecord.Revision++;f.Source.Lot.Revision++;return result;
+                });
+                var closed=recovery.CerrarReservaSinInicio(new ReconciliarRecursoImportacionSolicitud{loteId="20",intentoId="50",revisionEsperada=f.Source.Lot.Revision});
+                var oldAttempt=ReceiptClone(f.Source.Attempt);
+                Check(closed.resuelta&&closed.codigo=="RESERVA_CERRADA_SIN_INICIO"&&closeWrites==3&&closeEvents==1&&f.Source.Starts==0&&f.Source.Writers==0,"DOC130 recovery did not close without effect");
+                Check(oldAttempt.Estado=="RECHAZADO"&&oldAttempt.Resultado.Codigo=="RESERVA_CERRADA_SIN_INICIO"&&oldAttempt.Resultado.DocumentoId==null&&oldAttempt.Resultado.InventarioId==null&&File.ReadAllBytes(path).SequenceEqual(bytes),"DOC130 close fabricated document or changed original");
+                Rejected("CORRECCION_NO_PERMITIDA",()=>names.CorregirNombreArchivo(NombreRequest(repository.View)));
+                // History loading is a persistence double. Feed only the proof
+                // produced above, not eligibility inferred from idle file state.
+                repository.View.HistorialSinInicio=oldAttempt.EjecutorRef=="WEB_DOCUMENTO"&&oldAttempt.FinUtc!=null&&oldAttempt.Resultado.Codigo=="RESERVA_CERRADA_SIN_INICIO"&&closeEvents==1;
+                var corrected=names.CorregirNombreArchivo(NombreRequest(repository.View));
+                Check(corrected.versionCorreccion==1&&repository.Writes==1&&f.Source.Writers==0,"DOC130 correction resumed storage");
+                // Persistence is a double: hydrate the saved descriptor before a
+                // separately requested fresh attempt. The original stays on disk.
+                f.Source.FileRecord.NombreAlmacenamiento=ReceiptClone(repository.View.Vigente.Nombre);
+                var baseHash=new string('d',64);f.Source.Attempt=new IntentoImportacionCarpetas{IntentoId="51",LoteId="20",RaizId="40",ArchivoId="30",Fase="ALMACENAR",Estado="RESERVADO",EjecutorRef="WEB_DOCUMENTO",EsNuevaReserva=true,TokenReclamacion=new string('e',32),SolicitudHash=CorreccionNombreImportacion.HashReclamacion(f.Source.FileRecord,baseHash)};
+                f.Source.FileRecord.EstadoEfecto="EN_CURSO";f.Source.FileRecord.IntentoActivoId="51";f.Source.FileRecord.Revision++;f.Source.Lot.Revision++;
+                var binding=CorreccionNombreImportacion.CrearVinculo(f.Source.FileRecord,"51",baseHash);CorreccionNombreImportacion.ValidarVinculo(f.Source.FileRecord,binding);
+                f.Source.ReloadAdapter(); // New request uses the corrected immutable staging descriptor.
+                var stored=f.Source.Run();
+                Check(stored.Estado=="CONFIRMADO"&&f.Source.Writers==1&&f.Source.Starts==1&&f.Source.Checkpoints==1&&f.Source.FileRecord.EstadoEfecto=="COMPLETADO"&&Path.GetFileName(f.Source.CopyPath)=="corregido.pdf","DOC130 recovered correction did not store exactly once");
+                Check(f.Source.FileRecord.NombreOriginal==originalName&&File.ReadAllBytes(path).SequenceEqual(bytes)&&oldAttempt.Estado=="RECHAZADO"&&f.Source.Attempt.IntentoId=="51"&&binding.Nombre.Version==1&&f.Source.Root.IdentidadExpediente.ExpedienteId=="60"&&f.Source.Root.IdentidadExpediente.RelacionNivelId=="70","DOC130 recovery changed original/expedition or reused closed attempt");
+            }
+        });
         run("service_authority_and_correction_do_not_store_or_resume",()=>{
             using(var f=new DocumentPhaseFixture()){
                 f.Source.Lot.Estado="DETENIDO";f.Source.Lot.DetencionSolicitada=true;
