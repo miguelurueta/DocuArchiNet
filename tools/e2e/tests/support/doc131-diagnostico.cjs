@@ -25,7 +25,8 @@ async function runReadWindow({driver,query,manifest,profile}){
   const out=[];
   for(const table of ['lote','raiz','archivo','intento','evento']){
    const key={lote:'lote_id',raiz:'raiz_id',archivo:'archivo_id',intento:'intento_id',evento:'evento_id'}[table];
-   const rows=await query('RA','SELECT * FROM ra_integracion_'+table+' WHERE lote_id=? ORDER BY '+key+' LIMIT 1001',[manifest.loteId]);
+   const sql=table==='archivo'?'SELECT a.* FROM ra_integracion_archivo a INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE r.lote_id=? ORDER BY a.archivo_id LIMIT 1001':'SELECT * FROM ra_integracion_'+table+' WHERE lote_id=? ORDER BY '+key+' LIMIT 1001';
+   const rows=await query('RA',sql,[manifest.loteId]);
    check(Array.isArray(rows)&&rows.length<=1000,'SELECT_LIMIT');
    if(table==='lote')check(rows.length===1&&String(rows[0].solicitante_ref)===manifest.actorRef&&String(rows[0].ambito_ref)===manifest.ambitoRef&&String(rows[0].nivel_ref)===profile.nivelRef,'OWNER_MISMATCH');
    out.push(rows);

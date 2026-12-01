@@ -1,5 +1,7 @@
 # DOC-131 — Corrección del historial observada en grabación, 2026-12-01
 
+[Ajuste posterior del filtro por archivo](doc131-historial-archivo-correccion-20261201.md): la segunda grabación confirmó lote/carpeta y aisló otro defecto en la relación de archivo con lote, corregido mediante raíz. Este documento conserva el primer corte y sus límites.
+
 ## Evidencia y causa
 
 Revisión de la grabación local `Grabación 2026-12-01 100740-HISTORIAL-LOTE.mp4`,90.37s. Desde aproximadamente20s el lote64 figura COMPLETADO, documento19272/archivo4130/carpeta87; el panel muestra «No se pudo consultar el diagnóstico. El resultado de la importación se conserva». El mismo aviso aparece al consultar por carpeta, archivo y lote. No representa una página de historial vacía.

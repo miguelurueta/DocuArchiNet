@@ -38,6 +38,20 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static ConfiguracionPerfilImportacionException DiagnosticFailure(){return DiagnosticoOperacionImportacion.Fallo("CAPACIDAD_NO_DISPONIBLE","almacenamiento","NOMBRE_ARCHIVO_INVALIDO") as ConfiguracionPerfilImportacionException;}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("membership_columns_match_mysql51_fixture_for_file_and_all_other_scopes",()=>{
+            var schema=Newtonsoft.Json.JsonConvert.DeserializeObject<DataSet>(File.ReadAllText("doc111-esquema-instalado-mysql51.json"));
+            var columns=schema.Tables["Columnas"].Rows.Cast<DataRow>().GroupBy(r=>Convert.ToString(r["TABLE_NAME"])).ToDictionary(g=>g.Key,g=>new HashSet<string>(g.Select(r=>Convert.ToString(r["COLUMN_NAME"]))));
+            Check(!columns["ra_integracion_archivo"].Contains("lote_id")&&columns["ra_integracion_raiz"].Contains("lote_id"),"DOC131 schema fixture lost indirect file ownership");
+            foreach(var row in new[]{new DiagnosticoPublicoImportacion{loteId="20",archivoId="30"},new DiagnosticoPublicoImportacion{loteId="20"},new DiagnosticoPublicoImportacion{loteId="20",raizId="40"},new DiagnosticoPublicoImportacion{planId="10"},new DiagnosticoPublicoImportacion{loteId="20",raizId="40",archivoId="30",intentoId="50"},new DiagnosticoPublicoImportacion{loteId="20",raizId="40",intentoId="50"},new DiagnosticoPublicoImportacion{loteId="20",archivoId="30",intentoId="50"}}){
+                var parameters=new List<object>();var sql=(string)RepositoryHelper("SqlVinculosDiagnostico",row,parameters);
+                foreach(Match select in Regex.Matches(sql,@"EXISTS\(SELECT 1 (FROM [^()]*)\)")){
+                    var body=select.Groups[1].Value;var aliases=new Dictionary<string,string>();
+                    foreach(Match table in Regex.Matches(body,@"\b(?:FROM|JOIN) (ra_integracion_\w+)(?: (?!WHERE\b|INNER\b|JOIN\b)([a-z]\w*))?")){var name=table.Groups[1].Value;Check(columns.ContainsKey(name),"DOC131 unknown membership table "+name);aliases[table.Groups[2].Success?table.Groups[2].Value:name]=name;}
+                    foreach(Match reference in Regex.Matches(body,@"\b([a-z]\w*)\.(\w+)\b")){var alias=reference.Groups[1].Value;var column=reference.Groups[2].Value;Check(aliases.ContainsKey(alias)&&columns[aliases[alias]].Contains(column),"DOC131 unknown qualified membership column "+alias+"."+column);}
+                    foreach(Match reference in Regex.Matches(body,@"(?<![@.\w])(\w+)\s*=")){var column=reference.Groups[1].Value;Check(aliases.Count==1&&columns[aliases.Values.Single()].Contains(column),"DOC131 membership column absent in schema: "+aliases.Values.First()+"."+column);}
+                }
+            }
+        });
         run("capture_preserves_destination_required_by_real_repository_authority",()=>{
             var r=new QueryRepository();var capture=DiagnosticCapture(r,store:record=>{
                 var parameters=(List<object>)RepositoryHelper("ParametrosDiagnostico",record.Contexto);
@@ -53,7 +67,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var sql=(string)RepositoryHelper("SqlVinculosDiagnostico",row,parameters);
             Check(sql.StartsWith("SELECT 1 AS autorizado FROM DUAL WHERE 1=1 AND EXISTS(",StringComparison.Ordinal)&&sql.Contains("l.solicitante_ref=@usuario")&&sql.Contains("l.ambito_ref=@empresa")&&sql.Contains("l.nivel_ref=@nivel"),"DOC131 membership query is invalid for MySQL5.1 or lacks ownership");
             foreach(var key in new[]{"@plan","@lote","@raiz","@archivo","@intento"})Check(parameters.Contains(key),"DOC131 omitted parent parameter");
-            Check(sql.Contains("lote_id=@lote AND plan_id=@plan")&&sql.Contains("archivo_id=@archivo AND lote_id=@lote AND raiz_id=@raiz")&&sql.Contains("intento_id=@intento AND lote_id=@lote AND archivo_id=@archivo"),"DOC131 parent coherence lost");
+            Check(sql.Contains("lote_id=@lote AND plan_id=@plan")&&sql.Contains("INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE a.archivo_id=@archivo AND r.lote_id=@lote AND r.raiz_id=@raiz")&&sql.Contains("i.intento_id=@intento AND i.lote_id=@lote AND i.archivo_id=@archivo AND i.raiz_id=@raiz"),"DOC131 parent coherence lost");
             Check(RepositoryHelper("SqlVinculosDiagnostico",new DiagnosticoPublicoImportacion{archivoId="30"},new List<object>())==null,"DOC131 orphan resource accepted");
             Check(!Regex.IsMatch(sql,@"\b(INSERT|UPDATE|DELETE|FOR UPDATE)\b"),"DOC131 membership mutates business");
         });

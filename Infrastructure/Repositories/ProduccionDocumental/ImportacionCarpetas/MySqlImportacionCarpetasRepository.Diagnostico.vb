@@ -93,8 +93,17 @@ Public Partial Class MySqlImportacionCarpetasRepository
             If id Is Nothing Then Continue For
             If o.loteId Is Nothing Then Return Nothing
             parametros.AddRange({"@" & referencia, IdOperacion(id)})
-            Dim extra = If(referencia = "archivo" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", If(referencia = "intento" AndAlso o.archivoId IsNot Nothing, " AND archivo_id=@archivo", If(referencia = "intento" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", "")))
-            condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_" & referencia & " WHERE " & referencia & "_id=@" & referencia & " AND lote_id=@lote" & extra & ")")
+            Select Case referencia
+                Case "raiz"
+                    condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_raiz r WHERE r.raiz_id=@raiz AND r.lote_id=@lote)")
+                Case "archivo"
+                    'El archivo pertenece al lote mediante su raiz; no tiene columna lote_id.
+                    Dim extra = If(o.raizId IsNot Nothing, " AND r.raiz_id=@raiz", "")
+                    condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_archivo a INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE a.archivo_id=@archivo AND r.lote_id=@lote" & extra & ")")
+                Case "intento"
+                    Dim extra = If(o.archivoId IsNot Nothing, " AND i.archivo_id=@archivo", "") & If(o.raizId IsNot Nothing, " AND i.raiz_id=@raiz", "")
+                    condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_intento i WHERE i.intento_id=@intento AND i.lote_id=@lote" & extra & ")")
+            End Select
         Next
         Return "SELECT 1 AS autorizado FROM DUAL WHERE " & String.Join(" AND ", condiciones)
     End Function

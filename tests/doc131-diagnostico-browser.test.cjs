@@ -62,6 +62,9 @@ test('DOC131: lote completado anterior conserva resultado y muestra historial va
  });
  await consult(page,'62');await page.getByRole('heading',{name:'Importación finalizada',exact:true}).waitFor();
  const history=page.locator('.doc131-history');await history.locator('summary').click();await history.getByText(/No hay un diagnóstico registrado/).waitFor();
+ await page.getByRole('button',{name:'Ver acciones de archivo 78',exact:true}).click();await page.getByRole('button',{name:'Ver diagnóstico 78',exact:true}).click();
+ await page.waitForFunction(()=>calls.some(c=>c.operation==='ConsultarDiagnosticosImportacion'&&c.request.tipoRecurso==='ARCHIVO'&&c.request.recursoId==='78'));
+ await history.getByText(/No hay un diagnóstico registrado/).waitFor();assert.match(await history.textContent(),/Archivo 78/);
  assert.doesNotMatch(await history.textContent(),/No se pudo consultar|no está disponible/);assert.equal(await history.locator('article').count(),0);
  assert.equal(await page.evaluate(()=>calls.filter(c=>['AvanzarLote','ConfirmarPlan','CorregirNombreArchivo','ReanudarLote','RecuperarDocumentoV2'].includes(c.operation)).length),0);
 }));

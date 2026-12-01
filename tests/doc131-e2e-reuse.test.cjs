@@ -35,7 +35,15 @@ test('DOC131 E2E: una lectura usa transporte actual; timeout sin replay ni detal
 });
 test('DOC131 E2E: segmento completo solo lee y detecta cambios de negocio',async()=>{
  const m=manifest();let requests=0,selects=0,reopened=0;
- const query=async(origin,sql,args)=>{selects++;assert.equal(origin,'RA');assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/FOR UPDATE|\b(?:INSERT|UPDATE|DELETE)\b/);assert.deepEqual(args,['20']);return sql.includes('ra_integracion_lote ')?[{solicitante_ref:'1',ambito_ref:'2',nivel_ref:'7'}]:[];};
+ const schema=require('./Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json');
+ const columns=new Map();for(const c of schema.Columnas){if(!columns.has(c.TABLE_NAME))columns.set(c.TABLE_NAME,new Set());columns.get(c.TABLE_NAME).add(c.COLUMN_NAME);}
+ const query=async(origin,sql,args)=>{
+  selects++;assert.equal(origin,'RA');assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/FOR UPDATE|\b(?:INSERT|UPDATE|DELETE)\b/);assert.deepEqual(args,['20']);
+  const aliases=new Map();for(const t of sql.matchAll(/\b(?:FROM|JOIN) (ra_integracion_\w+)(?: (?!WHERE\b|INNER\b|JOIN\b)([a-z]\w*))?/g)){assert.ok(columns.has(t[1]));aliases.set(t[2]||t[1],t[1]);}
+  for(const r of sql.matchAll(/\b([a-z]\w*)\.(\w+)\b/g))assert.ok(columns.get(aliases.get(r[1]))?.has(r[2]),'Columna ajena al esquema: '+r[0]);
+  const bare=/\bWHERE (\w+)=\?/.exec(sql);if(bare)assert.ok(aliases.size===1&&columns.get([...aliases.values()][0]).has(bare[1]),'Columna inexistente en control SELECT: '+bare[1]);
+  return sql.includes('ra_integracion_lote ')?[{solicitante_ref:'1',ambito_ref:'2',nivel_ref:'7'}]:[];
+ };
  const d={reopen:async lot=>{assert.equal(lot,'20');reopened++;},request:async(op,r)=>{requests++;assert.equal(op,'ConsultarDiagnosticosImportacion');return {disponible:true,hastaId:'9',siguienteCursor:null,elementos:r.antesDeId?[]:[{diagnosticoId:'9',operacionId:r.operacionId,loteId:'20',archivoId:'30',clasificacion:'RECHAZO_CONOCIDO',fase:'ALMACENAMIENTO',certezaObservada:r.operacionId===m.confirmacionOperacionId?'CONFIRMADO':'NO_INICIADO'}]};}};
  const result=await history.runReadWindow({driver:d,query,manifest:m,profile:profile()});assert.equal(requests,4);assert.equal(selects,10);assert.equal(reopened,1);assert.equal(result.newEffects,0);assert.ok(history.safeResult('DOC111_HISTORY_RESULT='+JSON.stringify(result),m));assert.equal(history.safeResult('DOC111_HISTORY_RESULT='+JSON.stringify({...result,historyRead:false}),m),null);
 });

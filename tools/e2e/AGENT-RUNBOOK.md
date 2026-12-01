@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: vínculo de archivo por raíz/lote corregido — 2026-12-01
+
+Nueva grabación confirma historial vacío de lote/carpeta; el filtro de archivo devolvía HTTP500. `ra_integracion_archivo` no tiene lote_id: se corrigió el EXISTS mediante JOIN a raíz y el SELECT de control E2E con el mismo defecto. Pruebas nuevas contrastan columnas de SQL generado con fixture del esquema instalado, fallan antes y pasan después.26 nativas/harness completo2/2 y32 cliente/Chromium/protocolo PASS, build sin errores. [Diagnóstico, evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-archivo-correccion-20261201.md).
+
+DLL activa `e25fd3afe1f42d961b758ab5ea3545f08fbb97d2ef04c4d8936257a20e72af8b`, PDB/ACL/fuentes y cuatro respaldos verificados; GET sin autenticar HTTP200. Sin DDL, login, E2E real o cambios a lote64. Consulta autenticada por archivo posterior pendiente;37/39 y5.10/6.3 abiertas. No repetir ventanas consumidas ni mutar63/64. Los apartados inferiores conservan cortes anteriores.
+
 ## DOC131: corrección del historial tras grabación — 2026-12-01
 
 Consulta histórica HTTP500 comprobada mediante log IIS existente, sin replay ni autenticación. Se corrigieron SELECT sin FROM DUAL para MySQL5.1 y contexto de captura sin ruta lógica exigida por el autorizador real.25 casos DOC131 y harness completo2/2 PASS,32 comprobaciones cliente/Chromium/protocolo PASS, build sin errores. DLL activa `4d89ca8af54f3b02901c70f48325bc30a6a422ef279e94edac1deff5579d9333`, respaldos/ACL verificados; GET sin autenticación HTTP200. [Análisis y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-lote-correccion-20261201.md).
