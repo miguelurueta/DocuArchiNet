@@ -20,7 +20,7 @@ for(const variant of ['available','absent','other-root','duplicate-root','duplic
 }));
 async function visibleNotice(page){for(const width of [390,768,1280]){await page.setViewportSize({width,height:844});await page.locator('.doc111-scroll').evaluate(el=>el.scrollTop=999999);const notice=page.locator('.doc111-sheet>.doc111-notice');const bounds=await notice.evaluate(el=>{const r=el.getBoundingClientRect();return{top:r.top,bottom:r.bottom,height:innerHeight,tab:el.tabIndex};});assert.ok(bounds.top>=0&&bounds.bottom<=bounds.height);assert.equal(bounds.tab,0);await notice.focus();assert.equal(await notice.evaluate(el=>el===document.activeElement),true);}}
 test('DOC120-MSG01: catálogo cerrado completo y coherente con VB; nunca usa mensaje arbitrario',()=>{
- const vb=fs.readFileSync(path.resolve(__dirname,'../Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb'),'utf8').split('Public NotInheritable Class DiagnosticoOperacionImportacion')[1],catalog={};
+ const vb=fs.readFileSync(path.resolve(__dirname,'../Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb'),'utf8').split(/Public NotInheritable (?:Partial )?Class DiagnosticoOperacionImportacion/)[1],catalog={};
  for(const m of vb.matchAll(/Case ((?:"[A-Z0-9_]+"(?:, )?)+) : Return "([^"]+)"/g))for(const k of m[1].matchAll(/"([A-Z0-9_]+)"/g))catalog[k[1]]=m[2];
  assert.deepEqual(apiModule.diagnosticos,catalog);assert.ok(Object.keys(catalog).length>=118);
  for(const code of Object.keys(catalog))assert.ok(!apiModule.describirError({codigo:code,mensaje:'PRIVATE_SQL_PASSWORD_MARKER'},{fase:'PrepararPlan'}).includes('PRIVATE_SQL_PASSWORD_MARKER'));

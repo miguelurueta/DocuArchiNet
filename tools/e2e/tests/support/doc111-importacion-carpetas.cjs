@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -221,8 +221,10 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
+    if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
+    if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
     // Correcciones N03: IIS32/42s. Almacenar el archivo existente: IIS94.6s.
     // La espera ampliada está vinculada a la ventana y recurso autorizados.

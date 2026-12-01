@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "issueKey": "DOC-131",
+  "status": "PREPARED_NOT_EXECUTED",
+  "existingRunner": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
+  "runnerOption": "--diagnostic-profile",
+  "firstUnexpectedFailureStops": true,
+  "automaticRetries": 0,
+  "readSubset": {"applicationSessions":1,"newEffects":0,"historyRequests":4,"controlSelects":12,"maximumRowsPerControl":1000,"globalHttpProposal":100,"globalSelectProposal":30,"minutesProposal":10},
+  "producerProposal": {"status":"PENDING_SPECIFIC_AUTHORIZATION_AND_MANIFEST","newPlans":1,"newLots":1,"newRoots":1,"newPdfs":1,"newDocuments":1,"corrections":1,"expectedRejections":1,"clientDeliverySuppressions":1,"newApplicationSessions":1,"maximumHttp":300,"maximumSelect":180,"minutes":15},
+  "cases": [
+    {"id":"D01","local":"NATIVE_AND_BROWSER","real":"PENDING","readSubset":"rejection with proven NO_INICIADO survives reopening","pending":"produce authorized rejection and verify reload/new session"},
+    {"id":"D02","local":"NATIVE_AUTHORITY_AND_INVARIANTS","real":"PENDING","readSubset":"same owner and business SELECT invariants","pending":"explicitly authorized other account on new endpoint"},
+    {"id":"D03","local":"LOGGER_FAILURE_AND_CERTAINTY","real":"PENDING","readSubset":"persisted confirmed storage observation","pending":"suppress delivery in producer window and prove one physical writer with DOC117"},
+    {"id":"D04","local":"CURSOR_AND_LATE_RESPONSE_BROWSER","real":"PENDING","readSubset":"operation/file correlation and stable cursor","pending":"overlapping live queries where specifically authorized"},
+    {"id":"D05","local":"EMPTY_UNAVAILABLE_COMPATIBILITY_AND_RECOVERY_REGRESSION","real":"PENDING","readSubset":"empty cursor continuation without mutation","pending":"absence before first observation of fresh fixture"}
+  ],
+  "reuse": [
+    {"source":"DOC111 driver and runbook","guarantee":"session, CSRF, POST, zero retry, resource lifecycle","limit":"does not prove durable diagnostics"},
+    {"source":"DOC119 seguimiento","guarantee":"reopen existing modern window","limit":"same session, not a new login"},
+    {"source":"DOC117 almacenamiento","guarantee":"physical storage by IDs","limit":"must run on newly authorized DOC131 fixture"},
+    {"source":"DOC130","guarantee":"correction and attempt/event regression","limit":"no DOC131 authorization; completed lots63/64 excluded"}
+  ]
+}

@@ -186,7 +186,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             using(var f=new ReceiptFixture()) {
                 var factories=0;
                 Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioRecepcionImportacion> factory=(h,a,l)=>{factories++;return f.Service;};
-                var constructor=typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+                var constructor=typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==3);
                 var handler=(ImportacionCarpetasUpload)constructor.Invoke(new object[]{f.Resources.Adapter,(Func<LimitesImportacionCarpetas>)(()=>f.Limits),factory});
                 Check(!handler.IsReusable && handler is IRequiresSessionState,"DOC111 multipart handler does not use approved session lifecycle");
                 foreach(var scenario in new[]{"token","origin","permission","session","extra","gabineteId","expedienteId","nivelRef","estadoRecepcion"}) {
@@ -950,7 +950,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static void QueryDispatcherCases() {
         var fixture=new ResourceFixture();var repository=new QueryRepository();repository.Lot.Contexto=fixture.Adapter.ResolverDestino(fixture.Http,"7");repository.Lot.Snapshot.Configuracion=fixture.Configuration();int factories=0;
         Func<HttpContext,ImportacionCarpetasContextAdapter,ServicioConsultaImportacion> factory=(http,authority)=>{factories++;return new ServicioConsultaImportacion(()=>authority.Resolver(http),repository,id=>authority.ResolverDestino(http,id,"CONSULTAR"),(c,config)=>authority.AutorizarRecursos(http,c,config,"CONSULTAR"),50);};
-        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(16384)),null,null,factory,null});var previous=HttpContext.Current;
+        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(16384)),null,null,factory,null});var previous=HttpContext.Current;
         Func<string,string,bool,RespuestaPerfilImportacion> send=(operation,body,token)=>{
             var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(body)};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());if(!token)worker.Token=null;HttpContext.Current=http;
             return operation=="CONFIRMACION"?endpoint.ConsultarConfirmacionLote(new ConsultarConfirmacionImportacionSolicitud{planId="999"}):operation=="ESTADO"?endpoint.ConsultarLote(new ConsultarLoteImportacionSolicitud{loteId="999"}):operation=="PAGINA"?endpoint.ConsultarRecursosLote(new ConsultarRecursosImportacionSolicitud{loteId="999"}):endpoint.ExportarPaginaLote(new ConsultarRecursosImportacionSolicitud{loteId="999"});
@@ -970,7 +970,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     }
 
     static WebServiceImportacionCarpetas OperationsEndpoint(ResourceFixture authority,Func<string,CoordinadorImportacionCarpetas> factory){
-        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
         return (WebServiceImportacionCarpetas)constructor.Invoke(new object[]{authority.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(16384)),null,null,null,new Func<HttpContext,ImportacionCarpetasContextAdapter,string,CoordinadorImportacionCarpetas>((http,a,action)=>factory(action))});
     }
     static RespuestaPerfilImportacion SendOperation(WebServiceImportacionCarpetas endpoint,string operation,object request,Action<ImportRequest,HttpContext> change=null,string raw=null){
@@ -1403,7 +1403,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         fixture.ImportAllowed=false;var before=calls;Rejected("ACCESO_DENEGADO",()=>service.Confirmar(request));Check(calls==before,"DOC111 revoked authority reaches replay");fixture.ImportAllowed=true;
         var previous=HttpContext.Current;
         try {
-            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
             Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioRecepcionImportacion> receiver=(h,a,l)=>service;
             var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(16384)),null,receiver,null,null});
             var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(PerfilImportacionJson.Escribir(new SobreSolicitudPerfil<ConfirmarPlanImportacionSolicitud>{solicitud=request}))};
@@ -1841,7 +1841,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioRecepcionImportacion> receipt=(h,a,l)=>{factories++;throw new Exception("Revoked request reaches receipt");};
             Func<HttpContext,ImportacionCarpetasContextAdapter,string,CoordinadorImportacionCarpetas> effect=(h,a,p)=>{factories++;throw new Exception("Revoked request reaches phase/effect");};
             Func<LimitesImportacionCarpetas> policy=()=>{policyReads++;return RequestLimits(16384);};
-            var endpoint=(WebServiceImportacionCarpetas)typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single().Invoke(new object[]{fixture.Adapter,policy,prepare,receipt,query,effect});
+            var endpoint=(WebServiceImportacionCarpetas)typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6).Invoke(new object[]{fixture.Adapter,policy,prepare,receipt,query,effect});
             var firstWorker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes("{\"solicitud\":{\"loteId\":\"20\"}}")};var first=SessionFixture(worker:firstWorker,sessionId:"doc111-still-authenticated");
             var cached=fixture.Adapter.Resolver(first);firstWorker.Token=ImportacionCarpetasRequestGuard.Emitir(first,cached);HttpContext.Current=first;
             Check(endpoint.ConsultarLote(new ConsultarLoteImportacionSolicitud{loteId="20"}).ok,"Revocation fixture has no previously authorized request");
@@ -1859,7 +1859,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 Check(fixture.IdentityReads==identityReads+1&&factories==factoryCount&&policyReads==policyCount&&fixture.Reads==resourceReads&&worker.BodyReads==0,"Revoked request reads body/resources or reaches effect port: "+operation);
             }
             var uploadWorker=new ImportRequest{Token=token};var uploadHttp=SessionFixture(worker:uploadWorker,sessionId:first.Session.SessionID);foreach(string key in first.Session.Keys)uploadHttp.Session[key]=first.Session[key];
-            var upload=(ImportacionCarpetasUpload)typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single().Invoke(new object[]{fixture.Adapter,policy,receipt});
+            var upload=(ImportacionCarpetasUpload)typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==3).Invoke(new object[]{fixture.Adapter,policy,receipt});
             upload.ProcessRequest(uploadHttp);uploadHttp.Response.Flush();
             Check(uploadHttp.Response.StatusCode==403&&uploadWorker.ResponseText.Contains("ACCESO_DENEGADO")&&factories==factoryCount&&policyReads==policyCount&&uploadWorker.BodyReads==0,"Revoked multipart enters staging/receipt");
             Check(PerfilImportacionJson.Escribir(repository.Lot)==savedLot,"Revocation changes persisted fixture lot");
@@ -2059,7 +2059,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         coincidences.MissingMetadata=true;var blocked=configured.Preparar(request);Check(!blocked.resultado.PuedeConfirmar && blocked.resultado.Incidencias.Any(i=>i.Ambito=="GLOBAL"),"DOC111 missing comparison metadata advertised as confirmable");coincidences.MissingMetadata=false;
         var previousHttp=HttpContext.Current;
         try {
-            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
             Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioPreparacionImportacion> factory=(h,a,l)=>configured;
             var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(16384)),factory,null,null,null});
             var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(PerfilImportacionJson.Escribir(new SobreSolicitudPerfil<PrepararPlanImportacionSolicitud>{solicitud=request}))};
@@ -2095,7 +2095,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static void Doc128AsmxBindingCases() {
         var fixture=new ResourceFixture();int factories=0,limit=16384;
         Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioPreparacionImportacion> factory=(h,a,l)=>{factories++;throw new Exception("Invalid JSON reaches preparation factory");};
-        var endpoint=(WebServiceImportacionCarpetas)typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single().Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(limit)),factory,null,null,null});
+        var endpoint=(WebServiceImportacionCarpetas)typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6).Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits(limit)),factory,null,null,null});
         var previous=HttpContext.Current;var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
         try{foreach(var operation in new[]{"PrepararPlan","RegistrarPartePreparacion"}){
             var method=typeof(WebServiceImportacionCarpetas).GetMethod(operation);
@@ -2147,7 +2147,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioPreparacionImportacion> factory=(http,authority,limits)=>{
             calls++;return new ServicioPreparacionImportacion(level=>authority.ResolverDestino(http,level,"ABRIR"),new AdaptadorPerfilImportacionOperativa(read,catalog,null),limits,()=>{});
         };
-        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+        var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
         var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits()),factory,null,null,null});
         var previous=HttpContext.Current;
         Func<string,Action<ImportRequest,HttpContext>,RespuestaPerfilImportacion> request=(body,change)=>{

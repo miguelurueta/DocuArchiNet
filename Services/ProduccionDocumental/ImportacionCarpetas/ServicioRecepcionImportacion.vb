@@ -51,6 +51,7 @@ Public Class ServicioRecepcionImportacion
         Dim plan = _plan(contexto, solicitud.planId)
         If plan Is Nothing OrElse plan.PlanId <> solicitud.planId OrElse plan.Snapshot Is Nothing OrElse plan.Snapshot.Configuracion Is Nothing OrElse plan.Huella <> solicitud.planHashEsperado Then Throw Conflicto()
         _autorizar(contexto, plan.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, planId:=plan.PlanId)
         If plan.Estado <> "CONFIRMADO" Then
             If plan.Estado <> "REVISABLE" OrElse plan.Revision <> solicitud.revisionEsperada OrElse plan.Resultado Is Nothing OrElse Not plan.Resultado.PuedeConfirmar Then Throw Conflicto("PLAN_NO_REVISABLE")
             Dim vencimiento As DateTime
@@ -153,6 +154,7 @@ Public Class ServicioRecepcionImportacion
         _autorizar(contexto, lote.Snapshot.Configuracion)
         Dim archivo = _recepciones.ObtenerArchivo(contexto, solicitud.loteId, solicitud.archivoId)
         If archivo Is Nothing OrElse archivo.ArchivoId <> solicitud.archivoId OrElse Not ValidadorPerfilImportacion.ReferenciaValida(archivo.RaizId) OrElse archivo.Revision = 0 OrElse Not EstadosImportacionCarpetas.EsRecepcion(archivo.EstadoRecepcion) OrElse archivo.EstadoRecepcion = "CANCELADO" OrElse archivo.EstadoEfecto = "RECHAZADO" OrElse archivo.EstadoEfecto = "CANCELADO" Then Throw Denegado()
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, lote.LoteId, archivo.RaizId, archivo.ArchivoId, planId:=lote.PlanId)
         If archivo.EstadoRecepcion <> "RECIBIDO" AndAlso archivo.EstadoEfecto <> "NO_INICIADO" Then Throw Conflicto()
         Dim bytes As ULong
         If Not ULong.TryParse(archivo.BytesPrevistos, NumberStyles.None, CultureInfo.InvariantCulture, bytes) OrElse bytes = 0UL OrElse bytes > _limites.MaximoBytesArchivo Then Throw New PerfilImportacionException("LIMITE_EXCEDIDO", "El archivo no está dentro de los límites vigentes.")

@@ -30,6 +30,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim lote = _repositorio.ObtenerLote(contexto, solicitud.loteId)
         If lote Is Nothing OrElse lote.LoteId <> solicitud.loteId OrElse Not MismoContextoControl(contexto, lote.Contexto) OrElse lote.Snapshot Is Nothing OrElse lote.Snapshot.Configuracion Is Nothing Then Throw Denegado()
         _autorizar(contexto, lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, lote.LoteId, planId:=lote.PlanId)
         Dim detenido = _repositorio.SolicitarDetencion(contexto, lote.LoteId, solicitud.revisionEsperada)
         If detenido Is Nothing OrElse detenido.LoteId <> lote.LoteId OrElse Not MismoContextoControl(contexto, detenido.Contexto) OrElse Not EstadosImportacionCarpetas.EsLote(detenido.Estado) OrElse detenido.Revision = 0 OrElse (Not detenido.DetencionSolicitada AndAlso Not {"COMPLETADO", "FALLIDO"}.Contains(detenido.Estado)) Then Throw NoPermitida()
         Return New DetencionLoteImportacionResultado With {.loteId = detenido.LoteId, .estado = detenido.Estado, .revision = detenido.Revision, .detencionSolicitada = detenido.DetencionSolicitada}

@@ -8,6 +8,7 @@ Public Class RespuestaPerfilImportacion
     Public Property codigo As String
     Public Property mensaje As String
     Public Property operacionId As String
+    Public Property diagnostico As PersistenciaDiagnosticoImportacionResultado
     Public Property datos As Object
     Public Property incidencias As New List(Of IncidenciaPerfilImportacion)()
 End Class

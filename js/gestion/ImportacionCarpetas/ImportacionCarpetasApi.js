@@ -4,7 +4,7 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
     }
@@ -234,6 +234,29 @@
             operacionId:/^[a-f0-9]{32}$/i.test(error.operacionId||'')?error.operacionId.toLowerCase():null,
             intentoId:/^[1-9][0-9]{0,9}$/.test(error.intentoId||'')&&Number(error.intentoId)<=4294967295?error.intentoId:null};
     }
+    function normalizarDiagnosticos(data, request) {
+        var id=function(v){return typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&Number(v)<=4294967295;};
+        if(!data||typeof data.disponible!=='boolean'||!Array.isArray(data.elementos)||data.elementos.length>(request.tamanoPagina||20)||data.elementos.length>100){throw fallo('RESPUESTA_INVALIDA');}
+        if(data.hastaId!==null&&data.hastaId!==undefined&&!id(data.hastaId)||data.siguienteCursor!==null&&data.siguienteCursor!==undefined&&!id(data.siguienteCursor)){throw fallo('RESPUESTA_INVALIDA');}
+        if(!data.disponible&&data.elementos.length){throw fallo('RESPUESTA_INVALIDA');}
+        var previous=Infinity;
+        var rows=data.elementos.map(function(row){
+            if(!row||!id(row.diagnosticoId)||!/^[a-f0-9]{32}$/.test(row.operacionId||'')||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(row.ocurridoUtc||'')||!Number.isFinite(Date.parse(row.ocurridoUtc))||!id(data.hastaId)||Number(row.diagnosticoId)>Number(data.hastaId)||Number(row.diagnosticoId)>=previous||request.antesDeId&&Number(row.diagnosticoId)>=Number(request.antesDeId)){throw fallo('RESPUESTA_INVALIDA');}
+            previous=Number(row.diagnosticoId);
+            var item={diagnosticoId:row.diagnosticoId,operacionId:row.operacionId,ocurridoUtc:row.ocurridoUtc,detalleLimitado:row.detalleLimitado===true};
+            ['planId','loteId','raizId','archivoId','intentoId'].forEach(function(k){if(row[k]!==null&&row[k]!==undefined&&!id(row[k])){throw fallo('RESPUESTA_INVALIDA');}item[k]=row[k]||null;});
+            if(request.loteId&&item.loteId!==request.loteId||request.planId&&item.planId!==request.planId||request.recursoId&&item[request.tipoRecurso==='ARCHIVO'?'archivoId':'raizId']!==request.recursoId||request.operacionId&&item.operacionId!==request.operacionId){throw fallo('RESPUESTA_INVALIDA');}
+            item.codigo=row.codigo==='OK'&&row.clasificacion==='RESULTADO_OBSERVADO'?'OK':Object.prototype.hasOwnProperty.call(diagnosticos,row.codigo)?row.codigo:'ERROR_INTERNO';
+            item.causa=item.codigo==='OK'?'La fase observada quedó confirmada. Consulta el estado actual del recurso.':diagnosticos[item.codigo]||'No se pudo identificar la causa exacta.';
+            item.fase=['PREPARACION','CONFIRMACION','RECEPCION','CREACION','ALMACENAMIENTO','MATERIALIZAR_VALORES','CORREGIR_NOMBRE','RECUPERACION','DETENCION','REANUDACION','OPERATIVA'].indexOf(row.fase)!==-1?row.fase:'OPERATIVA';
+            item.clasificacion=['RECHAZO_CONOCIDO','FALLO_TECNICO','ERROR_NO_CLASIFICADO','RESULTADO_OBSERVADO'].indexOf(row.clasificacion)!==-1?row.clasificacion:'ERROR_NO_CLASIFICADO';
+            item.certezaObservada=['NO_INICIADO','PENDIENTE','INCIERTO','CONFIRMADO'].indexOf(row.certezaObservada)!==-1?row.certezaObservada:'INCIERTO';
+            item.incidencias=(Array.isArray(row.incidencias)?row.incidencias:[]).slice(0,16).map(function(v){return {Codigo:v&&Object.prototype.hasOwnProperty.call(diagnosticos,v.Codigo)?v.Codigo:'COMPROBACION_NO_COMPLETADA',Mensaje:detalleIncidencia(v)};});
+            return item;
+        });
+        if(data.siguienteCursor&&(!rows.length||data.siguienteCursor!==rows[rows.length-1].diagnosticoId)){throw fallo('RESPUESTA_INVALIDA');}
+        return {disponible:data.disponible,hastaId:data.hastaId||null,siguienteCursor:data.siguienteCursor||null,elementos:rows};
+    }
     function sobre(raw) {
         var value = raw && Object.prototype.hasOwnProperty.call(raw, "d") ? raw.d : raw;
         return value && typeof value === "object" && !Array.isArray(value) && typeof value.ok === "boolean" &&
@@ -246,6 +269,7 @@
             typeof raw.Message === "string" && raw.Message.length <= 4096 && /\bmaxJsonLength\b/i.test(raw.Message) && /(?:length|longitud)[\s\S]{0,512}(?:exceed|supera|exced)/i.test(raw.Message);
     }
     function crear(options) {
+        var ultimaPersistencia = null;
         if (!options || !ruta(options.url) || !ruta(options.uploadUrl) || typeof options.token !== "string" || !options.token) { throw fallo("CONTEXTO_INVALIDO"); }
         var closed = false, pending = [], token = options.token;
         function send(url, body, multipart, mutation, progress, operation, phase) {
@@ -274,6 +298,7 @@
                         if (xhr.status === 401 || xhr.status === 403) { closed = true; token = ""; }
                         if (!response && (xhr.status === 401 || xhr.status === 403)) { finish(fallo(xhr.status === 401 ? "SESION_REQUERIDA" : "ACCESO_DENEGADO",xhr.status,false));return; }
                         if (!response) { finish(fallo(operation === "PrepararPlan" && (xhr.status === 413 || rechazoTamanoAsmx(raw,xhr.status)) ? "REVISION_TAMANO_EXCEDIDO" : "RESPUESTA_INVALIDA", xhr.status, mutation)); return; }
+                        if (response.diagnostico && ["ACCESO_DENEGADO","SESION_REQUERIDA","SOLICITUD_NO_VERIFICADA"].indexOf(response.codigo) === -1 && /^[a-f0-9]{32}$/.test(response.diagnostico.operacionId || "") && ["REGISTRADO","NO_CONFIRMADO","NO_DISPONIBLE","NO_VINCULABLE"].indexOf(response.diagnostico.estadoPersistencia) !== -1) { ultimaPersistencia = {operacionId:response.diagnostico.operacionId,estadoPersistencia:response.diagnostico.estadoPersistencia}; }
                         if (!response.ok || xhr.status < 200 || xhr.status >= 300) {
                             var error = fallo(response.codigo, xhr.status, mutation && (xhr.status >= 500 || response.codigo === "RESULTADO_INCIERTO" || response.codigo === "OPERACION_EN_CURSO"));
                             error.incidencias = ["ACCESO_DENEGADO","SESION_REQUERIDA"].indexOf(response.codigo) === -1 ? response.incidencias.slice(0, 128).map(function (item) { return {Campo:item && item.Campo, Codigo:item && item.Codigo, Mensaje:detalleIncidencia({Codigo:item && item.Codigo,Mensaje:item && item.Mensaje})}; }) : [];
@@ -353,7 +378,7 @@
             promise.pausar = function () { paused = true; return promise; };
             promise.cancelar = function () { cancelled = true; if (current) { current.cancelar(); } }; return promise;
         }
-        return {invocar:invocar, recibir:recibir, enviarCola:enviarCola, detalleIncidencia:detalleIncidencia, describirError:describirError, detalleOperacion:detalleOperacion, cerrar:function () { closed = true; token = ""; pending.slice().forEach(function (cancel) { cancel(); }); }};
+        return {invocar:invocar, ultimoDiagnostico:function(){return ultimaPersistencia;}, recibir:recibir, enviarCola:enviarCola, detalleIncidencia:detalleIncidencia, describirError:describirError, detalleOperacion:detalleOperacion, cerrar:function () { closed = true; token = ""; pending.slice().forEach(function (cancel) { cancel(); }); }};
     }
-    return {crear:crear, detalleIncidencia:detalleIncidencia, describirError:describirError, detalleOperacion:detalleOperacion, diagnosticos:diagnosticos};
+    return {crear:crear, normalizarDiagnosticos:normalizarDiagnosticos, detalleIncidencia:detalleIncidencia, describirError:describirError, detalleOperacion:detalleOperacion, diagnosticos:diagnosticos};
 }));

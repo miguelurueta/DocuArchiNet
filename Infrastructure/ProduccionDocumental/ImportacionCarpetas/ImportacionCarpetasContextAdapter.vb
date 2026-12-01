@@ -102,6 +102,7 @@ Public Class ImportacionCarpetasContextAdapter
         Dim da = If(_recursos Is Nothing, ModuleSessionConnectionStringResolver.Resolve(http, "DA_"), "DA")
         Dim catalogo As New PerfilImportacionCatalogAdapter(ra, da, _recursos)
         catalogo.AutorizarGabineteImportacion(actual, configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(actual)
         Return actual
     End Function
 

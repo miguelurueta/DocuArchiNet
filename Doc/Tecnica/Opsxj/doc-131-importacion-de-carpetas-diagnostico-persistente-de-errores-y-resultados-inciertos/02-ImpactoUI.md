@@ -1,4 +1,4 @@
-# DOC-131 — Diagnóstico persistente, refinamiento
+# DOC-131 — Diagnóstico persistente
 
 - Ticket: DOC-131
 - Cambio OpenSpec: doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos
@@ -6,8 +6,8 @@
 
 ## Superficies UI
 
-Detalle moderno Ver error y diagnóstico, historial paginado y consulta posterior existente. Separar observación local, historia durable y estado actual. No ofrecer recuperación/continuación por el diagnóstico; mantener acciones actuales del servidor. Anuncio de capacidad sin gate de experiencia moderna.
+Ventana moderna, panel Historial de diagnóstico, botón por archivo/carpeta y cursor de anteriores. Muestra fecha UTC, referencia, fase, causa pública y certeza histórica separadas de acciones actuales. No expone mensaje/SQL/ruta privada ni ejecuta recuperación.
 
 ## Validacion visual
 
-Pendiente de implementar y ejecutar. Reutilizar fixture Chromium DOC120 para recarga/nueva sesión, respuesta tardía, ausencia de detalle, registro no confirmado, foco/teclado y390px. Una captura sintética futura no acredita persistencia IIS/MySQL.
+Cinco pruebas Chromium DOC131 PASS, reapertura y teclado; capturas390/1280 revisadas con scroll y foco hacia el historial. API controlada, sin autenticación ni red. Ausencia de registros y servidor indisponible se distinguen. Respuestas tardías no cambian el lote actual. [Implementación, funciones, evidencias y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-implementacion-local-20261201.md).

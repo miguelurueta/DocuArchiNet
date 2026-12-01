@@ -32,6 +32,7 @@ Public Class ServicioPreparacionSegmentadaImportacion
         _repo.VerificarEsquemaPreparacion()
         Dim snapshot = _perfiles.Seleccionar(contexto, s.versionId)
         _autorizar(contexto, snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto)
         Dim instante = _ahora()
         If instante.Kind <> DateTimeKind.Utc Then Throw Invalida()
         instante = New DateTime(instante.Ticks - instante.Ticks Mod TimeSpan.TicksPerSecond, DateTimeKind.Utc)
@@ -137,6 +138,7 @@ Public Class ServicioPreparacionSegmentadaImportacion
         plan.Resultado.Incidencias = plan.Resultado.Incidencias.GroupBy(Function(i) PerfilImportacionJson.Escribir(i), StringComparer.Ordinal).Select(Function(g) g.First()).ToList()
         ServicioPreparacionImportacion.EvaluarElegibilidad(plan.Manifiesto, p.Snapshot.Configuracion, plan.Resultado)
         Dim guardado = _repo.SellarPreparacion(p.Contexto, p.PreparacionId, s.revisionEsperada, s.claveCierre, plan)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(guardado.Contexto, planId:=guardado.PlanId)
         Return ResumenRevision(guardado, "RESUMEN", 1)
     End Function
 
@@ -170,6 +172,7 @@ Public Class ServicioPreparacionSegmentadaImportacion
         Dim p = _repo.ObtenerPreparacion(contexto, id)
         If p Is Nothing OrElse Not MismoContexto(p.Contexto, contexto) Then Throw Denegado()
         _autorizar(contexto, p.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, planId:=p.PlanId)
         If escritura Then ExigirVigencia(p)
         Return p
     End Function

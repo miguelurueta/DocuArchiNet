@@ -1,5 +1,12 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: implementación local, aceptación real pendiente — 2026-12-01
+
+37/39 tareas; diagnóstico seguro por petición, tabla separada, historial por archivo y cursor. Harness completo2/2,22 casos dirigidos,45 contratos,31 navegador/catálogo finales PASS, build net461 sin errores. Pruebas con puertos en memoria/API controlada, sin SQL ni autenticación nuevas. [Funciones, resultados y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-implementacion-local-20261201.md).
+
+SQL11 manual no aplicado, DLL candidata `81e83ee64663c6486417ee3a24c1b7e59d6046916b8f331e9f2f62eb8e6f3cd5`, activa `718c11bb41b974bc1ecd57fb58064e89d3600bc4fa61b3482755a2b1e355f20f` intacta. Runner DOC111 `--diagnostic-profile` preparado solo para lectura: cuatro consultas y diez SELECT del segmento más dos preflight, ventana consumible propia, pin DLL, propietario/empresa/archivo/operaciones cerrados, cero efectos/retry. No acredita D01–D05 completos ni autoriza producir fallo/acuse perdido/nueva sesión/otra cuenta. Manifiesto y límites globales concretos/instrumentados antes de autenticar; no repetir ventanas consumidas ni tocar lotes63/64. Primer fallo inesperado detiene.5.10/6.3 abiertas; Jira y archivo sin cierre.
+
+
 ## DOC130: archivado y especificación principal sincronizada — 2026-12-01
 
 33/33 tareas; siete archivos trasladados al archivo OpenSpec2026-12-01. Especificación principal con12 requisitos/32 escenarios idénticos al cuerpo normativo aceptado;16 enlaces relativos reajustados y18 enlaces documentales verificados. Contexto Jira íntegro, incluidos enlaces originales de la fuente. [Archivo y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md#archivo-openspec-posterior). Sin nueva E2E, consultas, datos o despliegues. N04 permanece aceptación acumulada limitada, N05 real excluida sin PASS y STOPPED originales conservados. No repetir ventanas consumidas ni modificar lotes63/64 completados. Publicación/merge y Jira se comunican aparte. Los apartados siguientes conservan cortes históricos.

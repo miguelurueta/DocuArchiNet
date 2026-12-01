@@ -35,6 +35,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim vista = _vistaDocumental(contexto, loteId, raizId)
         ExigirVistaDocumental(vista, contexto, loteId, raizId)
         _autorizar(contexto, vista.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, raizId, planId:=vista.Lote.PlanId)
         Dim solicitud As New ReclamacionImportacionCarpetas With {.LoteId = loteId, .RecursoId = raizId, .RecursoTipo = "RAIZ", .Fase = "CREAR_EXPEDIENTE", .RevisionEsperada = revisionEsperada, .TokenReclamacion = Guid.NewGuid().ToString("N"), .EjecutorRef = "WEB_CREACION"}
         Using sha = SHA256.Create()
             solicitud.SolicitudHash = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(PerfilImportacionJson.Escribir(New With {.contexto = contexto, .lote = loteId, .raiz = raizId, .revision = revisionEsperada, .clave = claveOperacion, .fase = solicitud.Fase})))).Replace("-", "").ToLowerInvariant()
@@ -50,6 +51,8 @@ Public Partial Class CoordinadorImportacionCarpetas
             RegistrarNoDisponible(contexto, ex, afectado.Revision)
             Throw
         End Try
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, raizId, intentoId:=reserva.Intento.IntentoId, planId:=vista.Lote.PlanId)
+        DiagnosticoOperacionImportacion.EstadoDiagnostico(reserva.Intento.Estado)
         If Not reserva.Intento.EsNuevaReserva Then Return ProyectarCreacion(vista, solicitud, reserva.Intento, Nothing, True)
         Return EjecutarCreacionReservada(contexto, vista, solicitud, reserva, revisionEsperada)
     End Function

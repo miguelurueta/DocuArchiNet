@@ -13,6 +13,7 @@ function scopeSha() {
   const files=dirs.flatMap(d=>fs.readdirSync(path.join(root,d)).filter(n=>/\.(vb|js|css)$/.test(n)).map(n=>d+'/'+n));
   files.push('tools/e2e/tests/support/doc111-degradation.cjs','tools/e2e/tests/support/doc110-missing-schema.cjs','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/tests/support/doc110-admin-navigation.cjs','tools/e2e/scripts/support/doc110-profile-schema-db.ps1','tools/e2e/scripts/run-workflow-e2e-platform.cjs');
   files.push('js/gestion/WebFormProducionDocumental.js','webservice/WebServiceImportacionCarpetas.asmx.vb','webservice/WebServiceImportacionCarpetas.Composicion.vb','generic_control/ImportacionCarpetasUpload.ashx.vb','tools/e2e/tests/support/doc111-partial-profile.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/doc111-importacion-carpetas.spec.cjs','tools/e2e/scripts/run-doc111-importacion-carpetas.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1');
+  files.push('tools/e2e/tests/support/doc131-diagnostico.cjs');
   files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-continuation.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
   return crypto.createHash('sha256').update(JSON.stringify(files.sort().map(file=>({file,sha:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})))).digest('hex');
 }
@@ -25,8 +26,10 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     'NO_EJECUTADO: requiere autorizacion DOC-111 especifica de ambiente, cuenta, efectos, descartables y SELECT.');
   const authorization = Object.fromEntries(['environment','account','effects','discardable','select'].map(k => [k,process.env['DOC111_AUTH_' + k.toUpperCase()] === 'true']));
   let auth,peerAuth,stage='PRECHECK',nameProfile;
+  const historyText=process.env.DOC111_E2E_HISTORY_PROFILE;
   try {
     let profile = validateProfile(JSON.parse(process.env.DOC111_E2E_PROFILE));
+    const historyProfile=historyText?require('./support/doc131-diagnostico.cjs').validateWindow(JSON.parse(historyText),profile):null;
     const diagnosticOnly=process.env.DOC111_E2E_DIAGNOSE==='true';
     const verifyLot=process.env.DOC111_E2E_VERIFY_LOT;
     nameProfile=process.env.DOC111_E2E_NAME_PROFILE?require('./support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(process.env.DOC111_E2E_NAME_PROFILE),profile):null;
@@ -43,8 +46,17 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
       if([2,3].includes(nameProfile.version))authorization.nameExtendedWindow=nameProfile.windowId;
       if(nameProfile.version===3)authorization.nameExistingWindow=nameProfile.windowId;
     }
+    if(historyProfile){
+      if(diagnosticOnly||verifyLot||nameProfile||process.env.DOC111_E2E_RESUME_LOT||process.env.DOC111_E2E_PARTIAL_PROPOSAL||process.env.DOC111_E2E_DEGRADATION_PROFILE)throw Error('DOC111_HISTORY_SCOPE_INVALID');
+      if(!authorization.environment||!authorization.account||!authorization.select||authorization.effects||authorization.discardable)throw Error('DOC111_HISTORY_AUTHORIZATION_REQUIRED');
+      if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==historyProfile.dllSha256)throw Error('DOC111_HISTORY_RUNTIME_NOT_ACTIVATED');
+      const store=require('../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();
+      const lease=await store.acquire({contractId:'doc131-history-window',scope:'local',role:'single-file',resourceKey:historyProfile.windowId,generation:historyProfile.windowId});
+      await store.consume(lease,historyProfile.windowId);
+      authorization.diagnosticWindow={...historyProfile,nivelRef:profile.nivelRef};
+    }
     if(diagnosticOnly){if(!authorization.environment||!authorization.account)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
-    else if(verifyLot){if(!authorization.environment||!authorization.account||!authorization.select||authorization.effects||authorization.discardable)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
+    else if(verifyLot||historyProfile){if(!authorization.environment||!authorization.account||!authorization.select||authorization.effects||authorization.discardable)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
     else assertAuthorizations(authorization);
     if(profile.ignoreHttpsErrors && process.env.DOC111_AUTH_TLS!=='true')throw new Error('DOC111_AUTHORIZATION_REQUIRED');
     if(profile.mode!==mode)throw new Error('DOC111_MODE_MISMATCH');
@@ -58,6 +70,14 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     }
     stage='LOGIN';
     auth = await openSession(browser,profile,process.env,authorization);
+    if(historyProfile){
+      stage='HISTORY';
+      if(await auth.page.locator('#doc111-importacion').getAttribute('data-diagnostico-persistente')!=='1')throw Error('DOC111_HISTORY_RUNTIME_NOT_ACTIVATED');
+      const driver=createDriver(auth,profile,authorization,{readOnly:true});await driver.refreshToken();
+      const result=await require('./support/doc131-diagnostico.cjs').runReadWindow({driver,query,manifest:historyProfile,profile});
+      if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');
+      console.log('DOC111_HISTORY_RESULT='+JSON.stringify(result));return;
+    }
     if(nameProfile){
       if(await auth.page.locator('#doc111-importacion').getAttribute('data-correccion-nombre')!=='1')throw Error('DOC111_NAME_RUNTIME_NOT_ACTIVATED');
       if(nameProfile.version===2){
