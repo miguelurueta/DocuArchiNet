@@ -117,6 +117,31 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 s.nombrePropuesto="other.pdf";Rejected("OPERACION_REUTILIZADA",()=>NombreDecision(v,newer,s));
             }
         });
+        run("second_correction_same_revision_has_one_winner",()=>{
+            foreach(bool secondWins in new[]{false,true})using(var f=new DocumentPhaseFixture()){
+                var initial=NombreView(f);var first=NombreDecision(initial,initial,NombreRequest(initial));
+                initial.Vigente=first;initial.Archivo.Revision=first.RevisionArchivo;initial.Lote.Revision=first.RevisionLote;
+                var expected=ReceiptClone(initial);var a=NombreRequest(expected);a.claveOperacion="race-a";a.nombrePropuesto="race-a.pdf";
+                var b=ReceiptClone(a);b.claveOperacion="race-b";b.nombrePropuesto="race-b.pdf";
+                var winning=secondWins?b:a;var losing=secondWins?a:b;
+                var record=NombreDecision(expected,expected,winning);var current=ReceiptClone(expected);
+                current.Vigente=record;current.Archivo.Revision=record.RevisionArchivo;current.Lote.Revision=record.RevisionLote;
+                Rejected("CONFLICTO_REVISION",()=>NombreDecision(expected,current,losing));
+                Check(record.Nombre.Version==2&&record.Nombre.Nombre==winning.nombrePropuesto&&expected.Vigente.Nombre.Version==1,"DOC130 second correction changed winner/history");
+            }
+        });
+        run("other_owner_same_company_cannot_read_or_correct",()=>{
+            using(var f=new DocumentPhaseFixture()){
+                var repository=new NombreMemoryRepository{View=NombreView(f)};var other=ReceiptClone(f.Source.Lot.Contexto);
+                other.UsuarioRef=other.UsuarioRef=="1"?"2":"1";int destinationReads=0,originalOpens=0;
+                var authority=new ControlRepository{Lot=f.Source.Lot,Root=f.Source.Root,File=f.Source.FileRecord};
+                var coordinator=new CoordinadorImportacionCarpetas(()=>other,authority,n=>{destinationReads++;return f.Source.Lot.Contexto;},(c,s)=>{},repository,(c,s,n)=>new List<string>(),(c,s,a)=>{},(l,a)=>{originalOpens++;return null;});
+                Check(other.AmbitoRef==f.Source.Lot.Contexto.AmbitoRef&&other.PuedeImportar,"DOC130 same-company fixture invalid");
+                Rejected("ACCESO_DENEGADO",()=>coordinator.ConsultarCorreccionNombre(new ConsultarCorreccionNombreSolicitud{loteId="20",archivoId="30"}));
+                Rejected("ACCESO_DENEGADO",()=>coordinator.CorregirNombreArchivo(NombreRequest(repository.View)));
+                Check(repository.Reads==0&&repository.Writes==0&&destinationReads==0&&originalOpens==0&&authority.Reservations==0&&f.Source.Writers==0,"DOC130 other owner reached private data or effect");
+            }
+        });
         run("service_authority_and_correction_do_not_store_or_resume",()=>{
             using(var f=new DocumentPhaseFixture()){
                 f.Source.Lot.Estado="DETENIDO";f.Source.Lot.DetencionSolicitada=true;
@@ -136,8 +161,8 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static CorregirNombreArchivoSolicitud NombreRequest(VistaCorreccionNombreImportacion v){return new CorregirNombreArchivoSolicitud{loteId=v.Lote.LoteId,archivoId=v.Archivo.ArchivoId,revisionArchivoEsperada=v.Archivo.Revision,revisionLoteEsperada=v.Lote.Revision,versionCorreccionEsperada=v.Vigente==null?0:v.Vigente.Nombre.Version,claveOperacion="correct-name-1",nombrePropuesto="corregido.pdf",motivo="Corregir nombre incompatible"};}
     static CorreccionNombreRegistroImportacion NombreDecision(VistaCorreccionNombreImportacion expected,VistaCorreccionNombreImportacion current,CorregirNombreArchivoSolicitud request){return (CorreccionNombreRegistroImportacion)RepositoryHelper("PrepararCorreccionNombre",current.Lote.Contexto,expected,current,request,new List<string>(),new DateTime(2026,11,30,12,0,0,DateTimeKind.Utc));}
     sealed class NombreMemoryRepository:ICorreccionNombreImportacionRepository {
-        public VistaCorreccionNombreImportacion View;public int Writes;
-        public VistaCorreccionNombreImportacion ConsultarCorreccion(ContextoImportacionCarpetas c,string l,string a,string key){return ReceiptClone(View);}
+        public VistaCorreccionNombreImportacion View;public int Reads,Writes;
+        public VistaCorreccionNombreImportacion ConsultarCorreccion(ContextoImportacionCarpetas c,string l,string a,string key){Reads++;return ReceiptClone(View);}
         public CorreccionNombreRegistroImportacion CorregirNombre(ContextoImportacionCarpetas c,VistaCorreccionNombreImportacion expected,CorregirNombreArchivoSolicitud request,List<string> fields,Action authorize){authorize();var record=NombreDecision(expected,View,request);if(View.ResultadoOperacion==null){Writes++;View.ResultadoOperacion=record;View.Vigente=record;View.Archivo.Revision=record.RevisionArchivo;View.Lote.Revision=record.RevisionLote;}return ReceiptClone(record);}
     }
 }

@@ -1,5 +1,7 @@
 # DOC130: lote64 completado; documento19272 confirmado por IDs
 
+Pendientes actualizados2026-12-01 por decisión del usuario: [reutilización de concurrencia/otra cuenta y exclusión de N05 real](doc130-reutilizacion-evidencia-20261201.md). La lista final de este corte histórico queda sustituida por esa matriz; las ejecuciones STOPPED y el resultado funcional que siguen no se alteran.
+
 El mismo lote64/archivo4130 quedó **COMPLETADO**, con un documento y el nombre final corregido. Se consumió únicamente la corrección restante y un almacenamiento;0 planes/lotes/expedientes/PDF nuevos, carreras repetidas, DDL, despliegues o retries. El resultado funcional se confirmó con un control SELECT independiente; el guion E2E original permanece STOPPED por timeout de su respuesta de almacenamiento.
 
 ## Evidencia real

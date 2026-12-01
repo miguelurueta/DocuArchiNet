@@ -156,7 +156,7 @@ El sistema SHALL cumplir D-09: Doble clic bloqueado, respuesta tardía descartad
 
 ### Requirement: RQ-10 Pruebas reutilizadas y E2E
 
-El sistema SHALL cumplir D-10: Mocks, build y resultados históricos no acreditan E2E real. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git.
+El sistema SHALL cumplir D-10: Mocks y build no sustituyen la evidencia operativa de cambios específicos. La evidencia real de otro ticket puede acreditar una garantía compartida cuando se comprueba la equivalencia del componente y se documentan procedencia y límites, sin presentarla como una nueva E2E DOC130. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git.
 
 #### Scenario: Cobertura local
 
@@ -166,7 +166,18 @@ El sistema SHALL cumplir D-10: Mocks, build y resultados históricos no acredita
 #### Scenario: Aceptación operativa
 
 - **WHEN** se pretende cerrar DOC-130
-- **THEN** existe evidencia saneada de E2E-N01–N05 autorizada y QA visual aplicable o el cierre sigue abierto con la limitación explícita
+- **THEN** la matriz vigente registra evidencia DOC130, garantías comunes reutilizadas con equivalencia comprobada, exclusiones expresas y QA visual aplicable; las comprobaciones específicas pendientes mantienen abierto el cierre con su limitación explícita
+
+#### Scenario: Reutilización sin repetir garantías comunes
+
+- **GIVEN** existe una ejecución real previa y la ruta común de autorización o exclusión conserva sus contratos comprobados
+- **WHEN** se revisa el alcance de aceptación solicitado por el usuario
+- **THEN** se vinculan ticket, corrida, código equivalente y pruebas del cambio específico, sin heredar sesiones/presupuestos ni convertir un STOPPED en PASS
+
+#### Scenario: Exclusión expresa de una repetición real
+
+- **WHEN** el usuario excluye la E2E sobre lotes antiguos sin corrección
+- **THEN** N05 queda excluida de la repetición real sin marcarla PASS, conservando las pruebas locales de contratos históricos y la compatibilidad del producto
 
 ### Requirement: RQ-11 Esquema y retorno
 

@@ -91,9 +91,9 @@ Evidencia inspeccionada: ImportacionCarpetasApi.invocar; ImportacionCarpetas.js:
 
 ### D-10 — Pruebas reutilizadas y E2E
 
-Ampliar suites cliente, harness nativo y controladores E2E existentes; E2E-N01–N05 forman parte del cierre funcional con autorización nueva acotada a ambiente, cuentas, datos descartables y efectos.
+Ampliar suites cliente, harness nativo y controladores E2E existentes. Ajuste de aceptación solicitado por el usuario2026-12-01: reutilizar la garantía común N01 y la aceptación acumulada N03 con prueba real previa, equivalencia del código compartido y pruebas específicas actuales; excluir N05 de la repetición E2E real sin retirar su cobertura local. N02 y almacenamiento corregido se sostienen en los resultados reales DOC130. N04 recuperación antes de corregir conserva su pendiente específico. [Matriz y evidencia](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-reutilizacion-evidencia-20261201.md).
 
-Garantía RQ-10: Mocks, build y resultados históricos no acreditan E2E real. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git.
+Garantía RQ-10: Mocks y build no sustituyen evidencia operativa de cambios específicos. Una prueba real anterior puede acreditar una garantía compartida si se comprueba su equivalencia y se documentan procedencia, alcance y límites; no se presenta como nueva E2E DOC130. Las exclusiones expresas se registran como tales, no como PASS. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git.
 
 Evidencia inspeccionada: tests/doc120-recuperacion-interfaz.test.cjs; tests/ImportacionCarpetasDocumentosV2BehaviorTests.cs; tools/e2e/tests/support/doc111-importacion-carpetas.cjs; doc117-almacenamiento.cjs; doc118-session-bridge.cjs.
 
