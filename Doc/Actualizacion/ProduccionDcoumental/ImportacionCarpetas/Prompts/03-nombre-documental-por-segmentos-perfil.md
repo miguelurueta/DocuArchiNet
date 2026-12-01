@@ -18,6 +18,8 @@ Este documento especifica una implementación futura. Su creación no implementa
 
 El diseño y el desglose de tareas se mantienen en este mismo prompt. Completar o revisar este documento no requiere crear un cambio OpenSpec ni otros archivos de planificación. No implementes código por una instrucción de continuar trabajando en el prompt; la implementación requiere una instrucción explícita posterior.
 
+Cuando se autorice implementar, diseña las pruebas y ejecuta primero la línea base y las pruebas de caracterización descritas en este documento. No modifiques código de producto hasta acreditar esa base. Las pruebas de la función nueva se preparan antes de su comportamiento correspondiente y pueden fallar inicialmente por su ausencia; después deben pasar junto con toda la regresión seleccionada. Este procedimiento reduce el riesgo y permite detectar regresiones, pero no garantiza su ausencia absoluta.
+
 ## Contexto y lectura inicial
 
 Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía de ejecución](../00-guia-ejecucion-prompts.md), el [prompt de perfiles](../02-prompt-implementacion-perfil-importacion.md), el [prompt de almacenamiento](../09-prompt-almacenamiento-incorporacion.md), el [prompt de corrección manual](01-corregir-nombre-recibido.md) y los contratos vigentes de `Diseno/`.
@@ -214,19 +216,69 @@ Reutiliza los documentos de configuración, resultado del plan, referencias y di
 
 El listado, las búsquedas y los textos de radicación continúan leyendo la columna existente. Apertura y descarga continúan usando sus IDs y nombres técnicos. La verificación de la entrega debe demostrar, por comparación, que el único valor documental distinto es `SEGUNDO_NOMBRE_DOCUMENTO` y que `workflow/ClassAlmacenamiento.vb` permanece idéntico.
 
+## Pruebas antes de modificar código de producto
+
+Esta secuencia es obligatoria para la futura implementación. Escribir este prompt no autoriza a crear pruebas ni a modificar código en la etapa documental actual.
+
+### 1. Diseñar la matriz de pruebas
+
+Antes de programar la función, define para cada caso: decisión D-01 a D-08 cubierta, entrada, configuración presente o ausente, estado inicial, resultado esperado, datos que deben conservarse, suite responsable y evidencia observable. Incluye tanto el camino exitoso como cada ventana de interrupción. Diferencia la salida documental permitida de las escrituras internas de control y auditoría necesarias para coordinarla.
+
+La matriz debe cubrir explícitamente: perfiles sin configuración; fixtures/huellas históricos; registro y seguimiento del archivo durante el envío; índices y tipología derivados del original; composición y extensión; gabinete sin `NOMBRE`; asignación de una sola columna; corrección DOC-130; conexiones DA/RA compatibles e incompatibles; apertura/descarga; búsquedas y radicación; acuses perdidos, recuperación y ausencia de documentos duplicados. No uses solo el caso favorable de cambiar un texto en memoria.
+
+### 2. Ejecutar y registrar la línea base
+
+Con el producto todavía sin cambios de esta función, ejecuta las suites locales existentes que cubran los componentes afectados. Identifica el commit, los cambios locales que formen parte del contexto, comandos, entorno local, conteos, códigos de salida y fallos. Conserva los cambios ajenos; no limpies ni restablezcas el repositorio para obtener una base artificialmente verde.
+
+Como puntos iniciales, comprueba los comandos vigentes de `tests/doc110-perfil-importacion-behavior.test.cjs`, `tests/doc110-perfil-importacion-editor.test.cjs` y `tests/doc110-perfil-importacion-client.test.cjs`, y selecciona las suites locales actuales de preparación, recepción, almacenamiento, recuperación y DOC-130. El harness de comportamiento ejecuta código VB.NET con datos sintéticos; no lo sustituyas por pruebas que solo busquen cadenas. Delimita la ejecución para no activar por accidente pruebas de ambiente, SQL real o E2E autenticadas.
+
+Si la línea base falla, identifica y documenta si el fallo es previo, del entorno o de la prueba. No lo presentes como una regresión de una función aún no implementada ni como un éxito. No empieces a modificar producto sobre una base sin resolver; comunica el impedimento y separa cualquier reparación previa que requiera otro alcance. Un resultado histórico de otra revisión no sustituye esta ejecución del estado actual.
+
+### 3. Añadir caracterización que debe pasar antes del cambio
+
+Antes de ampliar los contratos o el flujo, captura los fixtures de la tarea 0.3 y añade únicamente las pruebas de caracterización que falten para expresar el comportamiento vigente que debe preservarse. Ejecútalas contra el producto actual y exige que pasen.
+
+Comprueba de forma observable las identidades de archivo/lote/intento, el nombre original de recepción, rutas, bytes/huellas, índices y tipología; la copia y llamada al escritor con su nombre efectivo; los valores actuales de inventario, índice y gabinete; las consultas sin efectos y el rechazo de recursos ajenos. Incluye el comprobador actual: sin la configuración nueva debe seguir rechazando un segundo nombre diferente del esperado.
+
+Conserva esas expectativas para la ruta histórica después de implementar. No actualices snapshots ni valores esperados antiguos para ocultar una diferencia no autorizada.
+
+### 4. Preparar y ejecutar las pruebas de la función antes de desarrollarla
+
+Por cada comportamiento nuevo, prepara su prueba antes de escribir el código de producto correspondiente y ejecútala para evidenciar que la capacidad todavía falta o no produce el resultado requerido. Empieza por la composición y continúa con la asignación aislada, comprobación y recuperación conforme a las dependencias del diseño. El fallo esperado debe quedar identificado y no mezclarse con los resultados de la regresión histórica.
+
+Las pruebas de la función nueva no tienen por qué pasar antes de implementarla. Se espera un fallo específico por el comportamiento ausente cuando la frontera actual permita ejecutarlas. Un error de sintaxis, dependencias o entorno no es evidencia válida de ese fallo. Si una prueba no puede ejecutarse porque requiere un contrato aún inexistente, registra esa limitación, conserva su caso de aceptación y ejecútala en cuanto exista el contrato; no la cuentes como ejecutada ni aprobada de antemano.
+
+Utiliza fronteras y harnesses actuales, con dobles de disco/SQL cuando corresponda. No recrees la solución dentro del mock para hacer pasar la prueba ni agregues cambios de producto solo para afirmar que la prueba se ejecutó antes del cambio. La prueba debe alcanzar la implementación real de la responsabilidad evaluada.
+
+### 5. Implementar y cerrar con comparación antes/después
+
+Solo después de una línea base y caracterización aprobadas, implementa la unidad mínima de producto para satisfacer su prueba nueva. Ejecuta las pruebas de esa unidad y la regresión afectada. Antes del cierre, ejecuta juntas la matriz nueva completa y la selección de regresión establecida en la línea base; corrige cualquier fallo nuevo antes de declarar la entrega verificada.
+
+Compara los resultados con la base y demuestra que, con la opción ausente, se conserva el comportamiento anterior; con la opción presente, solo cambia la columna documental autorizada, junto con el estado y auditoría necesarios de la misma importación. Verifica además que el escritor compartido no tiene diferencias de código.
+
+El informe debe separar: pruebas históricas que ya pasaban, caracterización añadida, fallos esperados de capacidades ausentes, pruebas nuevas que pasan tras implementar, fallos preexistentes y comprobaciones de ambiente pendientes. Una prueba no ejecutada, omitida o dependiente de autorización no se presenta como aprobada. No certifiques «cero regresiones» fuera del alcance realmente cubierto.
+
 ## Tareas de implementación propuestas
 
 Estas tareas pertenecen a una implementación posterior y se mantienen sin marcar en esta etapa documental. S/M indican complejidad relativa, no duración. Las rutas cortas corresponden a los archivos identificados en el inventario de este prompt. Cuando una tarea requiera un componente nuevo, define su ubicación dentro del módulo existente antes de crearlo; no construyas otro subsistema de importación.
 
+### Diseño de pruebas y línea base previos al producto
+
+- [ ] 0.1 [S] Diseñar la matriz de casos antes de implementar. Área/archivos: sección de pruebas de este prompt y suites existentes de `tests/`. Origen: D-01 a D-08. Verificación: cada caso tiene entrada, expectativa, invariantes, suite y fase de ejecución identificadas.
+- [ ] 0.2 [M] Ejecutar las suites actuales y registrar la línea base del estado local. Área/archivos: harness de comportamiento de perfil/importación y suites locales de editor, recepción, almacenamiento, recuperación y DOC-130. Origen: D-01 a D-08. Verificación: hay comandos y resultados reproducibles previos a modificar producto, sin fallos pendientes que invaliden la base.
+- [ ] 0.3 [S] Capturar fixtures históricos sin configuración de nombre. Área/archivos: `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/` y suites actuales de perfil/plan. Origen: D-01, D-03, D-08. Verificación: JSON y huellas de perfil, plan y evidencia previos tienen valores base verificables antes de ampliar modelos; esta captura no modifica código de producto.
+- [ ] 0.4 [M] Añadir y ejecutar la caracterización faltante del comportamiento histórico. Área/archivos: fixtures de 0.3 y pruebas actuales de importación. Origen: D-03, D-04, D-06, D-08. Verificación: las pruebas pasan antes de modificar producto y fijan la identidad del archivo en envío, los nombres técnicos y las dependencias que deben conservarse.
+- [ ] 0.5 [M] Preparar y ejecutar las pruebas de cada capacidad nueva antes de desarrollarla. Área/archivos: suites existentes del resolvedor, perfil, asignación documental y recuperación. Origen: D-01 a D-08. Verificación: cada unidad tiene su fallo esperado identificado antes de su implementación o una limitación de contrato no ejecutable expresamente registrada, sin hacer pasar esos resultados por regresión histórica aprobada.
+- [ ] 0.6 [S] Registrar la comparación de entrada a implementación. Área/archivos: evidencia saneada de validación del módulo. Origen: D-08. Verificación: se distinguen línea base/caracterización aprobadas y capacidades nuevas pendientes; el diff de producto sigue sin cambios hasta superar la base y la caracterización.
+
 ### Contrato, resolución y persistencia
 
-- [ ] 1.1 [S] Capturar fixtures históricos sin configuración de nombre. Área/archivos: `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/` y suites actuales de perfil/plan. Origen: D-01, D-03, D-08. Verificación: JSON y huellas de perfil, plan y evidencia previos tienen valores base verificables antes de ampliar modelos.
-- [ ] 1.2 [S] Definir el contrato opcional de NombreListadoDocumental del perfil. Área/archivos: `PerfilImportacionModels.vb`, `PerfilImportacionJson.vb` y DTOs actuales del perfil cuando corresponda. Origen: D-01. Verificación: configuración nueva conserva todos sus campos al guardar/leer y un perfil sin ella mantiene su representación histórica exacta.
-- [ ] 1.3 [M] Implementar el resolvedor puro de nombre y su validación estructural. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/`, `ValidadorPerfilImportacion.vb` y pruebas del resolvedor en el harness existente. Origen: D-02. Verificación: los seis ejemplos de aceptación y los casos de segmentos vacíos/ausentes devuelven el texto o incidencia esperados sin consultas ni efectos.
-- [ ] 1.4 [S] Incorporar la composición al ensayo del perfil. Área/archivos: `ServicioPerfilImportacion.vb`, resultados/DTOs de ensayo y sus pruebas existentes. Origen: D-02. Verificación: el ensayo devuelve el mismo nombre del resolvedor para cada ejemplo y conserva las salidas de las otras reglas.
-- [ ] 1.5 [M] Fijar el objetivo por archivo en la preparación. Área/archivos: `ValoresElementoImportacion` en `ImportacionCarpetasModels.vb`, `ServicioPreparacionImportacion.vb` y preparación segmentada. Origen: D-03. Verificación: cada archivo se revisa con su nombre objetivo correcto y una incidencia de nombre bloquea la unidad según su política de integridad vigente.
-- [ ] 1.6 [M] Preservar el objetivo en persistencia, fragmentos y confirmación del plan. Área/archivos: `PlanSegmentadoImportacionJson.vb`, parciales `MySqlImportacionCarpetasRepository.Preparacion.vb` y `PlanSegmentado.vb`, y confirmación en `MySqlImportacionCarpetasRepository.vb`. Origen: D-03, D-08. Verificación: recuperar planes de esquemas 1/2 conserva el objetivo y detecta su alteración sin cambiar las huellas históricas de planes sin configuración.
-- [ ] 1.7 [M] Construir la proyección del nombre objetivo desde el plan al reservar. Área/archivos: `CoordinadorImportacionCarpetas.Documento.vb`, `ComandoAlmacenamientoCarpetas.vb`, lectura del plan y reserva en el repositorio actual. Origen: D-03, D-04. Verificación: el intento queda vinculado al objetivo sellado y una publicación posterior o un nombre enviado por el cliente no lo reemplazan.
+- [ ] 1.1 [S] Definir el contrato opcional de NombreListadoDocumental del perfil. Área/archivos: `PerfilImportacionModels.vb`, `PerfilImportacionJson.vb` y DTOs actuales del perfil cuando corresponda. Origen: D-01. Verificación: configuración nueva conserva todos sus campos al guardar/leer y un perfil sin ella mantiene su representación histórica exacta.
+- [ ] 1.2 [M] Implementar el resolvedor puro de nombre y su validación estructural. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/`, `ValidadorPerfilImportacion.vb` y pruebas del resolvedor en el harness existente. Origen: D-02. Verificación: los seis ejemplos de aceptación y los casos de segmentos vacíos/ausentes devuelven el texto o incidencia esperados sin consultas ni efectos.
+- [ ] 1.3 [S] Incorporar la composición al ensayo del perfil. Área/archivos: `ServicioPerfilImportacion.vb`, resultados/DTOs de ensayo y sus pruebas existentes. Origen: D-02. Verificación: el ensayo devuelve el mismo nombre del resolvedor para cada ejemplo y conserva las salidas de las otras reglas.
+- [ ] 1.4 [M] Fijar el objetivo por archivo en la preparación. Área/archivos: `ValoresElementoImportacion` en `ImportacionCarpetasModels.vb`, `ServicioPreparacionImportacion.vb` y preparación segmentada. Origen: D-03. Verificación: cada archivo se revisa con su nombre objetivo correcto y una incidencia de nombre bloquea la unidad según su política de integridad vigente.
+- [ ] 1.5 [M] Preservar el objetivo en persistencia, fragmentos y confirmación del plan. Área/archivos: `PlanSegmentadoImportacionJson.vb`, parciales `MySqlImportacionCarpetasRepository.Preparacion.vb` y `PlanSegmentado.vb`, y confirmación en `MySqlImportacionCarpetasRepository.vb`. Origen: D-03, D-08. Verificación: recuperar planes de esquemas 1/2 conserva el objetivo y detecta su alteración sin cambiar las huellas históricas de planes sin configuración.
+- [ ] 1.6 [M] Construir la proyección del nombre objetivo desde el plan al reservar. Área/archivos: `CoordinadorImportacionCarpetas.Documento.vb`, `ComandoAlmacenamientoCarpetas.vb`, lectura del plan y reserva en el repositorio actual. Origen: D-03, D-04. Verificación: el intento queda vinculado al objetivo sellado y una publicación posterior o un nombre enviado por el cliente no lo reemplazan.
 
 ### Editor y revisión de la importación
 
@@ -255,7 +307,7 @@ Estas tareas pertenecen a una implementación posterior y se mantienen sin marca
 
 - [ ] 5.1 [M] Probar los consumidores del nombre sin modificar su lógica. Área/archivos: pruebas existentes de listado/búsquedas, selección de radicación y textos precargados. Origen: D-08. Verificación: el nombre compuesto con y sin extensión se presenta y busca desde la columna actual sin escribirlo en otras columnas.
 - [ ] 5.2 [M] Probar apertura y descarga con el nombre del inventario sin extensión. Área/archivos: harnesses y pruebas de los consumidores actuales. Origen: D-04, D-08. Verificación: IDs, ruta, nombre de descarga, formato y bytes siguen correspondiendo al archivo físico original.
-- [ ] 5.3 [M] Ejecutar la regresión local de perfiles e importación. Área/archivos: suites actuales de `tests/` y fixtures históricos. Origen: D-01 a D-08. Verificación: pasan los casos nuevos, la matriz de interrupciones y las regresiones históricas sin conexión a ambientes reales.
+- [ ] 5.3 [M] Ejecutar la regresión local y compararla con la línea base previa. Área/archivos: suites actuales de `tests/` y fixtures históricos. Origen: D-01 a D-08. Verificación: pasan los casos nuevos, la matriz de interrupciones y las regresiones históricas seleccionadas en 0.2, sin cambiar expectativas para ocultar diferencias y sin conexión a ambientes reales.
 - [ ] 5.4 [S] Documentar el estado de verificación y la entrega limitada. Área/archivos: evidencia saneada en la documentación existente y diff final. Origen: D-07, D-08. Verificación: se identifica qué está probado localmente, qué requiere ambiente autorizado y que `workflow/ClassAlmacenamiento.vb` no tiene cambios; solo se registran los cambios de esta implementación.
 
 ## Pruebas requeridas
