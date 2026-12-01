@@ -6,7 +6,7 @@ Actúa como arquitecto y desarrollador de DocuArchiNet, con experiencia en ASP.N
 
 ## Objetivo y alcance aprobado
 
-Implementa una configuración opcional del perfil de importación de carpetas para construir el valor de `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO`, en la base RA, a partir del nombre completo del archivo o de uno o varios segmentos. Incluye la opción **Quitar extensión** y una previsualización del resultado.
+Implementa una configuración opcional del perfil de importación de carpetas para construir el valor de `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO` del registro creado por el escritor documental, a partir del nombre completo del archivo o de uno o varios segmentos. Incluye la opción **Quitar extensión** y una previsualización del resultado. El escritor inspeccionado utiliza una conexión DA; no fijes RA como destino de esta escritura ni deduzcas la base física por el nombre de las tablas.
 
 Este campo alimenta la columna **NOMBRE** del listado de documentos de Producción Documental mostrado en la grabación del usuario. La consulta `Lista_documentos_relacionados_expediente_producion` de `Gestion/ClassGaProducionDocumental.vb` lo proyecta como `SEGUNDO_NOMBRE_DOCUMENTO AS NOMBRE`.
 
@@ -23,6 +23,15 @@ Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía 
 Inspecciona el estado actual de la carpeta principal y conserva los cambios locales. Comprueba qué partes de DOC-130 ya están implementadas, registradas o pendientes; no utilices los estados históricos de esta exploración como evidencia de su estado actual.
 
 El gabinete `ordenreapracion` aportado por el usuario no tiene una columna `NOMBRE`. `NOMBRETITULAR` es un campo de negocio independiente. La función debe operar sin exigir que exista `NOMBRE` en la tabla del gabinete, sin añadir columnas al gabinete y sin reutilizar `NOMBRETITULAR`.
+
+## Hallazgos de la verificación
+
+- En `workflow/ClassAlmacenamiento.vb`, `Almacenamiento` abre una conexión mediante `Dbase_Conction_Mysql_DA`. Con esa conexión escribe `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO` cuando aplica inventario y `ra_cert_indice_expediente.segundo_nombre` cuando corresponde la incorporación al expediente electrónico. La asignación nueva se limita a la primera columna y conserva la segunda.
+- El listado de `Gestion/ClassGaProducionDocumental.vb` consulta mediante `Dbase_Conction_Mysql_RA`, mientras el comprobador documental de importación lee el inventario y el índice mediante DA. Esto identifica conexiones lógicas; no demuestra que apunten a la misma base física. Antes de habilitar la función, acredita la correspondencia del registro que se escribe con el que presenta el listado usando los mecanismos de autoridad y comprobación existentes. Si esa correspondencia no está acreditada, devuelve una incidencia de capacidad o contexto, sin escribir en otra base como alternativa ni replicar registros para hacer coincidir las vistas. No registres ni expongas cadenas de conexión.
+- `PerfilImportacionCatalogAdapter.Documento.vb/LeerAlmacenamiento` compara actualmente el segundo nombre del inventario y el nombre del índice contra `comando.NombreEfectivo`. Cambiar solo el campo del inventario sin adaptar esta comprobación provoca un rechazo que puede mantener el resultado incierto.
+- La prueba existente `tests/ImportacionCarpetasBehaviorTests.cs/DocumentVerificationCases` incluye el cambio aislado de `segundo_nombre` y comprueba su rechazo. La ejecución local realizada durante la exploración pasó con datos sintéticos y sin conexión a base de datos. Acredita la restricción actual, no la futura selección de segmentos ni la asignación posterior.
+- El campo también interviene en búsquedas de Producción Documental, selección de documentos en radicación y textos precargados por `Genera_Interface_Radicacion_Entrante`. No lo describas como un dato consumido exclusivamente por la columna del video.
+- En las rutas de apertura y descarga revisadas, el documento se localiza mediante IDs, gabinete y ruta física; `WebFormDaDescarga.aspx.vb` utiliza el nombre del archivo físico para la descarga individual. La retirada de extensión de este campo no debe trasladarse al nombre técnico ni al formato del documento. Estos hallazgos de código no sustituyen las pruebas de regresión de la implementación.
 
 ## Comportamiento funcional
 
@@ -64,7 +73,7 @@ Para estos casos, los demás valores deben coincidir con los que produciría la 
 - La corrección manual de DOC-130, sus reglas de elegibilidad y sus efectos actuales. Esta funcionalidad no la reemplaza ni amplía su alcance.
 - Las funciones del escritor compartido en `workflow/ClassAlmacenamiento.vb`: no añadir parámetros, sobrecargas, callbacks, consultas, variables de sesión ni ramas específicas para esta función.
 
-Conservar el resto significa mantener su comportamiento vigente, incluido el de DOC-130 cuando corresponda; no deshacer correcciones manuales existentes.
+Conservar el resto significa mantener su comportamiento vigente, incluido el de DOC-130 cuando corresponda; no deshacer correcciones manuales existentes. Los consumidores que ya leen `SEGUNDO_NOMBRE_DOCUMENTO` mostrarán o buscarán el nuevo valor por su funcionamiento actual. Ese efecto de lectura es esperado y no autoriza escribirlo en otras columnas ni modificar las funciones de búsquedas o radicación.
 
 ## Exploración técnica antes de editar
 
@@ -80,9 +89,12 @@ Verifica las responsabilidades y consumidores reales de estos archivos, relativo
 | Escritor y consumidores, solo inspección | `workflow/ClassAlmacenamiento.vb`, `Gestion/ClassGaProducionDocumental.vb` y los consumidores de `SEGUNDO_NOMBRE_DOCUMENTO`; no modificar el escritor compartido ni sustituir en el listado la lectura del campo persistido |
 | Asignación específica de importación | Coordinador/adaptador de importación y repositorios propios del módulo; localizar el punto posterior al retorno durable del escritor y anterior a la confirmación del mismo intento |
 | Corrección y recuperación | Modelos, coordinador y repositorio de corrección de nombre, checkpoints V2, reconciliación y consolidación |
+| Consumidores, solo inspección y regresión | Listado y búsquedas en `Gestion/ClassGaProducionDocumental.vb`, selección de documentos en `webservice/WebServiceRadicacion.asmx.vb`, textos precargados de radicación y apertura/descarga por IDs y ruta física |
 | Pruebas | Suites actuales de perfil, editor, importación, almacenamiento y recuperación en `tests/` |
 
 Documenta primero los archivos concretos que necesitan cambios, su responsabilidad y la separación de valores que se propone. El inventario de rutas es una guía de inspección, no una orden de modificar todos esos componentes.
+
+Antes de editar código, concreta las tareas de implementación con área, archivos, criterio de aceptación y verificación. Incluye expresamente la asignación aislada, la adaptación del comprobador, la recuperación y la correspondencia DA/RA. Mantén separados los hallazgos ya comprobados y los comportamientos nuevos que todavía requieren implementación y pruebas.
 
 ## Asignación desde la importación sin modificar el escritor
 
@@ -102,7 +114,7 @@ El recorrido V2 existente observa de forma durable `DocumentoId` e `InventarioId
 La asignación debe cumplir estas garantías:
 
 1. Usar el valor fijado en el plan y los IDs conocidos del mismo intento, con autorización del servidor. No admitir un nombre libre ni IDs de inventario aportados por el navegador para ejecutar esta fase.
-2. Actualizar solo `SEGUNDO_NOMBRE_DOCUMENTO` mediante parámetros y una condición acotada que compruebe identidad, contexto y valor esperado. Cero filas, un conflicto o una relación no unívoca deben resolverse sin atribuir éxito; no buscar el documento por nombre.
+2. Actualizar solo `SEGUNDO_NOMBRE_DOCUMENTO` en el mismo destino documental DA utilizado por el escritor, mediante parámetros y una condición acotada que compruebe identidad, contexto y valor esperado. No confundir la conexión RA de planes/lotes con la conexión del registro documental. Cero filas, un conflicto o una relación no unívoca deben resolverse sin atribuir éxito; no buscar el documento por nombre.
 3. Contemplar que el registro ya contenga el valor objetivo tras una respuesta perdida. Validar la identidad y evidencia antes de reconocer ese caso como repetición; no sobrescribir un cambio ajeno.
 4. Registrar la asignación y su evidencia con la coordinación transaccional que corresponda. No declarar una transacción única con el escritor legacy: hay dos efectos separados y una ventana entre ambos que debe quedar documentada y cubierta por recuperación.
 5. No confirmar el archivo ni consolidarlo como completado hasta comprobar el nombre final y el resto de los efectos requeridos. Si la fase falla, conservar IDs, evidencias y la situación pendiente o incierta del mismo intento; nunca repetir el escritor para completar solo el nombre.
@@ -110,6 +122,17 @@ La asignación debe cumplir estas garantías:
 7. Mantener las consultas de comprobación y control exclusivamente `SELECT`. La asignación debe ser una operación de escritura explícita del repositorio de importación; no ocultar un `UPDATE` dentro del comprobador ni dentro de una consulta de lectura.
 
 Ajusta los comprobadores del módulo de importación para contrastar cada destino con su valor correspondiente y distinguir el momento anterior y posterior a la asignación. No desactives verificaciones de integridad ni exijas igualdad del nombre nuevo con el del gabinete o el índice. Las consultas del listado siguen mostrando el campo persistido, sin simular el cambio mediante un alias calculado.
+
+La comprobación final debe usar esta correspondencia:
+
+| Destino comprobado | Valor esperado |
+|---|---|
+| `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO` | Resultado de la composición fijada en el plan, si existe configuración; comportamiento vigente si está ausente |
+| `ra_cert_indice_expediente.segundo_nombre` | Nombre que corresponde al almacenamiento vigente del mismo intento, incluida la corrección manual existente cuando aplique; no el resultado nuevo de segmentos |
+| Campo físico `NOMBRE` del gabinete | Reglas y nombre efectivo vigentes, conservando el tratamiento actual de campo ausente o no visible |
+| Formato, archivo físico, IDs, expediente y demás valores | Evidencias y valores vigentes de almacenamiento, sin derivarlos del texto transformado |
+
+Antes de la asignación, acredita el retorno y las relaciones sin confundir el nombre provisional escrito por legacy con un nombre final ya transformado. Después de la asignación, exige el valor fijado en el plan. La recuperación, reconciliación, comprobación final y consolidación deben reconocer esa misma fase y correspondencia; no basta adaptar únicamente el camino exitoso inmediato.
 
 Toda esta fase pertenece a la misma ejecución de importación. No añadir una segunda operación manual desde el navegador, un trigger de base de datos ni un proceso general de renombrado. Si no puedes satisfacer estas garantías manteniendo intacto el escritor, presenta la limitación y una alternativa de diseño; no elimines la restricción del usuario.
 
@@ -143,6 +166,10 @@ Amplía los harnesses y fixtures existentes con pruebas significativas de:
 - Ausencia o incompatibilidad de IDs/evidencias y filas no pertenecientes al intento: ninguna asignación. Fallo de la asignación: ningún éxito final ni consolidación prematura.
 - Las operaciones de lectura y comprobación no producen escrituras; la asignación queda limitada a la operación explícita de importación.
 - Convivencia con DOC-130 sin modificar la semántica de la corrección manual.
+- Comprobador adaptado: acepta el nombre compuesto del inventario y conserva los nombres anteriores del índice y gabinete; sigue rechazando un valor distinto del plan, IDs ajenos, formatos incompatibles y relaciones incorrectas. Conserva los casos históricos de `DocumentVerificationCases` para importaciones sin configuración.
+- Correspondencia del destino: la asignación usa el origen DA del escritor y la lectura del listado corresponde al mismo registro. Con conexiones o recursos incompatibles, no hay asignación ni escritura alternativa en RA. Utiliza dobles de conexiones y datos para verificarlo localmente; una comprobación de ambiente real requiere su alcance autorizado.
+- Listado y búsquedas por el nuevo nombre con y sin extensión, incluida la selección de documentos en radicación y sus textos precargados. Verifica que no se propague el cambio a otras columnas ni se modifique la lógica existente de esos consumidores.
+- Apertura y descarga individual o múltiple conservan la localización por IDs/gabinete, rutas físicas, formato y contenido cuando el nombre del inventario no tiene extensión. No certifiques estos recorridos únicamente por una búsqueda de cadenas en el código.
 
 Ejecuta las comprobaciones locales pertinentes. La revisión de cadenas de código no sustituye una prueba de comportamiento de la escritura y sus consumidores. Para un cambio exclusivamente documental, no ejecutes pruebas de producto por el mero hecho de crear o editar este prompt.
 
