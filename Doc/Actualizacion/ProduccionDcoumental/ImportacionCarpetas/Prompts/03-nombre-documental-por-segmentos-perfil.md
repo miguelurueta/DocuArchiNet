@@ -12,6 +12,8 @@ Este campo alimenta la columna **NOMBRE** del listado de documentos de Producci�
 
 La instrucción final del usuario delimita el efecto: **solo modificar ese campo; el resto queda igual**. No propagues el nombre compuesto al gabinete, al índice del expediente ni al nombre técnico del archivo. La propuesta anterior de mantener iguales los nombres en todos los destinos queda descartada para esta funcionalidad.
 
+Restricción adicional del usuario: **no modificar la función de almacenamiento**. Conserva intacto `workflow/ClassAlmacenamiento.vb`, incluidas las firmas, parámetros y lógica de `AlmacenamientoDocumentoProduccionDocumental` y `Almacenamiento`. La composición y asignación del Nombre del listado documental deben resolverse desde el módulo de importación.
+
 Este documento especifica una implementación futura. Su creación no implementa la función ni autoriza operaciones sobre ambientes o datos reales.
 
 ## Contexto y lectura inicial
@@ -60,6 +62,7 @@ Para estos casos, los demás valores deben coincidir con los que produciría la 
 - Estados, revisiones y coordinación operativa existentes, salvo las extensiones de contrato estrictamente necesarias para fijar y verificar el nuevo valor.
 - El comportamiento de las importaciones sin esta configuración y de los documentos ya almacenados. No aplicar actualizaciones masivas ni un renombrado retroactivo.
 - La corrección manual de DOC-130, sus reglas de elegibilidad y sus efectos actuales. Esta funcionalidad no la reemplaza ni amplía su alcance.
+- Las funciones del escritor compartido en `workflow/ClassAlmacenamiento.vb`: no añadir parámetros, sobrecargas, callbacks, consultas, variables de sesión ni ramas específicas para esta función.
 
 Conservar el resto significa mantener su comportamiento vigente, incluido el de DOC-130 cuando corresponda; no deshacer correcciones manuales existentes.
 
@@ -74,13 +77,14 @@ Verifica las responsabilidades y consumidores reales de estos archivos, relativo
 | Persistencia del perfil | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlPerfilImportacionRepository.vb` |
 | Preparación y fijación | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb`, preparación segmentada, materialización de valores y persistencia del plan/lote |
 | Composición documental | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb`, adaptadores documentales y `PerfilImportacionCatalogAdapter.Documento.vb` |
-| Escritor y consumidores | `workflow/ClassAlmacenamiento.vb`, `Gestion/ClassGaProducionDocumental.vb` y los consumidores de `SEGUNDO_NOMBRE_DOCUMENTO` |
+| Escritor y consumidores, solo inspección | `workflow/ClassAlmacenamiento.vb`, `Gestion/ClassGaProducionDocumental.vb` y los consumidores de `SEGUNDO_NOMBRE_DOCUMENTO`; no modificar el escritor compartido ni sustituir en el listado la lectura del campo persistido |
+| Asignación específica de importación | Coordinador/adaptador de importación y repositorios propios del módulo; localizar el punto posterior al retorno durable del escritor y anterior a la confirmación del mismo intento |
 | Corrección y recuperación | Modelos, coordinador y repositorio de corrección de nombre, checkpoints V2, reconciliación y consolidación |
 | Pruebas | Suites actuales de perfil, editor, importación, almacenamiento y recuperación en `tests/` |
 
 Documenta primero los archivos concretos que necesitan cambios, su responsabilidad y la separación de valores que se propone. El inventario de rutas es una guía de inspección, no una orden de modificar todos esos componentes.
 
-## Separación necesaria en el almacenamiento
+## Asignación desde la importación sin modificar el escritor
 
 El flujo actual combina conceptos que esta función debe mantener separados:
 
@@ -89,13 +93,25 @@ El flujo actual combina conceptos que esta función debe mantener separados:
 - El escritor construye el valor para `SEGUNDO_NOMBRE_DOCUMENTO` y reutiliza ese dato en la incorporación al índice del expediente.
 - Los comprobadores actuales pueden exigir igualdad entre esos nombres.
 
-No basta cambiar `NombreEfectivo`, renombrar la copia o sustituir una variable compartida: esas acciones afectarían destinos que el usuario excluyó.
+Conserva estos valores y la llamada actual al escritor. No cambies `NombreEfectivo`, no renombres la copia para esta función ni sustituyas una variable compartida: esas acciones afectarían destinos que el usuario excluyó.
 
-Introduce el mínimo dato o parámetro independiente necesario para transportar el **Nombre del listado documental** hasta su inserción. Los demás nombres deben seguir su recorrido actual. Si amplías una firma compartida, conserva el comportamiento predeterminado de sus demás llamadas y compruébalo mediante regresión.
+Diseña una fase interna y específica de importación para asignar únicamente `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO` al registro recién creado por el mismo intento. Debe ejecutarse en servidor después de acreditar el retorno del escritor y antes de confirmar el documento como completado. No es una edición manual de datos existentes, una reparación administrativa ni una actualización masiva.
 
-Ajusta las comprobaciones posteriores para contrastar cada destino con el valor que le corresponde. No desactives las verificaciones de integridad ni exijas que el nuevo nombre coincida con el del gabinete o el índice.
+El recorrido V2 existente observa de forma durable `DocumentoId` e `InventarioId` mediante `ObservarRetorno` antes de la verificación y el checkpoint finales. Evalúa ese límite para integrar la fase; no supongas que la observación por sí sola demuestra éxito. Comprueba el documento, la relación del inventario con el gabinete y expediente, la pertenencia y el estado del intento mediante las evidencias autorizadas actuales. El flujo V1 y cualquier recuperación habilitada también requieren un tratamiento explícito y compatible.
 
-No soluciones la separación mediante una reparación SQL posterior al almacenamiento, una segunda operación desde el navegador o una búsqueda por nombre. Incorpora el valor en la escritura coordinada del mismo documento y verifica por sus IDs conocidos.
+La asignación debe cumplir estas garantías:
+
+1. Usar el valor fijado en el plan y los IDs conocidos del mismo intento, con autorización del servidor. No admitir un nombre libre ni IDs de inventario aportados por el navegador para ejecutar esta fase.
+2. Actualizar solo `SEGUNDO_NOMBRE_DOCUMENTO` mediante parámetros y una condición acotada que compruebe identidad, contexto y valor esperado. Cero filas, un conflicto o una relación no unívoca deben resolverse sin atribuir éxito; no buscar el documento por nombre.
+3. Contemplar que el registro ya contenga el valor objetivo tras una respuesta perdida. Validar la identidad y evidencia antes de reconocer ese caso como repetición; no sobrescribir un cambio ajeno.
+4. Registrar la asignación y su evidencia con la coordinación transaccional que corresponda. No declarar una transacción única con el escritor legacy: hay dos efectos separados y una ventana entre ambos que debe quedar documentada y cubierta por recuperación.
+5. No confirmar el archivo ni consolidarlo como completado hasta comprobar el nombre final y el resto de los efectos requeridos. Si la fase falla, conservar IDs, evidencias y la situación pendiente o incierta del mismo intento; nunca repetir el escritor para completar solo el nombre.
+6. Al recuperar después de una interrupción, resolver la asignación pendiente o reconocer su aplicación previa sobre el mismo registro. No crear otro documento ni omitir la fase porque el escritor ya haya retornado.
+7. Mantener las consultas de comprobación y control exclusivamente `SELECT`. La asignación debe ser una operación de escritura explícita del repositorio de importación; no ocultar un `UPDATE` dentro del comprobador ni dentro de una consulta de lectura.
+
+Ajusta los comprobadores del módulo de importación para contrastar cada destino con su valor correspondiente y distinguir el momento anterior y posterior a la asignación. No desactives verificaciones de integridad ni exijas igualdad del nombre nuevo con el del gabinete o el índice. Las consultas del listado siguen mostrando el campo persistido, sin simular el cambio mediante un alias calculado.
+
+Toda esta fase pertenece a la misma ejecución de importación. No añadir una segunda operación manual desde el navegador, un trigger de base de datos ni un proceso general de renombrado. Si no puedes satisfacer estas garantías manteniendo intacto el escritor, presenta la limitación y una alternativa de diseño; no elimines la restricción del usuario.
 
 ## Persistencia, compatibilidad y recuperación
 
@@ -103,7 +119,7 @@ No soluciones la separación mediante una reparación SQL posterior al almacenam
 2. Reutiliza los documentos JSON y snapshots existentes cuando permitan conservar el alcance. El perfil ya persiste reglas en `regla_doc`; una selección múltiple no justifica por sí sola agregar columnas o tablas.
 3. Conserva las representaciones y huellas históricas cuando la nueva configuración esté ausente. Omite las propiedades nuevas cuando no apliquen y mantén el contrato de extracción de un segmento usado por las reglas anteriores.
 4. Resuelve y valida el valor durante la preparación; vincúlalo al perfil y al plan confirmados. Al reanudar, verificar o recuperar, utiliza ese mismo valor y no una nueva publicación del perfil ni una modificación enviada por el cliente.
-5. Comprueba el transporte de este dato por la preparación segmentada, confirmación, reserva, escritura y recuperación. No añadas un efecto documental ni una reserva independientes para asignar el nombre.
+5. Comprueba el transporte de este dato por la preparación segmentada, confirmación, reserva, retorno del escritor, asignación específica y recuperación. No añadas otra invocación documental, una reserva independiente ni una segunda orden del navegador para asignar el nombre.
 6. Analiza explícitamente la interacción con DOC-130: la composición se origina en `NombreOriginal`, mientras la corrección manual mantiene su función vigente sobre el almacenamiento. Documenta y prueba la precedencia para que no cambie de forma implícita entre preparación, guardado y recuperación.
 7. No debilites las huellas ni los controles de idempotencia. Documenta cómo el nuevo valor queda fijado y verificado sin alterar evidencias históricas.
 
@@ -121,8 +137,11 @@ Amplía los harnesses y fixtures existentes con pruebas significativas de:
 - Compatibilidad de perfiles, planes y evidencias anteriores sin esta configuración.
 - Gabinete sin columna `NOMBRE`, como `ordenreapracion`, y gabinete que sí la tenga.
 - Guardado que solo cambia `SEGUNDO_NOMBRE_DOCUMENTO`: comprobar expresamente que los valores del gabinete, `ra_cert_indice_expediente.segundo_nombre`, nombres técnicos y contenido conservan su comportamiento.
-- Las demás llamadas al escritor compartido conservan sus resultados predeterminados.
+- El archivo `workflow/ClassAlmacenamiento.vb` permanece sin cambios y las demás llamadas al escritor conservan sus resultados predeterminados.
 - Repetición, pérdida de acuse, recuperación y comprobación final del mismo intento, sin nuevos documentos ni valores recalculados.
+- Interrupción después del retorno durable y antes de asignar el nombre; asignación aplicada con acuse perdido; fallo antes del checkpoint final; valor cambiado por otra operación. La recuperación debe completar o rechazar con evidencia la fase pendiente sin invocar otra vez el escritor.
+- Ausencia o incompatibilidad de IDs/evidencias y filas no pertenecientes al intento: ninguna asignación. Fallo de la asignación: ningún éxito final ni consolidación prematura.
+- Las operaciones de lectura y comprobación no producen escrituras; la asignación queda limitada a la operación explícita de importación.
 - Convivencia con DOC-130 sin modificar la semántica de la corrección manual.
 
 Ejecuta las comprobaciones locales pertinentes. La revisión de cadenas de código no sustituye una prueba de comportamiento de la escritura y sus consumidores. Para un cambio exclusivamente documental, no ejecutes pruebas de producto por el mero hecho de crear o editar este prompt.
@@ -130,6 +149,7 @@ Ejecuta las comprobaciones locales pertinentes. La revisión de cadenas de códi
 ## Restricciones de ejecución y entrega
 
 - Mantén las tecnologías, fronteras y experiencia moderna oficial existentes.
+- No modifiques `workflow/ClassAlmacenamiento.vb` ni las firmas o lógica de sus funciones de almacenamiento. Limita la nueva asignación a la coordinación y persistencia propias de importación.
 - No ejecutes E2E autenticadas, carga real ni migraciones sobre un ambiente sin autorización explícita para ese ambiente, cuentas y datos. Lee el runbook correspondiente antes de una ejecución autenticada autorizada; los controles serán exclusivamente `SELECT`.
 - Si resulta imprescindible ampliar el esquema, justifícalo y entrega SQL manual compatible con MySQL 5.1. No ejecutes DDL automáticamente ni supongas soporte de JSON nativo.
 - No guardes ni imprimas secretos. Conserva staging y evidencias de ejecución en ubicaciones locales excluidas de Git.
