@@ -1,0 +1,137 @@
+# Prompt 03 — Configurar Nombre documental por segmentos en el perfil
+
+## Rol esperado
+
+Actúa como arquitecto y desarrollador de DocuArchiNet, con experiencia en ASP.NET WebForms, VB.NET, JavaScript, .NET Framework 4.6.1 y MySQL 5.1.
+
+## Objetivo y alcance aprobado
+
+Implementa una configuración opcional del perfil de importación de carpetas para construir el valor de `registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO`, en la base RA, a partir del nombre completo del archivo o de uno o varios segmentos. Incluye la opción **Quitar extensión** y una previsualización del resultado.
+
+Este campo alimenta la columna **NOMBRE** del listado de documentos de Producción Documental mostrado en la grabación del usuario. La consulta `Lista_documentos_relacionados_expediente_producion` de `Gestion/ClassGaProducionDocumental.vb` lo proyecta como `SEGUNDO_NOMBRE_DOCUMENTO AS NOMBRE`.
+
+La instrucción final del usuario delimita el efecto: **solo modificar ese campo; el resto queda igual**. No propagues el nombre compuesto al gabinete, al índice del expediente ni al nombre técnico del archivo. La propuesta anterior de mantener iguales los nombres en todos los destinos queda descartada para esta funcionalidad.
+
+Este documento especifica una implementación futura. Su creación no implementa la función ni autoriza operaciones sobre ambientes o datos reales.
+
+## Contexto y lectura inicial
+
+Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía de ejecución](../00-guia-ejecucion-prompts.md), el [prompt de perfiles](../02-prompt-implementacion-perfil-importacion.md), el [prompt de almacenamiento](../09-prompt-almacenamiento-incorporacion.md), el [prompt de corrección manual](01-corregir-nombre-recibido.md) y los contratos vigentes de `Diseno/`.
+
+Inspecciona el estado actual de la carpeta principal y conserva los cambios locales. Comprueba qué partes de DOC-130 ya están implementadas, registradas o pendientes; no utilices los estados históricos de esta exploración como evidencia de su estado actual.
+
+El gabinete `ordenreapracion` aportado por el usuario no tiene una columna `NOMBRE`. `NOMBRETITULAR` es un campo de negocio independiente. La función debe operar sin exigir que exista `NOMBRE` en la tabla del gabinete, sin añadir columnas al gabinete y sin reutilizar `NOMBRETITULAR`.
+
+## Comportamiento funcional
+
+1. Añade al editor del perfil una configuración claramente identificada como **Nombre del listado documental**. Debe distinguirse de Nombre del expediente y de los índices del gabinete.
+2. Permite elegir **Nombre completo**, **Un segmento** o **Varios segmentos**. El origen de esta composición es el nombre original del archivo recibido, sin la ruta de carpetas.
+3. Para extraer segmentos, configura un separador literal. Presenta las posiciones desde **1** y admite segmentos no consecutivos. Conserva los límites existentes cuando sean aplicables y valida también en servidor.
+4. Como comportamiento inicial propuesto, une los segmentos en su orden original con el mismo separador de entrada. Este criterio concreta una decisión todavía no confirmada por el usuario; descríbelo en el diseño antes de implementar y no atribuyas autorización a un orden arbitrario, reordenamiento o separador de salida configurable.
+5. Incluye **Quitar extensión** para el nombre completo y para uno o varios segmentos. En una configuración nueva, déjala desactivada de forma predeterminada. La ausencia de esta configuración debe conservar exactamente el comportamiento anterior.
+6. Separa la última extensión del nombre antes de dividir el nombre base. Compón el resultado y añade la extensión original una sola vez cuando Quitar extensión esté desactivado. Si está activado, omítela únicamente del valor de `SEGUNDO_NOMBRE_DOCUMENTO`. Conserva los puntos interiores del nombre base.
+7. Si el nombre no tiene extensión, no inventes una. La admisión o rechazo del archivo sigue dependiendo de las comprobaciones de formato existentes.
+8. Conserva las posiciones de segmentos vacíos causados por separadores repetidos. No filtres segmentos vacíos antes de numerarlos. Rechaza una selección vacía, posiciones repetidas o inválidas, segmentos solicitados inexistentes y segmentos seleccionados sin contenido útil. Informa el archivo y la posición que requieren corrección sin omitir partes silenciosamente.
+9. Valida el resultado completo contra las restricciones reales de `SEGUNDO_NOMBRE_DOCUMENTO`: longitud, representación y caracteres admitidos. No trunques, sustituyas caracteres ni retires restricciones existentes sobre comillas para hacer pasar un valor incompatible.
+10. Reutiliza el ensayo del perfil y la preparación de la importación para mostrar el nombre resultante antes de confirmar. La previsualización debe concordar con el servidor y no iniciar almacenamiento.
+
+## Ejemplos de aceptación
+
+Entrada: `001-FACTURA-2026-CLIENTE.pdf`. Separador: `-`. Las posiciones de la interfaz empiezan en 1.
+
+| Extracción | Selección | Quitar extensión | SEGUNDO_NOMBRE_DOCUMENTO |
+|---|---|---|---|
+| Nombre completo | No aplica | No | `001-FACTURA-2026-CLIENTE.pdf` |
+| Nombre completo | No aplica | Sí | `001-FACTURA-2026-CLIENTE` |
+| Un segmento | 2 | No | `FACTURA.pdf` |
+| Un segmento | 2 | Sí | `FACTURA` |
+| Varios segmentos | 2 y 4 | No | `FACTURA-CLIENTE.pdf` |
+| Varios segmentos | 2 y 4 | Sí | `FACTURA-CLIENTE` |
+
+Para estos casos, los demás valores deben coincidir con los que produciría la misma importación sin esta configuración. El nombre original y la copia técnica no se convierten en `FACTURA-CLIENTE` por activar esta regla.
+
+## Datos y comportamientos que deben conservarse
+
+- `Archivo.NombreOriginal`, ruta relativa, identidades de lote, raíz y archivo, staging, contenido, bytes y huella del archivo recibido.
+- Nombre físico o técnico del archivo y su extensión; formato, tipo de archivo, paginación y procesamiento documental.
+- `ra_cert_indice_expediente.segundo_nombre` y los demás datos de incorporación al expediente.
+- El campo `NOMBRE` de cualquier gabinete que lo tenga, sus índices, campos de negocio, tipología, clasificación y permisos.
+- Las transformaciones actuales para otros índices y claves de proveedores.
+- Estados, revisiones y coordinación operativa existentes, salvo las extensiones de contrato estrictamente necesarias para fijar y verificar el nuevo valor.
+- El comportamiento de las importaciones sin esta configuración y de los documentos ya almacenados. No aplicar actualizaciones masivas ni un renombrado retroactivo.
+- La corrección manual de DOC-130, sus reglas de elegibilidad y sus efectos actuales. Esta funcionalidad no la reemplaza ni amplía su alcance.
+
+Conservar el resto significa mantener su comportamiento vigente, incluido el de DOC-130 cuando corresponda; no deshacer correcciones manuales existentes.
+
+## Exploración técnica antes de editar
+
+Verifica las responsabilidades y consumidores reales de estos archivos, relativos a la raíz del repositorio:
+
+| Área | Rutas o puntos iniciales |
+|---|---|
+| Editor y transporte del perfil | `js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js`, `PerfilImportacionApi.js`, DTOs y ASMX actuales del perfil |
+| Contrato y resolución | `Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb`, `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb`, `ValidadorPerfilImportacion.vb`, `PerfilImportacionJson.vb` |
+| Persistencia del perfil | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlPerfilImportacionRepository.vb` |
+| Preparación y fijación | `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb`, preparación segmentada, materialización de valores y persistencia del plan/lote |
+| Composición documental | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb`, adaptadores documentales y `PerfilImportacionCatalogAdapter.Documento.vb` |
+| Escritor y consumidores | `workflow/ClassAlmacenamiento.vb`, `Gestion/ClassGaProducionDocumental.vb` y los consumidores de `SEGUNDO_NOMBRE_DOCUMENTO` |
+| Corrección y recuperación | Modelos, coordinador y repositorio de corrección de nombre, checkpoints V2, reconciliación y consolidación |
+| Pruebas | Suites actuales de perfil, editor, importación, almacenamiento y recuperación en `tests/` |
+
+Documenta primero los archivos concretos que necesitan cambios, su responsabilidad y la separación de valores que se propone. El inventario de rutas es una guía de inspección, no una orden de modificar todos esos componentes.
+
+## Separación necesaria en el almacenamiento
+
+El flujo actual combina conceptos que esta función debe mantener separados:
+
+- `NombreDocumento` se asigna al campo automático `NOMBRE` del gabinete.
+- El nombre de la copia de trabajo se usa como nombre documental al llamar al escritor.
+- El escritor construye el valor para `SEGUNDO_NOMBRE_DOCUMENTO` y reutiliza ese dato en la incorporación al índice del expediente.
+- Los comprobadores actuales pueden exigir igualdad entre esos nombres.
+
+No basta cambiar `NombreEfectivo`, renombrar la copia o sustituir una variable compartida: esas acciones afectarían destinos que el usuario excluyó.
+
+Introduce el mínimo dato o parámetro independiente necesario para transportar el **Nombre del listado documental** hasta su inserción. Los demás nombres deben seguir su recorrido actual. Si amplías una firma compartida, conserva el comportamiento predeterminado de sus demás llamadas y compruébalo mediante regresión.
+
+Ajusta las comprobaciones posteriores para contrastar cada destino con el valor que le corresponde. No desactives las verificaciones de integridad ni exijas que el nuevo nombre coincida con el del gabinete o el índice.
+
+No soluciones la separación mediante una reparación SQL posterior al almacenamiento, una segunda operación desde el navegador o una búsqueda por nombre. Incorpora el valor en la escritura coordinada del mismo documento y verifica por sus IDs conocidos.
+
+## Persistencia, compatibilidad y recuperación
+
+1. Evalúa una configuración o regla opcional específica para este destino documental. No la disfraces como un índice de un gabinete que carece de `NOMBRE` ni amplíes indiscriminadamente los destinos de las reglas actuales.
+2. Reutiliza los documentos JSON y snapshots existentes cuando permitan conservar el alcance. El perfil ya persiste reglas en `regla_doc`; una selección múltiple no justifica por sí sola agregar columnas o tablas.
+3. Conserva las representaciones y huellas históricas cuando la nueva configuración esté ausente. Omite las propiedades nuevas cuando no apliquen y mantén el contrato de extracción de un segmento usado por las reglas anteriores.
+4. Resuelve y valida el valor durante la preparación; vincúlalo al perfil y al plan confirmados. Al reanudar, verificar o recuperar, utiliza ese mismo valor y no una nueva publicación del perfil ni una modificación enviada por el cliente.
+5. Comprueba el transporte de este dato por la preparación segmentada, confirmación, reserva, escritura y recuperación. No añadas un efecto documental ni una reserva independientes para asignar el nombre.
+6. Analiza explícitamente la interacción con DOC-130: la composición se origina en `NombreOriginal`, mientras la corrección manual mantiene su función vigente sobre el almacenamiento. Documenta y prueba la precedencia para que no cambie de forma implícita entre preparación, guardado y recuperación.
+7. No debilites las huellas ni los controles de idempotencia. Documenta cómo el nuevo valor queda fijado y verificado sin alterar evidencias históricas.
+
+## Pruebas requeridas
+
+Amplía los harnesses y fixtures existentes con pruebas significativas de:
+
+- Todos los ejemplos de aceptación, incluida la selección no consecutiva 2 y 4.
+- Conversión de posiciones de interfaz desde 1 al contrato interno sin desplazamientos.
+- Separadores literales de uno o varios caracteres, repetidos y con segmentos vacíos.
+- Posiciones ausentes, repetidas, fuera de rango y selección vacía, con mensajes legibles.
+- Extensión activada/desactivada, mayúsculas, varios puntos interiores y ausencia de extensión, manteniendo las restricciones actuales de formatos admitidos.
+- Límites y caracteres del destino, sin truncamiento ni saneamiento silencioso.
+- Persistencia, reapertura del editor, ensayo y revisión del plan con el mismo resultado.
+- Compatibilidad de perfiles, planes y evidencias anteriores sin esta configuración.
+- Gabinete sin columna `NOMBRE`, como `ordenreapracion`, y gabinete que sí la tenga.
+- Guardado que solo cambia `SEGUNDO_NOMBRE_DOCUMENTO`: comprobar expresamente que los valores del gabinete, `ra_cert_indice_expediente.segundo_nombre`, nombres técnicos y contenido conservan su comportamiento.
+- Las demás llamadas al escritor compartido conservan sus resultados predeterminados.
+- Repetición, pérdida de acuse, recuperación y comprobación final del mismo intento, sin nuevos documentos ni valores recalculados.
+- Convivencia con DOC-130 sin modificar la semántica de la corrección manual.
+
+Ejecuta las comprobaciones locales pertinentes. La revisión de cadenas de código no sustituye una prueba de comportamiento de la escritura y sus consumidores. Para un cambio exclusivamente documental, no ejecutes pruebas de producto por el mero hecho de crear o editar este prompt.
+
+## Restricciones de ejecución y entrega
+
+- Mantén las tecnologías, fronteras y experiencia moderna oficial existentes.
+- No ejecutes E2E autenticadas, carga real ni migraciones sobre un ambiente sin autorización explícita para ese ambiente, cuentas y datos. Lee el runbook correspondiente antes de una ejecución autenticada autorizada; los controles serán exclusivamente `SELECT`.
+- Si resulta imprescindible ampliar el esquema, justifícalo y entrega SQL manual compatible con MySQL 5.1. No ejecutes DDL automáticamente ni supongas soporte de JSON nativo.
+- No guardes ni imprimas secretos. Conserva staging y evidencias de ejecución en ubicaciones locales excluidas de Git.
+- Entrega los cambios en la carpeta principal, registra únicamente los correspondientes a esta implementación y comunica su estado de sincronización con el remoto.
+- Informa los archivos afectados, decisiones de composición adoptadas, validaciones ejecutadas y limitaciones pendientes. Demuestra especialmente que solo el nombre del listado documental recibe la transformación del perfil.
