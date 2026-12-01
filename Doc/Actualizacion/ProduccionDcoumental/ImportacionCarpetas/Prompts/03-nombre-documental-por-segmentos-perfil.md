@@ -16,6 +16,8 @@ Restricción adicional del usuario: **no modificar la función de almacenamiento
 
 Este documento especifica una implementación futura. Su creación no implementa la función ni autoriza operaciones sobre ambientes o datos reales.
 
+El diseño y el desglose de tareas se mantienen en este mismo prompt. Completar o revisar este documento no requiere crear un cambio OpenSpec ni otros archivos de planificación. No implementes código por una instrucción de continuar trabajando en el prompt; la implementación requiere una instrucción explícita posterior.
+
 ## Contexto y lectura inicial
 
 Trabaja en `D:\imagenesda\DocuachiNet\DocuArchiNet`. Lee `AGENTS.md`, la [guía de ejecución](../00-guia-ejecucion-prompts.md), el [prompt de perfiles](../02-prompt-implementacion-perfil-importacion.md), el [prompt de almacenamiento](../09-prompt-almacenamiento-incorporacion.md), el [prompt de corrección manual](01-corregir-nombre-recibido.md) y los contratos vigentes de `Diseno/`.
@@ -94,7 +96,7 @@ Verifica las responsabilidades y consumidores reales de estos archivos, relativo
 
 Documenta primero los archivos concretos que necesitan cambios, su responsabilidad y la separación de valores que se propone. El inventario de rutas es una guía de inspección, no una orden de modificar todos esos componentes.
 
-Antes de editar código, concreta las tareas de implementación con área, archivos, criterio de aceptación y verificación. Incluye expresamente la asignación aislada, la adaptación del comprobador, la recuperación y la correspondencia DA/RA. Mantén separados los hallazgos ya comprobados y los comportamientos nuevos que todavía requieren implementación y pruebas.
+Antes de editar código, contrasta el diseño y las tareas de este prompt con las rutas vigentes y concreta únicamente los ajustes necesarios. Incluye expresamente la asignación aislada, la adaptación del comprobador, la recuperación y la correspondencia DA/RA. Mantén separados los hallazgos ya comprobados y los comportamientos nuevos que todavía requieren implementación y pruebas.
 
 ## Asignación desde la importación sin modificar el escritor
 
@@ -145,6 +147,116 @@ Toda esta fase pertenece a la misma ejecución de importación. No añadir una s
 5. Comprueba el transporte de este dato por la preparación segmentada, confirmación, reserva, retorno del escritor, asignación específica y recuperación. No añadas otra invocación documental, una reserva independiente ni una segunda orden del navegador para asignar el nombre.
 6. Analiza explícitamente la interacción con DOC-130: la composición se origina en `NombreOriginal`, mientras la corrección manual mantiene su función vigente sobre el almacenamiento. Documenta y prueba la precedencia para que no cambie de forma implícita entre preparación, guardado y recuperación.
 7. No debilites las huellas ni los controles de idempotencia. Documenta cómo el nuevo valor queda fijado y verificado sin alterar evidencias históricas.
+
+## Diseño técnico propuesto
+
+Las decisiones D-01 a D-08 concretan una solución para implementar posteriormente. Los nombres de propiedades y componentes nuevos que se citan son propuestas de contrato, no elementos ya presentes en el producto. La selección múltiple y Quitar extensión están dentro del alcance aprobado; conservar el orden original y el separador de entrada sigue siendo el criterio inicial propuesto para la composición.
+
+### D-01 — Configuración opcional específica
+
+Propón una propiedad opcional `NombreListadoDocumental` en `ConfiguracionPerfilImportacion`. Su ausencia conserva la ruta histórica completa; no añadas un indicador global de activación ni crees una regla de índice ficticia. Al estar dentro de la configuración del perfil, se guarda en el documento JSON de configuración y en el snapshot ya existentes.
+
+La configuración propuesta contiene modo `COMPLETO` o `SEGMENTOS`, separador literal, posiciones seleccionadas y Quitar extensión. Un segmento es una selección de una posición; varios segmentos utilizan la misma estructura. La interfaz distingue ambas opciones para facilitar su uso. El contrato interno conserva posiciones de base cero y la interfaz muestra base uno. Para `COMPLETO`, el separador y las posiciones no aplican. Para `SEGMENTOS`, exige un separador de 1 a 16 caracteres y de 1 a 128 posiciones distintas entre 0 y 127, conforme a los límites históricos de extracción.
+
+Omite la propiedad cuando no esté configurada. No emitas valores predeterminados nuevos al serializar perfiles históricos, porque cambiarían sus huellas. La longitud admitida del resultado se obtiene de la capacidad real del destino documental y no de la columna opcional `NOMBRE` del gabinete.
+
+### D-02 — Resolución pura y ensayo compartido
+
+Concentra la composición en un resolvedor puro específico del nombre del listado, separado de los proveedores y de las reglas de otros campos. Reutiliza validaciones o utilidades existentes que correspondan, sin modificar su semántica global. El resolvedor recibe el nombre original y la configuración; no consulta la sesión, el disco ni la base de datos.
+
+El orden propuesto de transformación es: separar la última extensión, dividir el nombre base por el separador literal conservando segmentos vacíos, validar posiciones, seleccionar en orden de aparición, unir con el mismo separador y añadir u omitir la extensión según la opción. No interpretes el separador como expresión regular ni uses conversiones numéricas que retiren ceros del texto seleccionado. Una entrada como `001--CLIENTE.pdf`, con selección 2, debe producir una incidencia por segmento vacío, no devolver CLIENTE por renumeración.
+
+El ensayo del perfil y la preparación usan ese mismo resolvedor. Valida la estructura al guardar/publicar y el resultado al ensayar/preparar. La previsualización es texto escapado, con etiquetas y mensajes asociados; no escribe el nombre ni inicia almacenamiento.
+
+### D-03 — Valor fijado por archivo en el plan
+
+Propón una propiedad opcional de resultado por archivo, también identificada como `NombreListadoDocumental`, en `ValoresElementoImportacion`. Contiene el texto final resuelto, separado de `Valores`, y solo se emite para archivos con esta configuración válida. Debe formar parte del resultado persistido, la huella del plan y sus fragmentos cuando se use preparación segmentada. No la introduzcas en `ValoresPlan` o `ValoresEfectivos` de los índices como si perteneciera al gabinete.
+
+Al confirmar, conservar el vínculo entre ese resultado y el archivo mediante las referencias del manifiesto, plan, raíz y archivo del lote. Al preparar un intento, recuperar el valor desde ese plan sellado y construir una proyección interna independiente para el comando. No aceptar un nombre objetivo enviado con la solicitud de almacenamiento, no usar la publicación actual del perfil y no recalcular proveedores. Verifica que los lectores y copias por JSON mantengan el valor; una propiedad interna ignorada por JSON no es evidencia persistida por sí sola.
+
+La lectura del valor de un archivo debe ser acotada y respetar el mecanismo existente de referencias/fragmentos; no reconstruir repetidamente un inventario completo por cada documento. La reserva vincula el objetivo y su procedencia al mismo intento, conservando exactamente la preimagen histórica cuando la configuración está ausente.
+
+### D-04 — Dos nombres y una sola columna transformada
+
+Mantén `NombreEfectivo` y `ValoresAlmacenamiento` con su función actual. Añade una proyección interna distinta para el nombre objetivo del listado. Sin configuración, no hay fase adicional. Con configuración, el perfil determina solo el objetivo de `SEGUNDO_NOMBRE_DOCUMENTO`; DOC-130 continúa determinando el nombre efectivo de almacenamiento cuando exista una corrección manual.
+
+El nombre técnico, el campo automático del gabinete y el segundo nombre del índice siguen el comportamiento vigente del mismo intento. La composición continúa tomando `NombreOriginal` aunque se haya corregido el nombre técnico; no modifica la corrección ni sus huellas. Esa precedencia debe quedar visible en el ensayo/detalle y probada en la combinación de ambas funciones.
+
+No cambies la invocación al escritor ni el valor de `salida.NombreArchivo`, que acredita el archivo técnico. El texto sin extensión del listado no debe sustituir ese retorno ni utilizarse para comprobar el hash de contenido.
+
+### D-05 — Asignación posterior con identidad y evidencia
+
+Integra la asignación como operación explícita del repositorio documental propio de importación, utilizando el destino DA del escritor. El punto de entrada propuesto está después de acreditar el retorno durable y las relaciones originales, antes de la comprobación final y confirmación. No agregues un endpoint público para cambiar nombres libres ni introduzcas escrituras dentro de `LeerAlmacenamiento`.
+
+Antes de la asignación, fija una evidencia de intención vinculada a lote, archivo, intento, origen documental, DocumentoId, InventarioId, nombre anterior esperado y nombre objetivo del plan. Reutiliza el diario y sus documentos JSON cuando permitan persistir esa evidencia sin alterar eventos históricos. Define su identidad idempotente por el mismo intento y el objetivo sellado, no mediante una clave nueva generada en cada repetición.
+
+Dentro de la transacción del destino documental, vuelve a comprobar la fila y sus relaciones por IDs, gabinete, expediente, empresa y autoridad vigente. Compara de forma exacta el nombre actual con el anterior esperado o el objetivo; no dependas únicamente de una colación que ignore mayúsculas o espacios. Si coincide con el anterior y difiere del objetivo, actualiza solo la columna autorizada mediante parámetros. Si anterior y objetivo son iguales, valida el caso sin forzar una escritura. Si el objetivo ya consta por una repetición acreditada, reconoce esa aplicación. Cualquier valor ajeno, relación ambigua o pérdida de autoridad impide sobrescribir.
+
+El diario de importación y la actualización documental pueden pertenecer a bases distintas. No simules una transacción distribuida: persiste la intención antes de la asignación, registra o reconoce su resultado y conserva la información necesaria para resolver la ventana entre ambos. Una respuesta perdida se resuelve consultando el mismo registro y la evidencia del intento, sin repetir el escritor.
+
+### D-06 — Comprobación y recuperación por fase
+
+Separa la comprobación de retorno original de la comprobación final del nombre objetivo. Antes de asignar, el inventario puede contener el nombre que escribió legacy; después, debe contener exactamente el objetivo del plan. El índice y el gabinete mantienen sus comparaciones originales en ambas fases. El nombre original del inventario después de una asignación pendiente no acredita que la nueva función haya terminado.
+
+Con retorno durable pero sin asignación, la recuperación puede completar únicamente esa operación bajo las mismas condiciones de autoridad y concurrencia. Con asignación aplicada y acuse o checkpoint perdidos, reconoce su evidencia y completa la verificación. Sin IDs o prueba suficientes, mantiene el resultado incierto y no escribe. Nunca infieras que procede una segunda llamada al escritor porque falte el nuevo nombre.
+
+Mantén las operaciones de consulta libres de efectos. Reutiliza el flujo explícito de recuperación para las escrituras pendientes; no ejecutarlas al abrir un detalle, exportar o consultar estado. En V1, acredita de forma durable los IDs observados antes de la nueva asignación y documenta su recuperación; no lo conviertas silenciosamente en V2 ni permitas un camino que marque éxito sin completar el nombre. Si un recorrido no puede cumplir estas garantías, rechaza la capacidad antes del efecto documental.
+
+### D-07 — Capacidad y correspondencia DA/RA
+
+La capacidad debe comprobar tanto la columna de destino como la correspondencia del origen de escritura DA con el origen que utiliza el listado RA. Reutiliza los mecanismos de contexto y autoridad existentes. El prefijo lógico de la conexión, el ID numérico del registro o la igualdad de su nombre no demuestran por sí solos que sea el mismo recurso físico.
+
+Cuando no exista correspondencia acreditada o la columna no admita el resultado, informa una incidencia antes del escritor. Revalida el contexto en la asignación; un cambio posterior impide escribir y conserva el intento recuperable. No copies registros, no actualices otra base como fallback y no expongas detalles de conexión. Una instalación necesita validar su correspondencia real con autorización, aunque los dobles locales ya cubran los casos compatibles e incompatibles.
+
+### D-08 — Compatibilidad y entrega acotada
+
+Reutiliza los documentos de configuración, resultado del plan, referencias y diario antes de proponer DDL. Las nuevas propiedades son opcionales y ausentes en la ruta histórica. No modifiques estructuras de evidencias V2 previas ni sus huellas para almacenar el nombre nuevo; cualquier ampliación se vincula de forma explícita y compatible al intento nuevo.
+
+El listado, las búsquedas y los textos de radicación continúan leyendo la columna existente. Apertura y descarga continúan usando sus IDs y nombres técnicos. La verificación de la entrega debe demostrar, por comparación, que el único valor documental distinto es `SEGUNDO_NOMBRE_DOCUMENTO` y que `workflow/ClassAlmacenamiento.vb` permanece idéntico.
+
+## Tareas de implementación propuestas
+
+Estas tareas pertenecen a una implementación posterior y se mantienen sin marcar en esta etapa documental. S/M indican complejidad relativa, no duración. Las rutas cortas corresponden a los archivos identificados en el inventario de este prompt. Cuando una tarea requiera un componente nuevo, define su ubicación dentro del módulo existente antes de crearlo; no construyas otro subsistema de importación.
+
+### Contrato, resolución y persistencia
+
+- [ ] 1.1 [S] Capturar fixtures históricos sin configuración de nombre. Área/archivos: `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/` y suites actuales de perfil/plan. Origen: D-01, D-03, D-08. Verificación: JSON y huellas de perfil, plan y evidencia previos tienen valores base verificables antes de ampliar modelos.
+- [ ] 1.2 [S] Definir el contrato opcional de NombreListadoDocumental del perfil. Área/archivos: `PerfilImportacionModels.vb`, `PerfilImportacionJson.vb` y DTOs actuales del perfil cuando corresponda. Origen: D-01. Verificación: configuración nueva conserva todos sus campos al guardar/leer y un perfil sin ella mantiene su representación histórica exacta.
+- [ ] 1.3 [M] Implementar el resolvedor puro de nombre y su validación estructural. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/`, `ValidadorPerfilImportacion.vb` y pruebas del resolvedor en el harness existente. Origen: D-02. Verificación: los seis ejemplos de aceptación y los casos de segmentos vacíos/ausentes devuelven el texto o incidencia esperados sin consultas ni efectos.
+- [ ] 1.4 [S] Incorporar la composición al ensayo del perfil. Área/archivos: `ServicioPerfilImportacion.vb`, resultados/DTOs de ensayo y sus pruebas existentes. Origen: D-02. Verificación: el ensayo devuelve el mismo nombre del resolvedor para cada ejemplo y conserva las salidas de las otras reglas.
+- [ ] 1.5 [M] Fijar el objetivo por archivo en la preparación. Área/archivos: `ValoresElementoImportacion` en `ImportacionCarpetasModels.vb`, `ServicioPreparacionImportacion.vb` y preparación segmentada. Origen: D-03. Verificación: cada archivo se revisa con su nombre objetivo correcto y una incidencia de nombre bloquea la unidad según su política de integridad vigente.
+- [ ] 1.6 [M] Preservar el objetivo en persistencia, fragmentos y confirmación del plan. Área/archivos: `PlanSegmentadoImportacionJson.vb`, parciales `MySqlImportacionCarpetasRepository.Preparacion.vb` y `PlanSegmentado.vb`, y confirmación en `MySqlImportacionCarpetasRepository.vb`. Origen: D-03, D-08. Verificación: recuperar planes de esquemas 1/2 conserva el objetivo y detecta su alteración sin cambiar las huellas históricas de planes sin configuración.
+- [ ] 1.7 [M] Construir la proyección del nombre objetivo desde el plan al reservar. Área/archivos: `CoordinadorImportacionCarpetas.Documento.vb`, `ComandoAlmacenamientoCarpetas.vb`, lectura del plan y reserva en el repositorio actual. Origen: D-03, D-04. Verificación: el intento queda vinculado al objetivo sellado y una publicación posterior o un nombre enviado por el cliente no lo reemplazan.
+
+### Editor y revisión de la importación
+
+- [ ] 2.1 [M] Añadir los controles opcionales al editor de perfiles. Área/archivos: `PerfilImportacionEditor.js` y estilos actuales solo si hacen falta. Origen: D-01, D-02. Verificación: abrir, editar, guardar y reabrir conserva modo, posiciones y Quitar extensión con etiquetas accesibles y posiciones desde 1.
+- [ ] 2.2 [S] Mostrar la salida del ensayo sin implementar otro algoritmo en el navegador. Área/archivos: resultado de ensayo en `PerfilImportacionEditor.js`. Origen: D-02. Verificación: la vista muestra el resultado del servidor como texto y asocia las incidencias al control correspondiente.
+- [ ] 2.3 [S] Mostrar el nombre previsto por archivo en la revisión del plan. Área/archivos: `ImportacionCarpetasVista.js` y proyecciones actuales de preparación. Origen: D-03, D-04. Verificación: antes de confirmar se distinguen nombre original y Nombre del listado documental sin alterar la selección ni iniciar almacenamiento.
+
+### Capacidad y asignación del campo
+
+- [ ] 3.1 [M] Comprobar la capacidad del destino y la correspondencia DA/RA. Área/archivos: catálogos/contexto de importación y composición operativa existentes. Origen: D-07. Verificación: con dobles de origen incompatible o capacidad insuficiente se produce una incidencia antes de cualquier llamada al escritor.
+- [ ] 3.2 [M] Persistir la intención de asignación vinculada al retorno observado. Área/archivos: repositorio/diario de importación y `AdaptadorDocumentoImportacion.ProtocoloV2.vb`. Origen: D-05. Verificación: un retorno acreditado fija una sola intención con los IDs y el objetivo del mismo intento; uno sin evidencia suficiente no autoriza la asignación.
+- [ ] 3.3 [M] Implementar la asignación condicional de una sola columna en DA. Área/archivos: operación específica del repositorio documental de importación. Origen: D-05, D-07. Verificación: solo cambia `SEGUNDO_NOMBRE_DOCUMENTO` de la fila autorizada; relaciones ajenas, valores inesperados y conflictos no se sobrescriben.
+- [ ] 3.4 [S] Resolver la repetición y el caso sin cambio de valor. Área/archivos: la misma operación y sus pruebas con dobles de persistencia. Origen: D-05. Verificación: objetivo ya aplicado con evidencia o anterior igual al objetivo finalizan sin una segunda actualización ni eventos duplicados.
+- [ ] 3.5 [M] Integrar la asignación en el camino exitoso V2 antes de confirmar. Área/archivos: adaptador/protocolo V2 y composición documental del módulo. Origen: D-04, D-05, D-06. Verificación: el escritor se invoca una vez, permanece intacto y no se confirma el archivo si la asignación no está acreditada.
+- [ ] 3.6 [M] Dar tratamiento durable a la asignación en V1 sin alterar su ruta histórica. Área/archivos: `AdaptadorDocumentoImportacion.vb`, composición y checkpoint del repositorio documental. Origen: D-06, D-08. Verificación: un intento V1 configurado conserva los IDs necesarios antes de asignar; uno sin configuración produce el comportamiento anterior.
+
+### Comprobación y recuperación
+
+- [ ] 4.1 [M] Separar los valores esperados del comprobador por destino y fase. Área/archivos: `PerfilImportacionCatalogAdapter.Documento.vb`. Origen: D-04, D-06. Verificación: acepta el objetivo del inventario junto al nombre técnico anterior del índice/gabinete y sigue rechazando diferencias en IDs, formato, pertenencia u otros valores.
+- [ ] 4.2 [M] Recuperar la asignación pendiente después de un retorno durable. Área/archivos: `CoordinadorImportacionCarpetas.RecuperacionV2.vb` y puertos/repositorio de recuperación existentes. Origen: D-05, D-06. Verificación: interrupción antes de asignar completa solo el nombre del mismo documento, sin llamar al escritor.
+- [ ] 4.3 [M] Resolver acuses perdidos después de la asignación. Área/archivos: diario de asignación, recuperación V1/V2 y registro de resultado. Origen: D-05, D-06. Verificación: consulta y evidencia distinguen asignación aplicada, pendiente y cambio ajeno sin sobrescribir ni duplicar efectos.
+- [ ] 4.4 [M] Incorporar el nombre final a reconciliación y consolidación. Área/archivos: comprobadores, `VerificadorReconciliacionImportacion.vb` y parciales vigentes de reconciliación/consolidación. Origen: D-06. Verificación: una asignación pendiente impide el éxito final y una asignación comprobada permite completar una sola vez el mismo archivo y sus totales.
+- [ ] 4.5 [S] Verificar la convivencia con correcciones manuales DOC-130. Área/archivos: suites de corrección de nombre y verificación documental. Origen: D-04, D-08. Verificación: el perfil parte del original y solo cambia el nombre del listado; la corrección conserva sus nombres técnicos, versiones y evidencias.
+
+### Regresión y cierre
+
+- [ ] 5.1 [M] Probar los consumidores del nombre sin modificar su lógica. Área/archivos: pruebas existentes de listado/búsquedas, selección de radicación y textos precargados. Origen: D-08. Verificación: el nombre compuesto con y sin extensión se presenta y busca desde la columna actual sin escribirlo en otras columnas.
+- [ ] 5.2 [M] Probar apertura y descarga con el nombre del inventario sin extensión. Área/archivos: harnesses y pruebas de los consumidores actuales. Origen: D-04, D-08. Verificación: IDs, ruta, nombre de descarga, formato y bytes siguen correspondiendo al archivo físico original.
+- [ ] 5.3 [M] Ejecutar la regresión local de perfiles e importación. Área/archivos: suites actuales de `tests/` y fixtures históricos. Origen: D-01 a D-08. Verificación: pasan los casos nuevos, la matriz de interrupciones y las regresiones históricas sin conexión a ambientes reales.
+- [ ] 5.4 [S] Documentar el estado de verificación y la entrega limitada. Área/archivos: evidencia saneada en la documentación existente y diff final. Origen: D-07, D-08. Verificación: se identifica qué está probado localmente, qué requiere ambiente autorizado y que `workflow/ClassAlmacenamiento.vb` no tiene cambios; solo se registran los cambios de esta implementación.
 
 ## Pruebas requeridas
 
