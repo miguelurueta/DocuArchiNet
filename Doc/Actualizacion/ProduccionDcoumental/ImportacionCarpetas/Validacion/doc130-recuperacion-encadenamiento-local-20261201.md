@@ -1,5 +1,7 @@
 # DOC130: recuperación, corrección y guardado comprobados localmente
 
+Actualización2026-12-01: el usuario respondió «aceptado» a cerrar esta comprobación con la evidencia acumulada y sin repetir el recorrido real.5.6 completada por aceptación expresa de los límites siguientes, no por una nueva E2E. [Acta de cierre](doc130-aceptacion-cierre-20261201.md). El dictamen siguiente conserva la revisión anterior a esa decisión.
+
 La comprobación pendiente avanzó con el harness existente. El encadenamiento **cerrar reserva sin inicio → corregir nombre → guardar una vez** pasa sobre los componentes productivos compilados, staging real y persistencia/escritor dobles. No hubo otra E2E IIS, conexiones SQL, modificaciones de lotes o documentos, despliegue o cambios de producto. El cierre de aceptación del caso real permanece pendiente de decidir si se admite la evidencia acumulada descrita aquí.
 
 ## Prueba nueva

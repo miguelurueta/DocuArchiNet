@@ -166,7 +166,13 @@ El sistema SHALL cumplir D-10: Mocks y build no sustituyen la evidencia operativ
 #### Scenario: Aceptación operativa
 
 - **WHEN** se pretende cerrar DOC-130
-- **THEN** la matriz vigente registra evidencia DOC130, garantías comunes reutilizadas con equivalencia comprobada, exclusiones expresas y QA visual aplicable; las comprobaciones específicas pendientes mantienen abierto el cierre con su limitación explícita
+- **THEN** la matriz vigente registra evidencia DOC130, garantías comunes reutilizadas con equivalencia comprobada, exclusiones expresas y QA visual aplicable; una comprobación específica sin recorrido real conjunto mantiene abierto el cierre hasta su ejecución o aceptación expresa de esa limitación por el usuario, sin convertirla en E2E PASS
+
+#### Scenario: Aceptación acumulada de recuperación
+
+- **GIVEN** hay cierre real previo, corrección/guardado reales DOC130 y encadenamiento actual nativo, con diferencias de recuperación y lector SQL no ejecutado documentados
+- **WHEN** el usuario acepta expresamente cerrar N04 sin repetir el recorrido conjunto en IIS
+- **THEN** se registra la aceptación limitada con sus evidencias; se completa el criterio revisado sin afirmar equivalencia completa, nueva E2E aprobada ni autorización de efectos futuros
 
 #### Scenario: Reutilización sin repetir garantías comunes
 

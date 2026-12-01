@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC130: aceptación acumulada expresa y cierre local — 2026-12-01
+
+El usuario respondió «aceptado» al cierre de N04 con evidencia acumulada sin otra E2E: cierre real DOC111, corrección/guardado reales DOC130 y encadenamiento actual nativo15 casos/harness2/2 PASS.33/33,5.6/5.10 completadas. Métodos de recuperación cambiados y lector SQL/recorrido conjunto IIS no ejecutados: límites aceptados, sin equivalencia completa ni nueva E2E PASS. N01/N03 reutilizados; N05 real excluida sin PASS. No repetir ventanas consumidas ni tocar lotes63/64 completados. Cero efectos nuevos; publicación/merge y archivo separados. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md). Los apartados siguientes conservan los cortes históricos.
+
 ## DOC130: encadenamiento de recuperación comprobado localmente — 2026-12-01
 
 Nuevo caso nativo close_unstarted_correct_then_store_once: reserva sin inicio, cierre productivo, bloqueo sin prueba, corrección separada y nuevo intento con una copia/escritor/checkpoint; original/bytes/expediente conservados.15 casos DOC130 PASS, sin HTTP/SQL/E2E nueva/cambios de producto. Se encontró cierre real DOC111 reserva5/evento15/RESERVA_CERRADA_SIN_INICIO, pero tres métodos de recuperación difieren frente a6fc5d343 (clonado segmentado y detención); no declarar equivalencia completa ni nueva E2E.5.6 sigue abierta hasta aceptar explícitamente evidencia acumulada o autorizar una ventana real acotada;31/33. No tocar63/64 completados ni heredar credenciales/cuentas escritoras del laboratorio DOC120. [Dictamen y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-recuperacion-encadenamiento-local-20261201.md).

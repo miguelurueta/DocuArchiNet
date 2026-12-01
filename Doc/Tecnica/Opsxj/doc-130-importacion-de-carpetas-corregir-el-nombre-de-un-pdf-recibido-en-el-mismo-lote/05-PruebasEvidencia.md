@@ -1,5 +1,7 @@
 # DOC-130 — Implementación local
 
+Estado vigente2026-12-01: aceptación acumulada expresa del usuario,33/33 tareas completas. Cierre real previo + corrección/guardado reales DOC130 + encadenamiento actual nativo15 casos/harness2/2; N04 conjunto IIS y lector SQL actual no ejecutados, limitación aceptada. N05 real excluida sin PASS; STOPPED originales conservados. [Acta de cierre](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md). Los cortes siguientes son históricos. Publicación/merge y archivo se informan aparte.
+
 - Ticket: DOC-130
 - Cambio OpenSpec: doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote
 - Clasificacion: cross_cutting (Transversal)

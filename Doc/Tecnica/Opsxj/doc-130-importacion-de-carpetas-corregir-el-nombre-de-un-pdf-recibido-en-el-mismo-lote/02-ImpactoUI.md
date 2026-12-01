@@ -10,6 +10,6 @@ Bootstrap anuncia versión de contrato; la vista anterior se conserva si el serv
 
 ## Validacion visual
 
-Codex inspeccionó capturas locales 1280×1000 y390×844. Ocho casos Chromium comprueban compatibilidad, etiquetas/foco/Tab, errores, cancelación/doble clic, acuse perdido/malformado, reapertura y continuación explícita. API sintética y cero red real; esta QA no acredita la E2E pendiente.
+Codex inspeccionó capturas locales 1280×1000 y390×844. Ocho casos Chromium comprueban compatibilidad, etiquetas/foco/Tab, errores, cancelación/doble clic, acuse perdido/malformado, reapertura y continuación explícita. API sintética y cero red real; esta QA no acredita una E2E real. El usuario aceptó el cierre acumulado2026-12-01 con los límites registrados en el acta de cierre.
 
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

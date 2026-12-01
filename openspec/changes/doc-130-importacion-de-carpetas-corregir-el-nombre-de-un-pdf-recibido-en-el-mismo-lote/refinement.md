@@ -1,5 +1,7 @@
 <!-- opsxj:refinement version=1 state=approved -->
 
+Actualización de aceptación2026-12-01: el usuario aceptó cerrar con evidencia acumulada y sin nueva E2E conjunta N04. D-10/RQ-10 y5.6 recogen esa decisión limitada; los registros de planificación siguientes conservan su corte original. [Acta](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md).
+
 # Refinamiento DOC-130 — Corregir nombre de un PDF recibido
 
 ## Fuente y alcance
