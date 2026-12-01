@@ -1,6 +1,16 @@
 # DOC-131 — Implementación local, 2026-12-01
 
-Rama `feature/DOC-131`, carpeta principal. Producto implementado y comprobado localmente; aceptación operativa pendiente. SQL11 no aplicado, DLL activa conservada y ninguna E2E autenticada nueva.
+Rama `feature/DOC-131`, carpeta principal. Producto implementado y comprobado localmente; aceptación operativa pendiente. El corte inicial siguiente corresponde al commit `f079f501`. Posteriormente el usuario informó SQL11 aplicado y se activó la DLL en IIS local, según el apartado siguiente; ninguna E2E autenticada nueva.
+
+## Activación posterior a la confirmación del SQL
+
+El usuario respondió «aplicado» al pendiente SQL11. Se registra como aplicación informada por el usuario, todavía sin control SELECT independiente; no se volvió a ejecutar DDL. IIS confirmó mediante consulta su aplicación `Default Web Site/GestionDocumental-Docuarchi.net` y ruta física de esta carpeta principal.
+
+Se verificaron HEAD limpio `f079f501`, fuentes por SHA256 y candidatos. DLL y PDB activados con conservación de ACL y cuatro respaldos verificados fuera de Git. DLL activa: `81e83ee64663c6486417ee3a24c1b7e59d6046916b8f331e9f2f62eb8e6f3cd5`; PDB: `c3e08438499b3aa7193950c469d920d0ce39b4506870db2307b6c5b40f7ed11d`. Los recursos cliente y WebForms ya corresponden a este checkout. No se modificaron configuración IIS, permisos de aplicación ni datos de importación.
+
+El primer intento limitado por sandbox se detuvo antes de reemplazar archivos. Se conservaron su bitácora STOPPED y las dos versiones activas originales; la continuación con permisos ampliados verificó nuevamente ambas versiones, candidatos y respaldos antes de activar. Estado final ACTIVE en `.tmp/doc131-implementacion/activation-20261201/deployment.json`, con el registro inicial conservado aparte. No fue una ejecución o repetición de E2E.
+
+Una única petición GET sin autenticación a la entrada HTTPS local terminó HTTP200, sin login, credenciales, captura de cookies ni consulta diagnóstica. Este control solo acredita acceso a la aplicación después de activar; no demuestra el esquema MySQL, el guardado de diagnóstico o D01–D05.37/39 tareas;5.10/6.3 siguen pendientes. Para usar la interfaz nueva, recargar la página y reabrir Importar carpetas; «Ver diagnóstico» está en las acciones del recurso.
 
 ## Resultado y límites
 

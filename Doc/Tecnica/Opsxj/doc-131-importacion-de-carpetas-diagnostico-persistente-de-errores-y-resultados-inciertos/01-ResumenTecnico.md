@@ -6,7 +6,7 @@
 
 ## Objetivo
 
-Consultar por archivo el diagnóstico histórico de la importación de carpetas después de reabrir. Producto implementado localmente; SQL, despliegue y aceptación IIS pendientes.
+Consultar por archivo el diagnóstico histórico de la importación de carpetas después de reabrir. Producto implementado y activado en IIS local después de que el usuario informó SQL11 aplicado; entrada sin autenticación HTTP200. Control SELECT del esquema y aceptación autenticada todavía pendientes.
 
 ## Alcance y compatibilidad
 
