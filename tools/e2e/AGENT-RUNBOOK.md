@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC130: archivado y especificación principal sincronizada — 2026-12-01
+
+33/33 tareas; siete archivos trasladados al archivo OpenSpec2026-12-01. Especificación principal con12 requisitos/32 escenarios idénticos al cuerpo normativo aceptado;16 enlaces relativos reajustados y18 enlaces documentales verificados. Contexto Jira íntegro, incluidos enlaces originales de la fuente. [Archivo y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md#archivo-openspec-posterior). Sin nueva E2E, consultas, datos o despliegues. N04 permanece aceptación acumulada limitada, N05 real excluida sin PASS y STOPPED originales conservados. No repetir ventanas consumidas ni modificar lotes63/64 completados. Publicación/merge y Jira se comunican aparte. Los apartados siguientes conservan cortes históricos.
+
 ## DOC130: aceptación acumulada expresa y cierre local — 2026-12-01
 
 El usuario respondió «aceptado» al cierre de N04 con evidencia acumulada sin otra E2E: cierre real DOC111, corrección/guardado reales DOC130 y encadenamiento actual nativo15 casos/harness2/2 PASS.33/33,5.6/5.10 completadas. Métodos de recuperación cambiados y lector SQL/recorrido conjunto IIS no ejecutados: límites aceptados, sin equivalencia completa ni nueva E2E PASS. N01/N03 reutilizados; N05 real excluida sin PASS. No repetir ventanas consumidas ni tocar lotes63/64 completados. Cero efectos nuevos; publicación/merge y archivo separados. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md). Los apartados siguientes conservan los cortes históricos.

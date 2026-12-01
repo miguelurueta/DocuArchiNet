@@ -1,7 +1,10 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
-# DOC-130 — Corrección del nombre recibido
+# importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote Specification
 
-## ADDED Requirements
+## Purpose
+
+Permitir que un usuario autorizado corrija el nombre de almacenamiento de un PDF recibido en el mismo archivo y lote antes del inicio documental, conservando el original, los bytes, las identidades y la auditoría. La recuperación y la continuación permanecen como acciones explícitas separadas.
+
+## Requirements
 
 ### Requirement: RQ-01 Identidad e historia inmutables
 

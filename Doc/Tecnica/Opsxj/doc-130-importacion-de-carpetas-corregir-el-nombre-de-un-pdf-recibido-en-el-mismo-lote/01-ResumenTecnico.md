@@ -1,5 +1,7 @@
 # DOC-130 — Implementación local
 
+Estado documental vigente2026-12-01: **archivado**,33/33 tareas. Especificación principal sincronizada con12 requisitos/32 escenarios; cuerpo normativo idéntico, contexto Jira íntegro y enlaces ajustados. [Archivo y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md#archivo-openspec-posterior). Sin nueva E2E ni cambios de producto; publicación/merge y Jira separados. Los párrafos siguientes conservan los cortes anteriores.
+
 Estado vigente2026-12-01: aceptación acumulada expresa del usuario,33/33 tareas completas. Cierre real previo + corrección/guardado reales DOC130 + encadenamiento actual nativo15 casos/harness2/2; N04 conjunto IIS y lector SQL actual no ejecutados, limitación aceptada. N05 real excluida sin PASS; STOPPED originales conservados. [Acta de cierre](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md). Los cortes siguientes son históricos. Publicación/merge y archivo se informan aparte.
 
 - Ticket: DOC-130

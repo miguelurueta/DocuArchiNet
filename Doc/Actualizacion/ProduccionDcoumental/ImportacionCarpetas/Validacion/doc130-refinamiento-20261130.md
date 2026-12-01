@@ -1,6 +1,6 @@
 # DOC-130 — Refinamiento del 2026-11-30
 
-Etapa documental sobre `6004671b`, revisada por Codex en la carpeta principal. [Cambio activo](../../../../../openspec/changes/doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/refinement.md).
+Etapa documental sobre `6004671b`, revisada por Codex en la carpeta principal. [Cambio archivado posteriormente](../../../../../openspec/changes/archive/2026-12-01-doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/refinement.md). Este documento conserva el corte de refinamiento original.
 
 ## Alcance realizado
 
