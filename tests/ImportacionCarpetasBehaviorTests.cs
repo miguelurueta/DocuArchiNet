@@ -1847,7 +1847,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Check(endpoint.ConsultarLote(new ConsultarLoteImportacionSolicitud{loteId="20"}).ok,"Revocation fixture has no previously authorized request");
             var savedLot=PerfilImportacionJson.Escribir(repository.Lot);var token=firstWorker.Token;var factoryCount=factories;var policyCount=policyReads;var resourceReads=fixture.Reads;
             fixture.ImportAllowed=false;
-            var operations=new[]{"AbrirImportacion","ListarPerfilesImportacion","PrepararPlan","ConfirmarPlan","ConsultarLote","ConsultarConfirmacionLote","ConsultarRecursosLote","ExportarPaginaLote","AvanzarLote","SolicitarDetencion","ReconciliarRecurso","CerrarReservaSinInicio","RecuperarDocumentoV2","IniciarPreparacionPlan","RegistrarPartePreparacion","ConsultarPreparacionPlan","ValidarPartePreparacion","SellarPreparacionPlan","ConsultarRevisionPlan","ConsultarRecursoLote"};
+            var operations=new[]{"AbrirImportacion","ListarPerfilesImportacion","PrepararPlan","ConfirmarPlan","ConsultarLote","ConsultarConfirmacionLote","ConsultarRecursosLote","ExportarPaginaLote","AvanzarLote","SolicitarDetencion","ReconciliarRecurso","CerrarReservaSinInicio","ConsultarCorreccionNombre","CorregirNombreArchivo","RecuperarDocumentoV2","IniciarPreparacionPlan","RegistrarPartePreparacion","ConsultarPreparacionPlan","ValidarPartePreparacion","SellarPreparacionPlan","ConsultarRevisionPlan","ConsultarRecursoLote"};
             foreach(var operation in operations){
                 var method=typeof(WebServiceImportacionCarpetas).GetMethod(operation);var request=Activator.CreateInstance(method.GetParameters().Single().ParameterType);
                 var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(PerfilImportacionJson.Escribir(new{solicitud=request})),Token=token};var next=SessionFixture(worker:worker,sessionId:first.Session.SessionID);
@@ -1863,7 +1863,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             upload.ProcessRequest(uploadHttp);uploadHttp.Response.Flush();
             Check(uploadHttp.Response.StatusCode==403&&uploadWorker.ResponseText.Contains("ACCESO_DENEGADO")&&factories==factoryCount&&policyReads==policyCount&&uploadWorker.BodyReads==0,"Revoked multipart enters staging/receipt");
             Check(PerfilImportacionJson.Escribir(repository.Lot)==savedLot,"Revocation changes persisted fixture lot");
-            Console.WriteLine("DOC111/DOC120 authenticated stale session/token rejected across 20 ASMX operations and upload (synthetic HTTP/authority): passed");
+            Console.WriteLine("DOC111/DOC120 authenticated stale session/token rejected across 22 ASMX operations and upload (synthetic HTTP/authority): passed");
         }finally{HttpContext.Current=previous;}
     }
     static void AdminOperativeCompatibilityCases(){
@@ -2235,11 +2235,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public CreationStagingFixture Stage=new CreationStagingFixture();
         public LoteImportacionCarpetas Lot;public RaizImportacionCarpetas Root;public ArchivoImportacionCarpetas FileRecord;public IntentoImportacionCarpetas Attempt;
         public DatosAlmacenamientoImportacion Data;public AdaptadorDocumentoImportacion Adapter;public ComandoAlmacenamientoCarpetas Command;
+        Func<IAlmacenStagingImportacion,AdaptadorDocumentoImportacion> reloadAdapter;
         public int Starts,Writers,Verifications,Checkpoints,Writes,Events,Authorizations;public string CopyPath;
         public bool StartAllowed=true,VerifyResult=true,ThrowWriter,FailCheckpoint,LoseCommitResponse,WrongName,CorruptCopy,RejectWriter,RevokeBeforeWriter,StopDuringWriter;
         public int FailSqlAt;
         public Action OnWriter;
-        public DocumentAdapterFixture(){
+        public DocumentAdapterFixture():this(null){}
+        public DocumentAdapterFixture(string correctedName){
             var source=new CreationCommandFixture();Lot=Stage.View.Lote;Lot.Estado="EN_CURSO";Lot.Snapshot=ReceiptClone(source.Lot.Snapshot);
             Root=ReceiptClone(source.Root);Root.NombreOriginal="Folder";Root.Estado="EXPEDIENTE_CONFIRMADO";Root.IntentoActivoId=null;Root.IdentidadExpediente=new IdentidadExpedienteImportacion{OrigenLogico="RA",ExpedienteId="60",RelacionNivelId="70",NivelRef=Lot.Contexto.NivelRef};
             FileRecord=ReceiptClone(Stage.FullFiles["30"]);FileRecord.NombreOriginal="Órdenes 000123.pdf";FileRecord.RutaRelativa="Folder/Órdenes 000123.pdf";
@@ -2248,16 +2250,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
             FileRecord.ValoresPlan=ReceiptClone(FileRecord.ValoresEfectivos);FileRecord.ValoresEfectivosFijados=true;FileRecord.EstadoEfecto="EN_CURSO";FileRecord.IntentoActivoId="50";FileRecord.Revision++;
             Attempt=new IntentoImportacionCarpetas{IntentoId="50",LoteId=Lot.LoteId,RaizId=Root.RaizId,ArchivoId=FileRecord.ArchivoId,Fase="ALMACENAR",Estado="RESERVADO",EsNuevaReserva=true,TokenReclamacion=new string('a',32),SolicitudHash=new string('b',64)};
             Data=new DatosAlmacenamientoImportacion{GabineteNombre="gab_fixture",TipologiaNombre="Contrato",ClaseDocumentoId="3",ClaseDocumentoNombre="DOCUMENTO ELECTRONICO",TipoArchivoId="6",Campos=new List<CampoIndiceImportacionCarpetas>{new CampoIndiceImportacionCarpetas{Referencia="91",Nombre="CODIGO_DOC",Valor="0007"}}};
+            if(correctedName!=null)FileRecord.NombreAlmacenamiento=CorreccionNombreImportacion.CrearNombre(FileRecord.ArchivoId,1,correctedName,new List<string>());
             var store=new AlmacenStagingImportacion(Stage.Receipt.Root,Stage.Receipt.Limits,Lot,FileRecord,10,200);
             Action<ComandoAlmacenamientoCarpetas> authorize=c=>{Authorizations++;if(RevokeBeforeWriter&&Authorizations==4)throw new PerfilImportacionException("ACCESO_DENEGADO","fixture");};
             Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,bool> start=(c,d)=>{Starts++;if(!StartAllowed)return false;RepositoryHelper("ValidarInicioDocumento",c,Lot,Root,FileRecord);Attempt.Estado="EN_CURSO";Attempt.Resultado=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",c);return true;};
             Action<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,string,SalidaAlmacenamientoLegacy> writer=(c,d,path,outcome)=>{
-                Writers++;CopyPath=path;Check(Path.GetFileName(path)==FileRecord.NombreOriginal&&System.IO.File.Exists(path),"DOC111 document copy name lost");
+                Writers++;CopyPath=path;Check(Path.GetFileName(path)==c.NombreEfectivo&&System.IO.File.Exists(path),"DOC111 document copy name lost");
                 if(OnWriter!=null)OnWriter();
                 Check(System.IO.File.Exists(Stage.PathFor("30"))&&path!=Stage.PathFor("30"),"DOC111 writer receives original staging");
                 bool held=false;try{using(var exclusive=new FileStream(Stage.PathFor("30"),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){} }catch(IOException){held=true;}Check(held,"DOC111 original not retained during documentary effect");
                 Check(d.Campos.Single().Valor=="0007"&&c.Archivo.ValoresEfectivos.Single(v=>v.DestinoRef=="91").Valor=="0007","DOC111 fixed index lost zeros");
-                outcome.DocumentoId=90;outcome.InventarioId=100;outcome.NombreArchivo=WrongName?"changed.pdf":FileRecord.NombreOriginal;outcome.GabineteNombre=d.GabineteNombre;outcome.Respuesta=RejectWriter?"NO":"YES";
+                outcome.DocumentoId=90;outcome.InventarioId=100;outcome.NombreArchivo=WrongName?"changed.pdf":c.NombreEfectivo;outcome.GabineteNombre=d.GabineteNombre;outcome.Respuesta=RejectWriter?"NO":"YES";
                 if(StopDuringWriter)Lot.DetencionSolicitada=true;
                 System.IO.File.Delete(path);
                 if(ThrowWriter)throw new Exception("DOC111_SECRET_SQL_PATH_MUST_NOT_LEAK");
@@ -2265,8 +2268,10 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,ResultadoEfectoImportacion,bool> verify=(c,d,r)=>{Verifications++;return VerifyResult;};
             Func<ComandoAlmacenamientoCarpetas,ResultadoEfectoImportacion,ResultadoEfectoImportacion> save=(c,r)=>{Checkpoints++;if(FailCheckpoint)throw new Exception("secret checkpoint");var result=Save(c,r);if(LoseCommitResponse)throw new Exception("lost response");return result;};
             var constructor=typeof(AdaptadorDocumentoImportacion).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(x=>x.GetParameters().Length==7);
-            Adapter=(AdaptadorDocumentoImportacion)constructor.Invoke(new object[]{authorize,new Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion>(c=>ReceiptClone(Data)),start,writer,verify,save,store});
+            reloadAdapter=currentStore=>(AdaptadorDocumentoImportacion)constructor.Invoke(new object[]{authorize,new Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion>(c=>ReceiptClone(Data)),start,writer,verify,save,currentStore});
+            Adapter=reloadAdapter(store);
         }
+        public void ReloadAdapter(){Adapter=reloadAdapter(new AlmacenStagingImportacion(Stage.Receipt.Root,Stage.Receipt.Limits,Lot,FileRecord,10,200));}
         public void Rehash(){Lot.Snapshot.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=Lot.Snapshot.Configuracion,Reglas=Lot.Snapshot.Reglas}));}
         public ComandoAlmacenamientoCarpetas Prepare(){return ComandoAlmacenamientoCarpetas.Preparar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}
         public ResultadoEfectoImportacion Run(){Command=Prepare();return Adapter.Almacenar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}

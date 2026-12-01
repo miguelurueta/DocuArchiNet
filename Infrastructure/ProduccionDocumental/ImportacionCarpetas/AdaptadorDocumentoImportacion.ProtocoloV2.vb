@@ -65,7 +65,7 @@ Public Partial Class AdaptadorDocumentoImportacion
             _autorizar(comando)
             Dim copia = MedicionAlmacenamientoImportacion.Medir("COPIA_TRABAJO", comando.Intento.LoteId, comando.Archivo.ArchivoId,
                 Function()
-                    Dim temporal = _staging.CrearCopiaTrabajo(comando.Contexto, comando.Archivo.StagingRef, comando.Archivo.NombreOriginal)
+                    Dim temporal = _staging.CrearCopiaTrabajo(comando.Contexto, comando.Archivo.StagingRef, comando.NombreEfectivo)
                     VerificarCopia(comando, temporal)
                     Return temporal
                 End Function)
@@ -102,7 +102,7 @@ Public Partial Class AdaptadorDocumentoImportacion
             If Not observada Then Return resultado
             'Retorno observado permanece INCIERTO: la confirmación física es una
             'comprobación posterior y no reescribe la observación del escritor.
-            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.Archivo.NombreOriginal AndAlso salida.GabineteNombre = datos.GabineteNombre Then
+            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
                 Try
                     retenido.Validar()
                     _autorizar(comando)
@@ -140,7 +140,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         Return recibido
     End Function
     Private Shared Function ResultadoInciertoV2(comando As ComandoAlmacenamientoCarpetas) As ResultadoEfectoImportacion
-        Return New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.Archivo.ValoresEfectivos}
+        Return New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.ValoresAlmacenamiento}
     End Function
     Private Shared Function EsInterrupcionV2(ex As Exception) As Boolean
         Return TypeOf ex Is ThreadAbortException OrElse TypeOf ex Is OperationCanceledException OrElse TypeOf ex Is AppDomainUnloadedException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is StackOverflowException

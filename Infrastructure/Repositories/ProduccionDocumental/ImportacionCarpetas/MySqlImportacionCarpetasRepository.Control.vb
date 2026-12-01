@@ -74,6 +74,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           If archivo IsNot Nothing Then archivo = CargarArchivoRecepcion(conexion, tx, contexto, lote.LoteId, archivo.ArchivoId, True)
                           Dim previo = CargarRepeticionDocumental(conexion, tx, solicitud, raiz.RaizId)
                           If previo IsNot Nothing Then Return previo
+                          If archivo IsNot Nothing AndAlso solicitud.Fase = "ALMACENAR" Then
+                              CompletarNombreArchivo(conexion, tx, contexto, lote.LoteId, archivo)
+                              If Not CorreccionNombreImportacion.MismoNombre(archivo.NombreAlmacenamiento, solicitud.NombreAlmacenamiento) Then Throw ConflictoOperacion()
+                              If archivo.NombreAlmacenamiento IsNot Nothing AndAlso solicitud.SolicitudHash <> CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash) Then Throw ConflictoOperacion()
+                          End If
                           If archivo IsNot Nothing AndAlso lote.ControlArchivos IsNot Nothing Then
                               VerificarArchivoFocal(conexion, tx, lote, raiz, archivo)
                               If ControlArchivoIndependienteImportacion.EsNoDisponible(archivo.Resultado) Then
@@ -99,6 +104,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                               "@lote", IdOperacion(lote.LoteId), "@raiz", IdOperacion(raiz.RaizId), "@archivo", If(archivo Is Nothing, DirectCast(DBNull.Value, Object), IdOperacion(solicitud.RecursoId)), "@fase", solicitud.Fase, "@ejecutor", solicitud.EjecutorRef, "@token", solicitud.TokenReclamacion, "@hash", BytesHuella(solicitud.SolicitudHash), "@ahora", instante)
                               UnaFila(cmd.ExecuteNonQuery()) : intentoId = IdentidadInsertada(cmd)
                           End Using
+                          If archivo IsNot Nothing AndAlso solicitud.Fase = "ALMACENAR" Then VincularNombreReserva(conexion, tx, archivo, intentoId, solicitud)
                           If archivo Is Nothing Then
                               Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_raiz SET estado='CREANDO',intento_activo_id=@intento,revision=revision+1,actualizado_utc=@ahora WHERE raiz_id=@id AND lote_id=@lote AND revision=@revision AND intento_activo_id IS NULL AND estado='PENDIENTE' AND identidad_expediente_doc IS NULL", "@intento", IdOperacion(intentoId), "@ahora", instante, "@id", IdOperacion(raiz.RaizId), "@lote", IdOperacion(lote.LoteId), "@revision", raiz.Revision)
                                   UnaFila(cmd.ExecuteNonQuery())

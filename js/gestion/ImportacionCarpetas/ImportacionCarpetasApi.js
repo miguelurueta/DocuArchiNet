@@ -4,7 +4,7 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote"];
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
     }
@@ -158,6 +158,9 @@
     "SOLICITUD_INVALIDA": "La solicitud no cumple el contrato de esta operación. Revise los datos y la selección.",
     "CONFIGURACION_INVALIDA": "La configuración no cumple una comprobación de esta fase. Revise las incidencias disponibles.",
     "CAPACIDAD_NO_DISPONIBLE": "No se pudo comprobar una dependencia necesaria para esta fase.",
+    "CORRECCION_NO_PERMITIDA": "Este archivo no admite la corrección en su estado actual. Consulta sus intentos y resultados.",
+    "OPERACION_REUTILIZADA": "La clave ya pertenece a otra corrección. Consulta su resultado antes de continuar.",
+    "ESQUEMA_NO_DISPONIBLE": "La corrección de nombres no está disponible en este momento.",
     "OPERACION_EN_CURSO": "Hay un intento sin resultado final confirmado. Consulte su estado; no repita el efecto.",
     "COORDINACION_LIMITE": "Se alcanzó el tope de consultas u operaciones de esta continuación. Consulta el mismo lote y revisa lo confirmado antes de continuar.",
     "RESULTADO_PENDIENTE_LECTURA": "La consulta todavía no refleja el resultado de la última operación. Consulta el mismo lote; no repitas esa operación.",
@@ -316,7 +319,7 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
             var result = transport.catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }

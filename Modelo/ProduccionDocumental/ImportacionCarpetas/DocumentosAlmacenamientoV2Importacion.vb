@@ -95,7 +95,7 @@ Friend NotInheritable Class DocumentosAlmacenamientoV2Importacion
             .ContextoHash = Huella(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}),
             .SnapshotHash = snapshot.Huella,
             .RecepcionHash = Huella(New With {archivo.StagingRef, archivo.BytesRecibidos, archivo.ContenidoHash}),
-            .ValoresHash = Huella(archivo.ValoresEfectivos),
+            .ValoresHash = Huella(comando.ValoresAlmacenamiento),
             .ExpedienteId = raiz.IdentidadExpediente.ExpedienteId, .RelacionNivelId = raiz.IdentidadExpediente.RelacionNivelId,
             .OrigenGabinete = snapshot.Configuracion.OrigenGabinete,
             .GabineteId = snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture),

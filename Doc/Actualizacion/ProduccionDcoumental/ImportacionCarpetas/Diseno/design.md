@@ -439,3 +439,70 @@ Implementación de 2026-11-27; las líneas se refieren a esta entrega. Se reutil
 Ampliación E2E del 2026-11-27: se reutilizan los runners DOC110/111/113/114. PLAN-FI recorre cuatro preparaciones válidas (dos fechas por ambos transportes) y cinco rechazos; una preparación rechazada conserva las dos partes de raíces anteriores y no persiste la tercera. Solo metadatos, sin confirmaciones o envíos PDF. UI-FECHA prepara dos revisiones con fechas diferentes y conserva la primera; el antiguo --confirm de DOC113 se rechaza porque la acción moderna autoriza más efectos. El recorrido de ejecución documental permanece en DOC111. El ejemplo de sesión usa test.invalid y recursos sintéticos, sin autorización operativa.
 
 Compilación real net461 y regresión local completadas. La ventana autenticada autorizada en IIS local ya publicó el perfil30/version47 y verificó preparación clásica/segmentada y calendario. La cobertura integral FI-01–FI-14 permanece pendiente; los resultados y continuaciones se conservan en la [evidencia vigente](../Validacion/doc128-implementacion-local-20261127.md). No hay despliegue o sustitución de DLL del IIS.
+
+
+## DOC130 inventario
+
+Refinamiento 2026-11-30 sobre `6004671b`. Implementación local verificada; el inventario no acredita despliegue ni validación real. [Decisiones y contratos](../../../../../openspec/changes/archive/2026-12-01-doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/design.md) y [tareas](../../../../../openspec/changes/archive/2026-12-01-doc-130-importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/tasks.md).
+
+| Ruta exacta relativa al repositorio | Estado | Responsabilidad y consumidores |
+| --- | --- | --- |
+| `Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb` | Implementado local; ver evidencia | Historial, vista autorizada, proyección documental y puerto estrecho; coordinador/repositorio/adaptadores. |
+| `DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreDtos.vb` | Implementado local; ver evidencia | Solicitudes/respuestas cerradas; ASMX y cliente existente. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionNombre.vb` | Implementado local; ver evidencia | Elegibilidad, lectura y una corrección; composición ASMX. |
+| `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb` | Implementado local; ver evidencia | Historial, CAS/idempotencia y vínculo de intento bajo el mutex existente. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionNombreImportacion.vb` | Implementado local; ver evidencia | Componer capacidades existentes sin otra entrada/login ni escritor. |
+| `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Control.vb` | Implementado local; ver evidencia | Crear el vínculo en la misma reserva y contrastar revisión/huellas; coordinador documental. |
+| `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.DocumentoV2.vb` | Implementado local; ver evidencia | Contrastar proyección fijada y vínculo en checkpoints; persistencia V2. |
+| `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Reconciliacion.vb` | Implementado local; ver evidencia | Conservar reserva sin inicio y nombre fijado en reconciliación. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Documento.vb` | Implementado local; ver evidencia | Preflight y SolicitudHash según versión; AlmacenarArchivoMedido. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb` | Verificado; sin cambio de fuente | Fuente ARCHIVO usa original y fijación histórica sin recalcular; proyección separada. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionV2.vb` | Implementado local; ver evidencia | Reconstruir contrato del intento corregido. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Reconciliacion.vb` | Verificado; sin cambio de fuente | Autorizar comprobación del intento sin otra invocación documental. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.ReanudacionLote.vb` | Verificado; sin cambio de fuente | Corregir conserva detención; continuación sigue siendo explícita. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb` | Implementado local; ver evidencia | NombreEfectivo/ValoresAlmacenamiento; no sobrescribir NombreOriginal. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.vb` | Implementado local; ver evidencia | Copia, comparación de retorno y comprobación del PDF. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.ProtocoloV2.vb` | Implementado local; ver evidencia | Mismo nombre/proyección en todo el protocolo durable. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.Legacy.vb` | Implementado local; ver evidencia | Pasar nombre efectivo al escritor y mantener limitaciones legacy. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.Documento.vb` | Implementado local; ver evidencia | Capacidad, NOMBRE automático y comprobación por IDs en destino. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.RecuperacionV2.vb` | Verificado; sin cambio de fuente | Prueba de destino coherente con la versión del intento. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.Recuperacion.vb` | Implementado local; ver evidencia | ValoresHash de proyección fijada y original retenido intacto. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/VerificadorReconciliacionImportacion.vb` | Verificado; sin cambio de fuente | Verificación con el contrato de nombre del intento. |
+| `Infrastructure/ProduccionDocumental/ImportacionCarpetas/PersistenciaDocumentoV2Importacion.vb` | Verificado; sin cambio de fuente | Transportar comando completo a los checkpoints sin perder vínculo. |
+| `Modelo/ProduccionDocumental/ImportacionCarpetas/DocumentosAlmacenamientoV2Importacion.vb` | Implementado local; ver evidencia | Preparar hashes desde la proyección sin cambiar forma V2 histórica. |
+| `Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb` | Implementado local; ver evidencia | Modelo histórico preservado; no añadir nombre mutable al plan. |
+| `js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js` | Implementado local; ver evidencia | Dos operaciones y errores; transporte existente sin retry. |
+| `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js` | Implementado local; ver evidencia | Identidad/clave/revisiones, estado incierto y continuación separada. |
+| `js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js` | Implementado local; ver evidencia | Acción y formulario accesible dentro del detalle moderno. |
+| `js/gestion/ImportacionCarpetas/ImportacionCarpetas.css` | Implementado local; ver evidencia | Edición y errores adaptables a pantalla estrecha. |
+| `webservice/WebServiceImportacionCarpetas.asmx.vb` | Implementado local; ver evidencia | Dos operaciones mediante EjecutarEntradaOperativa y guard existente. |
+| `Gestion/WebFormProducionDocumental.aspx` | Implementado local; ver evidencia | Versión de recursos, conserva entrada oficial. |
+| `GestionDocumental-Docuarchi.net.vbproj` | Implementado local; ver evidencia | Compile/Content para nuevos archivos reales. |
+| `tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs` | Implementado local; ver evidencia | Matriz nativa de invariantes y carreras; runner existente. |
+| `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc130-compatibilidad.json` | Implementado local; ver evidencia | Fixtures sintéticos de contratos y huellas anteriores. |
+| `tests/doc130-correccion-nombre.test.cjs` | Implementado local; ver evidencia | Pruebas cliente con fixtures existentes. |
+| `tests/PerfilImportacionBehaviorTestRunner.cs` | Implementado local; ver evidencia | Incluir suite nativa sin otro harness. |
+| `tests/doc120-recuperacion-interfaz.test.cjs` | Verificado; sin cambio de fuente | Reserva realista escritorVivo=true y continuación separada. |
+| `tools/e2e/tests/support/doc111-importacion-carpetas.cjs` | Implementado local; ver evidencia | Conductor ya existente para la ventana de importación. |
+| `tools/e2e/tests/support/doc117-almacenamiento.cjs` | Implementado local; ver evidencia | Fases y comprobaciones de un documento por IDs. |
+| `tools/e2e/tests/support/doc118-session-bridge.cjs` | Verificado; sin cambio de fuente | Autenticación/puente vigente, sin login paralelo. |
+| `tools/e2e/fixtures/doc117-local-tests.json` | Verificado; sin cambio de fuente | Inventario de suites existentes; extender solo si corresponde. |
+| `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql` | Entregado; aplicación manual sin ejecutar | DDL manual de las dos tablas y precondiciones. |
+| `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql` | Entregado; aplicación manual sin ejecutar | Dos CREATE TABLE directos con las mismas columnas, índices y FK del contrato SQL10. |
+| `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-aplicacion-correccion-nombre.md` | Entregado; aplicación manual sin ejecutar | Instalación, repetición, DDL parcial y retorno compatible. |
+| `Gestion/WebFormProducionDocumental.aspx.vb` | Implementado local; ver evidencia | Anuncio de versión de contrato compatible con clientes anteriores. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb` | Implementado local; ver evidencia | Clonado de reconciliación preserva metadato privado. |
+| `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb` | Implementado local; ver evidencia | Catálogo público VB/JS coherente. |
+| `tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs` | Implementado local; ver evidencia | Contrato de esquema derivado del SQL; sin ejecutar DDL. |
+| `tests/doc130-e2e-reuse.test.cjs` | Implementado local; ver evidencia | Rechazo de alcance/ventana y transporte sin retry; casos locales. |
+| `tools/e2e/fixtures/doc130-name-cases.json` | Implementado local; ver evidencia | N01–N05 propuestos; no ejecutados en ambiente real. |
+| `tools/e2e/tests/support/doc130-correccion-nombre.cjs` | Verificado local; E2E real pendiente | Composición de un PDF sobre DOC111/114/117; no crea autenticación/transporte. |
+| `tests/doc130-e2e-runner.test.cjs` | Verificado local; E2E real pendiente | Protocolo completo con conexiones sustituidas, fallos por fase y entrada CLI anterior. |
+| `tools/e2e/scripts/run-doc111-importacion-carpetas.cjs` | Verificado local; E2E real pendiente | Opción name-profile; conserva consola y spec anteriores. |
+| `tools/e2e/tests/doc111-importacion-carpetas.spec.cjs` | Verificado local; E2E real pendiente | Ventana consumible, pin DLL y rama DOC130 en el spec existente. |
+
+Documentación de esta etapa: refinement/design/spec/tasks del cambio activo y cinco documentos `Doc/Tecnica/Opsxj` del mismo cambio. `Validacion/doc130-refinamiento-20261130.md` conserva la evidencia del refinamiento anterior; `Validacion/doc130-implementacion-local-20261130.md` registra las funciones y resultados de la implementación local. Los consumidores sin modificación se identifican en el inventario.
+
+[Implementación y evidencia local DOC130](../Validacion/doc130-implementacion-local-20261130.md). Las rutas propuestas ya entregadas están registradas en el proyecto cuando requieren Compile; documentación y SQL son entrega manual en Git.
+
+[Reutilización E2E DOC130](../Validacion/doc130-e2e-reutilizacion-20261130.md): 129/129 locales; conexión al ejecutor previo, sin E2E real.

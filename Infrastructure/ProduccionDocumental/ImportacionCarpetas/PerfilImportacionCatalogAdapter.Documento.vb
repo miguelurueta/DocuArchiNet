@@ -7,11 +7,54 @@ Imports System.Data
 Imports System.Linq
 
 Public Partial Class PerfilImportacionCatalogAdapter
+    Public Sub ValidarArchivoNombreCorregido(contexto As ContextoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, archivo As ArchivoImportacionCarpetas)
+        If snapshot Is Nothing OrElse archivo Is Nothing OrElse archivo.NombreAlmacenamiento Is Nothing OrElse Not archivo.ValoresEfectivosFijados Then Throw Invalida()
+        Dim referencias = ValidarNombreCorreccion(contexto, snapshot.Configuracion, CorreccionNombreImportacion.NombreEfectivo(archivo)).Where(Function(id) snapshot.Reglas.Any(Function(r) r.DestinoTipo = "INDICE_GABINETE" AndAlso r.DestinoRef = id)).OrderBy(Function(id) id, StringComparer.Ordinal).ToList()
+        If Not referencias.SequenceEqual(archivo.NombreAlmacenamiento.CamposNombre.OrderBy(Function(id) id, StringComparer.Ordinal)) Then Throw Invalida()
+        Dim valores = CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)
+        CoordinadorImportacionCarpetas.ValidarCorrespondenciaValores(snapshot.Reglas.Where(Function(r) r.DestinoTipo <> "CAMPO_EXPEDIENTE").ToList(), valores, True)
+        Dim errores = ValidarValoresOperativos(contexto, snapshot.Configuracion, valores)
+        If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
+        For Each valor In valores
+            Try
+                ComandoCreacionExpedienteImportacion.TextoLegacy(valor.Valor, valor.DestinoTipo = "TIPOLOGIA")
+            Catch ex As PerfilImportacionException
+                Throw New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion(valor.DestinoTipo & ":" & valor.DestinoRef, "TEXTO_LEGACY_INVALIDO", "El valor histórico del índice sigue siendo incompatible con el almacenamiento.")})
+            End Try
+        Next
+    End Sub
+
+    Public Function ValidarNombreCorreccion(contexto As ContextoImportacionCarpetas, c As ConfiguracionPerfilImportacion, nombre As String) As List(Of String)
+        CorreccionNombreImportacion.ValidarPropuesto(nombre)
+        ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(nombre)
+        AutorizarGabineteImportacion(contexto, c)
+        Dim autoridad = ParaOperacion(contexto), gabinetes = ConsultarNucleo(autoridad, "GABINETE", c, 1, 2, c.GabineteId.Value.ToString(CultureInfo.InvariantCulture))
+        If gabinetes.Count <> 1 OrElse gabinetes(0).value <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) Then Throw Denegado()
+        Dim fisicos As New Dictionary(Of String, String)(StringComparer.Ordinal)
+        Dim campos = CamposNucleo(autoridad, c, fisicos)
+        If fisicos.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count() <> fisicos.Count Then Throw Invalida()
+        Dim configuracion = Leer(_da, ConsultaNombreDocumento(), "@gabinete", c.GabineteId.Value, "@nombreGabinete", gabinetes(0).text)
+        If configuracion.Rows.Count <> 1 OrElse Convert.ToString(configuracion.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Throw Invalida()
+        Dim fila = configuracion.Rows(0), visible = NombreDocumentoVisible(fila)
+        If Not visible.HasValue OrElse (visible.Value AndAlso fila.IsNull("DATA_TYPE")) Then Throw Invalida()
+        If Not fila.IsNull("DATA_TYPE") Then
+            If Not {"char", "varchar", "text", "tinytext", "mediumtext", "longtext"}.Contains(CStr(fila("DATA_TYPE"))) OrElse fila.IsNull("CHARACTER_MAXIMUM_LENGTH") Then Throw Invalida()
+            Dim capacidad As New OpcionPerfilImportacion With {.Tipo = "TEXTO", .Requerida = True, .Longitud = CInt(Math.Min(Integer.MaxValue, Convert.ToInt64(fila("CHARACTER_MAXIMUM_LENGTH"), CultureInfo.InvariantCulture))), .Charset = Convert.ToString(fila("CHARACTER_SET_NAME"), CultureInfo.InvariantCulture)}
+            If Not ValorCompatible(capacidad, nombre) Then Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "El nombre no cabe o no es representable en el gabinete seleccionado.")
+        End If
+        Dim referencias = fisicos.Where(Function(p) String.Equals(p.Value, "NOMBRE", StringComparison.OrdinalIgnoreCase)).Select(Function(p) p.Key).ToList()
+        If referencias.Count > 1 OrElse (Not visible.Value AndAlso referencias.Count <> 0) Then Throw Invalida()
+        For Each referencia In referencias
+            If Not campos.Any(Function(p) p.value = referencia AndAlso ValorCompatible(p, nombre)) Then Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "El nombre no es compatible con el campo automático del gabinete.")
+        Next
+        Return referencias
+    End Function
+
     Public Function PrepararDatosAlmacenamiento(comando As ComandoAlmacenamientoCarpetas) As DatosAlmacenamientoImportacion
         If comando Is Nothing Then Throw Invalida()
         Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion, autoridad = ParaOperacion(contexto)
         AutorizarGabineteImportacion(contexto, c)
-        Dim valores = comando.Archivo.ValoresEfectivos
+        Dim valores = comando.ValoresAlmacenamiento
         Dim antes = PerfilImportacionJson.Escribir(valores)
         If ValidarValoresOperativos(contexto, c, valores).Count <> 0 OrElse PerfilImportacionJson.Escribir(valores) <> antes Then Throw Invalida()
         Dim gabinetes = ConsultarNucleo(autoridad, "GABINETE", c, 1, 2, c.GabineteId.Value.ToString(CultureInfo.InvariantCulture))
@@ -46,7 +89,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         If Not nombreFisico.IsNull("DATA_TYPE") Then
             If nombreFisico.IsNull("CHARACTER_MAXIMUM_LENGTH") OrElse Not {"char", "varchar", "text", "tinytext", "mediumtext", "longtext"}.Contains(Convert.ToString(nombreFisico("DATA_TYPE"), CultureInfo.InvariantCulture), StringComparer.Ordinal) Then Throw Invalida()
             Dim capacidadNombre As New OpcionPerfilImportacion With {.Tipo = "TEXTO", .Requerida = True, .Longitud = CInt(Math.Min(Integer.MaxValue, Convert.ToInt64(nombreFisico("CHARACTER_MAXIMUM_LENGTH"), CultureInfo.InvariantCulture))), .Charset = Convert.ToString(nombreFisico("CHARACTER_SET_NAME"), CultureInfo.InvariantCulture)}
-            If Not ValorCompatible(capacidadNombre, comando.Archivo.NombreOriginal) Then Throw Invalida()
+            If Not ValorCompatible(capacidadNombre, comando.NombreEfectivo) Then Throw Invalida()
         End If
         Dim datos As New DatosAlmacenamientoImportacion With {.GabineteNombre = nombre, .TipologiaNombre = tipos(0).text, .ClaseDocumentoId = clase("id"), .ClaseDocumentoNombre = clase("nombre"), .TipoArchivoId = formato}
         For Each valor In valores.Where(Function(v) v.DestinoTipo = "INDICE_GABINETE")
@@ -86,7 +129,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         comando.ValidarDatos(datos)
         If Not ValidadorPerfilImportacion.ReferenciaValida(resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(resultado.InventarioId) Then Return False
         Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion, identidad = comando.Raiz.IdentidadExpediente
-        If resultado.OrigenGabinete <> c.OrigenGabinete OrElse resultado.GabineteId <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(identidad) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(comando.Archivo.ValoresEfectivos) Then Return False
+        If resultado.OrigenGabinete <> c.OrigenGabinete OrElse resultado.GabineteId <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(identidad) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(comando.ValoresAlmacenamiento) Then Return False
         If Not MySqlImportacionCarpetasRepository.LeerClasificacionExpedienteConocido(contexto, identidad, c, Function(sql, parametros) consultar("RA", sql, parametros)) Then Return False
         Dim metadatosNombre = consultar("DA", ConsultaNombreDocumento(), New Object() {"@gabinete", c.GabineteId.Value, "@nombreGabinete", datos.GabineteNombre})
         If metadatosNombre Is Nothing OrElse metadatosNombre.Rows.Count <> 1 OrElse Convert.ToString(metadatosNombre.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Return False
@@ -116,7 +159,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         If Not {"0", "1"}.Contains(configuracionesNombre) OrElse Not {"0", "1"}.Contains(nombreVisible) OrElse (configuracionesNombre = "0" AndAlso nombreVisible <> "0") Then Return False
         If Not nombrePresente AndAlso nombreVisible = "1" Then Return False
         Dim nombreFisico = If(filas.Rows(0).IsNull("nombre"), "", Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture))
-        Dim esperados As New Dictionary(Of String, String)(StringComparer.Ordinal) From {{"documento", resultado.DocumentoId}, {"inventario", resultado.InventarioId}, {"expediente", identidad.ExpedienteId}, {"usuario", contexto.UsuarioRef}, {"nombre", comando.Archivo.NombreOriginal}, {"gabinete", c.GabineteId.Value.ToString(CultureInfo.InvariantCulture)}, {"documento_inventario", resultado.DocumentoId}, {"expediente_inventario", identidad.ExpedienteId}, {"empresa", contexto.AmbitoRef}, {"usuario_inventario", contexto.UsuarioRef}, {"gabinete_nombre", datos.GabineteNombre}, {"tipologia", comando.TipologiaId}, {"clase", datos.ClaseDocumentoId}, {"segundo_nombre", comando.Archivo.NombreOriginal}, {"expediente_indice", identidad.ExpedienteId}, {"inventario_indice", resultado.InventarioId}, {"nombre_indice", comando.Archivo.NombreOriginal}}
+        Dim esperados As New Dictionary(Of String, String)(StringComparer.Ordinal) From {{"documento", resultado.DocumentoId}, {"inventario", resultado.InventarioId}, {"expediente", identidad.ExpedienteId}, {"usuario", contexto.UsuarioRef}, {"nombre", comando.NombreEfectivo}, {"gabinete", c.GabineteId.Value.ToString(CultureInfo.InvariantCulture)}, {"documento_inventario", resultado.DocumentoId}, {"expediente_inventario", identidad.ExpedienteId}, {"empresa", contexto.AmbitoRef}, {"usuario_inventario", contexto.UsuarioRef}, {"gabinete_nombre", datos.GabineteNombre}, {"tipologia", comando.TipologiaId}, {"clase", datos.ClaseDocumentoId}, {"segundo_nombre", comando.NombreEfectivo}, {"expediente_indice", identidad.ExpedienteId}, {"inventario_indice", resultado.InventarioId}, {"nombre_indice", comando.NombreEfectivo}}
         'Solo admitir vacio/NULL cuando el catalogo no lo incluye como visible.
         'Un nombre diferente no vacio sigue siendo discrepancia.
         If nombreVisible = "0" AndAlso nombreFisico = "" Then esperados.Remove("nombre")
@@ -134,7 +177,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
                 Dim actual = Convert.ToString(filas.Rows(0)(par.Key), CultureInfo.InvariantCulture)
                 If par.Key.StartsWith("valor_", StringComparison.Ordinal) Then
                     Dim campo = datos.Campos(Integer.Parse(par.Key.Substring(6), CultureInfo.InvariantCulture))
-                    Dim valor = comando.Archivo.ValoresEfectivos.Single(Function(v) v.DestinoTipo = "INDICE_GABINETE" AndAlso v.DestinoRef = campo.Referencia)
+                    Dim valor = comando.ValoresAlmacenamiento.Single(Function(v) v.DestinoTipo = "INDICE_GABINETE" AndAlso v.DestinoRef = campo.Referencia)
                     If valor.TipoValor = "DECIMAL" Then
                         'DECIMAL puede devolver escala fisica adicional (1.20).
                         'No normalizar texto/referencias: conservar sus ceros.

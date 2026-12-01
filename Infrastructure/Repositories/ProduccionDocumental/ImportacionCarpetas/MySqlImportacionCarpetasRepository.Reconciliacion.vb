@@ -79,6 +79,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         End Using
         Dim raiz = CargarRaizControl(conexion, tx, loteId, intento.RaizId)
         Dim archivo = If(intento.ArchivoId Is Nothing, Nothing, CargarArchivoRecepcion(conexion, tx, contexto, loteId, intento.ArchivoId, True))
+        If archivo IsNot Nothing AndAlso intento.Fase = "ALMACENAR" Then CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo, intentoId)
         Dim plan = CargarPlan(conexion, tx, contexto, IdOperacion(lote.PlanId), False)
         Dim vista As New VistaReconciliacionImportacion With {.Lote = lote, .Plan = plan, .Raiz = raiz, .Archivo = archivo, .Intento = intento}
         CoordinadorImportacionCarpetas.ValidarVistaReconciliacion(vista, contexto, loteId, intentoId)

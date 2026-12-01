@@ -341,6 +341,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           If lote Is Nothing Then Throw AccesoDenegado()
                           Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, False)
                           If lote.ControlArchivos IsNot Nothing Then VerificarArchivoFocal(conexion, tx, lote, CargarRaizControl(conexion, tx, loteId, archivo.RaizId), archivo)
+                          CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo)
                           Return archivo
                       End Function)
     End Function

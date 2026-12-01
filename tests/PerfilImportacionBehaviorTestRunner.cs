@@ -1,6 +1,10 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc130-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreCorreccion();return 0;}
+            catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
         if(args.Length>0)return ImportacionCarpetasBehaviorTests.RunStagingV2Child(args);
         try {
             PerfilImportacionReglasBehaviorTests.Run();
@@ -14,6 +18,7 @@ public static class PerfilImportacionBehaviorTestRunner {
             AdministracionProveedorBehaviorTests.Run();
             FuenteImportacionBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.Run();
+            ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             Console.WriteLine("DOC-110 behavior tests: passed");
             return 0;
         } catch (Exception error) {

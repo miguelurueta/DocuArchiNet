@@ -10,11 +10,18 @@ Imports System.Text.RegularExpressions
 
 Public Partial Class CoordinadorImportacionCarpetas
     Private ReadOnly _almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion)
+    Private ReadOnly _validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
 
     Public Sub New(identidad As Func(Of ContextoImportacionCarpetas), repositorio As IControlLoteImportacionRepository, destino As Func(Of String, ContextoImportacionCarpetas), autorizar As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion), vista As Func(Of ContextoImportacionCarpetas, String, String, VistaBarreraCreacionImportacion), archivo As Func(Of ContextoImportacionCarpetas, String, String, ArchivoImportacionCarpetas), historico As Func(Of ContextoImportacionCarpetas, ReclamacionImportacionCarpetas, IntentoImportacionCarpetas), staging As Func(Of LoteImportacionCarpetas, ArchivoImportacionCarpetas, IAlmacenStagingImportacion), almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion))
         Me.New(identidad, repositorio, destino, autorizar)
         If vista Is Nothing OrElse archivo Is Nothing OrElse historico Is Nothing OrElse staging Is Nothing OrElse almacenador Is Nothing Then Throw New ArgumentNullException()
         _vistaDocumental = vista : _archivoDocumental = archivo : _historicoDocumental = historico : _stagingDocumental = staging : _almacenador = almacenador
+    End Sub
+
+    Public Sub New(identidad As Func(Of ContextoImportacionCarpetas), repositorio As IControlLoteImportacionRepository, destino As Func(Of String, ContextoImportacionCarpetas), autorizar As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion), vista As Func(Of ContextoImportacionCarpetas, String, String, VistaBarreraCreacionImportacion), archivo As Func(Of ContextoImportacionCarpetas, String, String, ArchivoImportacionCarpetas), historico As Func(Of ContextoImportacionCarpetas, ReclamacionImportacionCarpetas, IntentoImportacionCarpetas), staging As Func(Of LoteImportacionCarpetas, ArchivoImportacionCarpetas, IAlmacenStagingImportacion), almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion), validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas))
+        Me.New(identidad, repositorio, destino, autorizar, vista, archivo, historico, staging, almacenador)
+        If validarNombreCorregido Is Nothing Then Throw New ArgumentNullException("validarNombreCorregido")
+        _validarNombreCorregido = validarNombreCorregido
     End Sub
 
     'No crea expedientes ni materializa otra fase dentro de esta solicitud.
@@ -39,15 +46,25 @@ Public Partial Class CoordinadorImportacionCarpetas
         ValidarVistaValores(contexto, New VistaValoresImportacion With {.Lote = vista.Lote, .Raiz = vista.Raiz, .Archivo = archivo})
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
         Dim solicitud As New ReclamacionImportacionCarpetas With {.LoteId = loteId, .RecursoId = archivoId, .RecursoTipo = "ARCHIVO", .Fase = "ALMACENAR", .RevisionEsperada = revisionEsperada, .TokenReclamacion = Guid.NewGuid().ToString("N"), .EjecutorRef = "WEB_DOCUMENTO"}
+        solicitud.NombreAlmacenamiento = archivo.NombreAlmacenamiento
+        Dim preimagen As Object = New With {.contexto = contexto, .lote = loteId, .archivo = archivoId, .revision = revisionEsperada, .clave = claveOperacion, .fase = solicitud.Fase}
         Using sha = SHA256.Create()
-            solicitud.SolicitudHash = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(PerfilImportacionJson.Escribir(New With {.contexto = contexto, .lote = loteId, .archivo = archivoId, .revision = revisionEsperada, .clave = claveOperacion, .fase = solicitud.Fase})))).Replace("-", "").ToLowerInvariant()
+            solicitud.SolicitudHash = BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(PerfilImportacionJson.Escribir(preimagen)))).Replace("-", "").ToLowerInvariant()
         End Using
+        If archivo.NombreAlmacenamiento IsNot Nothing Then
+            solicitud.SolicitudBaseHash = solicitud.SolicitudHash
+            solicitud.SolicitudHash = CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash)
+        End If
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
-        ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(archivo.NombreOriginal)
+        ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
+        If archivo.NombreAlmacenamiento IsNot Nothing Then
+            If _validarNombreCorregido Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La validación del nombre corregido no está compuesta.")
+            _validarNombreCorregido(contexto, vista.Lote.Snapshot, archivo)
+        End If
         'Comprobar los originales exigidos antes de reclamar un efecto.
         Try
             MedicionAlmacenamientoImportacion.Medir("ORIGINALES_PREVIOS", loteId, archivoId, Function() VerificarStagingCreacion(vista, _archivoDocumental, _stagingDocumental, _autorizar, Nothing, archivo))
@@ -130,7 +147,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim salida As New ResultadoFaseDocumentoImportacion With {.LoteId = solicitud.LoteId, .RaizId = intento.RaizId, .ArchivoId = solicitud.RecursoId, .IntentoId = intento.IntentoId, .Repeticion = repeticion, .Resultado = New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "Consulte el intento antes de repetir cualquier efecto."}}
         Dim prueba = If(intento.Resultado IsNot Nothing AndAlso {"CONFIRMADO", "INCIERTO"}.Contains(intento.Estado), intento.Resultado, If(observado, intento.Resultado))
         If prueba Is Nothing Then Return salida
-        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(archivo.ValoresEfectivos) Then Return salida
+        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)) Then Return salida
         salida.Resultado.Expediente = PerfilImportacionJson.Leer(Of IdentidadExpedienteImportacion)(PerfilImportacionJson.Escribir(prueba.Expediente))
         salida.Resultado.OrigenGabinete = prueba.OrigenGabinete : salida.Resultado.GabineteId = prueba.GabineteId
         salida.Resultado.ValoresEfectivos = PerfilImportacionJson.Leer(Of List(Of ValorReglaPerfilImportacion))(PerfilImportacionJson.Escribir(prueba.ValoresEfectivos))

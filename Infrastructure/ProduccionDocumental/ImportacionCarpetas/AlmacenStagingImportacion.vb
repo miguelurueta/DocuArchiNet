@@ -29,6 +29,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         _limites = limites : _maximoPaginasPdf = maximoPaginasPdf : _maximoObjetosPdf = maximoObjetosPdf
         _lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(lote))
         _archivo = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(PerfilImportacionJson.Escribir(archivo))
+        If archivo.NombreAlmacenamiento IsNot Nothing Then _archivo.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento))
         ExigirSinEnlaces(Path.GetFullPath(raizAplicacion))
     End Sub
 
@@ -153,7 +154,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
     Public Function CrearCopiaTrabajo(contexto As ContextoImportacionCarpetas, stagingRef As String, nombreOriginal As String) As String Implements IAlmacenStagingImportacion.CrearCopiaTrabajo
         Autorizar(contexto)
         Dim esperados = ExigirArchivo()
-        If Not HexadecimalValido(stagingRef, 32) OrElse stagingRef <> _archivo.StagingRef OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse nombreOriginal <> _archivo.NombreOriginal Then Throw Invalida()
+        If Not HexadecimalValido(stagingRef, 32) OrElse stagingRef <> _archivo.StagingRef OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse nombreOriginal <> CorreccionNombreImportacion.NombreEfectivo(_archivo) Then Throw Invalida()
         ExigirNombre(nombreOriginal)
         Try
             Dim carpetaLote = Me.CarpetaLote(contexto)

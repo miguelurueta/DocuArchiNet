@@ -10,10 +10,11 @@ function parseArgs(args) {
     const arg=args[i];
     if(arg==='--check'&&!result.check){result.check=true;continue;}
     if(arg==='--diagnose'&&!result.diagnose){result.diagnose=true;continue;}
-    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
+    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile','--name-profile'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
     throw new Error('DOC111_ARGUMENT_INVALID');
   }
   if(!result.profile||!MODES.includes(result.scenario)||result.check&&result.diagnose)throw new Error('DOC111_PROFILE_AND_SCENARIO_REQUIRED');
+  if(result['name-profile']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile'].some(k=>result[k])))throw Error('DOC111_NAME_ARGUMENT_INVALID');
   if(result['degradation-profile']&&(result.scenario!=='LOTE'||result.diagnose||result['resume-lot']||result['verify-lot']||result['partial-profile']||result['close-attempt']||result['reconcile-attempt']))throw new Error('DOC111_DEGRADATION_SCOPE_INVALID');
   if(result['partial-profile']&&(result.scenario!=='PARCIAL'||result.diagnose||result['resume-lot']||result['verify-lot']||result['close-attempt']||result['reconcile-attempt']))throw new Error('DOC111_PARTIAL_PROPOSAL_INVALID');
   if(result['verify-lot']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||result['resume-lot']||result['close-attempt']||result['reconcile-attempt']||!/^[1-9][0-9]{0,9}$/.test(result['verify-lot'])||BigInt(result['verify-lot'])>4294967295n))throw new Error('DOC111_VERIFY_ARGUMENT_INVALID');
@@ -43,17 +44,22 @@ function safeFailure(line, mode) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
   if(!line.startsWith('DOC111_REC_FAILURE='))return null;
   let r;try{r=JSON.parse(line.slice('DOC111_REC_FAILURE='.length));}catch{return null;}
-  if(r.mode!==mode||!['PRECHECK','READONLY_RA','READONLY_DA','LOGIN','PROFILE','SCHEMA','REC','VERIFY'].includes(r.stage)||!/^DOC111_[A-Z_]{3,70}$/.test(r.code))return null;
+  if(r.mode!==mode||!['PRECHECK','READONLY_RA','READONLY_DA','LOGIN','LOGIN_PEER','PROFILE','SCHEMA','REC','VERIFY'].includes(r.stage)||!/^DOC111_[A-Z_]{3,70}$/.test(r.code))return null;
   const result={mode,stage:r.stage,code:r.code};
-  const observed=loginObservation(r.loginObservation);if(r.stage==='LOGIN'&&observed)result.loginObservation=observed;
-  const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso'];
-  const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','NO_CLASIFICADO'];
+  const observed=loginObservation(r.loginObservation);if(['LOGIN','LOGIN_PEER'].includes(r.stage)&&observed)result.loginObservation=observed;
+  const race=require('../tests/support/doc130-name-race.cjs').safeRaceDiagnostics(r.race);
+  if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&race)result.race=race;
+  const namePhase=require('../tests/support/doc130-name-continuation.cjs').safeNamePhase(r.namePhase);
+  if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&namePhase)result.namePhase=namePhase;
+  const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso','ConsultarCorreccionNombre','CorregirNombreArchivo'];
+  const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','NO_CLASIFICADO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
   if(r.code==='DOC111_OPERATION_NOT_CONFIRMED'&&operations.includes(r.operation)&&Number.isInteger(r.httpStatus)&&r.httpStatus>=100&&r.httpStatus<=599&&codes.includes(r.serverCode))Object.assign(result,{operation:r.operation,httpStatus:r.httpStatus,serverCode:r.serverCode});
   return result;
 }
 async function main(args=process.argv.slice(2),runtime={}) {
   const options=parseArgs(args),profile=validateProfile(JSON.parse(fs.readFileSync(path.resolve(options.profile),'utf8').replace(/^\uFEFF/,'')));
   if(profile.mode!==options.scenario)throw new Error('DOC111_MODE_MISMATCH');
+  const nameProfile=options['name-profile']?require('../tests/support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['name-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const partialProposal=options['partial-profile']?require('../tests/support/doc111-partial-profile.cjs').validatePartialProposal(JSON.parse(fs.readFileSync(path.resolve(options['partial-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const degradationProfile=options['degradation-profile']?require('../tests/support/doc111-degradation.cjs').validateDegradationProfile(JSON.parse(fs.readFileSync(path.resolve(options['degradation-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   readFixture(profile);
@@ -65,6 +71,17 @@ async function main(args=process.argv.slice(2),runtime={}) {
   try{
     const effectsLabel=options['reconcile-attempt']?'Autoriza verificar/reconciliar el intento '+options['reconcile-attempt']+' del lote '+options['resume-lot']+' por sus IDs persistidos y almacenar solo el segundo PDF pendiente, conservando el primero y ambos expedientes':options['resume-lot']?'Autoriza cerrar exclusivamente la reserva sin inicio '+options['close-attempt']+' del lote '+options['resume-lot']+' y almacenar/incorporar sus dos documentos en los expedientes existentes, sin crear otro lote ni expedientes':'Autoriza confirmar un lote, recibir PDFs, crear dos expedientes y almacenar/incorporar dos documentos; probar una barrera y repetir comandos idempotentes';
     const confirmations=[['environment','Autoriza este ambiente de pruebas para DOC-111'],['account','Autoriza la cuenta operativa DOC-111'],...options.diagnose?[]:options['verify-lot']?[['select','Autoriza los controles RA/DA exclusivamente SELECT para verificar el lote completado']]:[['effects',effectsLabel],['discardable','Confirma que nivel, perfil publicado, dos nombres y documentos del perfil son recursos descartables autorizados; se conservaran al terminar'],['select','Autoriza los controles RA/DA con cuentas exclusivamente de lectura']]];
+    if(nameProfile){
+      confirmations.find(([k])=>k==='environment')[1]='Autoriza DOC-130 en '+profile.baseUrl;
+      confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta de pruebas '+nameProfile.actorRef+' / empresa '+nameProfile.ambitoRef;
+      confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; una corrección y un almacenamiento; primer fallo detiene sin retry';
+      if(nameProfile.version===2)confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; dos sesiones de la misma cuenta; cuatro solicitudes de corrección (tres versiones y un conflicto previsto), supresión de un acuse al cliente y un almacenamiento; primer fallo inesperado detiene sin retry';
+      if(nameProfile.version===3){
+        confirmations.find(([k])=>k==='effects')[1]='Autoriza continuar exclusivamente lote '+nameProfile.existing.loteId+'/archivo '+nameProfile.existing.archivoId+': una corrección con acuse perdido por entrega al cliente, consulta de su clave y un almacenamiento; cero nuevos planes/lotes/expedientes/PDF, sin repetir carrera ni retry';
+        confirmations.find(([k])=>k==='discardable')[1]='Confirma conservar el lote existente y sus dos correcciones; esta ventana solo consume la corrección y almacenamiento pendientes';
+      }
+      if(nameProfile.version!==3)confirmations.find(([k])=>k==='discardable')[1]='Confirma que la raíz DOC130 y el PDF del perfil son descartables autorizados; se conservarán al terminar';
+    }
     if(degradationProfile){const entry=confirmations.find(([key])=>key==='effects');entry[1]='Autoriza ocultar/restaurar exclusivamente ra_integracion_evento y almacenar/incorporar un PDF en el expediente 467, conservando recursos y lotes 2 a 5';confirmations.find(([key])=>key==='discardable')[1]='Confirma que el expediente de pruebas 467 y el PDF son recursos autorizados; se conservaran al terminar';}
     for(const [key,label] of confirmations)await confirm(authorization,key,label);
     if(profile.ignoreHttpsErrors)await confirm(authorization,'tls','Autoriza el certificado de pruebas de este ambiente');
@@ -79,6 +96,9 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_VERIFY_LOT:options['verify-lot']||'',
       DOC111_E2E_PARTIAL_PROPOSAL:partialProposal?JSON.stringify(partialProposal):'',
       DOC111_E2E_DEGRADATION_PROFILE:degradationProfile?JSON.stringify(degradationProfile):'',
+      DOC111_E2E_NAME_PROFILE:nameProfile?JSON.stringify(nameProfile):'',
+      DOC111_AUTH_NAME_EXTENDED:String([2,3].includes(nameProfile?.version)&&authorization.effects==='true'),
+      DOC111_AUTH_NAME_EXISTING:String(nameProfile?.version===3&&authorization.effects==='true'),
       DOC111_E2E_USER:secrets.user,DOC111_E2E_PASSWORD:secrets.password,
       DOC111_E2E_ODBC_DSN:profile.odbcDsn,DOC111_DA_E2E_ODBC_DSN:profile.docuarchiOdbcDsn,
       DOC111_E2E_MYSQL_USER:secrets.dbUser,DOC111_E2E_MYSQL_PASSWORD:secrets.dbPassword,
@@ -88,12 +108,18 @@ async function main(args=process.argv.slice(2),runtime={}) {
       if(authorization[k]!=='true')throw new Error('DOC111_AUTHORIZATION_REQUIRED');
       environment['DOC111_AUTH_'+k.toUpperCase()]='true';
     }
-    const results=[];
-    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1','--reporter=list'],path.resolve(__dirname,'..'),environment,
+    const results=[],nameControls=[];
+    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1',...(nameProfile?['--max-failures=1']:[]),'--reporter=list'],path.resolve(__dirname,'..'),environment,
       {nonInteractiveChild:true,redactOutput:value=>String(value).split(/\r?\n/).map(line=>{
         const r=safeResult(line,options.scenario,profile.fechaInicialImportacion!==undefined),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
         const diagnostic=safeDiagnostic(line,options.scenario);
         const degradation=safeDegradationResult(line,options.scenario);
+        const nameResult=safeNameResult(line,options.scenario,nameProfile);
+        if(nameResult){results.push(nameResult);return 'DOC111_NAME_RESULT='+JSON.stringify(nameResult)+'\n';}
+        const nameReference=safeNameReference(line,options.scenario,nameProfile);
+        if(nameReference)return 'DOC111_NAME_REFERENCE='+JSON.stringify(nameReference)+'\n';
+        const nameControl=safeNameControl(line,nameProfile);
+        if(nameControl){nameControls.push(nameControl);return 'DOC111_NAME_CONTROL='+JSON.stringify(nameControl)+'\n';}
         if(degradation&&degradationProfile){results.push(degradation);return 'DOC111_DEGRADATION_RESULT='+JSON.stringify(degradation)+'\n';}
         const profileReference=safeProfileReference(line,options.scenario);
         if(profileReference&&partialProposal)return 'DOC111_PROFILE_REFERENCE='+JSON.stringify(profileReference)+'\n';
@@ -104,11 +130,11 @@ async function main(args=process.argv.slice(2),runtime={}) {
         if(reconciled&&options['resume-lot']&&reconciled.loteId===options['resume-lot']&&reconciled.intentoId===options['reconcile-attempt']){results.push(reconciled);return 'DOC111_RECONCILE_RESUME_RESULT='+JSON.stringify(reconciled)+'\n';}
         if(resumed&&options['resume-lot']&&!options['reconcile-attempt']&&resumed.loteId===options['resume-lot']&&resumed.intentoId===options['close-attempt']){results.push(resumed);return 'DOC111_RESUME_RESULT='+JSON.stringify(resumed)+'\n';}
         if(diagnostic&&options.diagnose){results.push(diagnostic);return 'DOC111_DIAGNOSTIC_RESULT='+JSON.stringify(diagnostic)+'\n';}
-        if(r&&!options.diagnose&&!options['resume-lot']&&!options['verify-lot']&&!degradationProfile){results.push(r);return 'DOC111_REC_RESULT='+JSON.stringify(r)+'\n';}
+        if(r&&!options.diagnose&&!options['resume-lot']&&!options['verify-lot']&&!degradationProfile&&!nameProfile){results.push(r);return 'DOC111_REC_RESULT='+JSON.stringify(r)+'\n';}
         if(failure)return 'DOC111_REC_FAILURE='+JSON.stringify(failure)+'\n';
         return reference?'DOC111_REC_REFERENCE='+JSON.stringify(reference)+'\n':'';
       }).join('')});
-    if(child.code!==0||results.length!==1)throw new Error(options.diagnose?'DOC111_DIAGNOSTIC_FAILED':'DOC111_REC_FAILED');
+    if(child.code!==0||results.length!==1||nameProfile&&(nameControls.length!==1||nameControls[0].status!=='COMPLETE'))throw new Error(options.diagnose?'DOC111_DIAGNOSTIC_FAILED':'DOC111_REC_FAILED');
   }finally{
     for(const k of Object.keys(secrets))delete secrets[k];
     if(environment)for(const k of Object.keys(environment))if(k.startsWith('DOC111_'))delete environment[k];
@@ -156,4 +182,31 @@ function safeDegradationResult(line,mode){
   if(mode!=='LOTE'||r.mode!==mode||r.status!=='PASS'||r.documents!==1||r.expedienteId!=='467'||!id(r.documentoId)||!id(r.inventarioId)||!flags.every(k=>r[k]===true)||!/^[a-f0-9]{40}$/.test(r.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k])))return null;
   return {status:'PASS',mode,expedienteId:'467',documentoId:r.documentoId,inventarioId:r.inventarioId,documents:1,...Object.fromEntries(flags.map(k=>[k,true])),head:r.head,codeSha256:r.codeSha256,driverSha256:r.driverSha256};
 }
-module.exports={parseArgs,safeResult,safeReference,safeProfileReference,safeDegradationResult,safeFailure,safeDiagnostic,safeResumeResult,safeReconcileResumeResult,safeCompletedVerification,main};
+function safeNameReference(line,mode,manifest){
+ const prefix='DOC111_NAME_REFERENCE=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!['LOTE','EXPEDIENTE'].includes(mode)||!line.startsWith(prefix))return null;
+ let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
+ if(manifest.version===3&&(['loteId','archivoId','raizId'].some(k=>value[k]!==undefined&&value[k]!==manifest.existing[k])||value.planId!==undefined))return null;
+ if(value.windowId!==manifest.windowId||!['planId','loteId','archivoId','raizId'].some(k=>id(value[k])))return null;
+ return {windowId:manifest.windowId,...Object.fromEntries(['planId','loteId','archivoId','raizId'].filter(k=>id(value[k])).map(k=>[k,value[k]]))};
+}
+function safeNameResult(line,mode,manifest){
+ const prefix='DOC111_NAME_RESULT=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!['LOTE','EXPEDIENTE'].includes(mode)||!line.startsWith(prefix))return null;
+ let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ if(manifest.version===3){
+  const e=manifest.existing,trueFlags=['continuation','ownerRead','storageByIds','originalPreserved','lostAck'],falseFlags=['roundTrip','concurrency','otherAccount','recovery'];
+  if(value.status!=='PASS'||value.mode!==mode||value.windowId!==manifest.windowId||value.loteId!==e?.loteId||value.archivoId!==e?.archivoId||value.roots!==0||value.documents!==1||value.corrections!==1||value.totalCorrections!==3||!trueFlags.every(k=>value[k]===true)||!falseFlags.every(k=>value[k]===false)||!/^[a-f0-9]{40}$/.test(value.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(value[k])))return null;
+  return {status:'PASS',mode,windowId:manifest.windowId,loteId:e.loteId,archivoId:e.archivoId,roots:0,documents:1,corrections:1,totalCorrections:3,...Object.fromEntries(trueFlags.map(k=>[k,true])),...Object.fromEntries(falseFlags.map(k=>[k,false])),head:value.head,codeSha256:value.codeSha256,driverSha256:value.driverSha256};
+ }
+ const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
+ const flags=['ownerRead','roundTrip','storageByIds','originalPreserved'];
+ const extended=manifest.version===2,corrections=extended?3:1;
+ if(value.status!=='PASS'||value.mode!==mode||value.windowId!==manifest.windowId||!id(value.loteId)||!id(value.archivoId)||value.roots!==1||value.documents!==1||value.corrections!==corrections||!flags.every(k=>value[k]===true)||value.concurrency!==extended||(extended?value.lostAck!==true:value.lostAck!=null&&value.lostAck!==false)||!['otherAccount','recovery'].every(k=>value[k]===false)||!/^[a-f0-9]{40}$/.test(value.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(value[k])))return null;
+ return {status:'PASS',mode,windowId:manifest.windowId,loteId:value.loteId,archivoId:value.archivoId,roots:1,documents:1,corrections,...Object.fromEntries(flags.map(k=>[k,true])),concurrency:extended,lostAck:extended,otherAccount:false,recovery:false,head:value.head,codeSha256:value.codeSha256,driverSha256:value.driverSha256};
+}
+function safeNameControl(line,manifest){
+ const prefix='DOC111_NAME_CONTROL=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!line.startsWith(prefix))return null;
+ let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ return value.windowId===manifest.windowId&&['COMPLETE','FAILED'].includes(value.status)?{windowId:manifest.windowId,status:value.status}:null;
+}
+module.exports={parseArgs,safeResult,safeReference,safeProfileReference,safeDegradationResult,safeFailure,safeDiagnostic,safeResumeResult,safeReconcileResumeResult,safeCompletedVerification,safeNameResult,safeNameReference,safeNameControl,main};

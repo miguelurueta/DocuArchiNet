@@ -141,6 +141,9 @@ Public Class RaizImportacionCarpetas
 End Class
 
 Public Class ArchivoImportacionCarpetas
+    'Metadato interno cargado desde historial/vínculo; no altera JSON histórico.
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property NombreAlmacenamiento As NombreAlmacenamientoImportacion
     <Newtonsoft.Json.JsonIgnore>
     Public Property ProcedenciaVerificada As Boolean
     Public Property ArchivoId As String
@@ -280,6 +283,10 @@ Public Class EvidenciaCreacionExpedienteImportacion
 End Class
 
 Public Class ReclamacionImportacionCarpetas
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property SolicitudBaseHash As String
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property NombreAlmacenamiento As NombreAlmacenamientoImportacion
     Public Property LoteId As String
     Public Property RecursoTipo As String
     Public Property RecursoId As String

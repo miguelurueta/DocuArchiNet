@@ -1,0 +1,71 @@
+<!-- opsxj:refinement version=1 state=approved -->
+
+Actualización de aceptación2026-12-01: el usuario aceptó cerrar con evidencia acumulada y sin nueva E2E conjunta N04. D-10/RQ-10 y5.6 recogen esa decisión limitada; los registros de planificación siguientes conservan su corte original. [Acta](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md).
+
+# Refinamiento DOC-130 — Corregir nombre de un PDF recibido
+
+## Fuente y alcance
+
+- Ticket: DOC-130. Perfil: `legacy-webforms-vb`, WebForms/VB.NET, ASMX, JavaScript, .NET Framework 4.6.1 y MySQL 5.1.
+- Fuente preservada: [Jira](specs/importacion-de-carpetas-corregir-el-nombre-de-un-pdf-recibido-en-el-mismo-lote/jira-context.md) y [prompt 01](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Prompts/01-corregir-nombre-recibido.md).
+- Continuación autorizada: refinamiento de alcance y decisiones; revisión técnica por Codex. `approved` acredita esta planificación contrastada con código, sin atribuir aprobación humana, implementación, DDL, despliegue ni aceptación E2E.
+- Se conserva un único archivo y lote y el PDF recibido. El caso histórico no es un fixture ni una autorización de operaciones reales.
+
+## Contexto inspeccionado
+
+Inspección sobre `6004671b` en la carpeta principal, 2026-11-30. No se consultó la base operativa ni se autenticó la aplicación.
+
+`AlmacenarArchivoMedido` valida `archivo.NombreOriginal` antes de reservar. La reserva y el inicio vuelven a leer revisiones bajo mutex de lote. `ComandoAlmacenamientoCarpetas` valida ese mismo nombre y exige que NOMBRE automático coincida con él. Los adaptadores clásico/V2 usan NombreOriginal para la copia, el escritor y el retorno; `LeerAlmacenamiento` lo contrasta con documento/inventario/gabinete. Por eso renombrar solo en UI o en Windows deja el error o rompe las comprobaciones.
+
+`MaterializarValoresArchivo` utiliza NombreOriginal para reglas de fuente ARCHIVO y devuelve sin recalcular los valores ya fijados. El plan y sus huellas son históricos. El contrato V2 tiene forma cerrada y huellas canónicas; agregar campos a evidencias existentes modificaría su interpretación. Se decide persistir la corrección y el vínculo del intento por separado y adaptar consumidores explícitamente.
+
+`PersistirCierreReservaSinInicio` acepta exactamente una reserva y ningún evento de inicio; conserva la detención y consolida dentro de la misma transacción. Su resultado no demuestra por sí solo que otro intento del archivo no haya producido efectos: la elegibilidad debe revisar el historial completo relevante. La señal escritorVivo también incluye RESERVADO; la solicitud de comprobación debe conservar el comportamiento de `8dea91d9`.
+
+## Decisiones revisadas
+
+| ID | Decisión verificable | Evidencia de código | Design | Requirement | Tasks |
+| --- | --- | --- | --- | --- | --- |
+| D-01 | Persistir una corrección versionada fuera del plan y del original recibido; nombre efectivo = última corrección autorizada o NombreOriginal si no existe ninguna. | ImportacionCarpetasModels.vb: ArchivoImportacionCarpetas; PerfilImportacionJson.HuellaPlan; AlmacenStagingImportacion.ExigirArchivo. | D-01 | RQ-01 | Origen: D-01, RQ-01 |
+| D-02 | Consultar y corregir mediante la sesión, token operativo, propietario, empresa y destino actuales; reautorizar antes del commit bajo el mismo orden de bloqueo del lote. | ImportacionCarpetasRequestGuard; WebServiceImportacionCarpetas.EjecutarEntradaOperativa; CoordinadorImportacionCarpetas.ReautorizarFase; MySqlImportacionCarpetasRepository.AutorizarOperacion. | D-02 | RQ-02 | Origen: D-02, RQ-02 |
+| D-03 | Aceptar solo RECIBIDO y NO_INICIADO, original conservado, raíz EXPEDIENTE_CONFIRMADO o PARCIAL con identidad de expediente comprobada y sin intento activo; exigir lote EN_CURSO, DETENIDO o PARCIAL sin escritores ni incertidumbres. Revisar historial/diario y admitir como antecedente únicamente ausencia de inicio o cierre RESERVA_CERRADA_SIN_INICIO probado. | MySqlImportacionCarpetasRepository.Reconciliacion: PersistirCierreReservaSinInicio; CoordinadorImportacionCarpetas.MaterializarValoresArchivo; ControlArchivoIndependienteImportacion.EsNoDisponible. | D-03 | RQ-03 | Origen: D-03, RQ-03 |
+| D-04 | Añadir historial append-only ra_integracion_nombre_correccion; serializar corrección y reserva con el mutex lote→raíz→archivo, CAS de revisiones y clave de operación única por archivo. Corrección, auditoría e incrementos de revisión de archivo/lote forman una sola transacción. | MySqlImportacionCarpetasRepository.Control: ReservarIntentoDocumental/BloquearLoteRecepcion; RegistrarEventoControl; Sql/02-carga-carpetas-mysql51.sql. | D-04 | RQ-04 | Origen: D-04, RQ-04 |
+| D-05 | Añadir vínculo inmutable ra_integracion_intento_nombre para intentos con corrección, creado en la misma transacción que RESERVAR_INTENTO; fijar versión, nombre y proyección documental. Incluir su huella en SolicitudHash solo en la nueva ruta corregida; conservar la fórmula histórica sin corrección. | CoordinadorImportacionCarpetas.Documento: AlmacenarArchivoMedido; MySqlImportacionCarpetasRepository.Control: ReservarIntentoDocumental; DocumentosAlmacenamientoV2Importacion.Preparar/Leer. | D-05 | RQ-05 | Origen: D-05, RQ-05 |
+| D-06 | Reutilizar ValidarNombreDocumento y TextoLegacy; exigir PDF, longitud/capacidad/charset del destino, contención y compatibilidad Windows. Rechazar comillas, rutas, caracteres de control, nombres de dispositivo y colisiones incompatibles. Mostrar errores antes de reservar. | ComandoAlmacenamientoCarpetas.ValidarNombreDocumento/ValidarDatos; ComandoCreacionExpedienteImportacion.TextoLegacy; PerfilImportacionCatalogAdapter.PrepararDatosAlmacenamiento/ValorCompatible. | D-06 | RQ-06 | Origen: D-06, RQ-06 |
+| D-07 | Mantener ValoresPlan y ValoresEfectivos fijados como históricos y resolver ARCHIVO desde NombreOriginal. Proyectar por separado ValoresAlmacenamiento; solo el campo físico automático NOMBRE adopta el nombre efectivo, con valor anterior/nuevo y mapeo auditados. Tipología y demás índices no se recalculan por renombrar. | CoordinadorImportacionCarpetas.Valores: MaterializarValoresArchivo; ResolvedorReglasPerfilImportacion.Resolver; ComandoAlmacenamientoCarpetas.ValidarDatos/EsCampoAutomatico; PerfilImportacionCatalogAdapter.Documento. | D-07 | RQ-07 | Origen: D-07, RQ-07 |
+| D-08 | El comando de almacenamiento expone nombre efectivo y ValoresAlmacenamiento congelados, sin sustituir Archivo.NombreOriginal. Aplicarlos en copia, llamada legacy, retorno, gabinete, inventario, incorporación, comprobación final y reconciliación, conservando el hash de los bytes retenidos. | AdaptadorDocumentoImportacion.ValidarCopia; AdaptadorDocumentoImportacion.ProtocoloV2/Legacy; PerfilImportacionCatalogAdapter.LeerAlmacenamiento; AlmacenStagingImportacion.Recuperacion; MySqlImportacionCarpetasRepository.DocumentoV2. | D-08 | RQ-08 | Origen: D-08, RQ-08 |
+| D-09 | Añadir Corregir nombre al detalle moderno existente con original, efectivo, motivo y explicación sobre índices. Consultar elegibilidad servidor, confirmar una sola mutación y refrescar el mismo recurso. Corregir no almacena ni levanta la detención. | ImportacionCarpetasApi.invocar; ImportacionCarpetas.js: acciones/operación vigente; ImportacionCarpetasVista: detalle y reservaLiberada; WebFormProducionDocumental.aspx. | D-09 | RQ-09 | Origen: D-09, RQ-09 |
+| D-10 | Ampliar suites cliente, harness nativo y controladores E2E existentes; E2E-N01–N05 forman parte del cierre funcional con autorización nueva acotada a ambiente, cuentas, datos descartables y efectos. | tests/doc120-recuperacion-interfaz.test.cjs; tests/ImportacionCarpetasDocumentosV2BehaviorTests.cs; tools/e2e/tests/support/doc111-importacion-carpetas.cjs; doc117-almacenamiento.cjs; doc118-session-bridge.cjs. | D-10 | RQ-10 | Origen: D-10, RQ-10 |
+| D-11 | Entregar SQL manual MySQL 5.1 para las dos tablas InnoDB, verificando tipos/índices/charset, repetición e instalación parcial; no alterar JSON ni huellas históricas. Detectar capacidad incompleta y rechazar la corrección con mensaje explícito. | Sql/02-carga-carpetas-mysql51.sql; Sql/09-control-focal-indice-mysql51.sql; MySqlImportacionCarpetasRepository.PreparacionEsquema; GestionDocumental-Docuarchi.net.vbproj. | D-11 | RQ-11 | Origen: D-11, RQ-11 |
+| D-12 | Actualizar el inventario único, contratos, tabla de funciones, migración y evidencia por escenario; mantener DOC-131 independiente. Corregir no elimina, sustituye contenido, admite comillas ni altera el plan confirmado. | Prompts/01-corregir-nombre-recibido.md; Diseno/design.md; Validacion/; Doc/Tecnica/Opsxj; AGENTS.md. | D-12 | RQ-12 | Origen: D-12, RQ-12 |
+
+## Requisitos verificables
+
+| ID | Resultado observable | Criterio | Riesgo y compatibilidad |
+| --- | --- | --- | --- |
+| RQ-01 | Cambiar el nombre conserva ArchivoId, RaizId, LoteId, ClienteArchivoId, RutaRelativa/RutaHash, NombreOriginal, staging, bytes, hash, expediente e inventario original. | Escenarios de RQ-01 en spec.md | Control D-01 desarrollado en design.md; tareas con origen verificable. |
+| RQ-02 | Una sesión caducada o un recurso ajeno se rechaza sin datos del archivo ni cambios; empresa proviene del contexto servidor aunque la instalación use una sola empresa. | Escenarios de RQ-02 en spec.md | Control D-02 desarrollado en design.md; tareas con origen verificable. |
+| RQ-03 | RESERVADO requiere Recuperar archivo primero. EN_CURSO, INCIERTO, CONFIRMADO, un efecto previo incompatible o evidencia insuficiente impiden corregir; la antigüedad y escritorVivo no demuestran ausencia de efecto. | Escenarios de RQ-03 en spec.md | Control D-03 desarrollado en design.md; tareas con origen verificable. |
+| RQ-04 | Una carrera deja una sola versión nueva; una repetición idéntica devuelve su resultado duradero incluso si una corrección posterior ya existe, sin sobrescribirla. Reusar clave con otro payload se rechaza. | Escenarios de RQ-04 en spec.md | Control D-04 desarrollado en design.md; tareas con origen verificable. |
+| RQ-05 | Preflight, reserva y checkpoints usan la misma revisión. Recuperar o verificar usa el vínculo del intento; un vínculo requerido ausente o discrepante produce rechazo o incertidumbre, nunca fallback silencioso al nombre actual. | Escenarios de RQ-05 en spec.md | Control D-05 desarrollado en design.md; tareas con origen verificable. |
+| RQ-06 | No quitar la restricción de comillas ni truncar/normalizar silenciosamente. Igual nombre en archivos distintos no prueba duplicidad: se conservan IDs, expediente y las reglas reales del destino. | Escenarios de RQ-06 en spec.md | Control D-06 desarrollado en design.md; tareas con origen verificable. |
+| RQ-07 | Una proyección requiere correspondencia única de metadatos y revalidación del catálogo vigente. Si otro índice derivado sigue siendo inválido o se pretende cambiar clasificación, rechazar sin alterar su procedencia. | Escenarios de RQ-07 en spec.md | Control D-07 desarrollado en design.md; tareas con origen verificable. |
+| RQ-08 | Los checkpoints V2 vinculan ValoresHash con la proyección fijada y conservan RecepcionHash/Original. Confirmación y consolidación actualizan el mismo archivo; no se reutiliza una carga externa como prueba. | Escenarios de RQ-08 en spec.md | Control D-08 desarrollado en design.md; tareas con origen verificable. |
+| RQ-09 | Doble clic bloqueado, respuesta tardía descartada por lote/archivo/revisión/operación. Con acuse incierto consultar por clave; sin auto retry. Conservar Recuperar archivo, Reanudar importación y Continuar importación y resolución fuera de filtros. | Escenarios de RQ-09 en spec.md | Control D-09 desarrollado en design.md; tareas con origen verificable. |
+| RQ-10 | Mocks, build y resultados históricos no acreditan E2E real. Primer fallo inesperado detiene, sin retry; controles antes/después exclusivamente SELECT y secretos efímeros fuera de Git. | Escenarios de RQ-10 en spec.md | Control D-10 desarrollado en design.md; tareas con origen verificable. |
+| RQ-11 | Instalar lectores antes de habilitar escrituras. Retorno a binarios antiguos queda impedido si hay correcciones o vínculos no compatibles; deshabilitar entradas nuevas conservando lectores/recuperación y aplicar corrección hacia adelante. DDL no se ejecuta en esta etapa. | Escenarios de RQ-11 en spec.md | Control D-11 desarrollado en design.md; tareas con origen verificable. |
+| RQ-12 | Registrar en Git lo verificado y comunicar sincronización; separar planificación, pruebas locales y ejecución real, sin utilizar el caso histórico como autorización. | Escenarios de RQ-12 en spec.md | Control D-12 desarrollado en design.md; tareas con origen verificable. |
+
+## Resultado y límites
+
+Doce decisiones y doce requisitos se desarrollan en design/spec/tasks. Las capacidades descritas son obligaciones futuras de implementación. El [inventario](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/design.md#doc130-inventario) separa rutas existentes y nuevas propuestas.
+
+Sin modificaciones de producto, build, SQL, autenticación, recuperación real ni E2E en esta etapa. La aprobación técnica no concede autorización de esas operaciones. Auditoría: `npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-130 --sync`.
+
+
+## Implementación local — 2026-11-30
+
+Implementados contratos, persistencia, vinculación de firma del intento, proyección, adaptadores/recuperación/consolidación y UI. Límite efectivo de 160 caracteres por staging; anuncio de contrato en bootstrap preserva servidores anteriores. 31/33 tareas locales, sin DDL, despliegue ni E2E reales. [Evidencia y límites](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).
+
+## Continuación E2E — 2026-11-30
+
+Reutilizado el CLI/spec DOC111 mediante name-profile, controles DOC114, reapertura DOC119 y comprobador DOC117. 129/129 pruebas locales del soporte; subconjunto de un PDF preparado, sin conexiones, DDL ni despliegue. N01–N05 reales y cierre integral permanecen abiertos; 31/33. [Alcance ejecutable y límites](../../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md).

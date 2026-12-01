@@ -40,7 +40,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         Dim documentoId As Integer = 0, estructura As stru_datos_image_lista = Nothing
         Try
             salida.Respuesta = New ClassAlmacenamiento().AlmacenamientoDocumentoProduccionDocumental(
-                NombreGabinete:=datos.GabineteNombre, RutaArchivoAlmacenar:=copia, NombreDocumento:=comando.Archivo.NombreOriginal,
+                NombreGabinete:=datos.GabineteNombre, RutaArchivoAlmacenar:=copia, NombreDocumento:=comando.NombreEfectivo,
                 IdExpediente:=Integer.Parse(comando.Raiz.IdentidadExpediente.ExpedienteId, CultureInfo.InvariantCulture),
                 DescripcionTipo:=datos.TipologiaNombre, IdTipoLogia:=Integer.Parse(comando.TipologiaId, CultureInfo.InvariantCulture),
                 TipoAlmacenamiento:=0, CDcamposAsignaAlmacenamiento:=campos, ValorObjeto:="", NombreCaso:="",

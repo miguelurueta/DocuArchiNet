@@ -10,6 +10,7 @@ Imports System.Text.RegularExpressions
 'Comando inmutable del archivo reclamado; no resuelve fuentes ni usa Session.
 Public NotInheritable Class ComandoAlmacenamientoCarpetas
     Private ReadOnly _contexto As String, _raiz As String, _archivo As String, _snapshot As String, _intento As String
+    Private ReadOnly _nombreAlmacenamiento As String
     Public Const ClaseDocumentoNombre As String = "DOCUMENTO ELECTRONICO"
     Public ReadOnly Property EsVerificacion As Boolean
     Public ReadOnly Property Contexto As ContextoImportacionCarpetas
@@ -24,12 +25,24 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
     End Property
     Public ReadOnly Property Archivo As ArchivoImportacionCarpetas
         Get
-            Return PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(_archivo)
+            Dim copia = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(_archivo)
+            If _nombreAlmacenamiento IsNot Nothing Then copia.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(_nombreAlmacenamiento)
+            Return copia
         End Get
     End Property
     Public ReadOnly Property Snapshot As SnapshotPerfilImportacionOperativa
         Get
             Return PerfilImportacionJson.Leer(Of SnapshotPerfilImportacionOperativa)(_snapshot)
+        End Get
+    End Property
+    Public ReadOnly Property NombreEfectivo As String
+        Get
+            Return CorreccionNombreImportacion.NombreEfectivo(Archivo)
+        End Get
+    End Property
+    Public ReadOnly Property ValoresAlmacenamiento As List(Of ValorReglaPerfilImportacion)
+        Get
+            Return CorreccionNombreImportacion.ValoresAlmacenamiento(Archivo)
         End Get
     End Property
     Public ReadOnly Property Intento As IntentoImportacionCarpetas
@@ -46,6 +59,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         EsVerificacion = verificacion
         _contexto = PerfilImportacionJson.Escribir(contexto) : _raiz = PerfilImportacionJson.Escribir(raiz)
         _archivo = PerfilImportacionJson.Escribir(archivo) : _snapshot = PerfilImportacionJson.Escribir(snapshot) : _intento = PerfilImportacionJson.Escribir(intento)
+        If archivo.NombreAlmacenamiento IsNot Nothing Then _nombreAlmacenamiento = PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento)
     End Sub
     Public Shared Function Preparar(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas) As ComandoAlmacenamientoCarpetas
         Return Componer(contexto, raiz, archivo, snapshot, intento, False)
@@ -86,7 +100,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If Not Hexadecimal(intento.TokenReclamacion, 32) OrElse Not Hexadecimal(intento.SolicitudHash, 64) OrElse Not Hexadecimal(archivo.StagingRef, 32) OrElse Not Hexadecimal(archivo.ContenidoHash, 64) Then Throw Fallo("REFERENCIAS_EVIDENCIA_INVALIDAS")
         Dim cantidad As ULong
         If Not ULong.TryParse(archivo.BytesPrevistos, NumberStyles.None, CultureInfo.InvariantCulture, cantidad) OrElse cantidad = 0 OrElse cantidad.ToString(CultureInfo.InvariantCulture) <> archivo.BytesPrevistos OrElse archivo.BytesRecibidos <> archivo.BytesPrevistos Then Throw Fallo("ORIGINAL_NO_COMPROBADO")
-        ValidarNombreDocumento(archivo.NombreOriginal)
+        ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
         If snapshot.Configuracion Is Nothing OrElse snapshot.Reglas Is Nothing OrElse New ResolvedorReglasPerfilImportacion().ValidarEstructura(snapshot.Reglas).Count <> 0 Then Throw Fallo()
         If BitConverter.ToString(PerfilImportacionJson.Huella(New VersionPerfilImportacion With {.Configuracion = snapshot.Configuracion, .Reglas = snapshot.Reglas})).Replace("-", "").ToLowerInvariant() <> snapshot.Huella Then Throw Fallo()
         Dim c = snapshot.Configuracion
@@ -96,7 +110,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If Not archivo.ValoresEfectivosFijados Then Throw Fallo("INDICES_PENDIENTES")
         CoordinadorImportacionCarpetas.ValidarCorrespondenciaValores(snapshot.Reglas.Where(Function(r) r.DestinoTipo <> "CAMPO_EXPEDIENTE").ToList(), archivo.ValoresEfectivos, True)
         If archivo.ValoresEfectivos.Where(Function(v) v.DestinoTipo = "TIPOLOGIA").Count() <> 1 Then Throw Fallo("TIPOLOGIA_INCOMPATIBLE")
-        For Each valor In archivo.ValoresEfectivos
+        For Each valor In CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)
             ComandoCreacionExpedienteImportacion.TextoLegacy(valor.Valor, valor.DestinoTipo = "TIPOLOGIA")
         Next
         Dim comando As New ComandoAlmacenamientoCarpetas(contexto, raiz, archivo, snapshot, intento, verificacion)
@@ -122,8 +136,12 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         ComandoCreacionExpedienteImportacion.TextoLegacy(datos.TipologiaNombre, True)
         ComandoCreacionExpedienteImportacion.EnteroLegacy(datos.ClaseDocumentoId)
         CodigoFormatoLegacy(datos.TipoArchivoId)
-        Dim valores = Archivo.ValoresEfectivos.Where(Function(v) v.DestinoTipo = "INDICE_GABINETE").ToList()
+        Dim valores = ValoresAlmacenamiento.Where(Function(v) v.DestinoTipo = "INDICE_GABINETE").ToList()
         If datos.Campos.Count <> valores.Count Then Throw Fallo()
+        If Archivo.NombreAlmacenamiento IsNot Nothing Then
+            Dim referenciasNombre = datos.Campos.Where(Function(v) String.Equals(v.Nombre, "NOMBRE", StringComparison.OrdinalIgnoreCase)).Select(Function(v) v.Referencia).OrderBy(Function(v) v, StringComparer.Ordinal).ToList()
+            If Not referenciasNombre.SequenceEqual(Archivo.NombreAlmacenamiento.CamposNombre.OrderBy(Function(v) v, StringComparer.Ordinal)) Then Throw Fallo()
+        End If
         Dim nombres As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase), referencias As New HashSet(Of String)(StringComparer.Ordinal)
         For Each campo In datos.Campos
             If campo Is Nothing OrElse Not referencias.Add(campo.Referencia) OrElse Not nombres.Add(campo.Nombre) Then Throw Fallo()
@@ -134,7 +152,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
             If EsCampoAutomatico(campo.Nombre) Then
                 Dim esperado As String = Nothing
                 Select Case campo.Nombre.ToUpperInvariant()
-                    Case "NOMBRE" : esperado = Archivo.NombreOriginal
+                    Case "NOMBRE" : esperado = NombreEfectivo
                     Case "CLASEDOCUMENTO" : esperado = ClaseDocumentoNombre
                     Case "TIPODOCUMENTO" : esperado = datos.TipologiaNombre
                     Case "EXPEDIENTE"
