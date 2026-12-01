@@ -1,5 +1,7 @@
 # DOC-131 — Implementación local, 2026-12-01
 
+[Corrección posterior del historial y runtime activo](doc131-historial-lote-correccion-20261201.md): sentencia MySQL5.1 con FROM DUAL y captura con contexto autorizado completo;25 casos específicos PASS. Los hashes y resultados inferiores conservan el corte anterior.
+
 Rama `feature/DOC-131`, carpeta principal. Producto implementado y comprobado localmente; aceptación operativa pendiente. El corte inicial siguiente corresponde al commit `f079f501`. Posteriormente el usuario informó SQL11 aplicado y se activó la DLL en IIS local, según el apartado siguiente; ninguna E2E autenticada nueva.
 
 ## Activación posterior a la confirmación del SQL

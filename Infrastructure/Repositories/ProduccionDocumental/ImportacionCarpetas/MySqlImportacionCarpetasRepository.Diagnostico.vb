@@ -72,6 +72,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
     'Solo confirma pertenencia. Nunca bloquea, reserva o modifica el recurso.
     Private Shared Function VinculosDiagnostico(conexion As MySqlConnection, contexto As ContextoImportacionCarpetas, o As DiagnosticoPublicoImportacion, Optional tx As MySqlTransaction = Nothing) As Boolean
         Dim parametros = ParametrosDiagnostico(contexto)
+        Dim sql = SqlVinculosDiagnostico(o, parametros)
+        If sql Is Nothing Then Return False
+        Return TablaDiagnostico(conexion, sql, parametros.ToArray(), tx).Rows.Count = 1
+    End Function
+
+    Friend Shared Function SqlVinculosDiagnostico(o As DiagnosticoPublicoImportacion, parametros As List(Of Object)) As String
         Dim condiciones As New List(Of String) From {"1=1"}
         If o.loteId IsNot Nothing Then
             parametros.AddRange({"@lote", IdOperacion(o.loteId)})
@@ -85,12 +91,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
         For Each referencia In New String() {"raiz", "archivo", "intento"}
             Dim id = If(referencia = "raiz", o.raizId, If(referencia = "archivo", o.archivoId, o.intentoId))
             If id Is Nothing Then Continue For
-            If o.loteId Is Nothing Then Return False
+            If o.loteId Is Nothing Then Return Nothing
             parametros.AddRange({"@" & referencia, IdOperacion(id)})
             Dim extra = If(referencia = "archivo" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", If(referencia = "intento" AndAlso o.archivoId IsNot Nothing, " AND archivo_id=@archivo", If(referencia = "intento" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", "")))
             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_" & referencia & " WHERE " & referencia & "_id=@" & referencia & " AND lote_id=@lote" & extra & ")")
         Next
-        Return TablaDiagnostico(conexion, "SELECT 1 AS autorizado WHERE " & String.Join(" AND ", condiciones), parametros.ToArray(), tx).Rows.Count = 1
+        Return "SELECT 1 AS autorizado FROM DUAL WHERE " & String.Join(" AND ", condiciones)
     End Function
 
     Public Function GuardarDiagnostico(registro As RegistroDiagnosticoImportacion) As String Implements IDiagnosticoImportacionRepository.GuardarDiagnostico

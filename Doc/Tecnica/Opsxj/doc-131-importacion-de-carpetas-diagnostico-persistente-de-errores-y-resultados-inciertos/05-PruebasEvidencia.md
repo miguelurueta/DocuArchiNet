@@ -6,6 +6,8 @@
 
 ## Evidencia requerida
 
+Corrección posterior a la grabación:25 casos nativos DOC131/harness completo2/2 y32 cliente/Chromium/protocolo PASS, con fallos previos reproducidos y logs conservados. [HTTP500 del historial, corrección y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-lote-correccion-20261201.md). DLL corregida activada; E2E autenticada todavía pendiente. El párrafo siguiente conserva la primera validación local.
+
 Build net461 sin errores, harness completo2/2,22 casos DOC131 dirigidos,45 contratos y31 Chromium/catálogo finales PASS. Regresión amplia152/153 iniciales, fallo literal Partial corregido y afectada26/26; logs fallidos conservados. Evidencia nativa/fixtures no acredita SQL/IIS.
 
 ## QA/E2E WebForms

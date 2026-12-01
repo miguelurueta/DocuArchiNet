@@ -9,7 +9,7 @@
   },
   "annex": {
     "path": "Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/flujo-tecnico-importacion-carpetas-doc120-anexo.txt",
-    "sha256Lf": "3df1df95f046d0d76aaf357066f6e520c2bde3b1aa95004277a26137b680a91c"
+    "sha256Lf": "2f8515841a6c0eb3f98de18e58a8a9339e9692bd9c6e26bf9c8ecd43b6af05a1"
   },
   "generator": {
     "path": "tools/docs/generate-doc120-flow.cjs",
@@ -17,7 +17,7 @@
   },
   "sourceCount": 135,
   "httpEndpoints": 56,
-  "extractedLines": 22012,
+  "extractedLines": 22017,
   "sourceInventory": [
     {
       "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreDtos.vb",
@@ -347,8 +347,8 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb",
-      "sha256Lf": "b6939282f81cb43bb1ce857d082d2189351ee72f334bfd6477f50097ea8c139a",
-      "lines": 188,
+      "sha256Lf": "002c02c62de24be9490fade3c1992d3ae90b3affd73b4008b536f659f1e80265",
+      "lines": 194,
       "selectedMethods": null
     },
     {
@@ -629,8 +629,8 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb",
-      "sha256Lf": "a474175ddab29fb8a14363c41ca4517e794382f4a00495077fa8b07dcd264d5b",
-      "lines": 194,
+      "sha256Lf": "e237b57ce5b0cdc057b7ebfe1ec2fc47e6a9d6ee1c4d658f8f9cad2011aba1e8",
+      "lines": 195,
       "selectedMethods": null
     },
     {

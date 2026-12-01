@@ -81,7 +81,7 @@ Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImport
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Control.vb | 3bd594f0a1ad418bb3dd783247f673a93ea617edec63f4aeffba0d3b5ac6857c
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ControlFocal.vb | 5dc552aaefc73585c859e5a7b304541dde10b9dd1da1b194ab2a753ab8dafaf9
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb | f757caaaace2a932d7e5cd8181fc44f96ab76e00421c0d1070872c3dd327080f
-Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb | b6939282f81cb43bb1ce857d082d2189351ee72f334bfd6477f50097ea8c139a
+Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb | 002c02c62de24be9490fade3c1992d3ae90b3affd73b4008b536f659f1e80265
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Documento.vb | 95c63e1e7466cb83d5e8c8942b44f352a584d04ffe11d3c0d7cca4d2ba7a0c92
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.DocumentoV2.vb | aa91f16694663c88c36e3845d325288fb7ca105040c4e840462a934d6a8bb4c3
 Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Limpieza.vb | af807b1aa7079c2a7b2772eb0ca8604ac40d04d75ca7a1e1f5c44693934f742e
@@ -128,7 +128,7 @@ Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas
 Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb | 3b08130744662f99fac48beb515bd05202ccf6fcb1d6680b6b6ca18d73a34034
 Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.vb | 9f4204cdee0683c0c0af8587c26671237239fbbc0c7110f1627991da198253e7
 Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorProveedorIndices.vb | 9aeda5f7188e0faad5d91ce0870119a40e3950ecf136a6d5818692970fa7a727
-Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb | a474175ddab29fb8a14363c41ca4517e794382f4a00495077fa8b07dcd264d5b
+Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb | e237b57ce5b0cdc057b7ebfe1ec2fc47e6a9d6ee1c4d658f8f9cad2011aba1e8
 Services/ProduccionDocumental/ImportacionCarpetas/LimitesImportacionCarpetas.vb | ad3bf7894a4481a665883735897c3cf781d08e442806d84fa074a8ade7d3f666
 Services/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionJson.vb | 0d623b1667e280e3005e2055a27abec3b8fdae44cde5a9463f50f6145b8ce9d3
 Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb | 425af994bbd38b127b305c548d4bc25879fdea44eeae9f01be25b500e9b460e3
@@ -9767,118 +9767,124 @@ L00070 |     End Function
     ...
 L00073 |     Private Shared Function VinculosDiagnostico(conexion As MySqlConnection, contexto As ContextoImportacionCarpetas, o As DiagnosticoPublicoImportacion, Optional tx As MySqlTransaction = Nothing) As Boolean
 L00074 |         Dim parametros = ParametrosDiagnostico(contexto)
-L00075 |         Dim condiciones As New List(Of String) From {"1=1"}
-L00076 |         If o.loteId IsNot Nothing Then
-L00077 |             parametros.AddRange({"@lote", IdOperacion(o.loteId)})
-L00078 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_lote l WHERE l.lote_id=@lote AND l.ambito_ref=@empresa AND l.solicitante_ref=@usuario AND l.nivel_ref=@nivel)")
-L00079 |         End If
-L00080 |         If o.planId IsNot Nothing Then
-L00081 |             parametros.AddRange({"@plan", IdOperacion(o.planId)})
-L00082 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_plan p WHERE p.plan_id=@plan AND p.ambito_ref=@empresa AND p.usuario_ref=@usuario AND p.nivel_ref=@nivel)")
-L00083 |             If o.loteId IsNot Nothing Then condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_lote WHERE lote_id=@lote AND plan_id=@plan)")
-L00084 |         End If
-L00085 |         For Each referencia In New String() {"raiz", "archivo", "intento"}
-L00086 |             Dim id = If(referencia = "raiz", o.raizId, If(referencia = "archivo", o.archivoId, o.intentoId))
-L00087 |             If id Is Nothing Then Continue For
-L00088 |             If o.loteId Is Nothing Then Return False
-L00089 |             parametros.AddRange({"@" & referencia, IdOperacion(id)})
-L00090 |             Dim extra = If(referencia = "archivo" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", If(referencia = "intento" AndAlso o.archivoId IsNot Nothing, " AND archivo_id=@archivo", If(referencia = "intento" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", "")))
-L00091 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_" & referencia & " WHERE " & referencia & "_id=@" & referencia & " AND lote_id=@lote" & extra & ")")
-L00092 |         Next
-L00093 |         Return TablaDiagnostico(conexion, "SELECT 1 AS autorizado WHERE " & String.Join(" AND ", condiciones), parametros.ToArray(), tx).Rows.Count = 1
-L00094 |     End Function
+L00075 |         Dim sql = SqlVinculosDiagnostico(o, parametros)
+L00076 |         If sql Is Nothing Then Return False
+L00077 |         Return TablaDiagnostico(conexion, sql, parametros.ToArray(), tx).Rows.Count = 1
+L00078 |     End Function
     ...
-L00096 |     Public Function GuardarDiagnostico(registro As RegistroDiagnosticoImportacion) As String Implements IDiagnosticoImportacionRepository.GuardarDiagnostico
-L00097 |         If registro Is Nothing OrElse registro.Contexto Is Nothing Then Return "NO_VINCULABLE"
-L00098 |         Dim o = DiagnosticoOperacionImportacion.ProyectarDiagnostico(registro.Observacion)
-L00099 |         Using conexion = ConexionDiagnostico()
-L00100 |             conexion.Open()
-L00101 |             If Not CapacidadDiagnostico(conexion) Then Return "NO_DISPONIBLE"
-L00102 |             If Not VinculosDiagnostico(conexion, registro.Contexto, o) Then Return "NO_VINCULABLE"
-L00103 |             Dim parametros = ParametrosDiagnostico(registro.Contexto)
-L00104 |             parametros.AddRange({"@operacion", o.operacionId, "@plan", IdNuloDiagnostico(o.planId), "@lote", IdNuloDiagnostico(o.loteId), "@raiz", IdNuloDiagnostico(o.raizId), "@archivo", IdNuloDiagnostico(o.archivoId), "@intento", IdNuloDiagnostico(o.intentoId), "@fase", o.fase, "@codigo", o.codigo, "@clase", o.clasificacion, "@certeza", o.certezaObservada, "@fecha", DateTime.ParseExact(o.ocurridoUtc, "yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), "@doc", PerfilImportacionJson.Escribir(o)})
-L00105 |             Using tx = conexion.BeginTransaction(IsolationLevel.ReadCommitted)
-L00106 |                 Try
-L00107 |                     Using cmd As New MySqlCommand("INSERT INTO ra_integracion_diagnostico(operacion_ref,ambito_ref,usuario_ref,nivel_ref,sello_destino,plan_id,lote_id,raiz_id,archivo_id,intento_id,fase,codigo_publico,clasificacion,certeza,ocurrido_utc,diagnostico_doc) VALUES(@operacion,@empresa,@usuario,@nivel,@sello,@plan,@lote,@raiz,@archivo,@intento,@fase,@codigo,@clase,@certeza,@fecha,@doc)", conexion, tx)
-L00108 |                         cmd.CommandTimeout = 2
-L00109 |                         For i = 0 To parametros.Count - 1 Step 2
-L00110 |                             cmd.Parameters.AddWithValue(CStr(parametros(i)), If(parametros(i + 1), DBNull.Value))
-L00111 |                         Next
-L00112 |                         If cmd.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Registro no confirmado")
-L00113 |                     End Using
-L00114 |                     tx.Commit()
-L00115 |                     Return "REGISTRADO"
-L00116 |                 Catch ex As MySqlException When ex.Number = 1062
-L00117 |                     tx.Rollback()
+L00080 |     Friend Shared Function SqlVinculosDiagnostico(o As DiagnosticoPublicoImportacion, parametros As List(Of Object)) As String
+L00081 |         Dim condiciones As New List(Of String) From {"1=1"}
+L00082 |         If o.loteId IsNot Nothing Then
+L00083 |             parametros.AddRange({"@lote", IdOperacion(o.loteId)})
+L00084 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_lote l WHERE l.lote_id=@lote AND l.ambito_ref=@empresa AND l.solicitante_ref=@usuario AND l.nivel_ref=@nivel)")
+L00085 |         End If
+L00086 |         If o.planId IsNot Nothing Then
+L00087 |             parametros.AddRange({"@plan", IdOperacion(o.planId)})
+L00088 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_plan p WHERE p.plan_id=@plan AND p.ambito_ref=@empresa AND p.usuario_ref=@usuario AND p.nivel_ref=@nivel)")
+L00089 |             If o.loteId IsNot Nothing Then condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_lote WHERE lote_id=@lote AND plan_id=@plan)")
+L00090 |         End If
+L00091 |         For Each referencia In New String() {"raiz", "archivo", "intento"}
+L00092 |             Dim id = If(referencia = "raiz", o.raizId, If(referencia = "archivo", o.archivoId, o.intentoId))
+L00093 |             If id Is Nothing Then Continue For
+L00094 |             If o.loteId Is Nothing Then Return Nothing
+L00095 |             parametros.AddRange({"@" & referencia, IdOperacion(id)})
+L00096 |             Dim extra = If(referencia = "archivo" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", If(referencia = "intento" AndAlso o.archivoId IsNot Nothing, " AND archivo_id=@archivo", If(referencia = "intento" AndAlso o.raizId IsNot Nothing, " AND raiz_id=@raiz", "")))
+L00097 |             condiciones.Add("EXISTS(SELECT 1 FROM ra_integracion_" & referencia & " WHERE " & referencia & "_id=@" & referencia & " AND lote_id=@lote" & extra & ")")
+L00098 |         Next
+L00099 |         Return "SELECT 1 AS autorizado FROM DUAL WHERE " & String.Join(" AND ", condiciones)
+L00100 |     End Function
     ...
-L00119 |                     Dim filas = TablaDiagnostico(conexion, "SELECT diagnostico_doc FROM ra_integracion_diagnostico WHERE operacion_ref=@operacion AND ambito_ref=@empresa AND usuario_ref=@usuario AND nivel_ref=@nivel AND sello_destino=@sello LIMIT 2", parametros.ToArray())
-L00120 |                     Return If(filas.Rows.Count = 1 AndAlso CStr(filas.Rows(0)(0)) = PerfilImportacionJson.Escribir(o), "REGISTRADO", "NO_CONFIRMADO")
-L00121 |                 End Try
-L00122 |             End Using
-L00123 |         End Using
-L00124 |     End Function
+L00102 |     Public Function GuardarDiagnostico(registro As RegistroDiagnosticoImportacion) As String Implements IDiagnosticoImportacionRepository.GuardarDiagnostico
+L00103 |         If registro Is Nothing OrElse registro.Contexto Is Nothing Then Return "NO_VINCULABLE"
+L00104 |         Dim o = DiagnosticoOperacionImportacion.ProyectarDiagnostico(registro.Observacion)
+L00105 |         Using conexion = ConexionDiagnostico()
+L00106 |             conexion.Open()
+L00107 |             If Not CapacidadDiagnostico(conexion) Then Return "NO_DISPONIBLE"
+L00108 |             If Not VinculosDiagnostico(conexion, registro.Contexto, o) Then Return "NO_VINCULABLE"
+L00109 |             Dim parametros = ParametrosDiagnostico(registro.Contexto)
+L00110 |             parametros.AddRange({"@operacion", o.operacionId, "@plan", IdNuloDiagnostico(o.planId), "@lote", IdNuloDiagnostico(o.loteId), "@raiz", IdNuloDiagnostico(o.raizId), "@archivo", IdNuloDiagnostico(o.archivoId), "@intento", IdNuloDiagnostico(o.intentoId), "@fase", o.fase, "@codigo", o.codigo, "@clase", o.clasificacion, "@certeza", o.certezaObservada, "@fecha", DateTime.ParseExact(o.ocurridoUtc, "yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture), "@doc", PerfilImportacionJson.Escribir(o)})
+L00111 |             Using tx = conexion.BeginTransaction(IsolationLevel.ReadCommitted)
+L00112 |                 Try
+L00113 |                     Using cmd As New MySqlCommand("INSERT INTO ra_integracion_diagnostico(operacion_ref,ambito_ref,usuario_ref,nivel_ref,sello_destino,plan_id,lote_id,raiz_id,archivo_id,intento_id,fase,codigo_publico,clasificacion,certeza,ocurrido_utc,diagnostico_doc) VALUES(@operacion,@empresa,@usuario,@nivel,@sello,@plan,@lote,@raiz,@archivo,@intento,@fase,@codigo,@clase,@certeza,@fecha,@doc)", conexion, tx)
+L00114 |                         cmd.CommandTimeout = 2
+L00115 |                         For i = 0 To parametros.Count - 1 Step 2
+L00116 |                             cmd.Parameters.AddWithValue(CStr(parametros(i)), If(parametros(i + 1), DBNull.Value))
+L00117 |                         Next
+L00118 |                         If cmd.ExecuteNonQuery() <> 1 Then Throw New InvalidOperationException("Registro no confirmado")
+L00119 |                     End Using
+L00120 |                     tx.Commit()
+L00121 |                     Return "REGISTRADO"
+L00122 |                 Catch ex As MySqlException When ex.Number = 1062
+L00123 |                     tx.Rollback()
     ...
-L00126 |     Private Shared Function IdNuloDiagnostico(id As String) As Object
-L00127 |         Return If(id Is Nothing, CType(DBNull.Value, Object), IdOperacion(id))
-L00128 |     End Function
+L00125 |                     Dim filas = TablaDiagnostico(conexion, "SELECT diagnostico_doc FROM ra_integracion_diagnostico WHERE operacion_ref=@operacion AND ambito_ref=@empresa AND usuario_ref=@usuario AND nivel_ref=@nivel AND sello_destino=@sello LIMIT 2", parametros.ToArray())
+L00126 |                     Return If(filas.Rows.Count = 1 AndAlso CStr(filas.Rows(0)(0)) = PerfilImportacionJson.Escribir(o), "REGISTRADO", "NO_CONFIRMADO")
+L00127 |                 End Try
+L00128 |             End Using
+L00129 |         End Using
+L00130 |     End Function
     ...
-L00130 |     Friend Shared Function PredicadoConsultaDiagnostico(contexto As ContextoImportacionCarpetas, filtro As ConsultarDiagnosticosImportacionSolicitud, parametros As List(Of Object)) As String
-L00131 |         Dim condiciones As New List(Of String) From {"d.ambito_ref=@empresa", "d.usuario_ref=@usuario", "d.nivel_ref=@nivel", "d.sello_destino=@sello",
-L00132 |             "(d.lote_id IS NULL OR EXISTS(SELECT 1 FROM ra_integracion_lote l WHERE l.lote_id=d.lote_id AND l.ambito_ref=@empresa AND l.solicitante_ref=@usuario AND l.nivel_ref=@nivel))",
-L00133 |             "(d.plan_id IS NULL OR EXISTS(SELECT 1 FROM ra_integracion_plan p WHERE p.plan_id=d.plan_id AND p.ambito_ref=@empresa AND p.usuario_ref=@usuario AND p.nivel_ref=@nivel))"}
-L00134 |         If filtro.loteId IsNot Nothing Then
-L00135 |             condiciones.Add("d.lote_id=@lote") : parametros.AddRange({"@lote", IdOperacion(filtro.loteId)})
-L00136 |         End If
-L00137 |         If filtro.planId IsNot Nothing Then
-L00138 |             condiciones.Add("d.plan_id=@plan") : parametros.AddRange({"@plan", IdOperacion(filtro.planId)})
-L00139 |         End If
-L00140 |         If filtro.loteId Is Nothing AndAlso filtro.planId Is Nothing Then condiciones.Add("d.lote_id IS NULL AND d.plan_id IS NULL")
-L00141 |         If filtro.recursoId IsNot Nothing Then
-L00142 |             condiciones.Add(If(filtro.tipoRecurso = "ARCHIVO", "d.archivo_id=@recurso", "d.raiz_id=@recurso")) : parametros.AddRange({"@recurso", IdOperacion(filtro.recursoId)})
-L00143 |         End If
-L00144 |         If filtro.operacionId IsNot Nothing Then
-L00145 |             condiciones.Add("d.operacion_ref=@operacion") : parametros.AddRange({"@operacion", filtro.operacionId})
-L00146 |         End If
-L00147 |         Return String.Join(" AND ", condiciones)
-L00148 |     End Function
+L00132 |     Private Shared Function IdNuloDiagnostico(id As String) As Object
+L00133 |         Return If(id Is Nothing, CType(DBNull.Value, Object), IdOperacion(id))
+L00134 |     End Function
     ...
-L00150 |     Public Function ConsultarDiagnosticos(contexto As ContextoImportacionCarpetas, filtro As ConsultarDiagnosticosImportacionSolicitud) As PaginaDiagnosticosImportacion Implements IDiagnosticoImportacionRepository.ConsultarDiagnosticos
-L00151 |         ServicioConsultaImportacion.ValidarConsultaDiagnostico(filtro)
-L00152 |         Dim salida As New PaginaDiagnosticosImportacion()
-L00153 |         Using conexion = ConexionDiagnostico()
-L00154 |             conexion.Open()
-L00155 |             If Not CapacidadDiagnostico(conexion) Then Return salida
-L00156 |             Dim referencia As New DiagnosticoPublicoImportacion With {.loteId = filtro.loteId, .planId = filtro.planId, .archivoId = If(filtro.tipoRecurso = "ARCHIVO", filtro.recursoId, Nothing), .raizId = If(filtro.tipoRecurso = "RAIZ", filtro.recursoId, Nothing)}
-L00157 |             If Not VinculosDiagnostico(conexion, contexto, referencia) Then Throw AccesoDenegado()
-L00158 |             Dim parametros = ParametrosDiagnostico(contexto), condicion = PredicadoConsultaDiagnostico(contexto, filtro, parametros)
-L00159 |             salida.disponible = True : salida.hastaId = filtro.hastaId
-L00160 |             If salida.hastaId Is Nothing Then
-L00161 |                 Dim superior = TablaDiagnostico(conexion, "SELECT MAX(d.diagnostico_id) FROM ra_integracion_diagnostico d WHERE " & condicion, parametros.ToArray())
-L00162 |                 If superior.Rows.Count <> 1 OrElse superior.Rows(0).IsNull(0) Then Return salida
-L00163 |                 salida.hastaId = Convert.ToString(superior.Rows(0)(0), CultureInfo.InvariantCulture)
-L00164 |             End If
-L00165 |             condicion &= " AND d.diagnostico_id<=@hasta" : parametros.AddRange({"@hasta", IdOperacion(salida.hastaId)})
-L00166 |             If filtro.antesDeId IsNot Nothing Then
-L00167 |                 condicion &= " AND d.diagnostico_id<@antes" : parametros.AddRange({"@antes", IdOperacion(filtro.antesDeId)})
-L00168 |             End If
-L00169 |             parametros.AddRange({"@limite", filtro.tamanoPagina + 1})
-L00170 |             Dim filas = TablaDiagnostico(conexion, "SELECT d.diagnostico_id,d.operacion_ref,d.plan_id,d.lote_id,d.raiz_id,d.archivo_id,d.intento_id,d.diagnostico_doc FROM ra_integracion_diagnostico d WHERE " & condicion & " ORDER BY d.diagnostico_id DESC LIMIT @limite", parametros.ToArray())
-L00171 |             For Each fila In filas.Rows.Cast(Of DataRow)().Take(filtro.tamanoPagina)
-L00172 |                 Dim documento = CStr(fila("diagnostico_doc"))
-L00173 |                 If documento.Length > DiagnosticoOperacionImportacion.MaximoDocumentoDiagnostico Then Throw NoDisponible()
-L00174 |                 Dim o = DiagnosticoOperacionImportacion.ProyectarDiagnostico(PerfilImportacionJson.Leer(Of DiagnosticoPublicoImportacion)(documento))
-L00175 |                 If o.operacionId <> CStr(fila("operacion_ref")) Then Throw NoDisponible()
-L00176 |                 For Each campo In {"planId", "loteId", "raizId", "archivoId", "intentoId"}
-L00177 |                     Dim valor = GetType(DiagnosticoPublicoImportacion).GetProperty(campo).GetValue(o, Nothing)
-L00178 |                     Dim columna = campo.Replace("Id", "_id")
-L00179 |                     If Convert.ToString(valor, CultureInfo.InvariantCulture) <> Convert.ToString(fila(columna), CultureInfo.InvariantCulture) Then Throw NoDisponible()
-L00180 |                 Next
-L00181 |                 o.diagnosticoId = Convert.ToString(fila("diagnostico_id"), CultureInfo.InvariantCulture) : salida.elementos.Add(o)
-L00182 |             Next
-L00183 |             If filas.Rows.Count > filtro.tamanoPagina Then salida.siguienteCursor = salida.elementos.Last().diagnosticoId
-L00184 |         End Using
-L00185 |         Return salida
-L00186 |     End Function
+L00136 |     Friend Shared Function PredicadoConsultaDiagnostico(contexto As ContextoImportacionCarpetas, filtro As ConsultarDiagnosticosImportacionSolicitud, parametros As List(Of Object)) As String
+L00137 |         Dim condiciones As New List(Of String) From {"d.ambito_ref=@empresa", "d.usuario_ref=@usuario", "d.nivel_ref=@nivel", "d.sello_destino=@sello",
+L00138 |             "(d.lote_id IS NULL OR EXISTS(SELECT 1 FROM ra_integracion_lote l WHERE l.lote_id=d.lote_id AND l.ambito_ref=@empresa AND l.solicitante_ref=@usuario AND l.nivel_ref=@nivel))",
+L00139 |             "(d.plan_id IS NULL OR EXISTS(SELECT 1 FROM ra_integracion_plan p WHERE p.plan_id=d.plan_id AND p.ambito_ref=@empresa AND p.usuario_ref=@usuario AND p.nivel_ref=@nivel))"}
+L00140 |         If filtro.loteId IsNot Nothing Then
+L00141 |             condiciones.Add("d.lote_id=@lote") : parametros.AddRange({"@lote", IdOperacion(filtro.loteId)})
+L00142 |         End If
+L00143 |         If filtro.planId IsNot Nothing Then
+L00144 |             condiciones.Add("d.plan_id=@plan") : parametros.AddRange({"@plan", IdOperacion(filtro.planId)})
+L00145 |         End If
+L00146 |         If filtro.loteId Is Nothing AndAlso filtro.planId Is Nothing Then condiciones.Add("d.lote_id IS NULL AND d.plan_id IS NULL")
+L00147 |         If filtro.recursoId IsNot Nothing Then
+L00148 |             condiciones.Add(If(filtro.tipoRecurso = "ARCHIVO", "d.archivo_id=@recurso", "d.raiz_id=@recurso")) : parametros.AddRange({"@recurso", IdOperacion(filtro.recursoId)})
+L00149 |         End If
+L00150 |         If filtro.operacionId IsNot Nothing Then
+L00151 |             condiciones.Add("d.operacion_ref=@operacion") : parametros.AddRange({"@operacion", filtro.operacionId})
+L00152 |         End If
+L00153 |         Return String.Join(" AND ", condiciones)
+L00154 |     End Function
+    ...
+L00156 |     Public Function ConsultarDiagnosticos(contexto As ContextoImportacionCarpetas, filtro As ConsultarDiagnosticosImportacionSolicitud) As PaginaDiagnosticosImportacion Implements IDiagnosticoImportacionRepository.ConsultarDiagnosticos
+L00157 |         ServicioConsultaImportacion.ValidarConsultaDiagnostico(filtro)
+L00158 |         Dim salida As New PaginaDiagnosticosImportacion()
+L00159 |         Using conexion = ConexionDiagnostico()
+L00160 |             conexion.Open()
+L00161 |             If Not CapacidadDiagnostico(conexion) Then Return salida
+L00162 |             Dim referencia As New DiagnosticoPublicoImportacion With {.loteId = filtro.loteId, .planId = filtro.planId, .archivoId = If(filtro.tipoRecurso = "ARCHIVO", filtro.recursoId, Nothing), .raizId = If(filtro.tipoRecurso = "RAIZ", filtro.recursoId, Nothing)}
+L00163 |             If Not VinculosDiagnostico(conexion, contexto, referencia) Then Throw AccesoDenegado()
+L00164 |             Dim parametros = ParametrosDiagnostico(contexto), condicion = PredicadoConsultaDiagnostico(contexto, filtro, parametros)
+L00165 |             salida.disponible = True : salida.hastaId = filtro.hastaId
+L00166 |             If salida.hastaId Is Nothing Then
+L00167 |                 Dim superior = TablaDiagnostico(conexion, "SELECT MAX(d.diagnostico_id) FROM ra_integracion_diagnostico d WHERE " & condicion, parametros.ToArray())
+L00168 |                 If superior.Rows.Count <> 1 OrElse superior.Rows(0).IsNull(0) Then Return salida
+L00169 |                 salida.hastaId = Convert.ToString(superior.Rows(0)(0), CultureInfo.InvariantCulture)
+L00170 |             End If
+L00171 |             condicion &= " AND d.diagnostico_id<=@hasta" : parametros.AddRange({"@hasta", IdOperacion(salida.hastaId)})
+L00172 |             If filtro.antesDeId IsNot Nothing Then
+L00173 |                 condicion &= " AND d.diagnostico_id<@antes" : parametros.AddRange({"@antes", IdOperacion(filtro.antesDeId)})
+L00174 |             End If
+L00175 |             parametros.AddRange({"@limite", filtro.tamanoPagina + 1})
+L00176 |             Dim filas = TablaDiagnostico(conexion, "SELECT d.diagnostico_id,d.operacion_ref,d.plan_id,d.lote_id,d.raiz_id,d.archivo_id,d.intento_id,d.diagnostico_doc FROM ra_integracion_diagnostico d WHERE " & condicion & " ORDER BY d.diagnostico_id DESC LIMIT @limite", parametros.ToArray())
+L00177 |             For Each fila In filas.Rows.Cast(Of DataRow)().Take(filtro.tamanoPagina)
+L00178 |                 Dim documento = CStr(fila("diagnostico_doc"))
+L00179 |                 If documento.Length > DiagnosticoOperacionImportacion.MaximoDocumentoDiagnostico Then Throw NoDisponible()
+L00180 |                 Dim o = DiagnosticoOperacionImportacion.ProyectarDiagnostico(PerfilImportacionJson.Leer(Of DiagnosticoPublicoImportacion)(documento))
+L00181 |                 If o.operacionId <> CStr(fila("operacion_ref")) Then Throw NoDisponible()
+L00182 |                 For Each campo In {"planId", "loteId", "raizId", "archivoId", "intentoId"}
+L00183 |                     Dim valor = GetType(DiagnosticoPublicoImportacion).GetProperty(campo).GetValue(o, Nothing)
+L00184 |                     Dim columna = campo.Replace("Id", "_id")
+L00185 |                     If Convert.ToString(valor, CultureInfo.InvariantCulture) <> Convert.ToString(fila(columna), CultureInfo.InvariantCulture) Then Throw NoDisponible()
+L00186 |                 Next
+L00187 |                 o.diagnosticoId = Convert.ToString(fila("diagnostico_id"), CultureInfo.InvariantCulture) : salida.elementos.Add(o)
+L00188 |             Next
+L00189 |             If filas.Rows.Count > filtro.tamanoPagina Then salida.siguienteCursor = salida.elementos.Last().diagnosticoId
+L00190 |         End Using
+L00191 |         Return salida
+L00192 |     End Function
 
 + FUENTE: Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Documento.vb
 | Alcance: archivo de modulo completo
@@ -16162,163 +16168,164 @@ L00030 |         End Sub
 L00032 |         Public Sub Vincular(contexto As ContextoImportacionCarpetas, Optional loteId As String = Nothing, Optional raizId As String = Nothing, Optional archivoId As String = Nothing, Optional intentoId As String = Nothing, Optional planId As String = Nothing)
 L00033 |             If _terminada OrElse _contextoInvalido OrElse contexto Is Nothing OrElse Not contexto.PuedeImportar OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.UsuarioRef) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.AmbitoRef) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.NivelRef) Then Return
 L00034 |             Dim previa = Registro.Contexto
-L00035 |             If previa IsNot Nothing AndAlso (previa.UsuarioRef <> contexto.UsuarioRef OrElse previa.AmbitoRef <> contexto.AmbitoRef OrElse previa.NivelRef <> contexto.NivelRef OrElse previa.SelloDestino <> contexto.SelloDestino) Then
+L00035 |             If previa IsNot Nothing AndAlso (previa.UsuarioRef <> contexto.UsuarioRef OrElse previa.AmbitoRef <> contexto.AmbitoRef OrElse previa.NivelRef <> contexto.NivelRef OrElse previa.SelloDestino <> contexto.SelloDestino OrElse previa.RutaCanonica <> contexto.RutaCanonica) Then
 L00036 |                 Registro.Contexto = Nothing
 L00037 |                 _contextoInvalido = True
 L00038 |                 Return
 L00039 |             End If
-L00040 |             Registro.Contexto = New ContextoImportacionCarpetas With {.UsuarioRef = contexto.UsuarioRef, .AmbitoRef = contexto.AmbitoRef, .NivelRef = contexto.NivelRef, .SelloDestino = contexto.SelloDestino, .PuedeImportar = True}
-L00041 |             Dim o = Registro.Observacion
-L00042 |             If ValidadorPerfilImportacion.ReferenciaValida(loteId) Then o.loteId = loteId
-L00043 |             If ValidadorPerfilImportacion.ReferenciaValida(raizId) Then o.raizId = raizId
-L00044 |             If ValidadorPerfilImportacion.ReferenciaValida(archivoId) Then o.archivoId = archivoId
-L00045 |             If ValidadorPerfilImportacion.ReferenciaValida(intentoId) Then o.intentoId = intentoId
-L00046 |             If ValidadorPerfilImportacion.ReferenciaValida(planId) Then o.planId = planId
-L00047 |         End Sub
     ...
-L00049 |         Public Sub Observar(ex As Exception, fase As String, punto As String)
-L00050 |             If _terminada OrElse ex Is Nothing Then Return
-L00051 |             Dim o = Registro.Observacion
-L00052 |             Dim rechazo = TryCast(ex, PerfilImportacionException)
-L00053 |             If rechazo IsNot Nothing AndAlso {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(rechazo.Codigo) Then Return
-L00054 |             Dim publica As New RespuestaPerfilImportacion()
-L00055 |             If rechazo IsNot Nothing Then Publicar(publica, rechazo)
-L00056 |             If Not _fallo Then
-L00057 |                 o.codigo = CodigoSeguro(If(rechazo Is Nothing, "ERROR_INTERNO", publica.codigo))
-L00058 |                 o.clasificacion = If(rechazo Is Nothing, If(TypeOf ex Is IO.IOException, "FALLO_TECNICO", "ERROR_NO_CLASIFICADO"), If(publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
-L00059 |                 If fase <> "OPERATIVA" Then o.fase = FaseSegura(fase)
-L00060 |             End If
-L00061 |             _fallo = True
-L00062 |             If PuntosDiagnostico.Contains(punto) AndAlso Not o.puntos.Contains(punto) Then
-L00063 |                 If o.puntos.Count < 4 Then o.puntos.Add(punto) Else o.detalleLimitado = True
-L00064 |             End If
-L00065 |             For Each item In publica.incidencias
-L00066 |                 If o.incidencias.Count = 16 Then
-L00067 |                     o.detalleLimitado = True : Exit For
-L00068 |                 End If
-L00069 |                 o.incidencias.Add(IncidenciaSegura(item))
-L00070 |             Next
-L00071 |         End Sub
+L00041 |             Registro.Contexto = New ContextoImportacionCarpetas With {.UsuarioRef = contexto.UsuarioRef, .AmbitoRef = contexto.AmbitoRef, .NivelRef = contexto.NivelRef, .SelloDestino = contexto.SelloDestino, .RutaCanonica = contexto.RutaCanonica, .PuedeImportar = True}
+L00042 |             Dim o = Registro.Observacion
+L00043 |             If ValidadorPerfilImportacion.ReferenciaValida(loteId) Then o.loteId = loteId
+L00044 |             If ValidadorPerfilImportacion.ReferenciaValida(raizId) Then o.raizId = raizId
+L00045 |             If ValidadorPerfilImportacion.ReferenciaValida(archivoId) Then o.archivoId = archivoId
+L00046 |             If ValidadorPerfilImportacion.ReferenciaValida(intentoId) Then o.intentoId = intentoId
+L00047 |             If ValidadorPerfilImportacion.ReferenciaValida(planId) Then o.planId = planId
+L00048 |         End Sub
     ...
-L00074 |         Public Sub ObservarEstado(estado As String)
-L00075 |             If _terminada Then Return
-L00076 |             If {"EN_CURSO", "INICIADO", "INCIERTO", "CONFIRMADO", "COMPLETADO"}.Contains(estado) Then _inicioComprobado = True
-L00077 |             Select Case estado
-L00078 |                 Case "CONFIRMADO", "COMPLETADO" : Registro.Observacion.certezaObservada = "CONFIRMADO"
-L00079 |                 Case "RESERVADO" : Registro.Observacion.certezaObservada = "PENDIENTE"
-L00080 |                 Case "NO_INICIADO", "RECHAZADO_SIN_INICIO"
-L00081 |                     If Not _inicioComprobado Then Registro.Observacion.certezaObservada = "NO_INICIADO"
-L00082 |                 Case "INCIERTO", "EN_CURSO", "INICIADO" : Registro.Observacion.certezaObservada = "INCIERTO"
-L00083 |             End Select
-L00084 |         End Sub
+L00050 |         Public Sub Observar(ex As Exception, fase As String, punto As String)
+L00051 |             If _terminada OrElse ex Is Nothing Then Return
+L00052 |             Dim o = Registro.Observacion
+L00053 |             Dim rechazo = TryCast(ex, PerfilImportacionException)
+L00054 |             If rechazo IsNot Nothing AndAlso {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(rechazo.Codigo) Then Return
+L00055 |             Dim publica As New RespuestaPerfilImportacion()
+L00056 |             If rechazo IsNot Nothing Then Publicar(publica, rechazo)
+L00057 |             If Not _fallo Then
+L00058 |                 o.codigo = CodigoSeguro(If(rechazo Is Nothing, "ERROR_INTERNO", publica.codigo))
+L00059 |                 o.clasificacion = If(rechazo Is Nothing, If(TypeOf ex Is IO.IOException, "FALLO_TECNICO", "ERROR_NO_CLASIFICADO"), If(publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
+L00060 |                 If fase <> "OPERATIVA" Then o.fase = FaseSegura(fase)
+L00061 |             End If
+L00062 |             _fallo = True
+L00063 |             If PuntosDiagnostico.Contains(punto) AndAlso Not o.puntos.Contains(punto) Then
+L00064 |                 If o.puntos.Count < 4 Then o.puntos.Add(punto) Else o.detalleLimitado = True
+L00065 |             End If
+L00066 |             For Each item In publica.incidencias
+L00067 |                 If o.incidencias.Count = 16 Then
+L00068 |                     o.detalleLimitado = True : Exit For
+L00069 |                 End If
+L00070 |                 o.incidencias.Add(IncidenciaSegura(item))
+L00071 |             Next
+L00072 |         End Sub
     ...
-L00086 |         Public Function Finalizar(salida As RespuestaPerfilImportacion) As PersistenciaDiagnosticoImportacionResultado
-L00087 |             Dim meta As New PersistenciaDiagnosticoImportacionResultado With {.operacionId = Registro.Observacion.operacionId, .estadoPersistencia = "NO_VINCULABLE"}
-L00088 |             If _terminada Then Return _resultado
-L00089 |             _terminada = True
-L00090 |             _resultado = meta
-L00091 |             If salida Is Nothing OrElse {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(salida.codigo) OrElse Registro.Contexto Is Nothing Then Return meta
-L00092 |             Try
-L00093 |                 Dim o = Registro.Observacion
-L00094 |                 If Not _fallo Then
-L00095 |                     o.codigo = CodigoSeguro(salida.codigo)
-L00096 |                     o.clasificacion = If(salida.ok, "RESULTADO_OBSERVADO", If(salida.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
-L00097 |                 End If
-L00098 |                 If salida.ok Then o.certezaObservada = "CONFIRMADO"
-L00099 |                 If salida.codigo = "RESULTADO_INCIERTO" Then o.certezaObservada = "INCIERTO"
-L00100 |                 If salida.datos IsNot Nothing Then
-L00101 |                     For Each campo In {"planId", "loteId", "raizId", "archivoId", "intentoId"}
-L00102 |                         Dim propiedad = salida.datos.GetType().GetProperty(campo)
-L00103 |                         If propiedad Is Nothing OrElse propiedad.PropertyType IsNot GetType(String) OrElse propiedad.GetIndexParameters().Length <> 0 Then Continue For
-L00104 |                         Dim valor = IdSeguro(TryCast(propiedad.GetValue(salida.datos, Nothing), String))
-L00105 |                         If valor IsNot Nothing Then GetType(DiagnosticoPublicoImportacion).GetProperty(campo).SetValue(o, valor, Nothing)
-L00106 |                     Next
-L00107 |                 End If
-L00108 |                 Dim avance = TryCast(salida.datos, AvanceLoteImportacionResultado)
-L00109 |                 If avance IsNot Nothing Then
+L00075 |         Public Sub ObservarEstado(estado As String)
+L00076 |             If _terminada Then Return
+L00077 |             If {"EN_CURSO", "INICIADO", "INCIERTO", "CONFIRMADO", "COMPLETADO"}.Contains(estado) Then _inicioComprobado = True
+L00078 |             Select Case estado
+L00079 |                 Case "CONFIRMADO", "COMPLETADO" : Registro.Observacion.certezaObservada = "CONFIRMADO"
+L00080 |                 Case "RESERVADO" : Registro.Observacion.certezaObservada = "PENDIENTE"
+L00081 |                 Case "NO_INICIADO", "RECHAZADO_SIN_INICIO"
+L00082 |                     If Not _inicioComprobado Then Registro.Observacion.certezaObservada = "NO_INICIADO"
+L00083 |                 Case "INCIERTO", "EN_CURSO", "INICIADO" : Registro.Observacion.certezaObservada = "INCIERTO"
+L00084 |             End Select
+L00085 |         End Sub
     ...
-L00111 |                     If avance.estado = "INCIERTO" Then o.certezaObservada = "INCIERTO"
-L00112 |                     If avance.estado = "RESERVADO" Then o.certezaObservada = "PENDIENTE"
-L00113 |                     If avance.estado = "EN_CURSO" Then o.certezaObservada = "INCIERTO"
-L00114 |                 End If
-L00115 |                 Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
-L00116 |                 If recuperacion IsNot Nothing AndAlso recuperacion.cierreSinInvocacion Then o.certezaObservada = "NO_INICIADO"
-L00117 |                 Dim reconciliacion = TryCast(salida.datos, ReconciliacionRecursoImportacionResultado)
-L00118 |                 If reconciliacion IsNot Nothing Then
-L00119 |                     If Not reconciliacion.resuelta Then o.certezaObservada = "INCIERTO"
-L00120 |                     If reconciliacion.resuelta AndAlso reconciliacion.codigo = "RESERVA_CERRADA_SIN_INICIO" Then o.certezaObservada = "NO_INICIADO"
-L00121 |                 End If
-L00122 |                 LimitarDocumento(o)
-L00123 |                 meta.estadoPersistencia = If(_guardar Is Nothing, "NO_DISPONIBLE", _guardar(Registro))
-L00124 |                 If Not {"REGISTRADO", "NO_DISPONIBLE", "NO_CONFIRMADO", "NO_VINCULABLE"}.Contains(meta.estadoPersistencia) Then meta.estadoPersistencia = "NO_CONFIRMADO"
-L00125 |             Catch
-L00126 |                 meta.estadoPersistencia = "NO_CONFIRMADO"
-L00127 |             End Try
-L00128 |             Return meta
-L00129 |         End Function
-L00130 |     End Class
+L00087 |         Public Function Finalizar(salida As RespuestaPerfilImportacion) As PersistenciaDiagnosticoImportacionResultado
+L00088 |             Dim meta As New PersistenciaDiagnosticoImportacionResultado With {.operacionId = Registro.Observacion.operacionId, .estadoPersistencia = "NO_VINCULABLE"}
+L00089 |             If _terminada Then Return _resultado
+L00090 |             _terminada = True
+L00091 |             _resultado = meta
+L00092 |             If salida Is Nothing OrElse {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(salida.codigo) OrElse Registro.Contexto Is Nothing Then Return meta
+L00093 |             Try
+L00094 |                 Dim o = Registro.Observacion
+L00095 |                 If Not _fallo Then
+L00096 |                     o.codigo = CodigoSeguro(salida.codigo)
+L00097 |                     o.clasificacion = If(salida.ok, "RESULTADO_OBSERVADO", If(salida.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
+L00098 |                 End If
+L00099 |                 If salida.ok Then o.certezaObservada = "CONFIRMADO"
+L00100 |                 If salida.codigo = "RESULTADO_INCIERTO" Then o.certezaObservada = "INCIERTO"
+L00101 |                 If salida.datos IsNot Nothing Then
+L00102 |                     For Each campo In {"planId", "loteId", "raizId", "archivoId", "intentoId"}
+L00103 |                         Dim propiedad = salida.datos.GetType().GetProperty(campo)
+L00104 |                         If propiedad Is Nothing OrElse propiedad.PropertyType IsNot GetType(String) OrElse propiedad.GetIndexParameters().Length <> 0 Then Continue For
+L00105 |                         Dim valor = IdSeguro(TryCast(propiedad.GetValue(salida.datos, Nothing), String))
+L00106 |                         If valor IsNot Nothing Then GetType(DiagnosticoPublicoImportacion).GetProperty(campo).SetValue(o, valor, Nothing)
+L00107 |                     Next
+L00108 |                 End If
+L00109 |                 Dim avance = TryCast(salida.datos, AvanceLoteImportacionResultado)
+L00110 |                 If avance IsNot Nothing Then
     ...
-L00132 |     Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO"}
+L00112 |                     If avance.estado = "INCIERTO" Then o.certezaObservada = "INCIERTO"
+L00113 |                     If avance.estado = "RESERVADO" Then o.certezaObservada = "PENDIENTE"
+L00114 |                     If avance.estado = "EN_CURSO" Then o.certezaObservada = "INCIERTO"
+L00115 |                 End If
+L00116 |                 Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
+L00117 |                 If recuperacion IsNot Nothing AndAlso recuperacion.cierreSinInvocacion Then o.certezaObservada = "NO_INICIADO"
+L00118 |                 Dim reconciliacion = TryCast(salida.datos, ReconciliacionRecursoImportacionResultado)
+L00119 |                 If reconciliacion IsNot Nothing Then
+L00120 |                     If Not reconciliacion.resuelta Then o.certezaObservada = "INCIERTO"
+L00121 |                     If reconciliacion.resuelta AndAlso reconciliacion.codigo = "RESERVA_CERRADA_SIN_INICIO" Then o.certezaObservada = "NO_INICIADO"
+L00122 |                 End If
+L00123 |                 LimitarDocumento(o)
+L00124 |                 meta.estadoPersistencia = If(_guardar Is Nothing, "NO_DISPONIBLE", _guardar(Registro))
+L00125 |                 If Not {"REGISTRADO", "NO_DISPONIBLE", "NO_CONFIRMADO", "NO_VINCULABLE"}.Contains(meta.estadoPersistencia) Then meta.estadoPersistencia = "NO_CONFIRMADO"
+L00126 |             Catch
+L00127 |                 meta.estadoPersistencia = "NO_CONFIRMADO"
+L00128 |             End Try
+L00129 |             Return meta
+L00130 |         End Function
+L00131 |     End Class
     ...
-L00134 |     Public Shared Function FaseSegura(fase As String) As String
-L00135 |         Return If({"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "MATERIALIZAR_VALORES", "CORREGIR_NOMBRE", "RECUPERACION", "DETENCION", "REANUDACION", "OPERATIVA"}.Contains(fase), fase, "OPERATIVA")
-L00136 |     End Function
-L00137 |     Public Shared Function CodigoSeguro(codigo As String) As String
-L00138 |         Return If(codigo = "OK" OrElse (Texto(codigo) <> Texto(Nothing) AndAlso Regex.IsMatch(If(codigo, ""), "\A[A-Z][A-Z0-9_]{0,63}\z")), codigo, "ERROR_INTERNO")
-L00139 |     End Function
-L00140 |     Public Shared Function IdSeguro(id As String) As String
-L00141 |         Return If(ValidadorPerfilImportacion.ReferenciaValida(id), id, Nothing)
-L00142 |     End Function
-L00143 |     Private Shared Function IncidenciaSegura(item As IncidenciaPerfilImportacion) As IncidenciaPerfilImportacion
-L00144 |         If item Is Nothing Then Return Incidencia("seleccion", "COMPROBACION_NO_COMPLETADA")
-L00145 |         Dim respuesta As New RespuestaPerfilImportacion()
-L00146 |         Publicar(respuesta, New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {item}))
-L00147 |         Return If(respuesta.incidencias.FirstOrDefault(), Incidencia("seleccion", "COMPROBACION_NO_COMPLETADA"))
-L00148 |     End Function
-L00149 |     Public Shared Function ProyectarDiagnostico(o As DiagnosticoPublicoImportacion) As DiagnosticoPublicoImportacion
-L00150 |         If o Is Nothing OrElse Not Regex.IsMatch(If(o.operacionId, ""), "\A[0-9a-f]{32}\z") Then Throw New InvalidOperationException("Diagnostico invalido")
-L00151 |         Dim fecha As DateTime
-L00152 |         If Not DateTime.TryParseExact(o.ocurridoUtc, "yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, fecha) Then Throw New InvalidOperationException("Fecha diagnostica invalida")
-L00153 |         Dim salida As New DiagnosticoPublicoImportacion With {.diagnosticoId = IdSeguro(o.diagnosticoId), .operacionId = o.operacionId, .ocurridoUtc = o.ocurridoUtc, .fase = FaseSegura(o.fase), .codigo = CodigoSeguro(o.codigo),
-L00154 |             .clasificacion = If({"RECHAZO_CONOCIDO", "FALLO_TECNICO", "ERROR_NO_CLASIFICADO", "RESULTADO_OBSERVADO"}.Contains(o.clasificacion), o.clasificacion, "ERROR_NO_CLASIFICADO"),
-L00155 |             .certezaObservada = If({"NO_INICIADO", "PENDIENTE", "INCIERTO", "CONFIRMADO"}.Contains(o.certezaObservada), o.certezaObservada, "INCIERTO"),
-L00156 |             .planId = IdSeguro(o.planId), .loteId = IdSeguro(o.loteId), .raizId = IdSeguro(o.raizId), .archivoId = IdSeguro(o.archivoId), .intentoId = IdSeguro(o.intentoId), .detalleLimitado = o.detalleLimitado}
-L00157 |         salida.puntos = If(o.puntos, New List(Of String)()).Where(Function(p) PuntosDiagnostico.Contains(p)).Distinct().Take(4).ToList()
-L00158 |         salida.incidencias = If(o.incidencias, New List(Of IncidenciaPerfilImportacion)()).Take(16).Select(AddressOf IncidenciaSegura).ToList()
-L00159 |         LimitarDocumento(salida)
-L00160 |         Return salida
-L00161 |     End Function
-L00162 |     Private Shared Sub LimitarDocumento(o As DiagnosticoPublicoImportacion)
-L00163 |         While Encoding.ASCII.GetByteCount(PerfilImportacionJson.Escribir(o)) > MaximoDocumentoDiagnostico AndAlso o.incidencias.Count > 0
-L00164 |             o.incidencias.RemoveAt(o.incidencias.Count - 1) : o.detalleLimitado = True
-L00165 |         End While
-L00166 |         If PerfilImportacionJson.Escribir(o).Length > MaximoDocumentoDiagnostico Then Throw New InvalidOperationException("Diagnostico excedido")
-L00167 |     End Sub
+L00133 |     Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO"}
     ...
-L00169 |     Public Shared Function CapturaActual() As Captura
-L00170 |         Return If(HttpContext.Current Is Nothing, Nothing, TryCast(HttpContext.Current.Items(ClaveCaptura), Captura))
-L00171 |     End Function
-L00172 |     Public Shared Sub InstalarCaptura(http As HttpContext, captura As Captura)
-L00173 |         If http IsNot Nothing Then
-L00174 |             http.Items.Remove(ClaveCaptura)
-L00175 |             If captura IsNot Nothing Then http.Items(ClaveCaptura) = captura
-L00176 |         End If
-L00177 |     End Sub
-L00178 |     Public Shared Sub VincularDiagnostico(contexto As ContextoImportacionCarpetas, Optional loteId As String = Nothing, Optional raizId As String = Nothing, Optional archivoId As String = Nothing, Optional intentoId As String = Nothing, Optional planId As String = Nothing)
-L00179 |         Try
-L00180 |             Dim captura = CapturaActual()
-L00181 |             If captura IsNot Nothing Then captura.Vincular(contexto, loteId, raizId, archivoId, intentoId, planId)
-L00182 |         Catch
+L00135 |     Public Shared Function FaseSegura(fase As String) As String
+L00136 |         Return If({"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "MATERIALIZAR_VALORES", "CORREGIR_NOMBRE", "RECUPERACION", "DETENCION", "REANUDACION", "OPERATIVA"}.Contains(fase), fase, "OPERATIVA")
+L00137 |     End Function
+L00138 |     Public Shared Function CodigoSeguro(codigo As String) As String
+L00139 |         Return If(codigo = "OK" OrElse (Texto(codigo) <> Texto(Nothing) AndAlso Regex.IsMatch(If(codigo, ""), "\A[A-Z][A-Z0-9_]{0,63}\z")), codigo, "ERROR_INTERNO")
+L00140 |     End Function
+L00141 |     Public Shared Function IdSeguro(id As String) As String
+L00142 |         Return If(ValidadorPerfilImportacion.ReferenciaValida(id), id, Nothing)
+L00143 |     End Function
+L00144 |     Private Shared Function IncidenciaSegura(item As IncidenciaPerfilImportacion) As IncidenciaPerfilImportacion
+L00145 |         If item Is Nothing Then Return Incidencia("seleccion", "COMPROBACION_NO_COMPLETADA")
+L00146 |         Dim respuesta As New RespuestaPerfilImportacion()
+L00147 |         Publicar(respuesta, New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {item}))
+L00148 |         Return If(respuesta.incidencias.FirstOrDefault(), Incidencia("seleccion", "COMPROBACION_NO_COMPLETADA"))
+L00149 |     End Function
+L00150 |     Public Shared Function ProyectarDiagnostico(o As DiagnosticoPublicoImportacion) As DiagnosticoPublicoImportacion
+L00151 |         If o Is Nothing OrElse Not Regex.IsMatch(If(o.operacionId, ""), "\A[0-9a-f]{32}\z") Then Throw New InvalidOperationException("Diagnostico invalido")
+L00152 |         Dim fecha As DateTime
+L00153 |         If Not DateTime.TryParseExact(o.ocurridoUtc, "yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, fecha) Then Throw New InvalidOperationException("Fecha diagnostica invalida")
+L00154 |         Dim salida As New DiagnosticoPublicoImportacion With {.diagnosticoId = IdSeguro(o.diagnosticoId), .operacionId = o.operacionId, .ocurridoUtc = o.ocurridoUtc, .fase = FaseSegura(o.fase), .codigo = CodigoSeguro(o.codigo),
+L00155 |             .clasificacion = If({"RECHAZO_CONOCIDO", "FALLO_TECNICO", "ERROR_NO_CLASIFICADO", "RESULTADO_OBSERVADO"}.Contains(o.clasificacion), o.clasificacion, "ERROR_NO_CLASIFICADO"),
+L00156 |             .certezaObservada = If({"NO_INICIADO", "PENDIENTE", "INCIERTO", "CONFIRMADO"}.Contains(o.certezaObservada), o.certezaObservada, "INCIERTO"),
+L00157 |             .planId = IdSeguro(o.planId), .loteId = IdSeguro(o.loteId), .raizId = IdSeguro(o.raizId), .archivoId = IdSeguro(o.archivoId), .intentoId = IdSeguro(o.intentoId), .detalleLimitado = o.detalleLimitado}
+L00158 |         salida.puntos = If(o.puntos, New List(Of String)()).Where(Function(p) PuntosDiagnostico.Contains(p)).Distinct().Take(4).ToList()
+L00159 |         salida.incidencias = If(o.incidencias, New List(Of IncidenciaPerfilImportacion)()).Take(16).Select(AddressOf IncidenciaSegura).ToList()
+L00160 |         LimitarDocumento(salida)
+L00161 |         Return salida
+L00162 |     End Function
+L00163 |     Private Shared Sub LimitarDocumento(o As DiagnosticoPublicoImportacion)
+L00164 |         While Encoding.ASCII.GetByteCount(PerfilImportacionJson.Escribir(o)) > MaximoDocumentoDiagnostico AndAlso o.incidencias.Count > 0
+L00165 |             o.incidencias.RemoveAt(o.incidencias.Count - 1) : o.detalleLimitado = True
+L00166 |         End While
+L00167 |         If PerfilImportacionJson.Escribir(o).Length > MaximoDocumentoDiagnostico Then Throw New InvalidOperationException("Diagnostico excedido")
+L00168 |     End Sub
     ...
-L00184 |         End Try
-L00185 |     End Sub
-L00186 |     Public Shared Sub EstadoDiagnostico(estado As String)
-L00187 |         Try
-L00188 |             Dim captura = CapturaActual()
-L00189 |             If captura IsNot Nothing Then captura.ObservarEstado(estado)
-L00190 |         Catch
-L00191 |         End Try
-L00192 |     End Sub
+L00170 |     Public Shared Function CapturaActual() As Captura
+L00171 |         Return If(HttpContext.Current Is Nothing, Nothing, TryCast(HttpContext.Current.Items(ClaveCaptura), Captura))
+L00172 |     End Function
+L00173 |     Public Shared Sub InstalarCaptura(http As HttpContext, captura As Captura)
+L00174 |         If http IsNot Nothing Then
+L00175 |             http.Items.Remove(ClaveCaptura)
+L00176 |             If captura IsNot Nothing Then http.Items(ClaveCaptura) = captura
+L00177 |         End If
+L00178 |     End Sub
+L00179 |     Public Shared Sub VincularDiagnostico(contexto As ContextoImportacionCarpetas, Optional loteId As String = Nothing, Optional raizId As String = Nothing, Optional archivoId As String = Nothing, Optional intentoId As String = Nothing, Optional planId As String = Nothing)
+L00180 |         Try
+L00181 |             Dim captura = CapturaActual()
+L00182 |             If captura IsNot Nothing Then captura.Vincular(contexto, loteId, raizId, archivoId, intentoId, planId)
+L00183 |         Catch
+    ...
+L00185 |         End Try
+L00186 |     End Sub
+L00187 |     Public Shared Sub EstadoDiagnostico(estado As String)
+L00188 |         Try
+L00189 |             Dim captura = CapturaActual()
+L00190 |             If captura IsNot Nothing Then captura.ObservarEstado(estado)
+L00191 |         Catch
+L00192 |         End Try
+L00193 |     End Sub
 
 + FUENTE: Services/ProduccionDocumental/ImportacionCarpetas/LimitesImportacionCarpetas.vb
 | Alcance: archivo de modulo completo
@@ -24854,4 +24861,4 @@ L09140 |         Catch ex As Exception
 L09141 |             AlmacenamientoDocumentoProduccionDocumental = "PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO"
 L09142 |         End Try
 
-FIN DEL INVENTARIO. Archivos: 135; lineas fuente reproducidas: 22012.
+FIN DEL INVENTARIO. Archivos: 135; lineas fuente reproducidas: 22017.

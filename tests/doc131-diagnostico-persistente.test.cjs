@@ -1,6 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const api=require('../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js')({});
+test('DOC131: verificación de pertenencia usa SELECT con FROM DUAL compatible con MySQL5.1',()=>{
+ const source=fs.readFileSync('Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb','utf8');
+ assert.match(source,/"SELECT 1 AS autorizado FROM DUAL WHERE "/);
+ assert.doesNotMatch(source,/"SELECT 1 AS autorizado WHERE "/);
+});
 const row=(id='9',extra={})=>({diagnosticoId:id,operacionId:'a'.repeat(32),ocurridoUtc:'2026-12-01T12:00:00.000Z',fase:'ALMACENAMIENTO',codigo:'NOMBRE_ARCHIVO_INVALIDO',clasificacion:'RECHAZO_CONOCIDO',certezaObservada:'NO_INICIADO',loteId:'20',archivoId:'30',raizId:'40',intentoId:null,planId:null,incidencias:[],...extra});
 const page=(rows=[row()])=>({disponible:true,hastaId:'9',siguienteCursor:null,elementos:rows});
 const request={nivelRef:'3',loteId:'20',tamanoPagina:20};

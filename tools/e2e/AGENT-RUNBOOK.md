@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: corrección del historial tras grabación — 2026-12-01
+
+Consulta histórica HTTP500 comprobada mediante log IIS existente, sin replay ni autenticación. Se corrigieron SELECT sin FROM DUAL para MySQL5.1 y contexto de captura sin ruta lógica exigida por el autorizador real.25 casos DOC131 y harness completo2/2 PASS,32 comprobaciones cliente/Chromium/protocolo PASS, build sin errores. DLL activa `4d89ca8af54f3b02901c70f48325bc30a6a422ef279e94edac1deff5579d9333`, respaldos/ACL verificados; GET sin autenticación HTTP200. [Análisis y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-lote-correccion-20261201.md).
+
+SQL11 sin cambios o reaplicación; lote64 sin mutaciones. Un lote anterior sin observaciones conserva COMPLETADO y muestra historial vacío, sin inventar errores antiguos. Consulta autenticada posterior y aceptación real pendientes,37/39. No usar las lecturas de log o pruebas controladas como E2E PASS; no repetir ventanas consumidas ni modificar63/64. Los apartados inferiores son cortes históricos.
+
 ## DOC131: SQL informado y runtime activado — 2026-12-01
 
 Usuario «aplicado» para SQL11; control SELECT independiente pendiente y cero DDL nuevo. IIS local confirmado en la carpeta principal; DLL activa `81e83ee64663c6486417ee3a24c1b7e59d6046916b8f331e9f2f62eb8e6f3cd5`, PDB correspondiente y cuatro respaldos verificados excluidos. Fuentes/HEAD de producto `f079f501` comprobados. GET de entrada sin autenticación HTTP200, sin login o captura de cookies; no acredita persistencia o E2E. Primer intento limitado por sandbox detenido antes de reemplazar; registro STOPPED original conservado y continuación verificada ACTIVE. [Activación y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-implementacion-local-20261201.md#activación-posterior-a-la-confirmación-del-sql).

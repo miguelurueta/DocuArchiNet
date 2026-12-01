@@ -48,3 +48,20 @@ for(const [mode,text] of [['empty','No hay un diagnóstico registrado'],['absent
  await install(page,mode);await consult(page,'62');const history=page.locator('.doc131-history');await history.locator('summary').click();await history.getByText(new RegExp(text)).waitFor();
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='AvanzarLote').length),0);assert.equal(await history.locator('article').count(),0);
 }));
+
+test('DOC131: lote completado anterior conserva resultado y muestra historial vacío',()=>fixture(async page=>{
+ await install(page,'empty');
+ await page.evaluate(()=>{
+  const original=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send=function(body){
+   if(this.operation==='ConsultarLote'){
+    const loaded=this.onload;this.onload=()=>{const response=JSON.parse(this.responseText);response.datos.estado='COMPLETADO';response.datos.accionesPermitidas=['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA'];this.responseText=JSON.stringify(response);loaded();};
+   }
+   return original.call(this,body);
+  };
+ });
+ await consult(page,'62');await page.getByRole('heading',{name:'Importación finalizada',exact:true}).waitFor();
+ const history=page.locator('.doc131-history');await history.locator('summary').click();await history.getByText(/No hay un diagnóstico registrado/).waitFor();
+ assert.doesNotMatch(await history.textContent(),/No se pudo consultar|no está disponible/);assert.equal(await history.locator('article').count(),0);
+ assert.equal(await page.evaluate(()=>calls.filter(c=>['AvanzarLote','ConfirmarPlan','CorregirNombreArchivo','ReanudarLote','RecuperarDocumentoV2'].includes(c.operation)).length),0);
+}));

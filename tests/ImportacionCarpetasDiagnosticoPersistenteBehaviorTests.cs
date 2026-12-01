@@ -38,6 +38,30 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static ConfiguracionPerfilImportacionException DiagnosticFailure(){return DiagnosticoOperacionImportacion.Fallo("CAPACIDAD_NO_DISPONIBLE","almacenamiento","NOMBRE_ARCHIVO_INVALIDO") as ConfiguracionPerfilImportacionException;}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("capture_preserves_destination_required_by_real_repository_authority",()=>{
+            var r=new QueryRepository();var capture=DiagnosticCapture(r,store:record=>{
+                var parameters=(List<object>)RepositoryHelper("ParametrosDiagnostico",record.Contexto);
+                Check(record.Contexto.RutaCanonica==r.Lot.Contexto.RutaCanonica&&parameters.Contains(r.Lot.Contexto.UsuarioRef),"DOC131 capture lost authorized logical destination");
+                return r.GuardarDiagnostico(record);
+            });
+            Check(capture.Finalizar(new RespuestaPerfilImportacion{ok=true,codigo="OK"}).estadoPersistencia=="REGISTRADO"&&r.Diagnostics.Count==1,"DOC131 production authority rejects captured context");
+            Check(!PerfilImportacionJson.Escribir(r.Diagnostics.Single()).Contains("RutaCanonica"),"DOC131 logical path leaked into public observation");
+        });
+        run("membership_select_uses_mysql51_dual_and_keeps_every_parent_binding",()=>{
+            var r=new QueryRepository();var parameters=(List<object>)RepositoryHelper("ParametrosDiagnostico",r.Lot.Contexto);
+            var row=new DiagnosticoPublicoImportacion{planId="10",loteId="20",raizId="40",archivoId="30",intentoId="50"};
+            var sql=(string)RepositoryHelper("SqlVinculosDiagnostico",row,parameters);
+            Check(sql.StartsWith("SELECT 1 AS autorizado FROM DUAL WHERE 1=1 AND EXISTS(",StringComparison.Ordinal)&&sql.Contains("l.solicitante_ref=@usuario")&&sql.Contains("l.ambito_ref=@empresa")&&sql.Contains("l.nivel_ref=@nivel"),"DOC131 membership query is invalid for MySQL5.1 or lacks ownership");
+            foreach(var key in new[]{"@plan","@lote","@raiz","@archivo","@intento"})Check(parameters.Contains(key),"DOC131 omitted parent parameter");
+            Check(sql.Contains("lote_id=@lote AND plan_id=@plan")&&sql.Contains("archivo_id=@archivo AND lote_id=@lote AND raiz_id=@raiz")&&sql.Contains("intento_id=@intento AND lote_id=@lote AND archivo_id=@archivo"),"DOC131 parent coherence lost");
+            Check(RepositoryHelper("SqlVinculosDiagnostico",new DiagnosticoPublicoImportacion{archivoId="30"},new List<object>())==null,"DOC131 orphan resource accepted");
+            Check(!Regex.IsMatch(sql,@"\b(INSERT|UPDATE|DELETE|FOR UPDATE)\b"),"DOC131 membership mutates business");
+        });
+        run("completed_lot_without_historical_diagnostics_remains_completed",()=>{
+            var r=new QueryRepository();r.Lot.Estado="COMPLETADO";var before=PerfilImportacionJson.Escribir(r.Lot);
+            var result=DiagnosticReader(r).ConsultarDiagnosticos(new ConsultarDiagnosticosImportacionSolicitud{nivelRef=r.Lot.Contexto.NivelRef,loteId=r.Lot.LoteId});
+            Check(result.disponible&&result.elementos.Count==0&&result.hastaId==null&&result.siguienteCursor==null&&r.DiagnosticWrites==0&&before==PerfilImportacionJson.Escribir(r.Lot),"DOC131 empty history changed completed lot or became unavailable");
+        });
         run("confirmed_business_survives_logger_failure",()=>{
             var r=new QueryRepository();int writes=0;var capture=DiagnosticCapture(r,store:record=>{writes++;throw new IOException("PRIVATE_SQL_PASSWORD_PATH");});
             capture.Observar(new Exception("PRIVATE_SQL_PASSWORD_PATH"),"ALMACENAMIENTO","CHECKPOINT_DOCUMENTO");

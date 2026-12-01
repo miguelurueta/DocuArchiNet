@@ -32,12 +32,13 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         Public Sub Vincular(contexto As ContextoImportacionCarpetas, Optional loteId As String = Nothing, Optional raizId As String = Nothing, Optional archivoId As String = Nothing, Optional intentoId As String = Nothing, Optional planId As String = Nothing)
             If _terminada OrElse _contextoInvalido OrElse contexto Is Nothing OrElse Not contexto.PuedeImportar OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.UsuarioRef) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.AmbitoRef) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(contexto.NivelRef) Then Return
             Dim previa = Registro.Contexto
-            If previa IsNot Nothing AndAlso (previa.UsuarioRef <> contexto.UsuarioRef OrElse previa.AmbitoRef <> contexto.AmbitoRef OrElse previa.NivelRef <> contexto.NivelRef OrElse previa.SelloDestino <> contexto.SelloDestino) Then
+            If previa IsNot Nothing AndAlso (previa.UsuarioRef <> contexto.UsuarioRef OrElse previa.AmbitoRef <> contexto.AmbitoRef OrElse previa.NivelRef <> contexto.NivelRef OrElse previa.SelloDestino <> contexto.SelloDestino OrElse previa.RutaCanonica <> contexto.RutaCanonica) Then
                 Registro.Contexto = Nothing
                 _contextoInvalido = True
                 Return
             End If
-            Registro.Contexto = New ContextoImportacionCarpetas With {.UsuarioRef = contexto.UsuarioRef, .AmbitoRef = contexto.AmbitoRef, .NivelRef = contexto.NivelRef, .SelloDestino = contexto.SelloDestino, .PuedeImportar = True}
+            'Ruta logica necesaria para AutorizarOperacion; no forma parte del documento publico ni del INSERT.
+            Registro.Contexto = New ContextoImportacionCarpetas With {.UsuarioRef = contexto.UsuarioRef, .AmbitoRef = contexto.AmbitoRef, .NivelRef = contexto.NivelRef, .SelloDestino = contexto.SelloDestino, .RutaCanonica = contexto.RutaCanonica, .PuedeImportar = True}
             Dim o = Registro.Observacion
             If ValidadorPerfilImportacion.ReferenciaValida(loteId) Then o.loteId = loteId
             If ValidadorPerfilImportacion.ReferenciaValida(raizId) Then o.raizId = raizId
