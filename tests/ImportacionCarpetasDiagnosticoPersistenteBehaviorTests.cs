@@ -38,6 +38,26 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static ConfiguracionPerfilImportacionException DiagnosticFailure(){return DiagnosticoOperacionImportacion.Fallo("CAPACIDAD_NO_DISPONIBLE","almacenamiento","NOMBRE_ARCHIVO_INVALIDO") as ConfiguracionPerfilImportacionException;}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("egresos_preparation_stale_revision_records_error_then_explicit_correction_without_writer",()=>{
+            var previous=HttpContext.Current;
+            try{using(var f=new DocumentPhaseFixture()){
+                f.Source.Lot.Estado="EN_CURSO";var repository=new NombreMemoryRepository{View=NombreView(f)};
+                var coordinator=new CoordinadorImportacionCarpetas(()=>f.Source.Lot.Contexto,f,n=>f.Source.Lot.Contexto,(c,s)=>{},repository,(c,s,n)=>new List<string>(),(c,s,a)=>{},(l,a)=>new AlmacenStagingImportacion(f.Source.Stage.Receipt.Root,f.Source.Stage.Receipt.Limits,l,a,10,200));
+                HttpContext.Current=new HttpContext(new HttpRequest("","http://localhost/synthetic",""),new HttpResponse(new StringWriter()));
+                var observations=new List<DiagnosticoPublicoImportacion>();Func<RegistroDiagnosticoImportacion,string> store=record=>{RepositoryHelper("ParametrosDiagnostico",record.Contexto);observations.Add(DiagnosticoOperacionImportacion.ProyectarDiagnostico(record.Observacion));return "REGISTRADO";};
+                var before=PerfilImportacionJson.Escribir(repository.View);var original=File.ReadAllBytes(f.Source.Stage.PathFor("30"));var originalName=f.Source.FileRecord.NombreOriginal;
+                var rejected=NombreRequest(repository.View);rejected.nombrePropuesto="1846-DOC131.pdf";rejected.revisionArchivoEsperada++;
+                var capture=new DiagnosticoOperacionImportacion.Captura(new string('a',32),"CORREGIR_NOMBRE",store);DiagnosticoOperacionImportacion.InstalarCaptura(HttpContext.Current,capture);
+                try{coordinator.CorregirNombreArchivo(rejected);throw new Exception("DOC131 planned stale revision was accepted");}catch(PerfilImportacionException ex){Check(ex.Codigo=="CONFLICTO_REVISION","DOC131 planned failure changed");DiagnosticoOperacionImportacion.Registrar(ex,"OPERATIVA",new string('a',32));}
+                Check(capture.Finalizar(new RespuestaPerfilImportacion{codigo="CONFLICTO_REVISION"}).estadoPersistencia=="REGISTRADO"&&repository.Writes==0&&before==PerfilImportacionJson.Escribir(repository.View),"DOC131 planned rejection changed business or lost diagnostic");
+                var saved=observations.Single();Check(saved.archivoId==f.Source.FileRecord.ArchivoId&&saved.loteId==f.Source.Lot.LoteId&&saved.codigo=="CONFLICTO_REVISION"&&saved.clasificacion=="RECHAZO_CONOCIDO"&&saved.certezaObservada=="INCIERTO","DOC131 planned failure lost file or inferred no start");
+                var accepted=NombreRequest(repository.View);accepted.claveOperacion="correction-after-planned-rejection";accepted.nombrePropuesto="1846-DOC131.pdf";
+                var second=new DiagnosticoOperacionImportacion.Captura(new string('b',32),"CORREGIR_NOMBRE",store);DiagnosticoOperacionImportacion.InstalarCaptura(HttpContext.Current,second);var corrected=coordinator.CorregirNombreArchivo(accepted);
+                Check(second.Finalizar(new RespuestaPerfilImportacion{ok=true,codigo="OK",datos=corrected}).estadoPersistencia=="REGISTRADO"&&repository.Writes==1&&corrected.versionCorreccion==1&&f.Source.Writers==0&&f.Reservations==0&&f.Stops==0,"DOC131 corrected revision repeats or starts documentary effect");
+                Check(observations.Count==2&&observations[0].codigo=="CONFLICTO_REVISION"&&observations[1].certezaObservada=="CONFIRMADO","DOC131 successful correction overwrote previous failure");
+                Check(original.SequenceEqual(File.ReadAllBytes(f.Source.Stage.PathFor("30")))&&f.Source.FileRecord.NombreOriginal==originalName,"DOC131 planned rejection/correction altered original PDF");
+            }}finally{DiagnosticoOperacionImportacion.InstalarCaptura(HttpContext.Current,null);HttpContext.Current=previous;}
+        });
         run("membership_columns_match_mysql51_fixture_for_file_and_all_other_scopes",()=>{
             var schema=Newtonsoft.Json.JsonConvert.DeserializeObject<DataSet>(File.ReadAllText("doc111-esquema-instalado-mysql51.json"));
             var columns=schema.Tables["Columnas"].Rows.Cast<DataRow>().GroupBy(r=>Convert.ToString(r["TABLE_NAME"])).ToDictionary(g=>g.Key,g=>new HashSet<string>(g.Select(r=>Convert.ToString(r["COLUMN_NAME"]))));

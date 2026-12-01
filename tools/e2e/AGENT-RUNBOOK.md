@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: material local Egresos preparado — 2026-12-01
+
+Solicitud de preparar ambiente con Egresos: carpeta nueva `D:\Pruebas\DOC131_EGRESOS_20261201_9d4c349bd739\DOC131-9d4c349bd739-EGRESOS_1846_20070226`, solo1846.pdf/45405bytes, copia SHA idéntica del fixture verificado. Ventana de preparación9d4c349bd739aac4418b56bd4a2f005b; ninguna autorización o claim real heredados. Verificación de material local PASS,27 casos DOC131 dirigidos PASS con nuevo rechazo de revisión y corrección posterior sin escritor. [Material, alcance y pendientes](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md).
+
+Candidatos IIS local/cuenta141/empresa2/nivel7/gabinete10/Egresos28-v45; comprobar vigencia antes de efectos. Cero HTTP/SELECT/login/lotes/documentos/DDL/despliegues en esta preparación. Falta orquestar productor en CLI/spec existentes e instrumentar límites antes de pedir autorización real. No pasar el manifiesto de material al --diagnostic-profile actual: forma distinta y este rechazo conserva INCIERTO, no NO_INICIADO. Propuesta1 plan/lote/PDF/expediente/documento,2 correcciones (un rechazo previsto),600HTTP/180SELECT/2sesiones/15min/retry0; otros casos D01–D05 no acreditados.37/39,5.10/6.3 abiertas; conservar50/52/63/64. Cortes inferiores históricos.
+
 ## DOC131: vínculo de archivo por raíz/lote corregido — 2026-12-01
 
 Nueva grabación confirma historial vacío de lote/carpeta; el filtro de archivo devolvía HTTP500. `ra_integracion_archivo` no tiene lote_id: se corrigió el EXISTS mediante JOIN a raíz y el SELECT de control E2E con el mismo defecto. Pruebas nuevas contrastan columnas de SQL generado con fixture del esquema instalado, fallan antes y pasan después.26 nativas/harness completo2/2 y32 cliente/Chromium/protocolo PASS, build sin errores. [Diagnóstico, evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-archivo-correccion-20261201.md).

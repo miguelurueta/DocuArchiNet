@@ -6,6 +6,8 @@
 
 ## Evidencia requerida
 
+Preparación posterior de material Egresos: un PDF real copiado/verificado y27/27 casos DOC131 dirigidos, con rechazo controlado por revisión y corrección posterior sin escritor. [Ambiente local y ejecución pendiente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md). No modifica la DLL activa ni acredita proveedor/E2E real; la orquestación productora y autorización concretas siguen pendientes.
+
 Último ajuste:26 casos nativos/harness completo2/2 y32 cliente/Chromium/protocolo PASS. Contraste del SQL de pertenencia y control E2E contra columnas del esquema: archivo pertenece al lote mediante raíz. [Corrección por archivo, despliegue y aceptación pendiente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-archivo-correccion-20261201.md). Los párrafos siguientes son cortes anteriores.
 
 Corrección posterior a la grabación:25 casos nativos DOC131/harness completo2/2 y32 cliente/Chromium/protocolo PASS, con fallos previos reproducidos y logs conservados. [HTTP500 del historial, corrección y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-lote-correccion-20261201.md). DLL corregida activada; E2E autenticada todavía pendiente. El párrafo siguiente conserva la primera validación local.
