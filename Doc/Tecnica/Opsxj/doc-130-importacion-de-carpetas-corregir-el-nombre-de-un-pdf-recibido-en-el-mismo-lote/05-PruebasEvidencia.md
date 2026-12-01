@@ -10,6 +10,8 @@ Cliente final dirigido42/42, harness nativo2/2 con12 casos DOC130 y9 estados de 
 
 ## QA/E2E WebForms
 
+Resultado vigente: [N03 lote64/archivo4130](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-lote64-timeout-20261130.md) CONSUMED_STOPPED y control independiente10 SELECT PASS. Una corrección de carrera persistida, sin almacenamiento. IIS200/409 en32/42s corroboran timeout30s del conductor; espera90s acotada a corrección de ventana ampliada y diagnóstico OWNER/PEER saneado,189/189 locales PASS. Sin nueva E2E ni cambios de producto/DLL; no se da cierre integral. Se conservan a continuación las evidencias anteriores.
+
 QA visual local por Codex con fixtures/API sintéticos; no firma humana. Recorrido real de un PDF ejecutado en lote63: el guion terminó STOPPED y un control independiente de21 SELECT confirmó lote/archivo completados, documento19271 único, nombre corregido y original conservado. No se repitieron escrituras. Otra cuenta, concurrencia/acuse perdido, recuperación y lote histórico permanecen sin acreditar; E2E integral abierta. Se conserva el fallo del ejecutor y su causa concreta no retenida. [Resultado real](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-resultado-real-lote63-20261130.md). Última regresión local del soporte:132/132.
 
 [Evidencia y funciones](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-implementacion-local-20261130.md).

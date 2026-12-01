@@ -44,9 +44,11 @@ function safeFailure(line, mode) {
   line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
   if(!line.startsWith('DOC111_REC_FAILURE='))return null;
   let r;try{r=JSON.parse(line.slice('DOC111_REC_FAILURE='.length));}catch{return null;}
-  if(r.mode!==mode||!['PRECHECK','READONLY_RA','READONLY_DA','LOGIN','PROFILE','SCHEMA','REC','VERIFY'].includes(r.stage)||!/^DOC111_[A-Z_]{3,70}$/.test(r.code))return null;
+  if(r.mode!==mode||!['PRECHECK','READONLY_RA','READONLY_DA','LOGIN','LOGIN_PEER','PROFILE','SCHEMA','REC','VERIFY'].includes(r.stage)||!/^DOC111_[A-Z_]{3,70}$/.test(r.code))return null;
   const result={mode,stage:r.stage,code:r.code};
-  const observed=loginObservation(r.loginObservation);if(r.stage==='LOGIN'&&observed)result.loginObservation=observed;
+  const observed=loginObservation(r.loginObservation);if(['LOGIN','LOGIN_PEER'].includes(r.stage)&&observed)result.loginObservation=observed;
+  const race=require('../tests/support/doc130-name-race.cjs').safeRaceDiagnostics(r.race);
+  if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&race)result.race=race;
   const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso','ConsultarCorreccionNombre','CorregirNombreArchivo'];
   const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','NO_CLASIFICADO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
   if(r.code==='DOC111_OPERATION_NOT_CONFIRMED'&&operations.includes(r.operation)&&Number.isInteger(r.httpStatus)&&r.httpStatus>=100&&r.httpStatus<=599&&codes.includes(r.serverCode))Object.assign(result,{operation:r.operation,httpStatus:r.httpStatus,serverCode:r.serverCode});

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {runNameCorrectionRace,runNameCorrectionLostAck,suppressCorrectionResponse}=require('../tools/e2e/tests/support/doc130-name-race.cjs');
+const {runNameCorrectionRace,runNameCorrectionLostAck,suppressCorrectionResponse,safeRaceDiagnostics}=require('../tools/e2e/tests/support/doc130-name-race.cjs');
 const shared=require('../tools/e2e/tests/support/doc111-importacion-carpetas.cjs');
 const profile={baseUrl:'https://test.invalid/app/'};
 const request=(name='a.pdf',key='key-a')=>({loteId:'20',archivoId:'30',revisionArchivoEsperada:3,revisionLoteEsperada:7,versionCorreccionEsperada:0,claveOperacion:key,nombrePropuesto:name,motivo:'Prueba controlada'});
@@ -38,6 +38,23 @@ test('DOC130 N03: cualquier fallo distinto del conflicto previsto corta antes de
 });
 test('DOC130 N03: cero o dos ganadores no se aceptan',async()=>{
  for(const success of [false,true]){const f=fixture();f.driver={request:async()=>{if(success)return {};throw Error('PRIVATE');}};f.peer={request:f.driver.request};await assert.rejects(runNameCorrectionRace(f),/RACE_WINNER_NOT_UNIQUE/);assert.equal(f.calls.length,0);}
+});
+test('DOC130 N03: conserva ambas categorías de fallo sin mensajes, cookies o payloads',async()=>{
+ const f=fixture();f.driver={request:async()=>{throw Object.assign(Error('DOC111_OPERATION_NOT_CONFIRMED'),{httpStatus:409,serverCode:'CONFLICTO_REVISION',cookie:'PRIVATE'});}};
+ f.peer={request:async()=>{throw Error('DOC110_TRANSPORT_FAILED: CorregirNombreArchivo; PRIVATE_PASSWORD');}};
+ await assert.rejects(runNameCorrectionRace(f),error=>{
+  assert.deepEqual(error.raceDiagnostics,{winnerCount:0,responses:[{role:'OWNER',status:'REJECTED',code:'DOC111_OPERATION_NOT_CONFIRMED',httpStatus:409,serverCode:'CONFLICTO_REVISION'},{role:'PEER',status:'REJECTED',code:'TRANSPORT_FAILED',httpStatus:null,serverCode:null}]});
+  assert.doesNotMatch(JSON.stringify(error.raceDiagnostics),/PRIVATE|PASSWORD|cookie/);return /WINNER_NOT_UNIQUE/.test(error.message);
+ });assert.equal(f.calls.length,0);
+});
+test('DOC130 N03: dos respuestas confirmadas retienen conteo, nunca su cuerpo',async()=>{
+ const f=fixture();f.driver={request:async()=>({password:'PRIVATE'})};f.peer={request:f.driver.request};
+ await assert.rejects(runNameCorrectionRace(f),error=>{assert.equal(error.raceDiagnostics.winnerCount,2);assert.ok(error.raceDiagnostics.responses.every(r=>r.status==='CONFIRMED'&&r.httpStatus===200));assert.doesNotMatch(JSON.stringify(error.raceDiagnostics),/PRIVATE/);return true;});
+});
+test('DOC130 N03: diagnóstico saneado rechaza roles, conteos y códigos discordantes',()=>{
+ const value={winnerCount:1,responses:[{role:'OWNER',status:'CONFIRMED',code:'CONFIRMED',httpStatus:200,serverCode:null,password:'PRIVATE'},{role:'PEER',status:'REJECTED',code:'DOC111_OPERATION_NOT_CONFIRMED',httpStatus:409,serverCode:'CONFLICTO_REVISION'}],cookie:'PRIVATE'};
+ assert.doesNotMatch(JSON.stringify(safeRaceDiagnostics(value)),/PRIVATE|cookie|password/);
+ for(const change of [v=>v.winnerCount=0,v=>v.responses[0].role='PEER',v=>v.responses[1].serverCode='PRIVATE',v=>v.responses[0].code='UNKNOWN_FAILURE',v=>v.responses.pop()]){const v=structuredClone(value);change(v);assert.equal(safeRaceDiagnostics(v),null);}
 });
 test('DOC130 N03: revisiones distintas, misma clave, mismo nombre o falta de permiso no despachan',async()=>{
  for(const change of [f=>f.requests[1].revisionLoteEsperada++,f=>f.requests[1].claveOperacion='key-a',f=>f.requests[1].nombrePropuesto='a.pdf',f=>f.authorization.nameCorrection.write=false,f=>f.peer=f.driver]){

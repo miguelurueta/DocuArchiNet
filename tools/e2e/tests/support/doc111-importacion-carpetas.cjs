@@ -224,8 +224,13 @@ function createDriver(auth, profile, authorization, options = {}) {
     if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
+    // N03 real: IIS terminó las dos correcciones en32/42s; el límite30s
+    // cortaba ambas respuestas después de un único commit. Solo esta ventana
+    // ampliada usa90s; las demás operaciones conservan30s y cero retries.
+    const nameWindow=authorization?.nameCorrection?.windowId;
+    const extendedNameWait=operation==='CorregirNombreArchivo'&&/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait?90000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});

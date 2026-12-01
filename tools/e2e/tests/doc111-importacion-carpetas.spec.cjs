@@ -13,7 +13,7 @@ function scopeSha() {
   const files=dirs.flatMap(d=>fs.readdirSync(path.join(root,d)).filter(n=>/\.(vb|js|css)$/.test(n)).map(n=>d+'/'+n));
   files.push('tools/e2e/tests/support/doc111-degradation.cjs','tools/e2e/tests/support/doc110-missing-schema.cjs','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/tests/support/doc110-admin-navigation.cjs','tools/e2e/scripts/support/doc110-profile-schema-db.ps1','tools/e2e/scripts/run-workflow-e2e-platform.cjs');
   files.push('js/gestion/WebFormProducionDocumental.js','webservice/WebServiceImportacionCarpetas.asmx.vb','webservice/WebServiceImportacionCarpetas.Composicion.vb','generic_control/ImportacionCarpetasUpload.ashx.vb','tools/e2e/tests/support/doc111-partial-profile.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/doc111-importacion-carpetas.spec.cjs','tools/e2e/scripts/run-doc111-importacion-carpetas.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1');
-  files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
+  files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
   return crypto.createHash('sha256').update(JSON.stringify(files.sort().map(file=>({file,sha:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})))).digest('hex');
 }
 
@@ -94,7 +94,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
   }catch(error){
     const code = nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
     const observed=loginObservation(error?.loginObservation);
-    console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(stage==='LOGIN'&&observed?{loginObservation:observed}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
+    const race=nameProfile?require('./support/doc130-name-race.cjs').safeRaceDiagnostics(error?.raceDiagnostics):null;
+    console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(['LOGIN','LOGIN_PEER'].includes(stage)&&observed?{loginObservation:observed}:{}),...(race?{race}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
     throw new Error(code); // Sin causa/stack de HTTP, SQL, login o payloads privados.
   }finally{
     if(peerAuth)await peerAuth.context.close().catch(()=>{});

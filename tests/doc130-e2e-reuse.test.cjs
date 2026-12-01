@@ -17,6 +17,17 @@ test('DOC130 E2E: rechaza autorización anterior o recurso/nombre fuera de venta
  }
 });
 test('DOC130 E2E: transporte existente con clave/revisiones y maxRetries cero',async()=>{const f=await fixture();assert.deepEqual(await f.driver.request('CorregirNombreArchivo',input()),result());assert.equal(f.calls.length,1);assert.equal(f.calls[0].request.maxRetries,0);assert.equal(f.calls[0].request.maxRedirects,0);assert.deepEqual(f.calls[0].request.data.solicitud,input());});
+test('DOC130 E2E: solo la corrección de la ventana ampliada usa90s; v1 y lecturas mantienen30s',async()=>{
+ for(const extended of [true,false]){
+  const grant=authorization();grant.nameWindow=grant.nameCorrection.windowId;if(extended)grant.nameExtendedWindow=grant.nameWindow;
+  const f=await fixture({authorization:grant});await f.driver.request('CorregirNombreArchivo',input());assert.equal(f.calls[0].request.timeout,extended?90000:30000);assert.equal(f.calls[0].request.maxRetries,0);
+  await f.driver.request('ConsultarLote',{loteId:'20'});assert.equal(f.calls[1].request.timeout,30000);assert.equal(f.calls[1].request.maxRetries,0);
+ }
+});
+test('DOC130 E2E: una ventana ampliada distinta no amplía el tiempo de espera',async()=>{
+ const grant=authorization();grant.nameWindow=grant.nameCorrection.windowId;grant.nameExtendedWindow='b'.repeat(32);
+ const f=await fixture({authorization:grant});await f.driver.request('CorregirNombreArchivo',input());assert.equal(f.calls[0].request.timeout,30000);
+});
 test('DOC130 E2E: error de transporte detiene sin retry y no filtra detalle privado',async()=>{const f=await fixture({fail:true});await assert.rejects(f.driver.request('CorregirNombreArchivo',input()),e=>/Sin reintento/.test(e.message)&&!e.message.includes('PRIVATE_TRANSPORT'));assert.equal(f.calls.length,1);});
 test('DOC130 E2E: contrato cerrado y respuesta incompatible se rechazan',async()=>{assert.throws(()=>nameCorrectionRequest({...input(),empresa:'2'},true),/CONTRACT_INVALID/);assert.throws(()=>nameCorrectionRequest({...input(),revisionArchivoEsperada:0},true),/REVISION_INVALID/);const f=await fixture({result:{...result(),versionCorreccion:2}});await assert.rejects(f.driver.request('CorregirNombreArchivo',input()),/NAME_RESPONSE_INVALID/);assert.equal(f.calls.length,1);});
 test('DOC130 E2E: ventana de lectura no concede corrección',async()=>{const grant=authorization();grant.effects=false;grant.discardable=false;grant.nameCorrection.write=false;const f=await fixture({authorization:grant,readOnly:true});await assert.rejects(f.driver.request('CorregirNombreArchivo',input()),/READONLY_OPERATION_REQUIRED/);assert.equal(f.calls.length,0);});

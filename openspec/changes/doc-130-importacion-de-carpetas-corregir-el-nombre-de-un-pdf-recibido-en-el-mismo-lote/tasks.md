@@ -53,6 +53,8 @@ Implementación local: 31/33 tareas completas; E2E real y cierre integral abiert
 
 ## Continuación E2E — 2026-11-30
 
+N03 real sobre e47b74d7: ventana2eabdd063248451ca21660408bed3c27 CONSUMED_STOPPED, lote64/archivo4130;10 SELECT independientes confirmaron un ganador persistido y cero almacenamiento. IIS200/409 en32/42s superaron el timeout30s del conductor. Ajustado a90s solo para correcciones de la misma ventana ampliada, conservando30s/retry0 para el resto; diagnóstico saneado OWNER/PEER y189/189 locales PASS. No se relanzó E2E;5.6/5.10 siguen abiertas31/33. [Resultado y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-lote64-timeout-20261130.md).
+
 Preparación N03 posterior al lote63: manifiesto versión2 en el mismo CLI/spec, dos sesiones de cuenta141/empresa2, carrera y consulta tras entrega de acuse suprimida. 148/148 locales y `--check` PASS sin conexión; nueva ventana PENDING_AUTHORIZATION, con un lote/documento y tres versiones de corrección. La autorización anterior ya consumió su presupuesto. N01 otra cuenta/N04 recuperación/N05 histórico y 5.6/5.10 continúan abiertos. [Alcance y funciones](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-preparacion-20261130.md).
 
 Reutilizado el CLI/spec DOC111 mediante name-profile, controles DOC114, reapertura DOC119 y comprobador DOC117. 129/129 pruebas locales del soporte; subconjunto de un PDF preparado, sin conexiones, DDL ni despliegue. N01–N05 reales y cierre integral permanecen abiertos; 31/33. [Alcance ejecutable y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-e2e-reutilizacion-20261130.md).

@@ -9,6 +9,17 @@ const profile=()=>({...JSON.parse(fs.readFileSync(path.resolve(__dirname,'../too
 const authorization=()=>({environment:true,account:true,effects:true,discardable:true,select:true,nameWindow:windowId});
 const extendedManifest=()=>({...manifest(),version:2,raceNames:['carrera-a.pdf','carrera-b.pdf'],lostAckName:'final.pdf'});
 
+test('DOC130 E2E: el filtro del CLI conserva ambas respuestas de carrera y descarta campos privados',()=>{
+ const race={winnerCount:0,responses:[{role:'OWNER',status:'REJECTED',code:'DOC111_OPERATION_NOT_CONFIRMED',httpStatus:409,serverCode:'CONFLICTO_REVISION',cookie:'PRIVATE'},{role:'PEER',status:'REJECTED',code:'TRANSPORT_FAILED',httpStatus:null,serverCode:null}],password:'PRIVATE'};
+ const value={mode:'EXPEDIENTE',stage:'REC',code:'DOC111_NAME_RACE_WINNER_NOT_UNIQUE',race,body:'PRIVATE'},line=v=>'DOC111_REC_FAILURE='+JSON.stringify(v);
+ const safe=runner.safeFailure(line(value),'EXPEDIENTE');assert.equal(safe.race.winnerCount,0);assert.equal(safe.race.responses.length,2);assert.doesNotMatch(JSON.stringify(safe),/PRIVATE|cookie|password|body/);
+ assert.equal(runner.safeFailure(line({...value,race:{...race,winnerCount:2}}),'EXPEDIENTE').race,undefined);
+});
+test('DOC130 E2E: el fallo del segundo login conserva etapa y código cerrado',()=>{
+ const value=runner.safeFailure('DOC111_REC_FAILURE='+JSON.stringify({mode:'EXPEDIENTE',stage:'LOGIN_PEER',code:'DOC111_LOGIN_CREDENTIALS_REJECTED',password:'PRIVATE'}),'EXPEDIENTE');
+ assert.deepEqual(value,{mode:'EXPEDIENTE',stage:'LOGIN_PEER',code:'DOC111_LOGIN_CREDENTIALS_REJECTED'});
+});
+
 test('DOC130 E2E: manifiesto ampliado exige nombres distintos y contrato cerrado sin ampliar v1',()=>{
  assert.deepEqual(validateWindow(extendedManifest(),profile()),extendedManifest());
  for(const change of [m=>m.raceNames.pop(),m=>m.raceNames=['x.pdf','x.pdf'],m=>m.lostAckName=m.correctedName,m=>m.raceNames[0]='no.pdf\'',m=>m.version=3,m=>m.extra=true]){
