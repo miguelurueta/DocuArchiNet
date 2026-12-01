@@ -13,7 +13,7 @@ function scopeSha() {
   const files=dirs.flatMap(d=>fs.readdirSync(path.join(root,d)).filter(n=>/\.(vb|js|css)$/.test(n)).map(n=>d+'/'+n));
   files.push('tools/e2e/tests/support/doc111-degradation.cjs','tools/e2e/tests/support/doc110-missing-schema.cjs','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/tests/support/doc110-admin-navigation.cjs','tools/e2e/scripts/support/doc110-profile-schema-db.ps1','tools/e2e/scripts/run-workflow-e2e-platform.cjs');
   files.push('js/gestion/WebFormProducionDocumental.js','webservice/WebServiceImportacionCarpetas.asmx.vb','webservice/WebServiceImportacionCarpetas.Composicion.vb','generic_control/ImportacionCarpetasUpload.ashx.vb','tools/e2e/tests/support/doc111-partial-profile.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/doc111-importacion-carpetas.spec.cjs','tools/e2e/scripts/run-doc111-importacion-carpetas.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1');
-  files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
+  files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-continuation.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
   return crypto.createHash('sha256').update(JSON.stringify(files.sort().map(file=>({file,sha:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})))).digest('hex');
 }
 
@@ -33,13 +33,15 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     if(nameProfile){
       if(!['LOTE','EXPEDIENTE'].includes(mode)||diagnosticOnly||verifyLot||process.env.DOC111_E2E_RESUME_LOT||process.env.DOC111_E2E_PARTIAL_PROPOSAL||process.env.DOC111_E2E_DEGRADATION_PROFILE)throw Error('DOC111_NAME_SCOPE_INVALID');
       assertAuthorizations(authorization);
-      if(nameProfile.version===2&&process.env.DOC111_AUTH_NAME_EXTENDED!=='true')throw Error('DOC111_NAME_EXTENDED_AUTHORIZATION_REQUIRED');
+      if([2,3].includes(nameProfile.version)&&process.env.DOC111_AUTH_NAME_EXTENDED!=='true')throw Error('DOC111_NAME_EXTENDED_AUTHORIZATION_REQUIRED');
+      if(nameProfile.version===3&&process.env.DOC111_AUTH_NAME_EXISTING!=='true')throw Error('DOC111_NAME_EXISTING_AUTHORIZATION_REQUIRED');
       if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==nameProfile.dllSha256)throw Error('DOC111_NAME_RUNTIME_NOT_ACTIVATED');
       const store=require('../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();
       const lease=await store.acquire({contractId:'doc130-name-window',scope:'local',role:'single-file',resourceKey:nameProfile.windowId,generation:nameProfile.windowId});
       await store.consume(lease,nameProfile.windowId); // Consumida incluso si el primer SELECT falla.
       authorization.nameWindow=nameProfile.windowId;
-      if(nameProfile.version===2)authorization.nameExtendedWindow=nameProfile.windowId;
+      if([2,3].includes(nameProfile.version))authorization.nameExtendedWindow=nameProfile.windowId;
+      if(nameProfile.version===3)authorization.nameExistingWindow=nameProfile.windowId;
     }
     if(diagnosticOnly){if(!authorization.environment||!authorization.account)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
     else if(verifyLot){if(!authorization.environment||!authorization.account||!authorization.select||authorization.effects||authorization.discardable)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
@@ -63,7 +65,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
         if(await peerAuth.page.locator('#doc111-importacion').getAttribute('data-correccion-nombre')!=='1')throw Error('DOC111_NAME_RUNTIME_NOT_ACTIVATED');
       }
       stage='REC';
-      const result=await require('./support/doc130-correccion-nombre.cjs').runSingleFileWindow({auth,peerAuth,profile,bytes,manifest:nameProfile,authorization,query,onReference:reference=>console.log('DOC111_NAME_REFERENCE='+JSON.stringify({windowId:nameProfile.windowId,...reference})),onControl:control=>{if(control.kind==='POSTFLIGHT')console.log('DOC111_NAME_CONTROL='+JSON.stringify({windowId:nameProfile.windowId,status:control.status}));}});
+      const runNameWindow=nameProfile.version===3?require('./support/doc130-name-continuation.cjs').runExistingFileWindow:require('./support/doc130-correccion-nombre.cjs').runSingleFileWindow;
+      const result=await runNameWindow({auth,peerAuth,profile,bytes,manifest:nameProfile,authorization,query,onReference:reference=>console.log('DOC111_NAME_REFERENCE='+JSON.stringify({windowId:nameProfile.windowId,...reference})),onControl:control=>{if(control.kind==='POSTFLIGHT')console.log('DOC111_NAME_CONTROL='+JSON.stringify({windowId:nameProfile.windowId,status:control.status}));}});
       if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');
       console.log('DOC111_NAME_RESULT='+JSON.stringify({...result,head:code.head,codeSha256:code.scopeSha256,driverSha256}));return;
     }

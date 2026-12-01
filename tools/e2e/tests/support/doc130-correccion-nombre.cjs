@@ -9,6 +9,7 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC111_NAME_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const key=()=>crypto.randomBytes(16).toString('hex');
 function validateWindow(m,profile){
+ if(m?.version===3)return require('./doc130-name-continuation.cjs').validateExistingWindow(m,profile);
  shared.validateProfile(profile);
  const fields=['version','issueKey','windowId','actorRef','ambitoRef','originalName','correctedName','motivo','dllSha256'];
  if(m?.version===2)fields.push('raceNames','lostAckName');

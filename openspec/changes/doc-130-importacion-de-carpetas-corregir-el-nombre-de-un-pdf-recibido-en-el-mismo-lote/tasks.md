@@ -53,6 +53,8 @@ Implementación local: 31/33 tareas completas; E2E real y cierre integral abiert
 
 ## Continuación E2E — 2026-11-30
 
+Continuación expresa posterior: manifiesto3 en CLI/spec existente para los casos no ejecutados del mismo lote64/archivo4130; una corrección restante/acuse perdido/consulta/un almacenamiento,0 planes/lotes/expedientes/PDF nuevos y sin repetir carrera.199/199 locales PASS, sin cambiar5.6/5.10 ni31/33. [Alcance y funciones](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-continuacion-lote64-20261130.md).
+
 N03 real sobre e47b74d7: ventana2eabdd063248451ca21660408bed3c27 CONSUMED_STOPPED, lote64/archivo4130;10 SELECT independientes confirmaron un ganador persistido y cero almacenamiento. IIS200/409 en32/42s superaron el timeout30s del conductor. Ajustado a90s solo para correcciones de la misma ventana ampliada, conservando30s/retry0 para el resto; diagnóstico saneado OWNER/PEER y189/189 locales PASS. No se relanzó E2E;5.6/5.10 siguen abiertas31/33. [Resultado y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-lote64-timeout-20261130.md).
 
 Preparación N03 posterior al lote63: manifiesto versión2 en el mismo CLI/spec, dos sesiones de cuenta141/empresa2, carrera y consulta tras entrega de acuse suprimida. 148/148 locales y `--check` PASS sin conexión; nueva ventana PENDING_AUTHORIZATION, con un lote/documento y tres versiones de corrección. La autorización anterior ya consumió su presupuesto. N01 otra cuenta/N04 recuperación/N05 histórico y 5.6/5.10 continúan abiertos. [Alcance y funciones](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-n03-preparacion-20261130.md).

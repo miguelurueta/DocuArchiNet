@@ -74,7 +74,11 @@ async function main(args=process.argv.slice(2),runtime={}) {
       confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta de pruebas '+nameProfile.actorRef+' / empresa '+nameProfile.ambitoRef;
       confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; una corrección y un almacenamiento; primer fallo detiene sin retry';
       if(nameProfile.version===2)confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan, lote, expediente y PDF nuevos; dos sesiones de la misma cuenta; cuatro solicitudes de corrección (tres versiones y un conflicto previsto), supresión de un acuse al cliente y un almacenamiento; primer fallo inesperado detiene sin retry';
-      confirmations.find(([k])=>k==='discardable')[1]='Confirma que la raíz DOC130 y el PDF del perfil son descartables autorizados; se conservarán al terminar';
+      if(nameProfile.version===3){
+        confirmations.find(([k])=>k==='effects')[1]='Autoriza continuar exclusivamente lote '+nameProfile.existing.loteId+'/archivo '+nameProfile.existing.archivoId+': una corrección con acuse perdido por entrega al cliente, consulta de su clave y un almacenamiento; cero nuevos planes/lotes/expedientes/PDF, sin repetir carrera ni retry';
+        confirmations.find(([k])=>k==='discardable')[1]='Confirma conservar el lote existente y sus dos correcciones; esta ventana solo consume la corrección y almacenamiento pendientes';
+      }
+      if(nameProfile.version!==3)confirmations.find(([k])=>k==='discardable')[1]='Confirma que la raíz DOC130 y el PDF del perfil son descartables autorizados; se conservarán al terminar';
     }
     if(degradationProfile){const entry=confirmations.find(([key])=>key==='effects');entry[1]='Autoriza ocultar/restaurar exclusivamente ra_integracion_evento y almacenar/incorporar un PDF en el expediente 467, conservando recursos y lotes 2 a 5';confirmations.find(([key])=>key==='discardable')[1]='Confirma que el expediente de pruebas 467 y el PDF son recursos autorizados; se conservaran al terminar';}
     for(const [key,label] of confirmations)await confirm(authorization,key,label);
@@ -91,7 +95,8 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_PARTIAL_PROPOSAL:partialProposal?JSON.stringify(partialProposal):'',
       DOC111_E2E_DEGRADATION_PROFILE:degradationProfile?JSON.stringify(degradationProfile):'',
       DOC111_E2E_NAME_PROFILE:nameProfile?JSON.stringify(nameProfile):'',
-      DOC111_AUTH_NAME_EXTENDED:String(nameProfile?.version===2&&authorization.effects==='true'),
+      DOC111_AUTH_NAME_EXTENDED:String([2,3].includes(nameProfile?.version)&&authorization.effects==='true'),
+      DOC111_AUTH_NAME_EXISTING:String(nameProfile?.version===3&&authorization.effects==='true'),
       DOC111_E2E_USER:secrets.user,DOC111_E2E_PASSWORD:secrets.password,
       DOC111_E2E_ODBC_DSN:profile.odbcDsn,DOC111_DA_E2E_ODBC_DSN:profile.docuarchiOdbcDsn,
       DOC111_E2E_MYSQL_USER:secrets.dbUser,DOC111_E2E_MYSQL_PASSWORD:secrets.dbPassword,
@@ -179,12 +184,18 @@ function safeNameReference(line,mode,manifest){
  const prefix='DOC111_NAME_REFERENCE=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!['LOTE','EXPEDIENTE'].includes(mode)||!line.startsWith(prefix))return null;
  let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
  const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
+ if(manifest.version===3&&(['loteId','archivoId','raizId'].some(k=>value[k]!==undefined&&value[k]!==manifest.existing[k])||value.planId!==undefined))return null;
  if(value.windowId!==manifest.windowId||!['planId','loteId','archivoId','raizId'].some(k=>id(value[k])))return null;
  return {windowId:manifest.windowId,...Object.fromEntries(['planId','loteId','archivoId','raizId'].filter(k=>id(value[k])).map(k=>[k,value[k]]))};
 }
 function safeNameResult(line,mode,manifest){
  const prefix='DOC111_NAME_RESULT=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!['LOTE','EXPEDIENTE'].includes(mode)||!line.startsWith(prefix))return null;
  let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ if(manifest.version===3){
+  const e=manifest.existing,trueFlags=['continuation','ownerRead','storageByIds','originalPreserved','lostAck'],falseFlags=['roundTrip','concurrency','otherAccount','recovery'];
+  if(value.status!=='PASS'||value.mode!==mode||value.windowId!==manifest.windowId||value.loteId!==e?.loteId||value.archivoId!==e?.archivoId||value.roots!==0||value.documents!==1||value.corrections!==1||value.totalCorrections!==3||!trueFlags.every(k=>value[k]===true)||!falseFlags.every(k=>value[k]===false)||!/^[a-f0-9]{40}$/.test(value.head)||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(value[k])))return null;
+  return {status:'PASS',mode,windowId:manifest.windowId,loteId:e.loteId,archivoId:e.archivoId,roots:0,documents:1,corrections:1,totalCorrections:3,...Object.fromEntries(trueFlags.map(k=>[k,true])),...Object.fromEntries(falseFlags.map(k=>[k,false])),head:value.head,codeSha256:value.codeSha256,driverSha256:value.driverSha256};
+ }
  const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
  const flags=['ownerRead','roundTrip','storageByIds','originalPreserved'];
  const extended=manifest.version===2,corrections=extended?3:1;
