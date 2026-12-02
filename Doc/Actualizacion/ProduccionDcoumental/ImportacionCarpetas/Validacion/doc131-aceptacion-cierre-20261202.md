@@ -1,5 +1,11 @@
 # DOC-131 — Aceptación acotada y cierre técnico local
 
+## Sincronización y archivo local — 2026-12-02
+
+El usuario eligió «sincroniza». Se creó la [especificación principal](../../../../../openspec/specs/importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/spec.md), con el propósito, los **12 requisitos y 35 escenarios** del delta aceptado, sin modificar otras capacidades. La validación estricta pasó antes del traslado.
+
+El cambio quedó en [el archivo OpenSpec fechado](../../../../../openspec/changes/archive/2026-12-02-doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/tasks.md), con sus siete archivos y 39/39 tareas. Se ajustaron los enlaces documentales por el traslado y se conservó íntegro el contexto Jira. La aceptación con límites permanece vigente. Esta operación documental no ejecutó otra E2E ni modificó el lote 65. Publicación, merge y cierre Jira siguen pendientes; los apartados siguientes conservan el corte anterior a la sincronización.
+
 ## Decisión expresa
 
 El usuario respondió **«acepto»** el2026-12-02 a la propuesta de avanzar al cierre con evidencia acumulada, dejando declaradas sin nueva E2E las variantes de otra cuenta, acuse perdido, consultas solapadas e historial inicialmente vacío. Se aplica esa decisión únicamente a DOC131; no se heredan las autorizaciones o exclusiones de DOC130.

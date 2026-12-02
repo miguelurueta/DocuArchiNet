@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: especificación sincronizada y cambio archivado — 2026-12-02
+
+Elección expresa «sincroniza»: especificación principal con 12 requisitos y 35 escenarios, validación estricta PASS y archivo local fechado 2026-12-02, siete archivos/39 tareas conservados. [Acta y rutas actuales](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La aceptación acotada y los límites reales permanecen vigentes. Sin nueva E2E, conexiones, DDL o despliegue. No repetir ventanas consumidas ni operar nuevamente sobre 65/4131. Publicación/merge/Jira pendientes. Los cortes inferiores conservan la evolución anterior.
+
 ## DOC131: aceptación acotada expresa y cierre técnico local — 2026-12-02
 
 Usuario «acepto» sobre la propuesta DOC131: cobertura acumulada y límites reales D02–D05 aceptados, sin nueva E2E de otra cuenta/acuse perdido/solapamiento/vacío inicial. Matriz ACCEPTED_WITH_LIMITS, campos reales PARTIAL conservados;5.10 completada por esa decisión y6.3 por entrega técnica local,39/39. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La decisión no hereda permisos DOC130 ni autoriza repetir ventanas/almacenamiento del lote65.

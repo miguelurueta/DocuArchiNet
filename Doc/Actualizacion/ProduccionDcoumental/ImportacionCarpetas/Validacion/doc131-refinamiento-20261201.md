@@ -1,6 +1,6 @@
 # DOC131 — Refinamiento,2026-12-01
 
-Inspección sobre `52722329` en la carpeta principal. [Cambio activo](../../../../../openspec/changes/doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/design.md). Doce decisiones y requisitos,35 escenarios,39 tareas de producto abiertas (12 S/27 M). Ningún cambio funcional, conexión a aplicación/BD, E2E real, DDL o despliegue.
+Inspección sobre `52722329` en la carpeta principal. [Cambio activo](../../../../../openspec/changes/archive/2026-12-02-doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/design.md). Doce decisiones y requisitos,35 escenarios,39 tareas de producto abiertas (12 S/27 M). Ningún cambio funcional, conexión a aplicación/BD, E2E real, DDL o despliegue.
 
 ## Hallazgos y decisión
 
