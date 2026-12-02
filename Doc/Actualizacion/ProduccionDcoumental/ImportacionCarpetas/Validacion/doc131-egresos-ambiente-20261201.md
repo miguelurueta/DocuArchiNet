@@ -1,5 +1,29 @@
 # DOC-131 — Material local de Egresos preparado, 2026-12-01
 
+## Resultado real: parada por presupuesto HTTP
+
+La autorización explícita «autorizado» se registró para la ventana9d4c349bd739aac4418b56bd4a2f005b y el candidato70a26b5d. Dos consolas anteriores terminaron durante entrada privada, sin iniciar el hijo E2E; sus registros se conservaron en console-attempt-01/02. La tercera ejecutó una sola ventana real: consola2026-12-02T00:31:06.721Z–00:35:36.290Z (hora Bogotá2026-12-01), resultado **CONSUMED_STOPPED**, exit2, secretos liberados. No repetir esta autorización, plan ni comandos.
+
+| Evidencia conservada | Resultado |
+| --- | --- |
+| Referencias |Plan117, lote65, raíz88, archivo4131; los mensajes duplicados repiten el mismo ID y no acreditan otra creación |
+| Presupuesto nativo |600 HTTP,57 SELECT,2 sesiones; firstCode LIMIT_HTTP; retry0 |
+| Fallo público del guion |DOC111_REOPEN_FAILED, etapa REC |
+| Control final |COMPLETE; comprobación de deltas acotados y lectura de nombre, sin reenvíos |
+| Resultado global |Sin DOC111_EGRESOS_RESULT/PASS;5.10 y6.3 siguen abiertas,37/39 |
+
+El contador600 es el presupuesto global del ejecutor, incluyendo navegador y API, no600 PDFs ni600 intentos de almacenamiento. El corte por presupuesto cierra los contextos; la reapertura captura ese cierre como REOPEN_FAILED. No hay evidencia de un bloqueo de perfil causado por esta parada.
+
+La secuencia productiva y los57 SELECT sitúan el fallo en la reapertura del round-trip de corrección, antes de ALMACENAR. Para llegar a ese punto el recorrido ya validó recepción/hash, creación confirmada de un expediente, materialización, rechazo409/CONFLICTO_REVISION con registro REGISTRADO, invariantes SELECT tras el rechazo y la misma observación INCIERTO tras reabrir y consultar desde la segunda sesión. La corrección posterior se envió con otra clave y devolvió un resultado validado. Son garantías parciales del flujo hasta la parada, no aceptación integral ni prueba física de un documento almacenado. Los contadores no son una traza nativa por etapa; la ubicación del fallo se deduce del código del recorrido y se contrasta con el log existente.
+
+Se leyó únicamente el log IIS existente u_ex261202.log, sin HTTP/login/SELECT nuevos. En el intervalo de consola y dentro de la aplicación se observaron574 solicitudes:405 estáticas,127 de otras categorías de recursos,10 de página,8 de otros servicios y24 de API de importación. Incluye recepción200, dos AvanzarLote200, CorregirNombreArchivo409 a00:34:00Z, consultas diagnósticas200 y CorregirNombreArchivo200 a00:35:11Z; no hay un tercer AvanzarLote en el intervalo. Las múltiples cargas de página consumen gran parte del presupuesto. Ese subconjunto temporal no identifica por sí solo cada solicitud de los600 contados: puede incluir actividad simultánea y omitir recursos externos. No se reconstruyen cookies, cuerpos o referencias diagnósticas desde URLs.
+
+Los SELECT del postflight comprobaron límites0..1 para plan/lote/expediente/documento y pudieron leer snapshotNombre. Como su sobre saneado conserva solo COMPLETE, no publica valores finales de esos conteos, identidad de expediente, revisión, corrección o filas diagnósticas. No se convierten esos datos no conservados en evidencia inventada. Desde la parada no se han hecho nuevas consultas de base de datos o reanudaciones. El runner no alcanzó su solicitud ALMACENAR; la confirmación física final por SELECT independiente sigue pendiente.
+
+Próximo alcance propuesto: comprobar por lectura exclusivamente plan117/lote65/raíz88/archivo4131 y sus diagnósticos, original SHA y corrección vigente. Solo después, si la evidencia actual lo permite, continuar el mismo archivo con un único almacenamiento; cero nuevos planes/lotes/raíces/PDF, cero nuevas correcciones y sin replay del rechazo. Reutilizar controles DOC117/DOC131 y reducir recargas redundantes en el recorrido siguiente; no elevar silenciosamente600 ni volver a consumir esta ventana. La continuación requiere una propuesta ejecutable y una ventana autorizada propia, con credenciales privadas nuevas. No se ha preparado ni lanzado otra ventana en esta revisión.
+
+Originales excluidos: execution-summary.json, safe-output.log, console-exit.json, approval.json y claim del ejecutor, conservados en `.tmp/doc131-egresos-9d4c349bd739/` y el almacén de leases existente. Revisión saneada: iis-review.json; estado derivado: window-state.json. No hubo cambios de producto, DLL, perfiles, DDL o datos durante el análisis posterior; no se reejecutaron suites locales sin cambios de código.
+
 ## Continuación: recorrido productor preparado
 
 Tras «continua», se completó la composición del productor en el CLI/spec DOC111 actuales mediante `--egresos-profile`. El estado vigente es **PREPARED_NOT_AUTHORIZED**: sin claim consumido, login, HTTP, SELECT real, lote, documento, DDL o despliegue. Las secciones inferiores conservan el corte de preparación del material, anterior a esta ampliación.

@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: Egresos real detenido, ventana consumida — 2026-12-01
+
+9d4c349bd739aac4418b56bd4a2f005b CONSUMED_STOPPED sobre70a26b5d: plan117/lote65/raíz88/archivo4131,600HTTP/57SELECT/2sesiones, firstCode LIMIT_HTTP y fallo DOC111_REOPEN_FAILED, postflight COMPLETE, exit2/secretos liberados. El recorrido alcanzó corrección200 tras rechazo409 e historial leído tras reabrir/nueva sesión; parada en la reapertura posterior, sin llegar al ALMACENAR del guion. Sin resultado global PASS ni prueba física final por IDs;37/39. No repetir plan/recepción/creación/materialización/correcciones ni reabrir esta autorización.
+
+[Resultado, garantías parciales y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md#resultado-real-parada-por-presupuesto-http). Log existente revisado sin conexiones:574 peticiones del intervalo en la aplicación,405 estáticas; confirma409/200 de corrección y dos Avanzar, no tercero. No equivale a atribución nativa de todos los600 HTTP. Postflight valida deltas0..1 pero no conservó conteos/filas en salida pública. Credenciales ya liberadas; proponer lectura y continuación sobre65/4131 en ventana propia, cero nuevos recursos/correcciones, antes de solicitar autorización. Nada nuevo lanzado en esta revisión. Los cortes inferiores conservan la preparación previa.
+
 ## DOC131: productor Egresos compuesto — 2026-12-01
 
 `--egresos-profile` amplía el CLI/spec DOC111 existente: rechazo409/CONFLICTO_REVISION, historial INCIERTO tras reapertura/nueva sesión de la misma cuenta, corrección explícita distinta y un guardado confirmado por IDs DOC117. Ventana9d4c349bd739aac4418b56bd4a2f005b PREPARED_NOT_AUTHORIZED, sin claim/login/conexiones/efectos reales. Perfil/manifiesto/argumentos excluidos en `.tmp/doc131-egresos-9d4c349bd739/`; PDF real/--check PASS. No lanzar el manifiesto material.json como DTO del runner.
