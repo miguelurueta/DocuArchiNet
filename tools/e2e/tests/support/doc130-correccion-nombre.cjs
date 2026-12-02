@@ -9,6 +9,7 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC111_NAME_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const key=()=>crypto.randomBytes(16).toString('hex');
 function validateWindow(m,profile){
+ if(m?.issueKey==='DOC-132')return require('./doc132-nombre-listado.cjs').validateWindow(m,profile);
  if(m?.issueKey==='DOC-131')return require('./doc131-egresos.cjs').validateWindow(m,profile);
  if(m?.version===3)return require('./doc130-name-continuation.cjs').validateExistingWindow(m,profile);
  shared.validateProfile(profile);
@@ -86,7 +87,7 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
   const stored=await driver.request('AvanzarLote',{loteId,recursoId:archivoId,fase:'ALMACENAR',revisionEsperada:file.revision,claveOperacion:key()});
   check(stored.archivoId===archivoId&&stored.loteId===loteId,'STORAGE_SCOPE_CHANGED');
   const view=await controls.snapshot(loteId);
-  await verifyCorrectedNameStorage(controls,view,root.recursoId,stored,expected,effectiveName);
+ await verifyCorrectedNameStorage(controls,view,root.recursoId,stored,expected,effectiveName,manifest.issueKey==='DOC-132'?manifest.listingName:undefined);
   const afterStore=await controls.snapshotNombre(loteId,archivoId);
   check(JSON.stringify(beforeStore.original)===JSON.stringify(afterStore.original)&&beforeStore.detencion===afterStore.detencion,'ORIGINAL_CHANGED');
   const confirmed=view.attempts.filter(t=>t.fase==='ALMACENAR'&&String(t.archivo_id)===archivoId);

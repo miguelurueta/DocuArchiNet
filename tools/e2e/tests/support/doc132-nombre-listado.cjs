@@ -1,0 +1,90 @@
+'use strict';
+// Orquestación sobre DOC111/114/117/130; login, HTTP, carga y SQL son compartidos.
+const shared=require('./doc111-importacion-carpetas.cjs');
+const {createPlanControls}=require('./doc114-plan-importacion.cjs');
+const {createProfileAdministrator,equalProfileData:equal,normalizeProfileRules:rules}=require('./doc111-partial-profile.cjs');
+const check=(ok,c)=>{if(!ok)throw Error('DOC111_LISTING_'+c);};
+const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');return rows[0];};
+const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
+const NAME={Modo:'SEGMENTOS',Separador:'-',Posiciones:[1,3],QuitarExtension:true};
+function validateWindow(m,p){
+ shared.validateProfile(p);const keys=['version','issueKey','windowId','actorRef','ambitoRef','dllSha256','sourceProfileId','sourceVersionId','originalName','correctedName','listingName','motivo'];
+ check(m&&Object.keys(m).length===keys.length&&keys.every(k=>Object.hasOwn(m,k))&&m.version===1&&m.issueKey==='DOC-132','WINDOW_INVALID');
+ check(/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||'')&&m.actorRef==='141'&&m.ambitoRef==='2','WINDOW_INVALID');
+ check(p.baseUrl==='https://localhost/GestionDocumental-Docuarchi.net/'&&p.module==='GESTOR'&&p.nivelRef==='7'&&p.mode==='EXPEDIENTE'&&m.sourceProfileId==='26'&&m.sourceVersionId==='40'&&id(p.versionId),'SCOPE_CHANGED');
+ check(p.rootNames[0]==='DOC132'+m.windowId.slice(0,12)+'-20261202'&&p.rootNames[1]==='UNUSED-NOT-SENT','ROOT_CHANGED');
+ check(m.originalName==='001-79-2026-CLIENTE.pdf'&&m.correctedName==='001-79-2026-CORREGIDO.pdf'&&m.listingName==='79-CLIENTE'&&typeof m.motivo==='string'&&m.motivo.length>0&&m.motivo.length<=500,'NAME_CHANGED');
+ return m;
+}
+async function qualify(query,m,p,login){
+ validateWindow(m,p);check(typeof login==='string'&&login.length>0,'ACCOUNT_REQUIRED');
+ const user=one(await query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',[m.actorRef,login]));
+ check(String(user.actor)===m.actorRef&&String(user.company)===m.ambitoRef&&String(user.active)==='1'&&String(user.allowed)==='1','ACCOUNT_CHANGED');
+ const origins=[];for(const origin of ['RA','DA'])origins.push(one(await query(origin,'SELECT DATABASE() AS db,@@hostname AS host,@@port AS port,@@server_id AS instance',[])));
+ check(origins.every(v=>['db','host','port','instance'].every(k=>v[k]!=null&&String(v[k]).length>0))&&equal(origins[0],origins[1]),'ORIGIN_NOT_PROVEN');
+ const column=one(await query('DA',"SELECT c.DATA_TYPE,c.CHARACTER_MAXIMUM_LENGTH,c.CHARACTER_SET_NAME,t.ENGINE,t.TABLE_TYPE FROM information_schema.COLUMNS c INNER JOIN information_schema.TABLES t ON t.TABLE_SCHEMA=c.TABLE_SCHEMA AND t.TABLE_NAME=c.TABLE_NAME WHERE c.TABLE_SCHEMA=DATABASE() AND c.TABLE_NAME='registro_producion_documental' AND c.COLUMN_NAME='SEGUNDO_NOMBRE_DOCUMENTO' LIMIT 2",[]));
+ check(column.ENGINE==='InnoDB'&&column.TABLE_TYPE==='BASE TABLE'&&['varchar','char','text','mediumtext','longtext','tinytext'].includes(column.DATA_TYPE)&&Number(column.CHARACTER_MAXIMUM_LENGTH)>=m.listingName.length&&['utf8','latin1','ascii'].includes(column.CHARACTER_SET_NAME),'CAPACITY_NOT_AVAILABLE');
+ const absent=one(await query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',[p.expectations[0].codigo,m.actorRef,m.ambitoRef]));check(String(absent.total)==='0','ROOT_ALREADY_PRESENT');
+}
+function validateSource(source,m){
+ check(source?.PerfilId===m.sourceProfileId&&source.AmbitoRef===m.ambitoRef&&source.Activo===true&&source.Version?.VersionId===m.sourceVersionId&&source.Version.Estado==='PUBLICADA','SOURCE_CHANGED');
+ const cfg=source.Version.Configuracion,rr=source.Version.Reglas;
+ check(cfg.GabineteId===10&&cfg.ModoIntegridad==='COMPLETO_OBLIGATORIO'&&cfg.AmbitoIntegridad==='EXPEDIENTE'&&cfg.NombreListadoDocumental==null&&Array.isArray(rr)&&rr.length===5,'SOURCE_CHANGED');
+ const r=(type,ref)=>one(rr.filter(x=>x.DestinoTipo===type&&x.DestinoRef===ref));
+ const code=r('CAMPO_EXPEDIENTE','CODIGO'),name=r('CAMPO_EXPEDIENTE','NOMBRE'),date=r('CAMPO_EXPEDIENTE','FECHA_INICIAL'),type=r('TIPOLOGIA','TIPO_DOCUMENTAL'),deferred=r('INDICE_GABINETE','14');
+ check(code.FuenteTipo==='CARPETA'&&code.Extraccion==='SEGMENTO'&&code.Separador==='-'&&code.Posicion===0&&name.FuenteTipo==='CARPETA'&&name.Extraccion==='COMPLETO','SOURCE_RULE_CHANGED');
+ check(date.FuenteTipo==='CARPETA'&&date.Extraccion==='SEGMENTO'&&date.Posicion===1&&date.Separador==='-'&&date.FormatoFecha==='yyyyMMdd'&&type.FuenteTipo==='ARCHIVO'&&type.Extraccion==='SEGMENTO'&&type.Separador==='-'&&type.Posicion===1&&type.QuitarExtension===true,'SOURCE_RULE_CHANGED');
+ check(deferred.FuenteTipo==='EXPEDIENTE'&&deferred.PropiedadExpediente==='ID'&&deferred.EtapaResolucion==='TRAS_EXPEDIENTE','SOURCE_RULE_CHANGED');return source;
+}
+async function runWindow({auth,profile,bytes,manifest:m,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
+ validateWindow(m,profile);shared.assertAuthorizations(authorization);check(authorization.listingWindow===m.windowId,'AUTHORIZATION_REQUIRED');
+ const admin=factories.admin||await createProfileAdministrator(auth,profile);
+ const source=validateSource(await admin.call('ObtenerPerfil',{perfilId:m.sourceProfileId,versionId:m.sourceVersionId}),m),sourceText=JSON.stringify(source);
+ const code='DOC132_'+m.windowId.slice(0,12).toUpperCase(),title='DOC132 listado '+m.windowId.slice(0,12);
+ const existing=await admin.call('ListarPerfiles',{codigo:code,pagina:1,tamanoPagina:2});check(existing.Total===0&&existing.Elementos?.length===0,'PROFILE_ALREADY_EXISTS');
+ let created,firstError,result,lostAck=false,recovery=false;
+ const configuration={...structuredClone(source.Version.Configuracion),NombreVisible:title,NombreListadoDocumental:structuredClone(NAME)},wantedRules=source.Version.Reglas.map(r=>({...r,ReglaId:null}));
+ try{
+  let p=await admin.call('CrearPerfil',{codigo:code,nombre:title,descripcion:'Prueba DOC132 autorizada; conservar recursos.'});
+  check(id(p?.PerfilId)&&id(p?.Version?.VersionId)&&p.PerfilId!==m.sourceProfileId&&p.Version.PerfilId===p.PerfilId,'PROFILE_NOT_CONFIRMED');created={perfilId:p.PerfilId,versionId:p.Version.VersionId};onReference(created);
+  const identity=()=>check(p?.PerfilId===created.perfilId&&p.Version?.VersionId===created.versionId&&p.AmbitoRef===m.ambitoRef,'PROFILE_NOT_CONFIRMED');
+  p=await admin.call('GuardarBorrador',{...created,revisionVersionEsperada:p.Version.Revision,configuracion:configuration,reglas:wantedRules});identity();
+  check(equal(p.Version.Configuracion,configuration)&&equal(rules(p.Version.Reglas),rules(wantedRules)),'PROFILE_CONTENT_CHANGED');
+  p=await admin.call('PublicarVersion',{...created,revisionPerfilEsperada:p.Revision,revisionVersionEsperada:p.Version.Revision});identity();check(p.Version.Estado==='PUBLICADA','PROFILE_NOT_PUBLISHED');
+  if(p.Activo!==true){p=await admin.call('CambiarDisponibilidad',{perfilId:created.perfilId,revisionPerfilEsperada:p.Revision,activo:true});identity();}
+  check(p.Activo===true,'PROFILE_INACTIVE');
+  profile={...profile,versionId:created.versionId};const grant={...authorization,nameWindow:m.windowId};
+  const baseControls=(factories.createSelectControls||shared.createSelectControls)(query);
+  const controls={...baseControls,verifyKnownDocument:async(view,rootId,stored,expected,technical,listing)=>{const identity=JSON.parse(one(view.roots.filter(r=>String(r.raiz_id)===rootId)).identidad_expediente_doc);const resolved=structuredClone(expected);check(resolved.indices.length===1&&resolved.indices[0].referencia==='14'&&resolved.indices[0].valor==='CONFIRMED_EXPEDIENTE_ID','DEFERRED_EXPECTATION_CHANGED');resolved.indices[0].valor=identity.ExpedienteId;return baseControls.verifyKnownDocument(view,rootId,stored,resolved,technical,listing);}};
+  const planFactory=factories.createPlanControls||createPlanControls;
+  const wrappedPlans=(...args)=>{const c=planFactory(...args);return {...c,verifyPlan:async(plan,request)=>{const item=one(plan.resultado.Elementos.filter(e=>e.Ambito==='ARCHIVO'&&e.ArchivoIdCliente==='a1'));check(item.NombreListadoDocumental===m.listingName&&equal(plan.snapshot.Configuracion.NombreListadoDocumental,NAME),'PLAN_TARGET_CHANGED');return c.verifyPlan(plan,request);}};};
+  const driverFactory=(...args)=>{const d=(factories.createDriver||shared.createDriver)(...args);return {...d,request:async(op,payload,...rest)=>{
+   if(op!=='AvanzarLote'||payload.fase!=='ALMACENAR')return d.request(op,payload,...rest);
+   check(!lostAck,'SECOND_STORAGE_FORBIDDEN');const withheld=await d.request(op,payload,...rest);check(withheld.estado==='CONFIRMADO','STORAGE_NOT_CONFIRMED');lostAck=true;
+   // Retener la primera entrega al consumidor. La recuperación toma IDs del
+   // checkpoint por SELECT, nunca reenvía AvanzarLote ni deduce por el nombre.
+   const view=await controls.snapshot(payload.loteId),attempt=one(view.attempts.filter(i=>String(i.archivo_id)===payload.recursoId&&i.fase==='ALMACENAR'));
+   check(attempt.estado==='CONFIRMADO'&&id(String(attempt.intento_id)),'CHECKPOINT_NOT_CONFIRMED');const before=JSON.stringify(view);
+   const reconciled=await d.request('ReconciliarRecurso',{loteId:payload.loteId,intentoId:String(attempt.intento_id),revisionEsperada:Number(view.lot.revision)});
+   check(reconciled.resuelta===true&&reconciled.repeticion===true&&reconciled.estado==='CONFIRMADO'&&id(reconciled.documentoId)&&id(reconciled.inventarioId),'RECOVERY_NOT_CONFIRMED');
+   check(JSON.stringify(await controls.snapshot(payload.loteId))===before,'RECOVERY_CHANGED_CHECKPOINT');recovery=true;
+   return {loteId:payload.loteId,archivoId:payload.recursoId,estado:reconciled.estado,documentoId:reconciled.documentoId,inventarioId:reconciled.inventarioId};
+  }};};
+  result=await (factories.runSingleFileWindow||require('./doc130-correccion-nombre.cjs').runSingleFileWindow)({auth,profile,bytes,manifest:m,authorization:grant,query,onReference,onControl,factories:{createDriver:driverFactory,createSelectControls:()=>controls,createPlanControls:wrappedPlans}});
+  check(lostAck&&recovery,'RECOVERY_NOT_EXERCISED');
+  const verifyDriver=(factories.createDriver||shared.createDriver)(auth,profile,grant);await verifyDriver.refreshToken();await verifyDriver.reopen(result.loteId);
+  const before=await controls.snapshot(result.loteId);await verifyDriver.request('ConsultarLote',{loteId:result.loteId});check(JSON.stringify(await controls.snapshot(result.loteId))===JSON.stringify(before),'REOPEN_CHANGED_CHECKPOINT');
+  return {...result,...created,listingVerified:true,sourceProfilePreserved:true,lostAck:true,recovery:true,reopenUnchanged:true,newProfiles:1};
+ }catch(e){firstError=e;throw e;}
+ finally{let status='FAILED';try{check(JSON.stringify(await admin.call('ObtenerPerfil',{perfilId:m.sourceProfileId,versionId:m.sourceVersionId}))===sourceText,'SOURCE_MUTATED');status='COMPLETE';}catch(e){if(!firstError)throw e;}finally{onControl({kind:'SOURCE_POSTFLIGHT',status});}}
+}
+function safeResult(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const prefix='DOC111_LISTING_RESULT=';if(!line.startsWith(prefix))return null;let v;try{v=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ const flags=['listingVerified','sourceProfilePreserved','lostAck','recovery','reopenUnchanged','storageByIds','originalPreserved'];if(v.status!=='PASS'||v.windowId!==m.windowId||!['loteId','archivoId','perfilId','versionId'].every(k=>id(v[k]))||v.roots!==1||v.documents!==1||v.corrections!==1||!flags.every(k=>v[k]===true)||v.newProfiles!==1||!/^[a-f0-9]{40}$/.test(v.head)||!['driverSha256','codeSha256','dllSha256'].every(k=>/^[a-f0-9]{64}$/.test(v[k])))return null;
+ return Object.fromEntries(['status','windowId','loteId','archivoId','perfilId','versionId','roots','documents','corrections','newProfiles',...flags,'head','codeSha256','driverSha256','dllSha256'].map(k=>[k,v[k]]));}
+function safeMarker(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const match=/^(DOC111_LISTING_REFERENCE|DOC111_LISTING_CONTROL|DOC111_LISTING_BUDGET)=(.+)$/.exec(line);if(!match)return null;let v;try{v=JSON.parse(match[2]);}catch{return null;}if(v.windowId!==m.windowId)return null;
+ if(match[1].endsWith('REFERENCE')){const keys=['planId','loteId','archivoId','raizId','perfilId','versionId'].filter(k=>Object.hasOwn(v,k));if(!keys.length||!keys.every(k=>id(v[k])))return null;return {prefix:match[1],kind:'REFERENCE',value:{windowId:m.windowId,...Object.fromEntries(keys.map(k=>[k,v[k]]))}};}
+ if(match[1].endsWith('CONTROL')){if(!['POSTFLIGHT','SOURCE_POSTFLIGHT'].includes(v.kind)||!['COMPLETE','FAILED'].includes(v.status))return null;return {prefix:match[1],kind:'CONTROL',value:{windowId:m.windowId,kind:v.kind,status:v.status}};}
+ if(!['http','select','sessions'].every(k=>Number.isInteger(v[k])&&v[k]>=0)||v.http>600||v.select>180||v.sessions>1||typeof v.stopped!=='boolean')return null;
+ return {prefix:match[1],kind:'BUDGET',value:{windowId:m.windowId,http:v.http,select:v.select,sessions:v.sessions,stopped:v.stopped}};
+}
+module.exports={NAME,validateWindow,validateSource,qualify,runWindow,safeResult,safeMarker};

@@ -40,7 +40,7 @@ function nameCorrectionRequest(value, mutation=false) {
 }
 function assertNameCorrectionAuthorization(authorization,request,mutation=false){
   const scope=authorization?.nameCorrection;
-  const issueAuthorized=scope?.issueKey==='DOC-130'||scope?.issueKey==='DOC-131'&&authorization.egresosWindow===scope.windowId;
+  const issueAuthorized=scope?.issueKey==='DOC-130'||scope?.issueKey==='DOC-131'&&authorization.egresosWindow===scope.windowId||scope?.issueKey==='DOC-132'&&authorization.listingWindow===scope.windowId;
   check(authorization?.environment===true&&authorization.account===true&&authorization.select===true&&issueAuthorized&&/^[a-f0-9]{32}$/.test(scope.windowId||'')&&scope.loteId===request.loteId&&scope.archivoId===request.archivoId,'NAME_AUTHORIZATION_REQUIRED');
   if(mutation)check(authorization.effects===true&&authorization.discardable===true&&scope.write===true&&Array.isArray(scope.names)&&scope.names.includes(request.nombrePropuesto),'NAME_WRITE_AUTHORIZATION_REQUIRED');
 }
@@ -234,10 +234,11 @@ function createDriver(auth, profile, authorization, options = {}) {
     const matchingNameWindow=/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
     const extendedNameWait=operation==='CorregirNombreArchivo'&&matchingNameWindow;
     const egresosWait=authorization.egresosWindow===authorization.nameCorrection?.windowId&&authorization.nameCorrection?.issueKey==='DOC-131'&&payload?.loteId===authorization.nameCorrection.loteId;
-    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    const listingWait=authorization.listingWindow===authorization.nameCorrection?.windowId&&authorization.nameCorrection?.issueKey==='DOC-132'&&payload?.loteId===authorization.nameCorrection.loteId;
+    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||egresosWait&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});

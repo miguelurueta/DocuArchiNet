@@ -10,10 +10,11 @@ function parseArgs(args) {
     const arg=args[i];
     if(arg==='--check'&&!result.check){result.check=true;continue;}
     if(arg==='--diagnose'&&!result.diagnose){result.diagnose=true;continue;}
-    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile','--name-profile','--diagnostic-profile','--egresos-profile'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
+    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile','--name-profile','--diagnostic-profile','--egresos-profile','--listing-profile'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
     throw new Error('DOC111_ARGUMENT_INVALID');
   }
   if(!result.profile||!MODES.includes(result.scenario)||result.check&&result.diagnose)throw new Error('DOC111_PROFILE_AND_SCENARIO_REQUIRED');
+  if(result['listing-profile']&&(result.scenario!=='EXPEDIENTE'||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile','diagnostic-profile','egresos-profile'].some(k=>result[k])))throw Error('DOC111_LISTING_ARGUMENT_INVALID');
   if(result['egresos-profile']&&(result.scenario!=='EXPEDIENTE'||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile','diagnostic-profile'].some(k=>result[k])))throw Error('DOC111_EGRESOS_ARGUMENT_INVALID');
   if(result['diagnostic-profile']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile'].some(k=>result[k])))throw Error('DOC111_HISTORY_ARGUMENT_INVALID');
   if(result['name-profile']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile'].some(k=>result[k])))throw Error('DOC111_NAME_ARGUMENT_INVALID');
@@ -61,6 +62,7 @@ function safeFailure(line, mode) {
 async function main(args=process.argv.slice(2),runtime={}) {
   const options=parseArgs(args),profile=validateProfile(JSON.parse(fs.readFileSync(path.resolve(options.profile),'utf8').replace(/^\uFEFF/,'')));
   if(profile.mode!==options.scenario)throw new Error('DOC111_MODE_MISMATCH');
+  const listingProfile=options['listing-profile']?require('../tests/support/doc132-nombre-listado.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['listing-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const egresosProfile=options['egresos-profile']?require('../tests/support/doc131-egresos.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['egresos-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const historyProfile=options['diagnostic-profile']?require('../tests/support/doc131-diagnostico.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['diagnostic-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const nameProfile=options['name-profile']?require('../tests/support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['name-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
@@ -99,6 +101,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       if(nameProfile.version!==3)confirmations.find(([k])=>k==='discardable')[1]='Confirma que la raíz DOC130 y el PDF del perfil son descartables autorizados; se conservarán al terminar';
     }
     if(degradationProfile){const entry=confirmations.find(([key])=>key==='effects');entry[1]='Autoriza ocultar/restaurar exclusivamente ra_integracion_evento y almacenar/incorporar un PDF en el expediente 467, conservando recursos y lotes 2 a 5';confirmations.find(([key])=>key==='discardable')[1]='Confirma que el expediente de pruebas 467 y el PDF son recursos autorizados; se conservaran al terminar';}
+    if(listingProfile){confirmations.find(([k])=>k==='effects')[1]='Autoriza un perfil/publicación DOC132 nuevos, un plan/lote/PDF/expediente/documento, una corrección técnica y recuperación del acuse retenido sin repetir almacenamiento';confirmations.find(([k])=>k==='discardable')[1]='Confirma los recursos DOC132 nuevos de esta ventana; se conservarán sin limpieza';}
     for(const [key,label] of confirmations)await confirm(authorization,key,label);
     if(profile.ignoreHttpsErrors)await confirm(authorization,'tls','Autoriza el certificado de pruebas de este ambiente');
     await collect(secrets,'user','Cuenta autorizada (visible solo en esta consola)',{secret:false});
@@ -114,6 +117,9 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_DEGRADATION_PROFILE:degradationProfile?JSON.stringify(degradationProfile):'',
       DOC111_E2E_HISTORY_PROFILE:historyProfile?JSON.stringify(historyProfile):'',
       DOC111_E2E_EGRESOS_PROFILE:egresosProfile?JSON.stringify(egresosProfile):'',
+      DOC111_E2E_LISTING_PROFILE:listingProfile?JSON.stringify(listingProfile):'',
+      DOC111_AUTH_LISTING:String(!!listingProfile&&authorization.effects==='true'),
+      DOC111_LISTING_STARTED:String(Date.now()),
       DOC111_AUTH_EGRESOS:String(!!egresosProfile&&authorization.effects==='true'),
       DOC111_AUTH_EGRESOS_EXISTING:String(egresosProfile?.version===2&&authorization.effects==='true'),
       DOC111_EGRESOS_STARTED:String(Date.now()),
@@ -129,12 +135,15 @@ async function main(args=process.argv.slice(2),runtime={}) {
       if(authorization[k]!=='true')throw new Error('DOC111_AUTHORIZATION_REQUIRED');
       environment['DOC111_AUTH_'+k.toUpperCase()]='true';
     }
-    const results=[],nameControls=[];
-    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1',...(nameProfile||historyProfile||egresosProfile?['--max-failures=1']:[]),'--reporter=list'],path.resolve(__dirname,'..'),environment,
+    const results=[],nameControls=[],listingControls=[];
+    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1',...(nameProfile||historyProfile||egresosProfile||listingProfile?['--max-failures=1']:[]),'--reporter=list'],path.resolve(__dirname,'..'),environment,
       {nonInteractiveChild:true,redactOutput:value=>String(value).split(/\r?\n/).map(line=>{
         const r=safeResult(line,options.scenario,profile.fechaInicialImportacion!==undefined),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
         const diagnostic=safeDiagnostic(line,options.scenario);
         const degradation=safeDegradationResult(line,options.scenario);
+        const listing=require('../tests/support/doc132-nombre-listado.cjs');
+        const listingResult=listing.safeResult(line,listingProfile);if(listingResult){results.push(listingResult);return 'DOC111_LISTING_RESULT='+JSON.stringify(listingResult)+'\n';}
+        const listingMarker=listing.safeMarker(line,listingProfile);if(listingMarker){if(listingMarker.kind==='CONTROL')listingControls.push(listingMarker.value);return listingMarker.prefix+'='+JSON.stringify(listingMarker.value)+'\n';}
         const historyResult=require('../tests/support/doc131-diagnostico.cjs').safeResult(line,historyProfile);
         const egresosResult=require('../tests/support/doc131-egresos.cjs').safeResult(line,egresosProfile);
         if(egresosResult){results.push(egresosResult);return 'DOC111_EGRESOS_RESULT='+JSON.stringify(egresosResult)+'\n';}
@@ -163,11 +172,11 @@ async function main(args=process.argv.slice(2),runtime={}) {
         if(reconciled&&options['resume-lot']&&reconciled.loteId===options['resume-lot']&&reconciled.intentoId===options['reconcile-attempt']){results.push(reconciled);return 'DOC111_RECONCILE_RESUME_RESULT='+JSON.stringify(reconciled)+'\n';}
         if(resumed&&options['resume-lot']&&!options['reconcile-attempt']&&resumed.loteId===options['resume-lot']&&resumed.intentoId===options['close-attempt']){results.push(resumed);return 'DOC111_RESUME_RESULT='+JSON.stringify(resumed)+'\n';}
         if(diagnostic&&options.diagnose){results.push(diagnostic);return 'DOC111_DIAGNOSTIC_RESULT='+JSON.stringify(diagnostic)+'\n';}
-        if(r&&!options.diagnose&&!options['resume-lot']&&!options['verify-lot']&&!degradationProfile&&!nameProfile&&!historyProfile&&!egresosProfile){results.push(r);return 'DOC111_REC_RESULT='+JSON.stringify(r)+'\n';}
+        if(r&&!options.diagnose&&!options['resume-lot']&&!options['verify-lot']&&!degradationProfile&&!nameProfile&&!historyProfile&&!egresosProfile&&!listingProfile){results.push(r);return 'DOC111_REC_RESULT='+JSON.stringify(r)+'\n';}
         if(failure)return 'DOC111_REC_FAILURE='+JSON.stringify(failure)+'\n';
         return reference?'DOC111_REC_REFERENCE='+JSON.stringify(reference)+'\n':'';
       }).join('')});
-    if(child.code!==0||results.length!==1||(nameProfile||egresosProfile)&&(nameControls.length!==1||nameControls[0].status!=='COMPLETE'))throw new Error(options.diagnose?'DOC111_DIAGNOSTIC_FAILED':'DOC111_REC_FAILED');
+    if(child.code!==0||results.length!==1||(nameProfile||egresosProfile)&&(nameControls.length!==1||nameControls[0].status!=='COMPLETE')||listingProfile&&(listingControls.length!==2||listingControls.some(c=>c.status!=='COMPLETE')))throw new Error(options.diagnose?'DOC111_DIAGNOSTIC_FAILED':'DOC111_REC_FAILED');
   }finally{
     for(const k of Object.keys(secrets))delete secrets[k];
     if(environment)for(const k of Object.keys(environment))if(k.startsWith('DOC111_'))delete environment[k];

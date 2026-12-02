@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: candidato activado y ventana nueva autorizada — 2026-12-02
+
+Autorización expresa para IIS local/cuenta141/empresa2. DLL `8f38b4e39da21651121f6fe49ddf06f92c6d97d8c5f9a41d1cabee3136cbf59a` activa, PDB/ACL/cuatro respaldos verificados, entrada sin autenticación HTTP200. Ventana `876a7cd8127c9362913f041c9271ee60` preparada sobre CLI/spec DOC111 con `--listing-profile`: un perfil/publicación nuevos desde26/40, un plan/lote/expediente/PDF/documento, una corrección técnica y recuperación por intento del acuse retenido.600HTTP/180SELECT/una sesión/15min/retry0; primer fallo inesperado detiene. Credenciales únicamente en consola privada. No tocar50/52/63/64/65 ni reutilizar ventanas consumidas. [Alcance, límites y evidencia](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md).132 protocolos locales PASS; sin aceptación real todavía,7.6 abierta. Los cortes inferiores son históricos.
+
 ## DOC131: especificación sincronizada y cambio archivado — 2026-12-02
 
 Elección expresa «sincroniza»: especificación principal con 12 requisitos y 35 escenarios, validación estricta PASS y archivo local fechado 2026-12-02, siete archivos/39 tareas conservados. [Acta y rutas actuales](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La aceptación acotada y los límites reales permanecen vigentes. Sin nueva E2E, conexiones, DDL o despliegue. No repetir ventanas consumidas ni operar nuevamente sobre 65/4131. Publicación/merge/Jira pendientes. Los cortes inferiores conservan la evolución anterior.
