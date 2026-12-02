@@ -5,8 +5,9 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC111_HISTORY_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 function validateWindow(m,profile){
  const fields=['version','issueKey','windowId','actorRef','ambitoRef','dllSha256','loteId','archivoId','rechazoOperacionId','confirmacionOperacionId'];
+ if(m?.version===2)fields.push('rechazoCerteza','rechazoCodigo');
  check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k)),'WINDOW_INVALID');
- check(m.version===1&&m.issueKey==='DOC-131'&&['windowId','rechazoOperacionId','confirmacionOperacionId'].every(k=>/^[a-f0-9]{32}$/.test(m[k]||''))&&m.rechazoOperacionId!==m.confirmacionOperacionId&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
+ check([1,2].includes(m.version)&&(m.version===1||m.rechazoCerteza==='INCIERTO'&&m.rechazoCodigo==='CONFLICTO_REVISION')&&m.issueKey==='DOC-131'&&['windowId','rechazoOperacionId','confirmacionOperacionId'].every(k=>/^[a-f0-9]{32}$/.test(m[k]||''))&&m.rechazoOperacionId!==m.confirmacionOperacionId&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
  check(['actorRef','ambitoRef','loteId','archivoId'].every(k=>id(m[k]))&&['LOTE','EXPEDIENTE'].includes(profile.mode),'WINDOW_INVALID');
  check(profile.rootNames[0].startsWith('DOC131-'+m.windowId.slice(0,12)+'-'),'FIXTURE_SCOPE_INVALID');
  // Ventanas consumidas de DOC130 no son fixtures DOC131.
@@ -41,7 +42,7 @@ async function runReadWindow({driver,query,manifest,profile}){
   check(row.operacionId===operation&&row.loteId===manifest.loteId&&row.archivoId===manifest.archivoId&&id(row.diagnosticoId),'CORRELATION_INVALID');return {page,row};
  };
  const rejected=await read(manifest.rechazoOperacionId);
- check(rejected.row.clasificacion==='RECHAZO_CONOCIDO'&&rejected.row.certezaObservada==='NO_INICIADO','REJECTION_NOT_PROVEN');
+ check(rejected.row.clasificacion==='RECHAZO_CONOCIDO'&&rejected.row.certezaObservada===(manifest.version===2?manifest.rechazoCerteza:'NO_INICIADO')&&(manifest.version!==2||rejected.row.codigo===manifest.rechazoCodigo),'REJECTION_NOT_PROVEN');
  await driver.reopen(manifest.loteId);
  const reopened=await read(manifest.rechazoOperacionId);
  check(JSON.stringify(rejected)===JSON.stringify(reopened),'REOPEN_CHANGED');

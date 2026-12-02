@@ -13,7 +13,7 @@ function scopeSha() {
   const files=dirs.flatMap(d=>fs.readdirSync(path.join(root,d)).filter(n=>/\.(vb|js|css)$/.test(n)).map(n=>d+'/'+n));
   files.push('tools/e2e/tests/support/doc111-degradation.cjs','tools/e2e/tests/support/doc110-missing-schema.cjs','tools/e2e/tests/support/doc110-permission-revocation.cjs','tools/e2e/tests/support/doc110-admin-navigation.cjs','tools/e2e/scripts/support/doc110-profile-schema-db.ps1','tools/e2e/scripts/run-workflow-e2e-platform.cjs');
   files.push('js/gestion/WebFormProducionDocumental.js','webservice/WebServiceImportacionCarpetas.asmx.vb','webservice/WebServiceImportacionCarpetas.Composicion.vb','generic_control/ImportacionCarpetasUpload.ashx.vb','tools/e2e/tests/support/doc111-partial-profile.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/doc111-importacion-carpetas.spec.cjs','tools/e2e/scripts/run-doc111-importacion-carpetas.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1');
-  files.push('tools/e2e/tests/support/doc131-diagnostico.cjs');
+  files.push('tools/e2e/tests/support/doc131-diagnostico.cjs','tools/e2e/tests/support/doc131-egresos.cjs');
   files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-continuation.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
   return crypto.createHash('sha256').update(JSON.stringify(files.sort().map(file=>({file,sha:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})))).digest('hex');
 }
@@ -25,14 +25,25 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
   test.skip(process.env.DOC111_E2E_AUTHORIZED !== 'true' || process.env.DOC111_E2E_SCENARIO !== mode,
     'NO_EJECUTADO: requiere autorizacion DOC-111 especifica de ambiente, cuenta, efectos, descartables y SELECT.');
   const authorization = Object.fromEntries(['environment','account','effects','discardable','select'].map(k => [k,process.env['DOC111_AUTH_' + k.toUpperCase()] === 'true']));
-  let auth,peerAuth,stage='PRECHECK',nameProfile;
+  let auth,peerAuth,stage='PRECHECK',nameProfile,budget;
   const historyText=process.env.DOC111_E2E_HISTORY_PROFILE;
   try {
     let profile = validateProfile(JSON.parse(process.env.DOC111_E2E_PROFILE));
+    const egresosText=process.env.DOC111_E2E_EGRESOS_PROFILE;
+    const egresosProfile=egresosText?require('./support/doc131-egresos.cjs').validateWindow(JSON.parse(egresosText),profile):null;
     const historyProfile=historyText?require('./support/doc131-diagnostico.cjs').validateWindow(JSON.parse(historyText),profile):null;
     const diagnosticOnly=process.env.DOC111_E2E_DIAGNOSE==='true';
     const verifyLot=process.env.DOC111_E2E_VERIFY_LOT;
     nameProfile=process.env.DOC111_E2E_NAME_PROFILE?require('./support/doc130-correccion-nombre.cjs').validateWindow(JSON.parse(process.env.DOC111_E2E_NAME_PROFILE),profile):null;
+    if(egresosProfile){
+      if(mode!=='EXPEDIENTE'||diagnosticOnly||verifyLot||historyProfile||nameProfile||process.env.DOC111_E2E_RESUME_LOT||process.env.DOC111_E2E_PARTIAL_PROPOSAL||process.env.DOC111_E2E_DEGRADATION_PROFILE)throw Error('DOC111_EGRESOS_SCOPE_INVALID');
+      assertAuthorizations(authorization);
+      if(process.env.DOC111_AUTH_EGRESOS!=='true')throw Error('DOC111_EGRESOS_AUTHORIZATION_REQUIRED');
+      if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==egresosProfile.dllSha256)throw Error('DOC111_EGRESOS_RUNTIME_NOT_ACTIVATED');
+      const store=require('../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();
+      const lease=await store.acquire({contractId:'doc131-egresos-window',scope:'local',role:'single-file',resourceKey:egresosProfile.windowId,generation:egresosProfile.windowId});
+      await store.consume(lease,egresosProfile.windowId);authorization.egresosWindow=egresosProfile.windowId;
+    }
     if(nameProfile){
       if(!['LOTE','EXPEDIENTE'].includes(mode)||diagnosticOnly||verifyLot||process.env.DOC111_E2E_RESUME_LOT||process.env.DOC111_E2E_PARTIAL_PROPOSAL||process.env.DOC111_E2E_DEGRADATION_PROFILE)throw Error('DOC111_NAME_SCOPE_INVALID');
       assertAuthorizations(authorization);
@@ -60,16 +71,29 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     else assertAuthorizations(authorization);
     if(profile.ignoreHttpsErrors && process.env.DOC111_AUTH_TLS!=='true')throw new Error('DOC111_AUTHORIZATION_REQUIRED');
     if(profile.mode!==mode)throw new Error('DOC111_MODE_MISMATCH');
-    const bytes = readFixture(profile), code = captureCodeEvidence();
+    const bytes = egresosProfile?require('./support/doc131-egresos.cjs').readMaterial(egresosProfile,profile):readFixture(profile), code = captureCodeEvidence();
     const driverSha256 = scopeSha();
     // Reuse the registered DSNs and SELECT bridge; never request connection URLs.
-    const query=(origin,sql,args)=>queryRows(sql,args,process.env,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E');
+    let query=(origin,sql,args)=>queryRows(sql,args,process.env,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E');
+    if(egresosProfile){const started=Number(process.env.DOC111_EGRESOS_STARTED);if(!Number.isSafeInteger(started)||started>Date.now()||Date.now()-started>=900000)throw Error('DOC111_EGRESOS_TIME_LIMIT');budget=require('./support/doc131-egresos.cjs').createBudget(browser,query,{started});query=budget.query;}
     for(const origin of diagnosticOnly?[]:['RA','DA']){
       stage='READONLY_'+origin;
       await query(origin,origin==='RA'?'SELECT COUNT(*) AS total FROM ra_integracion_plan WHERE plan_id=?':'SELECT COUNT(*) AS total FROM system1 WHERE id_gabinete=?',[0]);
     }
+    if(egresosProfile){stage='READONLY_RA';profile=await require('./support/doc131-egresos.cjs').qualify(query,egresosProfile,profile,process.env.DOC111_E2E_USER);}
     stage='LOGIN';
-    auth = await openSession(browser,profile,process.env,authorization);
+    auth = await openSession(budget?budget.browser:browser,profile,process.env,authorization);
+    if(egresosProfile){
+      for(const capability of ['data-diagnostico-persistente','data-correccion-nombre'])if(await auth.page.locator('#doc111-importacion').getAttribute(capability)!=='1')throw Error('DOC111_EGRESOS_RUNTIME_NOT_ACTIVATED');
+      stage='REC';const result=await require('./support/doc131-egresos.cjs').runProducerWindow({auth,profile,bytes,manifest:egresosProfile,authorization,query,
+        openReader:async()=>{stage='LOGIN_PEER';peerAuth=await openSession(budget.browser,profile,process.env,authorization);stage='REC';return peerAuth;},
+        onReference:r=>console.log('DOC111_EGRESOS_REFERENCE='+JSON.stringify({windowId:egresosProfile.windowId,...r})),
+        onControl:c=>{if(c.kind==='POSTFLIGHT')console.log('DOC111_EGRESOS_CONTROL='+JSON.stringify({windowId:egresosProfile.windowId,status:c.status}));}});
+      budget.assertActive();
+      if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==egresosProfile.dllSha256)throw Error('DOC111_EGRESOS_RUNTIME_CHANGED');
+      if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');
+      console.log('DOC111_EGRESOS_RESULT='+JSON.stringify({...result,budget:budget.snapshot(),head:code.head,codeSha256:code.scopeSha256,driverSha256,dllSha256:egresosProfile.dllSha256}));return;
+    }
     if(historyProfile){
       stage='HISTORY';
       if(await auth.page.locator('#doc111-importacion').getAttribute('data-diagnostico-persistente')!=='1')throw Error('DOC111_HISTORY_RUNTIME_NOT_ACTIVATED');
@@ -115,6 +139,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw new Error('DOC111_CODE_CHANGED');
     console.log((verifyLot?'DOC111_COMPLETED_VERIFICATION_RESULT=':reconcileAttempt?'DOC111_RECONCILE_RESUME_RESULT=':resumeLot?'DOC111_RESUME_RESULT=':'DOC111_REC_RESULT=') + JSON.stringify({status:'PASS',...result,head:code.head,codeSha256:code.scopeSha256,driverSha256}));
   }catch(error){
+    budget?.stop('UNEXPECTED_FAILURE');
     const code = nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
     const observed=loginObservation(error?.loginObservation);
     const race=nameProfile?require('./support/doc130-name-race.cjs').safeRaceDiagnostics(error?.raceDiagnostics):null;
@@ -122,6 +147,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     console.error('DOC111_REC_FAILURE='+JSON.stringify({mode,stage,code,...(['LOGIN','LOGIN_PEER'].includes(stage)&&observed?{loginObservation:observed}:{}),...(race?{race}:{}),...(namePhase?{namePhase}:{}),...(code==='DOC111_OPERATION_NOT_CONFIRMED'?{operation:error.operation,httpStatus:error.httpStatus,serverCode:error.serverCode}:{})}));
     throw new Error(code); // Sin causa/stack de HTTP, SQL, login o payloads privados.
   }finally{
+    budget?.dispose();
+    if(budget)console.log('DOC111_EGRESOS_BUDGET='+JSON.stringify({windowId:authorization.egresosWindow,...budget.snapshot()}));
     if(peerAuth)await peerAuth.context.close().catch(()=>{});
     if(auth)await auth.context.close().catch(()=>{});
   }

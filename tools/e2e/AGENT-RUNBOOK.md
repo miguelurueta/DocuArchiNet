@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: productor Egresos compuesto — 2026-12-01
+
+`--egresos-profile` amplía el CLI/spec DOC111 existente: rechazo409/CONFLICTO_REVISION, historial INCIERTO tras reapertura/nueva sesión de la misma cuenta, corrección explícita distinta y un guardado confirmado por IDs DOC117. Ventana9d4c349bd739aac4418b56bd4a2f005b PREPARED_NOT_AUTHORIZED, sin claim/login/conexiones/efectos reales. Perfil/manifiesto/argumentos excluidos en `.tmp/doc131-egresos-9d4c349bd739/`; PDF real/--check PASS. No lanzar el manifiesto material.json como DTO del runner.
+
+Límites efectivos600HTTP/180SELECT/2sesiones/15min, un plan/lote/PDF/expediente/documento, dos correcciones (un rechazo previsto), retry0. Preflight SELECT antes de efectos, DLL antes/después, concesión propia DOC131, ventana consumida antes de conectar y resumen saneado de contadores aun al fallar.137/137 protocolos compartidos PASS,8 nuevos; discovery3 sin ejecución. [Recorrido, funciones, evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md#continuación-recorrido-productor-preparado). No repetir lotes50/52/63/64 ni ventanas consumidas. D01–D05 no aceptados,37/39; E2E requiere autorización específica de ambiente/cuentas/efectos. Los cortes inferiores son históricos.
+
 ## DOC131: material local Egresos preparado — 2026-12-01
 
 Solicitud de preparar ambiente con Egresos: carpeta nueva `D:\Pruebas\DOC131_EGRESOS_20261201_9d4c349bd739\DOC131-9d4c349bd739-EGRESOS_1846_20070226`, solo1846.pdf/45405bytes, copia SHA idéntica del fixture verificado. Ventana de preparación9d4c349bd739aac4418b56bd4a2f005b; ninguna autorización o claim real heredados. Verificación de material local PASS,27 casos DOC131 dirigidos PASS con nuevo rechazo de revisión y corrección posterior sin escritor. [Material, alcance y pendientes](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md).

@@ -1,5 +1,32 @@
 # DOC-131 — Material local de Egresos preparado, 2026-12-01
 
+## Continuación: recorrido productor preparado
+
+Tras «continua», se completó la composición del productor en el CLI/spec DOC111 actuales mediante `--egresos-profile`. El estado vigente es **PREPARED_NOT_AUTHORIZED**: sin claim consumido, login, HTTP, SELECT real, lote, documento, DDL o despliegue. Las secciones inferiores conservan el corte de preparación del material, anterior a esta ampliación.
+
+El perfil y manifiesto operativo están excluidos en `.tmp/doc131-egresos-9d4c349bd739/profile.json` y `window.json`; `launch-args.json` conserva los argumentos concretos. Se verificó el PDF real por bytes/SHA y `--check` PASS sin consola o conexiones. Se enumeraron únicamente nombres/plataformas de DSN, confirmando MembershipUsers64-bit; no se leyó una cadena de conexión ni se conectó a MySQL. La primera enumeración fue denegada por el sandbox; se repitió como lectura elevada autorizada.
+
+Flujo preparado: preflight SELECT de cuenta141/empresa2 y destino7, publicación45/configuración Egresos28, proveedor1-v1/fuente1846, definición de SQL11 y tabla de correcciones; después, login existente, un plan/lote/PDF/expediente, recepción y materialización. Una corrección con revisión desactualizada debe devolver exactamente409/CONFLICTO_REVISION y acuse diagnóstico REGISTRADO. Se comparan por SELECT original/correcciones/intentos/estado/eventos antes y después del rechazo. Se consulta la misma operación, se reabre y se abre una sesión nueva de la misma cuenta para comprobar persistencia. Luego se corrige con otra clave y revisiones vigentes, se almacena una sola vez y se comprueban IDs físicos con DOC117. Finalmente se releen rechazo INCIERTO y almacenamiento CONFIRMADO, cursor y estado de negocio inalterado por consultas. No se atribuye NO_INICIADO a la excepción.
+
+La autorización lectora es separada de la concesión de escritura, acotada al lote/archivo/operaciones observados. `--diagnostic-profile`v1 conserva su contrato anterior; v2 admite exclusivamente el rechazo CONFLICTO_REVISION con certeza INCIERTO. No se fabrican referencias de operación. La DLL se compara antes/después y las huellas de código/driver forman parte del resultado cerrado. Se conserva un resumen saneado de contadores tanto al terminar como al fallar.
+
+Límites instrumentados:600 HTTP (navegador y APIRequestContext),180 SELECT,2 contextos/sesiones,15min desde terminar la entrada privada, retry0/workers1/max-failures1. Cada recepción/plan/confirmación/fase permite un envío, corrección máximo dos. Las mutaciones de importación desde eventos de UI se bloquean para impedir duplicados del driver. Agotar presupuesto o fallar inesperadamente corta efectos posteriores; la ruta existente de postflight solo consulta y conserva el primer fallo. Los controles finales no tienen presupuesto extraordinario: si la conexión, el tiempo o la cuota impiden completarlos, la ventana queda fallida y su conservación integral no se acredita.
+
+| Función modificada/creada | Ruta bajo `tools/e2e/` | Parámetros principales | Responsabilidad/retorno |
+| --- | --- | --- | --- |
+| validateWindow/readMaterial | tests/support/doc131-egresos.cjs | manifiesto, perfil | Contrato cerrado, referencia DOC131, PDF/bytes/SHA verificados |
+| createBudget | tests/support/doc131-egresos.cjs | navegador, query, reloj | Proxy del contexto vigente y SELECT acotados; contadores/corte sin otro login |
+| qualify | tests/support/doc131-egresos.cjs | query, manifiesto, perfil, login efímero | Calificación de autoridad/publicación/proveedor/esquema; expectativas solo en memoria |
+| runProducerWindow | tests/support/doc131-egresos.cjs | sesión, perfil, PDF, manifiesto, autorización, query, openReader | Compone runSingleFileWindow DOC130 y runReadWindow DOC131; rechazo, reapertura, otra sesión y único guardado |
+| safeResult/safeBudget | tests/support/doc131-egresos.cjs | línea, manifiesto | Salida cerrada, sin cuerpos/credenciales/datos de proveedor |
+| runSingleFileWindow | tests/support/doc130-correccion-nombre.cjs | mismos argumentos; beforeCorrection para DOC131 | Reutiliza recepción/expediente/corrección/postflight; conserva DOC130v1/v2/v3 |
+| createDriver/assertNameCorrectionAuthorization | tests/support/doc111-importacion-carpetas.cjs | sesión, perfil, concesión, opciones | Metadatos seguros del sobre; concesión DOC131 propia y esperas90/180s solo para sus recursos |
+| main/spec actual | scripts/run-doc111-importacion-carpetas.cjs; tests/doc111-importacion-carpetas.spec.cjs | --egresos-profile y perfil DOC111 | Consola privada previa, ventana consumible antes de conectar, mismo spec/login/transporte |
+
+Pruebas Nodev24.12.0:8 protocolos nuevos y137/137 en regresión compartida DOC118/125/127/130/131 PASS; transportes y SELECT sustituidos, sin DB/IIS. La primera corrida nueva tuvo4/6 PASS por una condición incorrecta del doble de transporte (comparación de dos undefined); se corrigió el fixture y se conservan los logs fallidos. La ampliación posterior añadió preflight/consola y verificó ocho protocolos. Discovery Playwright:3 casos en el mismo spec, sin ejecutar ninguno. No hubo cambios de producto/VB/UI/DLL; no se repitió MSBuild ni el harness nativo previo de27 casos.
+
+Logs excluidos: `.tmp/doc131-egresos-producer-first.log`, `doc131-egresos-producer-schema.log`, `doc131-egresos-shared-regression.log`. Ninguna prueba local acredita persistencia MySQL, rollback real o nueva E2E PASS. D03 (acuse perdido), otra cuenta y variantes no recorridas siguen pendientes; esta ventana no cierra por sí sola D01–D05.5.10/6.3 siguen abiertas,37/39. La autorización de la ejecución real concreta será el último paso; no se reutilizan autorizaciones DOC130 ni claims históricos.
+
 ## Resultado
 
 Solicitud del usuario: «tienes material para esta prueba? puedes crear el ambiente con egresos». Se creó una carpeta nueva de material local, sin login, HTTP, SELECT o escrituras de base de datos. No se creó todavía un lote en la aplicación ni se ejecutó una E2E real.

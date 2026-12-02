@@ -6,6 +6,8 @@
 
 ## Evidencia requerida
 
+Continuación vigente: productor Egresos compuesto en CLI/spec DOC111 con --egresos-profile;8 protocolos nuevos y137/137 compartidos PASS, PDF real/--check/discovery sin ejecutar PASS. [Recorrido y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md#continuación-recorrido-productor-preparado). Ventana PREPARED_NOT_AUTHORIZED, sin claim, login, SQL o efectos reales;37/39. No sustituye aceptación5.10 ni cierra D01–D05. Los párrafos siguientes conservan los cortes previos.
+
 Preparación posterior de material Egresos: un PDF real copiado/verificado y27/27 casos DOC131 dirigidos, con rechazo controlado por revisión y corrección posterior sin escritor. [Ambiente local y ejecución pendiente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md). No modifica la DLL activa ni acredita proveedor/E2E real; la orquestación productora y autorización concretas siguen pendientes.
 
 Último ajuste:26 casos nativos/harness completo2/2 y32 cliente/Chromium/protocolo PASS. Contraste del SQL de pertenencia y control E2E contra columnas del esquema: archivo pertenece al lote mediante raíz. [Corrección por archivo, despliegue y aceptación pendiente](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-archivo-correccion-20261201.md). Los párrafos siguientes son cortes anteriores.
