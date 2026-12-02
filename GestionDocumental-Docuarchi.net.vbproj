@@ -8752,6 +8752,12 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasModels.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.CorreccionNombre.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionCorreccionNombreImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\DiagnosticoPersistenteImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\DiagnosticoImportacionDtos.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\DiagnosticoOperacionImportacion.Persistencia.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioConsultaImportacion.Diagnostico.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.Diagnostico.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionDiagnosticoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreDtos.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.CorreccionNombre.vb" />
@@ -10933,6 +10939,10 @@
       </FlavorProperties>
     </VisualStudio>
   </ProjectExtensions>
+  <ItemGroup>
+    <Content Include="Doc\Actualizacion\ProduccionDcoumental\ImportacionCarpetas\Sql\11-diagnostico-persistente-mysql51.sql" />
+    <Content Include="Doc\Actualizacion\ProduccionDcoumental\ImportacionCarpetas\Sql\11-aplicacion-diagnostico-persistente.md" />
+  </ItemGroup>
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

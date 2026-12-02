@@ -26,7 +26,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Check((string)RepositoryHelper("LeerUltimoLoteId",identity,query)=="20"&&sqlReads==1,"Latest SQL result missing");rows.Clear();Check(RepositoryHelper("LeerUltimoLoteId",identity,query)==null,"Empty SQL invents latest ID");
         identity.UsuarioRef="1 OR 1=1";Rejected("ACCESO_DENEGADO",()=>RepositoryHelper("LeerUltimoLoteId",identity,query));Check(sqlReads==2,"Invalid identity reached SELECT");identity=ReceiptClone(repository.Lot.Contexto);
         rows.Rows.Add("PRIVATE_SQL");Rejected("CAPACIDAD_NO_DISPONIBLE",()=>RepositoryHelper("LeerUltimoLoteId",identity,query));
-        var resources=new ResourceFixture();int factories=0;var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+        var resources=new ResourceFixture();int factories=0;var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
         Func<HttpContext,ImportacionCarpetasContextAdapter,ServicioConsultaImportacion> compose=(h,a)=>{factories++;return service;};
         var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{resources.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits()),null,null,compose,null});
         var previous=HttpContext.Current;

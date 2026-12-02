@@ -47,6 +47,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim vista = CopiarVistaRecuperacionV2(puerto.Leer(contexto, loteId, intentoId))
         ValidarVistaRecuperacionV2(vista, contexto, loteId, intentoId)
         ReautorizarFase(contexto, vista.Operacion.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, vista.Operacion.Raiz.RaizId, vista.Operacion.Archivo.ArchivoId, intentoId, vista.Operacion.Lote.PlanId)
         Dim historico = MySqlImportacionCarpetasRepository.LeerHistorialRecuperacionV2(vista)
         If historico IsNot Nothing Then Return ProyectarRecuperacionV2(vista, historico, True)
         If vista.Operacion.Lote.Revision <> revisionLote OrElse vista.Operacion.Archivo.Revision <> revisionArchivo Then Throw NoPermitida()

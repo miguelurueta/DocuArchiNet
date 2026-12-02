@@ -1,5 +1,76 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: especificación sincronizada y cambio archivado — 2026-12-02
+
+Elección expresa «sincroniza»: especificación principal con 12 requisitos y 35 escenarios, validación estricta PASS y archivo local fechado 2026-12-02, siete archivos/39 tareas conservados. [Acta y rutas actuales](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La aceptación acotada y los límites reales permanecen vigentes. Sin nueva E2E, conexiones, DDL o despliegue. No repetir ventanas consumidas ni operar nuevamente sobre 65/4131. Publicación/merge/Jira pendientes. Los cortes inferiores conservan la evolución anterior.
+
+## DOC131: aceptación acotada expresa y cierre técnico local — 2026-12-02
+
+Usuario «acepto» sobre la propuesta DOC131: cobertura acumulada y límites reales D02–D05 aceptados, sin nueva E2E de otra cuenta/acuse perdido/solapamiento/vacío inicial. Matriz ACCEPTED_WITH_LIMITS, campos reales PARTIAL conservados;5.10 completada por esa decisión y6.3 por entrega técnica local,39/39. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La decisión no hereda permisos DOC130 ni autoriza repetir ventanas/almacenamiento del lote65.
+
+Fuente/JS/DLL y huellas de la E2E conservados; referencias de gobierno reconciliadas por procedencia, sin build/QA/E2E ficticios. Publicación/merge/Jira y sincronización de12 requisitos/35 escenarios para archivo se comunican por separado; no se han ejecutado en esta entrega. Los cortes inferiores conservan la verificación y propuesta anteriores.
+
+## DOC131: verificación y aceptación acotada propuesta — 2026-12-02
+
+[Dictamen revisable](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-verificacion-cierre-propuesto-20261202.md):37/39,12 requisitos/35 escenarios inventariados, tareas5.10/6.3 abiertas. Producto/JS idénticos a497dd, DLL y huellas de la E2E6af1fee7 conservadas; tres métodos comunes idénticos aDOC1202c37beef por SHA. Garantía del endpoint diagnóstico nuevo cubierta nativamente; no se declara nueva denegación real de otra cuenta.
+
+Cliente ampliado con acuse perdido→consulta por archivo sin operacionId perdido/reenviar guardado;10/10 PASS, transporte simulado. Gobierno:68PASS/6FAIL por tareas abiertas y revisión/evidencias de SHAs anteriores; no son fallos nuevos del producto. Propuesta de aceptar evidencia acumulada y límites reales D02–D05 todavía NO APROBADA: no marcar5.10, cerrar Jira o archivar hasta decisión expresa DOC131 y entrega correspondiente. No heredar aceptación DOC130. Cero conexiones/efectos nuevos, lote65 protegido; ventanas anteriores consumidas. Cortes inferiores históricos.
+
+## DOC131: continuación Egresos PASS, archivo4131 almacenado — 2026-12-02
+
+26c0ad11464a3ae710487d84b71b5589 CONSUMED_PASS sobre6af1fee7: plan117/lote65/raíz88/archivo4131, un documento/escritor verificado por IDs DOC117, original/corrección versión1 intactos; cero planes/lotes/raíces/recepciones/correcciones nuevos. Historial de rechazo INCIERTO y almacenamiento CONFIRMADO, cursor e invariantes de consulta PASS.246HTTP/76SELECT/1sesión, postflight COMPLETE/HISTORY_PROOF, exit0/secretos liberados. No repetir almacenamiento, ventana ni consola. No hay nuevos IDs documentales publicados en el sobre saneado.
+
+[Resultado, huellas y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-continuacion-lote65-20261202.md#resultado-real-pass-de-la-continuación). Revisión local verifica fuente/driver/DLL y lease consumido; cero conexiones nuevas. Matriz actualizada distingue D01 acotado y D02–D05 parciales;6/6 protocolos de esa matriz PASS. La parada9d4c349bd739aac4418b56bd4a2f005b se conserva. Sin nuevas pruebas de reapertura/otra sesión/otra cuenta/acuse suprimido en la continuación;37/39,5.10/6.3 siguen abiertas. No tratar este PASS como cierre integral. Los cortes inferiores son históricos.
+
+## DOC131: continuación de lote65 preparada — 2026-12-02
+
+Ventana26c0ad11464a3ae710487d84b71b5589 PREPARED_NOT_AUTHORIZED, sin claim/conexiones reales. --egresos-profile v2 sobre plan117/lote65/raíz88/archivo4131: una sesión, un único almacenamiento pendiente y cero nuevos planes/lotes/expedientes/PDF/recepciones/correcciones. Preflight SELECT y API validan original, corrección versión1, revisiones, ausencia de intento/documento previo y diagnóstico histórico antes de escribir. Sin recargas adicionales ni replay del rechazo;600HTTP/180SELECT/15min/retry0. No usar la autorización consumida9d4c349bd739aac4418b56bd4a2f005b ni lanzar sin autorización expresa de esta ventana nueva.
+
+[Recorrido, funciones y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-continuacion-lote65-20261202.md).145/145 protocolos locales PASS; siete nuevos de continuación y uno de preflight existente. PDF real/--check/discovery3 PASS sin ejecutar. Estado en `.tmp/doc131-egresos-existing-26c0ad11464a/`; no contiene credenciales. No hay producto/DLL/despliegue nuevos.37/39, aceptación real pendiente. Los cortes inferiores conservan la parada y preparación anteriores.
+
+## DOC131: Egresos real detenido, ventana consumida — 2026-12-01
+
+9d4c349bd739aac4418b56bd4a2f005b CONSUMED_STOPPED sobre70a26b5d: plan117/lote65/raíz88/archivo4131,600HTTP/57SELECT/2sesiones, firstCode LIMIT_HTTP y fallo DOC111_REOPEN_FAILED, postflight COMPLETE, exit2/secretos liberados. El recorrido alcanzó corrección200 tras rechazo409 e historial leído tras reabrir/nueva sesión; parada en la reapertura posterior, sin llegar al ALMACENAR del guion. Sin resultado global PASS ni prueba física final por IDs;37/39. No repetir plan/recepción/creación/materialización/correcciones ni reabrir esta autorización.
+
+[Resultado, garantías parciales y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md#resultado-real-parada-por-presupuesto-http). Log existente revisado sin conexiones:574 peticiones del intervalo en la aplicación,405 estáticas; confirma409/200 de corrección y dos Avanzar, no tercero. No equivale a atribución nativa de todos los600 HTTP. Postflight valida deltas0..1 pero no conservó conteos/filas en salida pública. Credenciales ya liberadas; proponer lectura y continuación sobre65/4131 en ventana propia, cero nuevos recursos/correcciones, antes de solicitar autorización. Nada nuevo lanzado en esta revisión. Los cortes inferiores conservan la preparación previa.
+
+## DOC131: productor Egresos compuesto — 2026-12-01
+
+`--egresos-profile` amplía el CLI/spec DOC111 existente: rechazo409/CONFLICTO_REVISION, historial INCIERTO tras reapertura/nueva sesión de la misma cuenta, corrección explícita distinta y un guardado confirmado por IDs DOC117. Ventana9d4c349bd739aac4418b56bd4a2f005b PREPARED_NOT_AUTHORIZED, sin claim/login/conexiones/efectos reales. Perfil/manifiesto/argumentos excluidos en `.tmp/doc131-egresos-9d4c349bd739/`; PDF real/--check PASS. No lanzar el manifiesto material.json como DTO del runner.
+
+Límites efectivos600HTTP/180SELECT/2sesiones/15min, un plan/lote/PDF/expediente/documento, dos correcciones (un rechazo previsto), retry0. Preflight SELECT antes de efectos, DLL antes/después, concesión propia DOC131, ventana consumida antes de conectar y resumen saneado de contadores aun al fallar.137/137 protocolos compartidos PASS,8 nuevos; discovery3 sin ejecución. [Recorrido, funciones, evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md#continuación-recorrido-productor-preparado). No repetir lotes50/52/63/64 ni ventanas consumidas. D01–D05 no aceptados,37/39; E2E requiere autorización específica de ambiente/cuentas/efectos. Los cortes inferiores son históricos.
+
+## DOC131: material local Egresos preparado — 2026-12-01
+
+Solicitud de preparar ambiente con Egresos: carpeta nueva `D:\Pruebas\DOC131_EGRESOS_20261201_9d4c349bd739\DOC131-9d4c349bd739-EGRESOS_1846_20070226`, solo1846.pdf/45405bytes, copia SHA idéntica del fixture verificado. Ventana de preparación9d4c349bd739aac4418b56bd4a2f005b; ninguna autorización o claim real heredados. Verificación de material local PASS,27 casos DOC131 dirigidos PASS con nuevo rechazo de revisión y corrección posterior sin escritor. [Material, alcance y pendientes](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-ambiente-20261201.md).
+
+Candidatos IIS local/cuenta141/empresa2/nivel7/gabinete10/Egresos28-v45; comprobar vigencia antes de efectos. Cero HTTP/SELECT/login/lotes/documentos/DDL/despliegues en esta preparación. Falta orquestar productor en CLI/spec existentes e instrumentar límites antes de pedir autorización real. No pasar el manifiesto de material al --diagnostic-profile actual: forma distinta y este rechazo conserva INCIERTO, no NO_INICIADO. Propuesta1 plan/lote/PDF/expediente/documento,2 correcciones (un rechazo previsto),600HTTP/180SELECT/2sesiones/15min/retry0; otros casos D01–D05 no acreditados.37/39,5.10/6.3 abiertas; conservar50/52/63/64. Cortes inferiores históricos.
+
+## DOC131: vínculo de archivo por raíz/lote corregido — 2026-12-01
+
+Nueva grabación confirma historial vacío de lote/carpeta; el filtro de archivo devolvía HTTP500. `ra_integracion_archivo` no tiene lote_id: se corrigió el EXISTS mediante JOIN a raíz y el SELECT de control E2E con el mismo defecto. Pruebas nuevas contrastan columnas de SQL generado con fixture del esquema instalado, fallan antes y pasan después.26 nativas/harness completo2/2 y32 cliente/Chromium/protocolo PASS, build sin errores. [Diagnóstico, evidencia y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-archivo-correccion-20261201.md).
+
+DLL activa `e25fd3afe1f42d961b758ab5ea3545f08fbb97d2ef04c4d8936257a20e72af8b`, PDB/ACL/fuentes y cuatro respaldos verificados; GET sin autenticar HTTP200. Sin DDL, login, E2E real o cambios a lote64. Consulta autenticada por archivo posterior pendiente;37/39 y5.10/6.3 abiertas. No repetir ventanas consumidas ni mutar63/64. Los apartados inferiores conservan cortes anteriores.
+
+## DOC131: corrección del historial tras grabación — 2026-12-01
+
+Consulta histórica HTTP500 comprobada mediante log IIS existente, sin replay ni autenticación. Se corrigieron SELECT sin FROM DUAL para MySQL5.1 y contexto de captura sin ruta lógica exigida por el autorizador real.25 casos DOC131 y harness completo2/2 PASS,32 comprobaciones cliente/Chromium/protocolo PASS, build sin errores. DLL activa `4d89ca8af54f3b02901c70f48325bc30a6a422ef279e94edac1deff5579d9333`, respaldos/ACL verificados; GET sin autenticación HTTP200. [Análisis y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-historial-lote-correccion-20261201.md).
+
+SQL11 sin cambios o reaplicación; lote64 sin mutaciones. Un lote anterior sin observaciones conserva COMPLETADO y muestra historial vacío, sin inventar errores antiguos. Consulta autenticada posterior y aceptación real pendientes,37/39. No usar las lecturas de log o pruebas controladas como E2E PASS; no repetir ventanas consumidas ni modificar63/64. Los apartados inferiores son cortes históricos.
+
+## DOC131: SQL informado y runtime activado — 2026-12-01
+
+Usuario «aplicado» para SQL11; control SELECT independiente pendiente y cero DDL nuevo. IIS local confirmado en la carpeta principal; DLL activa `81e83ee64663c6486417ee3a24c1b7e59d6046916b8f331e9f2f62eb8e6f3cd5`, PDB correspondiente y cuatro respaldos verificados excluidos. Fuentes/HEAD de producto `f079f501` comprobados. GET de entrada sin autenticación HTTP200, sin login o captura de cookies; no acredita persistencia o E2E. Primer intento limitado por sandbox detenido antes de reemplazar; registro STOPPED original conservado y continuación verificada ACTIVE. [Activación y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-implementacion-local-20261201.md#activación-posterior-a-la-confirmación-del-sql).
+
+37/39 tareas, aceptación5.10 y cierre6.3 abiertos. Se requiere ventana nueva para autenticación/cuentas/efectos y SELECT; no heredar permisos DOC130 ni tocar lotes63/64. Los apartados inferiores son cortes anteriores al despliegue.
+
+## DOC131: implementación local, aceptación real pendiente — 2026-12-01
+
+37/39 tareas; diagnóstico seguro por petición, tabla separada, historial por archivo y cursor. Harness completo2/2,22 casos dirigidos,45 contratos,31 navegador/catálogo finales PASS, build net461 sin errores. Pruebas con puertos en memoria/API controlada, sin SQL ni autenticación nuevas. [Funciones, resultados y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-implementacion-local-20261201.md).
+
+SQL11 manual no aplicado, DLL candidata `81e83ee64663c6486417ee3a24c1b7e59d6046916b8f331e9f2f62eb8e6f3cd5`, activa `718c11bb41b974bc1ecd57fb58064e89d3600bc4fa61b3482755a2b1e355f20f` intacta. Runner DOC111 `--diagnostic-profile` preparado solo para lectura: cuatro consultas y diez SELECT del segmento más dos preflight, ventana consumible propia, pin DLL, propietario/empresa/archivo/operaciones cerrados, cero efectos/retry. No acredita D01–D05 completos ni autoriza producir fallo/acuse perdido/nueva sesión/otra cuenta. Manifiesto y límites globales concretos/instrumentados antes de autenticar; no repetir ventanas consumidas ni tocar lotes63/64. Primer fallo inesperado detiene.5.10/6.3 abiertas; Jira y archivo sin cierre.
+
+
 ## DOC130: archivado y especificación principal sincronizada — 2026-12-01
 
 33/33 tareas; siete archivos trasladados al archivo OpenSpec2026-12-01. Especificación principal con12 requisitos/32 escenarios idénticos al cuerpo normativo aceptado;16 enlaces relativos reajustados y18 enlaces documentales verificados. Contexto Jira íntegro, incluidos enlaces originales de la fuente. [Archivo y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc130-aceptacion-cierre-20261201.md#archivo-openspec-posterior). Sin nueva E2E, consultas, datos o despliegues. N04 permanece aceptación acumulada limitada, N05 real excluida sin PASS y STOPPED originales conservados. No repetir ventanas consumidas ni modificar lotes63/64 completados. Publicación/merge y Jira se comunican aparte. Los apartados siguientes conservan cortes históricos.

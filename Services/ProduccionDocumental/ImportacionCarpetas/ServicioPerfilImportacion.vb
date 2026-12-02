@@ -296,7 +296,7 @@ End Class
 
 'Diagnostico cerrado del recorrido operativo. No lee negocio ni crea auditoria.
 'Reutiliza Campo/Codigo/Mensaje del contrato; nunca publica Exception.Message.
-Public NotInheritable Class DiagnosticoOperacionImportacion
+Public NotInheritable Partial Class DiagnosticoOperacionImportacion
     Private Sub New()
     End Sub
     Public Shared Function Texto(codigo As String) As String
@@ -469,6 +469,11 @@ Public NotInheritable Class DiagnosticoOperacionImportacion
         Next
     End Sub
     Public Shared Sub Registrar(ex As Exception, fase As String, Optional operacionId As String = Nothing, Optional punto As String = "ENTRADA")
+        Try
+            Dim captura = CapturaActual()
+            If captura IsNot Nothing Then captura.Observar(ex, fase, punto)
+        Catch
+        End Try
         Try
             If operacionId Is Nothing AndAlso System.Web.HttpContext.Current IsNot Nothing Then operacionId = TryCast(System.Web.HttpContext.Current.Items("DOC120_OPERACION"), String)
             If operacionId Is Nothing OrElse Not System.Text.RegularExpressions.Regex.IsMatch(operacionId, "\A[0-9a-f]{32}\z") Then Return

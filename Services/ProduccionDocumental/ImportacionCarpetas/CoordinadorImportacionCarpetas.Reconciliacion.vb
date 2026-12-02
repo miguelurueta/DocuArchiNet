@@ -30,6 +30,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim vista = _vistaReconciliacion(contexto, solicitud.loteId, solicitud.intentoId)
         ValidarVistaReconciliacion(vista, contexto, solicitud.loteId, solicitud.intentoId)
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, vista.Lote.LoteId, vista.Raiz.RaizId, If(vista.Archivo Is Nothing, Nothing, vista.Archivo.ArchivoId), vista.Intento.IntentoId, vista.Lote.PlanId)
         Dim repeticion = vista.Intento.Estado = "RECHAZADO"
         If Not repeticion AndAlso vista.Lote.Revision <> solicitud.revisionEsperada Then Throw NoPermitida()
         _cerrarReservaSinInicio(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
@@ -50,6 +51,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim vista = _vistaReconciliacion(contexto, loteId, intentoId)
         ValidarVistaReconciliacion(vista, contexto, loteId, intentoId)
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, vista.Raiz.RaizId, If(vista.Archivo Is Nothing, Nothing, vista.Archivo.ArchivoId), intentoId, vista.Lote.PlanId)
         If ConfirmacionReconciliacionPersistida(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, True, True)
         If vista.Lote.Revision <> revisionEsperada Then Throw NoPermitida()
         If Not PuedeReconciliar(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)

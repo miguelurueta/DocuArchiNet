@@ -32,6 +32,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim vista = _correccionesNombre.ConsultarCorreccion(contexto, loteId, archivoId, clave)
         If vista Is Nothing OrElse vista.Lote Is Nothing OrElse vista.Archivo Is Nothing OrElse vista.Raiz Is Nothing OrElse vista.Lote.LoteId <> loteId OrElse vista.Archivo.ArchivoId <> archivoId OrElse vista.Archivo.RaizId <> vista.Raiz.RaizId OrElse vista.Raiz.LoteId <> loteId OrElse Not MismoContextoControl(contexto, vista.Lote.Contexto) Then Throw Denegado()
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, vista.Lote.LoteId, vista.Raiz.RaizId, vista.Archivo.ArchivoId, planId:=vista.Lote.PlanId)
         Return vista
     End Function
 

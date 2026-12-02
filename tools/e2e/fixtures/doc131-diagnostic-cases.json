@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "issueKey": "DOC-131",
+  "status": "ACCEPTED_WITH_LIMITS",
+  "acceptance": {"decision":"acepto","date":"2026-12-02","scope":"ACCUMULATED_EVIDENCE_WITH_DECLARED_REAL_LIMITS","additionalRealRuns":false,"acceptedRealLimits":["D02","D03","D04","D05"],"record":"Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md"},
+  "existingRunner": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
+  "runnerOption": "--egresos-profile",
+  "initialReadOnlyOption": "--diagnostic-profile",
+  "firstUnexpectedFailureStops": true,
+  "automaticRetries": 0,
+  "readSubset": {"scope":"INITIAL_READ_ONLY_PROPOSAL_NOT_AN_EXECUTION_RESULT","applicationSessions":1,"newEffects":0,"historyRequests":4,"controlSelects":12,"maximumRowsPerControl":1000,"globalHttpProposal":100,"globalSelectProposal":30,"minutesProposal":10},
+  "producerProposal": {"status":"HISTORICAL_PROPOSAL_SUPERSEDED_BY_EVIDENCE_WINDOWS","newPlans":1,"newLots":1,"newRoots":1,"newPdfs":1,"newDocuments":1,"corrections":1,"expectedRejections":1,"clientDeliverySuppressions":1,"newApplicationSessions":1,"maximumHttp":300,"maximumSelect":180,"minutes":15},
+  "evidenceWindows": [
+    {"windowId":"9d4c349bd739aac4418b56bd4a2f005b","status":"CONSUMED_STOPPED","head":"70a26b5dbb16267fc1de9e57d0999f42ebb13e06","loteId":"65","archivoId":"4131","http":600,"select":57,"sessions":2,"observed":"rejection409, persisted INCIERTO after reopening/new session, correction200; no storage reached","limit":"LIMIT_HTTP; not a global PASS"},
+    {"windowId":"26c0ad11464a3ae710487d84b71b5589","status":"CONSUMED_PASS","head":"6af1fee75b77a3fc3a07ce224be1bfe49833758c","loteId":"65","archivoId":"4131","http":246,"select":76,"sessions":1,"documents":1,"newPlans":0,"newLots":0,"newRoots":0,"newReceipts":0,"newCorrections":0,"storageByIds":true,"singleWriter":true,"originalPreserved":true,"historyRead":true,"cursorVerified":true,"businessUnchanged":true,"newSessionRead":false,"reopenUnchanged":false,"otherAccount":false,"lostAck":false,"limit":"bounded continuation only; no repeat or complete D01-D05 acceptance"}
+  ],
+  "cases": [
+    {"id":"D01","local":"NATIVE_AND_BROWSER","real":"EXECUTED_BOUNDED","readSubset":"rejection INCIERTO survives authorized reopening/new session without certainty reclassification","observed":"producer partial evidence plus immutable historical rejection read after confirmed storage","pending":"other rejection phases remain outside this bounded scenario"},
+    {"id":"D02","local":"NATIVE_AUTHORITY_AND_INVARIANTS","real":"PARTIAL","readSubset":"same owner and business SELECT invariants","observed":"authorized owner reads; business unchanged during history queries","pending":"explicitly authorized other account on new endpoint"},
+    {"id":"D03","local":"LOGGER_FAILURE_AND_CERTAINTY","real":"PARTIAL","readSubset":"persisted confirmed storage observation","observed":"confirmed storage history and one physical writer verified by DOC117","pending":"client delivery suppression not executed; no new writer allowed on completed file"},
+    {"id":"D04","local":"CURSOR_AND_LATE_RESPONSE_BROWSER","real":"PARTIAL","readSubset":"operation/file correlation and stable cursor","observed":"rejection/storage operation correlation and empty exclusive cursor tail","pending":"overlapping live queries where specifically authorized"},
+    {"id":"D05","local":"EMPTY_UNAVAILABLE_COMPATIBILITY_AND_RECOVERY_REGRESSION","real":"PARTIAL","readSubset":"empty cursor continuation without mutation","observed":"empty cursor tail after known confirmed observation","pending":"absence before first observation of fresh fixture; not proven by an empty cursor tail"}
+  ],
+  "reuse": [
+    {"source":"DOC111 driver and runbook","guarantee":"session, CSRF, POST, zero retry, resource lifecycle","limit":"does not prove durable diagnostics"},
+    {"source":"DOC119 seguimiento","guarantee":"reopen existing modern window","limit":"same session, not a new login"},
+    {"source":"DOC117 almacenamiento","guarantee":"physical storage by IDs","limit":"must run on newly authorized DOC131 fixture"},
+    {"source":"DOC130","guarantee":"correction and attempt/event regression","limit":"no DOC131 authorization; completed lots63/64 excluded"}
+  ]
+}

@@ -9,32 +9,44 @@
   },
   "annex": {
     "path": "Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Diseno/flujo-tecnico-importacion-carpetas-doc120-anexo.txt",
-    "sha256Lf": "04ee83c110de5dc937b870d5f5cbbce4bb4be4fdd3be588e352468a68bd493b2"
+    "sha256Lf": "1ac0fa6b77280c2a309acf9d6ef7e16cab05c2483578bb36f22c04bde395d5d7"
   },
   "generator": {
     "path": "tools/docs/generate-doc120-flow.cjs",
     "sha256Lf": "2052e5d317601519aaf98ecc2e2811de057b69e83167842fb58c5655f452f3d5"
   },
-  "sourceCount": 124,
-  "httpEndpoints": 53,
-  "extractedLines": 20373,
+  "sourceCount": 135,
+  "httpEndpoints": 56,
+  "extractedLines": 22025,
   "sourceInventory": [
     {
+      "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreDtos.vb",
+      "sha256Lf": "4ab0b9d595bc696aba8defaed54976861bba3524e01627cdb2da7d4bdd62e6e8",
+      "lines": 43,
+      "selectedMethods": null
+    },
+    {
+      "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/DiagnosticoImportacionDtos.vb",
+      "sha256Lf": "c93b4be03307afd154bfc5fa24f3616c4d2c0c6d2577df59d70827bfc74dc7f8",
+      "lines": 19,
+      "selectedMethods": null
+    },
+    {
       "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb",
-      "sha256Lf": "fa0cdac68df5a6989d359ba46aeefd4b7b47ce49fc9e924128869ec1f12f396b",
-      "lines": 343,
+      "sha256Lf": "2136d35b8ed684a93f6aa96f3884f119ded7d4d8a9440bd36322b45a52bf2b54",
+      "lines": 347,
       "selectedMethods": null
     },
     {
       "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionDtos.vb",
-      "sha256Lf": "3bf3b5b52193849d3531f988aef47f01bb4de0bea89af8611442c91c2e93c35b",
-      "lines": 96,
+      "sha256Lf": "0a99cf2f570b1135e970b1f83f37cc1064299f83ee7f4b89b6e719afaec7b298",
+      "lines": 97,
       "selectedMethods": null
     },
     {
       "path": "DTOs/ProduccionDocumental/ImportacionCarpetas/PreparacionSegmentadaDtos.vb",
-      "sha256Lf": "0ca9f8458736c07b67934996d3e752029356368f5c8544bfd0f81fed3cb58a7f",
-      "lines": 131,
+      "sha256Lf": "0b59c5ddbb963ace81dc924d963ec0bfb643c2994599c235dd7dda18c5314ca8",
+      "lines": 135,
       "selectedMethods": null
     },
     {
@@ -48,14 +60,14 @@
     },
     {
       "path": "Gestion/WebFormProducionDocumental.aspx",
-      "sha256Lf": "bc4b1fbefce993de5c619fb35694d84b8e41884edb7b4d88a5c03f733e0ea775",
-      "lines": 2249,
+      "sha256Lf": "87c99356131ed22a381e6f84e2006c7614604a34db06dd04ec3cfbcbef94e5d3",
+      "lines": 2255,
       "selectedMethods": null
     },
     {
       "path": "Gestion/WebFormProducionDocumental.aspx.vb",
-      "sha256Lf": "fbfd5114e1b09affcbae343a3d53c4756e87afb77faacf5b964678ad0c2a44c5",
-      "lines": 2954,
+      "sha256Lf": "ebd8f49b8662410424facb3646319c12fdb40a2d3906b7ac84f94b1e1615b447",
+      "lines": 2968,
       "selectedMethods": [
         "RenderImportacionCarpetas",
         "ImportacionCarpetas_PreRender",
@@ -65,19 +77,19 @@
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.Legacy.vb",
-      "sha256Lf": "ad9a13e8219bb812f48ef87a0fd192b85c9242c48215d2b4d0ee78104106b0d1",
+      "sha256Lf": "ea25404ef7339b185551f73409bcc3e1338a9bac83dce9e23c7fcc7c32fb4d5b",
       "lines": 54,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.ProtocoloV2.vb",
-      "sha256Lf": "b5794b9e2af90f8b3024f748679fad84f47b3af457c4311d3a0c1c04a2f93f5c",
+      "sha256Lf": "9117383c76cd6f0e7d785e31eba2018d2dec3357b3c4e675d75f427d3b3efbf0",
       "lines": 152,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.vb",
-      "sha256Lf": "88d4f4e666ee496494b567fc6e2c6fdf159c00113b16414c8ceb8f467c6cd2e5",
+      "sha256Lf": "73a60708d9fbef8cf285f1c4e13b3af4403da33a402a3ecc977a663022b067c7",
       "lines": 97,
       "selectedMethods": null
     },
@@ -107,20 +119,20 @@
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.Recuperacion.vb",
-      "sha256Lf": "a85ee7a65ba584de6fa99fc8024232240fe4ba47c5b67b716963904922f6a4a8",
+      "sha256Lf": "eda2d5a06e268762bdf60df23cb5950de3c1d94ca35f544937fb3c40f7461099",
       "lines": 264,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb",
-      "sha256Lf": "15b6c87ecd52a06cb80803b3b6d09b1e685fd7ce692c54385cd055743564581d",
-      "lines": 369,
+      "sha256Lf": "9f8c1b16a4caa2ca46a6131cd627b6b53145c1c5b76f9395e1a5fe45006a80a7",
+      "lines": 370,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb",
-      "sha256Lf": "907120b2c04048764e38cfff4422d7ba87c9f721450b4b109d31da44d1f30c4b",
-      "lines": 176,
+      "sha256Lf": "fd4deb16d84907a66bb7e41118264366666b758e65e6a322e62131f63dbe1e70",
+      "lines": 198,
       "selectedMethods": null
     },
     {
@@ -130,15 +142,27 @@
       "selectedMethods": null
     },
     {
+      "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionNombreImportacion.vb",
+      "sha256Lf": "5c23befd1e577079540e724f7f671e169b98600d875396c9623480d2747139cd",
+      "lines": 31,
+      "selectedMethods": null
+    },
+    {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCreacionImportacion.vb",
       "sha256Lf": "271246a06e1e46e53c63f0f4203d13232d2be28210015b80dec61869745f190e",
       "lines": 33,
       "selectedMethods": null
     },
     {
+      "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDiagnosticoImportacion.vb",
+      "sha256Lf": "cda1c621d32b2ce67f1de7356bcaad5cf1787c0d7dc67ab46bee270af6c9265a",
+      "lines": 32,
+      "selectedMethods": null
+    },
+    {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDocumentoImportacion.vb",
-      "sha256Lf": "9bac29e512e92fa11ba4f2b948e527a9ec90099253ad6a0fd444c115d625c3f0",
-      "lines": 34,
+      "sha256Lf": "d171769c309eef8f14c21b71b41aa0765ff0898c741aa3b2636ceeaa4fc78f5f",
+      "lines": 35,
       "selectedMethods": null
     },
     {
@@ -161,8 +185,8 @@
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasContextAdapter.vb",
-      "sha256Lf": "f67255ecc04a2c02b12b3de9a403cee6b458ccdd3ba9867e59e6d01de842d612",
-      "lines": 229,
+      "sha256Lf": "d3db302b92c10292efbc26213e6cdd3f3015a7f58f3b253601cc5f40af94e9aa",
+      "lines": 230,
       "selectedMethods": null
     },
     {
@@ -185,8 +209,8 @@
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/MySqlProveedorDatosIndices.vb",
-      "sha256Lf": "41e5578493c4747adb601eba358aabbdca7a40e2200430bcab811c5afc393ab5",
-      "lines": 153,
+      "sha256Lf": "b48e6bfa5de221ccac0eddd04bbaa13f2f6c17bfea95597a2fb9175d3be975c7",
+      "lines": 160,
       "selectedMethods": null
     },
     {
@@ -197,8 +221,8 @@
     },
     {
       "path": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.Documento.vb",
-      "sha256Lf": "92ad880f5eeb2d9c51d9ce5f352953d8c849da7e73a113bbaf345c1b0fc4c8ad",
-      "lines": 127,
+      "sha256Lf": "f36b2cbad790845cc8482dd64229a38d3ea7d81d01e9923d1396e92b391a0a8c",
+      "lines": 196,
       "selectedMethods": null
     },
     {
@@ -281,8 +305,8 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consolidacion.vb",
-      "sha256Lf": "e0f9a2afcf82dfa806af3451245c92d8f3052e2bac32ab8efffe3f5fc8dda173",
-      "lines": 86,
+      "sha256Lf": "0377a6a93cd5ba59612886e32e55cf222f9495990af4dfcdef1e29fb13cd0cec",
+      "lines": 87,
       "selectedMethods": null
     },
     {
@@ -305,8 +329,8 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Control.vb",
-      "sha256Lf": "22e7fa4d49db9a5d6deaec57bafbedf5956672da3561d1cc61fa3248517c0331",
-      "lines": 225,
+      "sha256Lf": "3bd594f0a1ad418bb3dd783247f673a93ea617edec63f4aeffba0d3b5ac6857c",
+      "lines": 231,
       "selectedMethods": null
     },
     {
@@ -316,15 +340,27 @@
       "selectedMethods": null
     },
     {
+      "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb",
+      "sha256Lf": "f757caaaace2a932d7e5cd8181fc44f96ab76e00421c0d1070872c3dd327080f",
+      "lines": 216,
+      "selectedMethods": null
+    },
+    {
+      "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb",
+      "sha256Lf": "998e0c514fecae6d9f3313c0b5cfdae275613713c2dc6453e505a3c921a706bb",
+      "lines": 203,
+      "selectedMethods": null
+    },
+    {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Documento.vb",
-      "sha256Lf": "3fbef43a3dfb1c42bc71d11a4fceb9fa33c7516021e706d3a9c69c633d1984be",
-      "lines": 117,
+      "sha256Lf": "95c63e1e7466cb83d5e8c8942b44f352a584d04ffe11d3c0d7cca4d2ba7a0c92",
+      "lines": 121,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.DocumentoV2.vb",
-      "sha256Lf": "c45532a4a973b91e9eef72f82e972ff21a2517406af2a43ef8131e91128dc0cf",
-      "lines": 208,
+      "sha256Lf": "aa91f16694663c88c36e3845d325288fb7ca105040c4e840462a934d6a8bb4c3",
+      "lines": 210,
       "selectedMethods": null
     },
     {
@@ -341,8 +377,8 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Preparacion.vb",
-      "sha256Lf": "3dd30440c6827bb32cb40adb997dbe36fe09a44ca46506741c01006670cb7fea",
-      "lines": 257,
+      "sha256Lf": "dc792037be4d45be90e9fc2edc52e70b112f79c89d6ffcafa66492a5a9db81de",
+      "lines": 268,
       "selectedMethods": null
     },
     {
@@ -365,13 +401,13 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Reconciliacion.vb",
-      "sha256Lf": "7eecdd5c4636c7cf1a6819307f1465c4358bfc82dea30f71236d62571771fe27",
-      "lines": 147,
+      "sha256Lf": "d19ef9afb28d060640da5906e7877adf138673f1454fb1cc49a83e872fc15d43",
+      "lines": 153,
       "selectedMethods": null
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionV2.vb",
-      "sha256Lf": "7cb19af1738252ff456907d6c545297e1803a502741e783108c35ae9a5bc5bc0",
+      "sha256Lf": "66c9efecdbc6e0668af002c0638a9a292452f88616e0e0561605fc292c8949b3",
       "lines": 155,
       "selectedMethods": null
     },
@@ -395,8 +431,8 @@
     },
     {
       "path": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb",
-      "sha256Lf": "eb6c59bf9ad5c077605cb8c982a79c0cd883e17689d80b13de5bf1dc4a462dd5",
-      "lines": 1048,
+      "sha256Lf": "f2256d938e46d2817dacca444d4df81a8f80fbe8e3a956e914da448aeb0a3595",
+      "lines": 1049,
       "selectedMethods": null
     },
     {
@@ -424,8 +460,20 @@
       "selectedMethods": null
     },
     {
+      "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb",
+      "sha256Lf": "724562c7799bca8744d42670ba05ed10ed6b5fa565302dbe4b3107b8d72470f3",
+      "lines": 194,
+      "selectedMethods": null
+    },
+    {
+      "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/DiagnosticoPersistenteImportacion.vb",
+      "sha256Lf": "911faad24fbc34d9982a0db0799b0324dbcfd63d67051f2a892ab47fd3b04e66",
+      "lines": 40,
+      "selectedMethods": null
+    },
+    {
       "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/DocumentosAlmacenamientoV2Importacion.vb",
-      "sha256Lf": "ba94df1c587e466c09ae1c41bb1f55f10822cc8daad12f2117990b11115e22fc",
+      "sha256Lf": "3b0d45c990b612be7fee8aa7930c95a65b8d4dbe7739aa703404f27dc318a559",
       "lines": 206,
       "selectedMethods": null
     },
@@ -443,8 +491,8 @@
     },
     {
       "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb",
-      "sha256Lf": "839a65c1230b102ebfe575caf34b22c5950bf690ee428cf54b42b3be01ce4e0e",
-      "lines": 397,
+      "sha256Lf": "f573cb5fde088591793d3144e624da11c0abda58392f40bfb9bad2e5a86e41d1",
+      "lines": 406,
       "selectedMethods": null
     },
     {
@@ -461,8 +509,8 @@
     },
     {
       "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb",
-      "sha256Lf": "072ff32c06099b523a4de5f17acf136ec6bcc6a70af001e67bcec73126847b11",
-      "lines": 157,
+      "sha256Lf": "83007af7c6aceae6e5c0c1890c8b895e05a413e85a9f05b56fa7a68151c79233",
+      "lines": 159,
       "selectedMethods": null
     },
     {
@@ -473,8 +521,8 @@
     },
     {
       "path": "Modelo/ProduccionDocumental/ImportacionCarpetas/ProveedorIndicesModels.vb",
-      "sha256Lf": "6b6764989f5e1d741dd0cf86ad1c7ce48c6283f6e684a84294e6b49d8d82d51d",
-      "lines": 87,
+      "sha256Lf": "cbdaa7744b20ffb4bd40a4d0b2464d3b7b52da594aec9d08979ea64c22b6ba21",
+      "lines": 90,
       "selectedMethods": null
     },
     {
@@ -497,20 +545,26 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Consolidacion.vb",
-      "sha256Lf": "2ba35e2280d391c0d27cb27ab22b184457c365443c1f6f23d98faf5c50e12505",
+      "sha256Lf": "ffa7953b65fa6318e7e053e066002f261fb69d13dfaf3324b9bf65853d9c7c2b",
       "lines": 189,
       "selectedMethods": null
     },
     {
+      "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionNombre.vb",
+      "sha256Lf": "34c94fff79d16ebed0888837e1522511667a2151cc70ce9e2208d555abfc9e98",
+      "lines": 97,
+      "selectedMethods": null
+    },
+    {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Creacion.vb",
-      "sha256Lf": "0decb4a3872d036a7325157c8242d390fa6db7e4b5deff6194c7e4929f426e64",
-      "lines": 142,
+      "sha256Lf": "405547e6ffb38eb6caace1ad87fd540f8b71034f6199bb0ae4fa158f645d610a",
+      "lines": 145,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Documento.vb",
-      "sha256Lf": "b0d1567b011f52c6cbf1f17dadcae36c4139fcf8da5fa1a9620c7f72c78dd85c",
-      "lines": 152,
+      "sha256Lf": "6a6e8c32e7c74a14a41a6258ff0faef20bb8f74b9b13f7552ca9fef8f9007c40",
+      "lines": 176,
       "selectedMethods": null
     },
     {
@@ -539,14 +593,14 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Reconciliacion.vb",
-      "sha256Lf": "b02bf718b51c663336b372672054601b41630271a8e1455c2c6014005f3962ba",
-      "lines": 122,
+      "sha256Lf": "41e8c1e43b48162c2fb219206f107427bfd37070bf601518b6d107a5dbd039b9",
+      "lines": 124,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionV2.vb",
-      "sha256Lf": "d9ce36fcc6a2fe268636f1473cd37628b03ac2390acdb7ffcbc54069366bc357",
-      "lines": 109,
+      "sha256Lf": "9c0eae94dcc829c0063b9f93b51816b0de2e6a4703c93dcedb84ad6676200e41",
+      "lines": 111,
       "selectedMethods": null
     },
     {
@@ -563,14 +617,20 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.vb",
-      "sha256Lf": "8a2d0643574f3edc8953ead33ac2ab2996d958aeb2c255633884938303075600",
-      "lines": 102,
+      "sha256Lf": "9f4204cdee0683c0c0af8587c26671237239fbbc0c7110f1627991da198253e7",
+      "lines": 103,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorProveedorIndices.vb",
-      "sha256Lf": "1affef605dfa60cc477fffdbe71c37cebd7d23f2b2812405e8a36f5e537c2e85",
-      "lines": 148,
+      "sha256Lf": "9aeda5f7188e0faad5d91ce0870119a40e3950ecf136a6d5818692970fa7a727",
+      "lines": 159,
+      "selectedMethods": null
+    },
+    {
+      "path": "Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb",
+      "sha256Lf": "e237b57ce5b0cdc057b7ebfe1ec2fc47e6a9d6ee1c4d658f8f9cad2011aba1e8",
+      "lines": 195,
       "selectedMethods": null
     },
     {
@@ -587,8 +647,8 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/PlanSegmentadoImportacionJson.vb",
-      "sha256Lf": "d65d3375a2e8ebc7bf9247c6631bb4e12c570b6561b944171f59580efd008d40",
-      "lines": 189,
+      "sha256Lf": "425af994bbd38b127b305c548d4bc25879fdea44eeae9f01be25b500e9b460e3",
+      "lines": 202,
       "selectedMethods": null
     },
     {
@@ -605,14 +665,20 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb",
-      "sha256Lf": "53c1ad30d72bac753aaee9eb65151eb72bb0f25463b40500debd88bc93eb562c",
-      "lines": 188,
+      "sha256Lf": "06eb62eb9b722f74b3ac01c8d1d8a937526b14e490593f848fd014cdd61c0698",
+      "lines": 205,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioAdministracionProveedor.vb",
       "sha256Lf": "9a1e18d87b489236ea805e3e3502be2f2209d8ba9f3d7a1f79b430abc8a8054c",
       "lines": 59,
+      "selectedMethods": null
+    },
+    {
+      "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.Diagnostico.vb",
+      "sha256Lf": "f47f8781e208efee206c072a85d8283750ded119b3594dad3df007339198f33c",
+      "lines": 44,
       "selectedMethods": null
     },
     {
@@ -629,8 +695,8 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb",
-      "sha256Lf": "f21d678f1ce6d0138420f4f2671d5c79da58e127c5eb45869861d976b3a126a2",
-      "lines": 266,
+      "sha256Lf": "cd35fee5f9e012e7a589951bc84702164717725e4fa76ccf13cec08952b89509",
+      "lines": 267,
       "selectedMethods": null
     },
     {
@@ -641,26 +707,26 @@
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb",
-      "sha256Lf": "9620f89642f39d93a25b5c231f7808ff2d04f357641d538bcf71f88b73240721",
-      "lines": 507,
+      "sha256Lf": "a5e4c3911000bf85c74147525f01ca1f9e6de3614709514770602cec267cec25",
+      "lines": 519,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionImportacion.vb",
-      "sha256Lf": "4a2fa02780eaa22c00423bc4588f77a11fd8992a0579ade0196de54a8b2e03ab",
-      "lines": 216,
+      "sha256Lf": "bf60a750372c1b807f2a9819c7b46d91bb58695cdc12fa6308db59e480e841a0",
+      "lines": 247,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb",
-      "sha256Lf": "696a75ffe062359785ddb27fe49b318d29b914d19782f699f90c22ee83a2e90f",
-      "lines": 246,
+      "sha256Lf": "98470e5d6d4c8bc058a98f806f39ef20dd4354136f721b127a4e65425000513e",
+      "lines": 255,
       "selectedMethods": null
     },
     {
       "path": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb",
-      "sha256Lf": "878bf21a53fe59be26b35e975a680656621f1e252e3109f67f24205ddbc9d0db",
-      "lines": 200,
+      "sha256Lf": "0fc93bf2205c4681419730542620f086756fed5f90cbc76a43b24012c1fd66db",
+      "lines": 202,
       "selectedMethods": null
     },
     {
@@ -677,8 +743,8 @@
     },
     {
       "path": "generic_control/ImportacionCarpetasUpload.ashx.vb",
-      "sha256Lf": "56f4c33713283491236a250f5cfd11a3086c1b2f712ff8e9c75f16f177a4a088",
-      "lines": 67,
+      "sha256Lf": "8badb8fed713f28c7cc75eb11524512ea8abfcd848fdf3c3ecd143a1749b4af7",
+      "lines": 86,
       "selectedMethods": null
     },
     {
@@ -689,20 +755,20 @@
     },
     {
       "path": "js/gestion/ImportacionCarpetas/ImportacionCarpetas.js",
-      "sha256Lf": "fa050876b961959886fd205657bec46133863252b8f2aa49cefb8b2aa075fada",
-      "lines": 1016,
+      "sha256Lf": "660c3ae6319bd51139dee9f64bc74aa4ef09117391b0562e732b62e56a21afdd",
+      "lines": 1153,
       "selectedMethods": null
     },
     {
       "path": "js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js",
-      "sha256Lf": "56a0e3daa23df5d30b83dc32fee63dc5e453205a9357bd328fc970fa5e44d988",
-      "lines": 348,
+      "sha256Lf": "2d2445bf46b30a68dfc202c9859506f1e110baf15875e88273b6e09f42eac2b7",
+      "lines": 385,
       "selectedMethods": null
     },
     {
       "path": "js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js",
-      "sha256Lf": "c8eb764151dce409cd248547c9fbfc0af933d14de760e4aa8451921049233b95",
-      "lines": 469,
+      "sha256Lf": "406901a3b325dd3a48a0a185e29c2e2b918e70c94c4166598c4a8943a72757b3",
+      "lines": 584,
       "selectedMethods": null
     },
     {
@@ -719,14 +785,14 @@
     },
     {
       "path": "js/gestion/ImportacionCarpetas/PerfilImportacionEditor.js",
-      "sha256Lf": "b4c649f711f6dae7dab5f6cd1efb6affa814c3210c9c55f6eab5a2f232babf5f",
-      "lines": 543,
+      "sha256Lf": "94419ef7c4798f71aa4bc1d22e2071081468820d896651a7657b4c97cd44e189",
+      "lines": 650,
       "selectedMethods": null
     },
     {
       "path": "js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js",
-      "sha256Lf": "2ec397dec1a9cf474ae423db9be542d290b4d343ba5ac5207502fc27078514a9",
-      "lines": 149,
+      "sha256Lf": "2b47d84d8d209c13d82550e66e1b6c8e313a2f0d02593fb7a75c43618002eeb6",
+      "lines": 153,
       "selectedMethods": null
     },
     {
@@ -759,8 +825,8 @@
     },
     {
       "path": "webservice/WebServiceImportacionCarpetas.PreparacionSegmentada.vb",
-      "sha256Lf": "83f097483c3e4dd53bc741e6d2c9c5f984a343b1b1eda7a40c426f964e36bbac",
-      "lines": 50,
+      "sha256Lf": "4ea20d5474b3f48b3ef3d70bbd2936dbb1f5a6bc415e7f9af50f020c834435b1",
+      "lines": 52,
       "selectedMethods": null
     },
     {
@@ -771,8 +837,8 @@
     },
     {
       "path": "webservice/WebServiceImportacionCarpetas.asmx.vb",
-      "sha256Lf": "708b1be4edf3c1a0d0e910ec455f9e3480d327ac33f82f80193c5530acf2d85f",
-      "lines": 440,
+      "sha256Lf": "96fe41d0d793082c2f37d992787e6fbb823766e69774ed355bdee5fcb08dc183",
+      "lines": 489,
       "selectedMethods": null
     },
     {

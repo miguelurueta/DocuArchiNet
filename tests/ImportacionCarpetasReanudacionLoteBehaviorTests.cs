@@ -99,7 +99,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var fixture=new ResourceFixture();int factories=0;
             var service=new CoordinadorImportacionCarpetas(()=>ReceiptClone(f.Lot.Contexto),f,n=>ReceiptClone(f.Lot.Contexto),(c,s)=>{});
             Func<System.Web.HttpContext,ImportacionCarpetasContextAdapter,string,CoordinadorImportacionCarpetas> compose=(http,authority,action)=>{Check(action=="REANUDAR_LOTE","ASMX redirected resume to a business phase");factories++;return service;};
-            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+            var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==6);
             var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{fixture.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits()),null,null,null,compose});
             var previous=System.Web.HttpContext.Current;
             Func<string,bool,RespuestaPerfilImportacion> invoke=(body,token)=>{

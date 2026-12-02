@@ -11,26 +11,42 @@ Imports Newtonsoft.Json
 'creacion, almacenamiento definitivo o coordinacion documental.
 Public Class ImportacionCarpetasUpload
     Implements IHttpHandler, IRequiresSessionState
+    Private ReadOnly _captura As Func(Of HttpContext, String, Object, DiagnosticoOperacionImportacion.Captura)
     Private ReadOnly _autoridad As ImportacionCarpetasContextAdapter
     Private ReadOnly _limites As Func(Of LimitesImportacionCarpetas)
     Private ReadOnly _servicio As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioRecepcionImportacion)
 
     Public Sub New()
-        Me.New(New ImportacionCarpetasContextAdapter(), Function() LimitesImportacionCarpetas.DesdeContexto(HttpContext.Current), AddressOf CrearServicio)
+        Me.New(New ImportacionCarpetasContextAdapter(), Function() LimitesImportacionCarpetas.DesdeContexto(HttpContext.Current), AddressOf CrearServicio, AddressOf ComposicionDiagnosticoImportacion.CrearCaptura)
     End Sub
     Friend Sub New(autoridad As ImportacionCarpetasContextAdapter, limites As Func(Of LimitesImportacionCarpetas), servicio As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioRecepcionImportacion))
+        Me.New(autoridad, limites, servicio, Nothing)
+    End Sub
+
+    Friend Sub New(autoridad As ImportacionCarpetasContextAdapter, limites As Func(Of LimitesImportacionCarpetas), servicio As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioRecepcionImportacion), captura As Func(Of HttpContext, String, Object, DiagnosticoOperacionImportacion.Captura))
+        _captura = captura
         _autoridad = autoridad : _limites = limites : _servicio = servicio
     End Sub
 
     Public Sub ProcessRequest(http As HttpContext) Implements IHttpHandler.ProcessRequest
         If http Is Nothing Then Throw New ArgumentNullException("http")
         Dim salida As New RespuestaPerfilImportacion With {.operacionId = Guid.NewGuid().ToString("N")}
+        DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
+        Dim captura As DiagnosticoOperacionImportacion.Captura = Nothing
         http.Items("DOC120_OPERACION") = salida.operacionId
         http.Items.Remove("DOC120_INCIDENCIAS")
         Try
             Dim contexto = _autoridad.Resolver(http)
             Dim politica = _limites()
             Dim solicitud = ImportacionCarpetasRequestGuard.LeerMultipart(http, contexto, politica)
+            If _captura IsNot Nothing Then
+                Try
+                    captura = _captura(http, salida.operacionId, solicitud)
+                    DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)
+                Catch
+                    salida.diagnostico = New PersistenciaDiagnosticoImportacionResultado With {.operacionId = salida.operacionId, .estadoPersistencia = "NO_DISPONIBLE"}
+                End Try
+            End If
             salida.datos = _servicio(http, _autoridad, politica).Recibir(solicitud, http.Request.Files(0).InputStream)
             salida.ok = True : salida.codigo = "OK" : salida.mensaje = "Recepción verificada; consulte el estado documental por separado."
         Catch ex As PerfilImportacionException
@@ -40,6 +56,9 @@ Public Class ImportacionCarpetasUpload
             salida.codigo = "RESULTADO_INCIERTO" : salida.mensaje = "La recepción no pudo comprobarse. Consulte su estado antes de repetir."
             DiagnosticoOperacionImportacion.Registrar(ex, "RECEPCION", salida.operacionId)
         End Try
+        DiagnosticoOperacionImportacion.Adjuntar(salida)
+        If captura IsNot Nothing Then salida.diagnostico = captura.Finalizar(salida)
+        DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
         http.Response.ContentType = "application/json"
         http.Response.ContentEncoding = Encoding.UTF8
         http.Response.TrySkipIisCustomErrors = True

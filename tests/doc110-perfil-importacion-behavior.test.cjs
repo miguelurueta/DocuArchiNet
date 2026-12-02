@@ -17,6 +17,13 @@ function compileBehaviorHarness(directory) {
     const exe = path.join(directory, 'PerfilImportacionTests.exe');
     const json = path.join(root, 'packages/Newtonsoft.Json.13.0.2/lib/net45/Newtonsoft.Json.dll');
     const source = [
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/DiagnosticoPersistenteImportacion.vb',
+      'DTOs/ProduccionDocumental/ImportacionCarpetas/DiagnosticoImportacionDtos.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.Diagnostico.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDiagnosticoImportacion.vb',
+
       'Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionNombre.vb',
@@ -139,7 +146,7 @@ function compileBehaviorHarness(directory) {
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
     run(compiler('csc.exe'), ['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
-      'tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
+      'tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',
       'tests/PerfilImportacionMigrationBehaviorTests.cs','tests/ProveedorIndicesBehaviorTests.cs','tests/ProveedorIndicesReglasBehaviorTests.cs','tests/PoliticaFuentesProveedorBehaviorTests.cs',
       'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/Doc110MigrationJson.cs',
@@ -150,6 +157,7 @@ function compileBehaviorHarness(directory) {
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc130-compatibilidad.json'),path.join(directory,'doc130-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema.sql'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema-manual.sql'));
+    fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-diagnostico-persistente-mysql51.sql'),path.join(directory,'doc131-schema.sql'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json'),path.join(directory,'doc111-esquema-instalado-mysql51.json'));
     return { exe };
 }

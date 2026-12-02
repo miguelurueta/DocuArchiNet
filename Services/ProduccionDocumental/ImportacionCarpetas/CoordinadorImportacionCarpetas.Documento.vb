@@ -45,6 +45,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         ExigirVistaDocumental(vista, contexto, loteId, archivo.RaizId)
         ValidarVistaValores(contexto, New VistaValoresImportacion With {.Lote = vista.Lote, .Raiz = vista.Raiz, .Archivo = archivo})
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, archivo.RaizId, archivoId, planId:=vista.Lote.PlanId)
         Dim solicitud As New ReclamacionImportacionCarpetas With {.LoteId = loteId, .RecursoId = archivoId, .RecursoTipo = "ARCHIVO", .Fase = "ALMACENAR", .RevisionEsperada = revisionEsperada, .TokenReclamacion = Guid.NewGuid().ToString("N"), .EjecutorRef = "WEB_DOCUMENTO"}
         solicitud.NombreAlmacenamiento = archivo.NombreAlmacenamiento
         Dim preimagen As Object = New With {.contexto = contexto, .lote = loteId, .archivo = archivoId, .revision = revisionEsperada, .clave = claveOperacion, .fase = solicitud.Fase}
@@ -58,6 +59,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
+        DiagnosticoOperacionImportacion.EstadoDiagnostico("NO_INICIADO")
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
         ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
@@ -75,6 +77,8 @@ Public Partial Class CoordinadorImportacionCarpetas
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
         Dim reserva = MedicionAlmacenamientoImportacion.Medir("RESERVA", loteId, archivoId, Function() _repositorio.ReservarIntento(contexto, solicitud))
         ExigirIntentoDocumento(solicitud, vista.Raiz.RaizId, reserva)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, archivo.RaizId, archivoId, reserva.IntentoId, vista.Lote.PlanId)
+        DiagnosticoOperacionImportacion.EstadoDiagnostico(reserva.Estado)
         If Not reserva.EsNuevaReserva Then Return ProyectarDocumento(vista, archivo, solicitud, reserva, Nothing, True)
         If reserva.Estado <> "RESERVADO" OrElse reserva.TokenReclamacion <> solicitud.TokenReclamacion OrElse reserva.FinUtc IsNot Nothing OrElse reserva.Resultado IsNot Nothing Then Throw NoPermitida()
         Dim observado As ResultadoEfectoImportacion = Nothing

@@ -506,3 +506,10 @@ Documentación de esta etapa: refinement/design/spec/tasks del cambio activo y c
 [Implementación y evidencia local DOC130](../Validacion/doc130-implementacion-local-20261130.md). Las rutas propuestas ya entregadas están registradas en el proyecto cuando requieren Compile; documentación y SQL son entrega manual en Git.
 
 [Reutilización E2E DOC130](../Validacion/doc130-e2e-reutilizacion-20261130.md): 129/129 locales; conexión al ejecutor previo, sin E2E real.
+
+
+## DOC-131 — Diagnóstico persistente separado del control
+
+Refinamiento2026-12-01 sobre52722329; sin implementación, SQL, despliegue o E2E. [Diseño e inventario único](../../../../../openspec/changes/archive/2026-12-02-doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/design.md), [tareas atómicas](../../../../../openspec/changes/archive/2026-12-02-doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/tasks.md) y [dictamen de pruebas reutilizables](../Validacion/doc131-refinamiento-20261201.md). El inventario de ese diseño distingue rutas comprobadas y propuestas nuevas. El registro diagnóstico se finaliza fuera del control de negocio y no añade eventos a su diario; conserva DOC130 y recuperación.
+
+[Implementación local DOC131 y límites](../Validacion/doc131-implementacion-local-20261201.md): buffer/persistencia/consulta/UI entregados,37/39; SQL/despliegue/E2E real pendientes. Los párrafos de refinamiento anteriores son históricos.

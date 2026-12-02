@@ -72,6 +72,9 @@ jobs:
         shell: pwsh
         working-directory: .
     steps:
+      - name: Enable long Git paths on Windows
+        run: git config --global core.longpaths true
+
       - name: Checkout
         uses: actions/checkout@v4
         with:

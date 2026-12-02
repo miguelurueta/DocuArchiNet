@@ -407,6 +407,8 @@
         }
         function refresh(session) {
             session.model.puedeConsultarNombre=host.getAttribute('data-correccion-nombre')==='1';
+            session.model.puedeConsultarDiagnostico=host.getAttribute('data-diagnostico-persistente')==='1';
+            session.model.persistenciaDiagnostico=session.api.ultimoDiagnostico?session.api.ultimoDiagnostico():null;
             if(session.model.correccionNombre && session.model.correccionNombre.incierta){session.model.mutacionIncierta=true;}
             session.model.preparacionPendienteId=host.doc120PreparacionPendiente;
             session.model.reseleccionCarpetaDisponible=!!(segmentado && ["1","2"].indexOf(host.getAttribute("data-consulta-focal"))!==-1 && session.view && session.view.reselectorCarpeta && "webkitdirectory" in session.view.reselectorCarpeta);
@@ -459,11 +461,26 @@
                 host.doc111UltimoLote={loteId:result.loteId};save();sync();return result.loteId;
             }).catch(function(error){error.operacion="ConsultarUltimoLote";throw error;});
         }
+        function consultarDiagnosticos(session, value, next) {
+            if(active!==session||host.getAttribute('data-diagnostico-persistente')!=='1'||!session.model.contexto||!validId(session.model.contexto.nivelRef)){return Promise.resolve();}
+            var model=session.model,previous=model.historialDiagnostico,lot=model.loteId||null,plan=!lot&&model.plan&&model.plan.planId||null;
+            var scope=value||null,request={nivelRef:model.contexto.nivelRef,tamanoPagina:20};
+            if(lot){request.loteId=lot;}else if(plan){request.planId=plan;}
+            if(scope){if(!lot||['ARCHIVO','RAIZ'].indexOf(scope.tipoRecurso)===-1||!validId(scope.recursoId)){return Promise.resolve();}request.tipoRecurso=scope.tipoRecurso;request.recursoId=scope.recursoId;}
+            if(next&&previous&&previous.pagina){request.antesDeId=previous.pagina.siguienteCursor;request.hastaId=previous.pagina.hastaId;if(!request.antesDeId){return Promise.resolve();}}
+            var ticket={loteId:lot,planId:plan,nivelRef:request.nivelRef,scope:scope,focus:!!scope,cargando:true,pagina:next&&previous?previous.pagina:null};model.historialDiagnostico=ticket;
+            function current(){return active===session&&model.historialDiagnostico===ticket&&(model.loteId||null)===lot&&(!lot&&model.plan&&model.plan.planId||null)===plan&&model.contexto&&model.contexto.nivelRef===request.nivelRef;}
+            refresh(session);
+            return session.api.invocar('ConsultarDiagnosticosImportacion',request).then(function(result){
+                if(!current()){return;}
+                ticket.pagina=deps.ImportacionCarpetasApi.normalizarDiagnosticos(result,request);ticket.cargando=false;
+            }).catch(function(error){if(current()){ticket.cargando=false;ticket.error=['ACCESO_DENEGADO','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA'].indexOf(error&&error.codigo)!==-1?'No tienes autorización vigente para consultar este historial.':'No se pudo consultar el diagnóstico. El resultado de la importación se conserva.';}}).then(function(){if(current()){refresh(session);}});
+        }
         function consultar(session, page) {
             if (active !== session) { return Promise.resolve(); }
             session.model.avisoArbol = null;
             session.model.ultimaConsulta = null;
-            function consultaCompleta() { invalidarCoordinacion(session); session.model.coordinacion = null; session.model.ultimaConsulta = Date.now(); session.model.consultasCompletadas = (session.model.consultasCompletadas || 0) + 1; }
+            function consultaCompleta() { if(host.getAttribute("data-diagnostico-persistente")==="1"){consultarDiagnosticos(session,null,false);} invalidarCoordinacion(session); session.model.coordinacion = null; session.model.ultimaConsulta = Date.now(); session.model.consultasCompletadas = (session.model.consultasCompletadas || 0) + 1; }
             session.consultaArchivos = null; session.model.resultados = null; session.model.raices = null;
             return session.api.invocar("ConsultarLote", {loteId:session.model.loteId}).then(function (state) {
                 if (active !== session) { return; }
@@ -755,6 +772,8 @@
             }
             if (name === "cerrar") { return cerrar(); }
             if (active !== session) { return; }
+            if(name==='historial-diagnostico'){return consultarDiagnosticos(session,value,false);}
+            if(name==='historial-siguiente'){return consultarDiagnosticos(session,model.historialDiagnostico&&model.historialDiagnostico.scope,true);}
             if(name==='recuperar-originales'){
                 var missing=session.coordinator&&session.coordinator.estado().decision;
                 if(!missing||missing.local!==true||missing.causa!=='ORIGINAL_LOCAL_NO_SELECCIONADO'||model.mutacionIncierta||['CARPETA','ARCHIVO'].indexOf(value)===-1||value==='CARPETA'&&!model.reseleccionCarpetaDisponible){return false;}

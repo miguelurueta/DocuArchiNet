@@ -9,6 +9,7 @@ const check=(ok,code)=>{if(!ok)throw Error('DOC111_NAME_'+code);};
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
 const key=()=>crypto.randomBytes(16).toString('hex');
 function validateWindow(m,profile){
+ if(m?.issueKey==='DOC-131')return require('./doc131-egresos.cjs').validateWindow(m,profile);
  if(m?.version===3)return require('./doc130-name-continuation.cjs').validateExistingWindow(m,profile);
  shared.validateProfile(profile);
  const fields=['version','issueKey','windowId','actorRef','ambitoRef','originalName','correctedName','motivo','dllSha256'];
@@ -22,9 +23,9 @@ function validateWindow(m,profile){
  check(/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(m.originalName)&&m.originalName!==m.correctedName,'FIXTURE_SCOPE_INVALID');
  return m;
 }
-async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
+async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authorization,query,onReference=()=>{},onControl=()=>{},beforeCorrection,factories={}}){
  validateWindow(manifest,profile);shared.assertAuthorizations(authorization);
- check(authorization.nameWindow===manifest.windowId,'AUTHORIZATION_REQUIRED');
+ check(manifest.issueKey==='DOC-131'?authorization.egresosWindow===manifest.windowId&&typeof beforeCorrection==='function':authorization.nameWindow===manifest.windowId,'AUTHORIZATION_REQUIRED');
  if(manifest.version===2)check(peerAuth&&peerAuth!==auth&&authorization.nameExtendedWindow===manifest.windowId,'EXTENDED_AUTHORIZATION_REQUIRED');
  const controls=(factories.createSelectControls||shared.createSelectControls)(query);
  const planControls=(factories.createPlanControls||createPlanControls)(query,profile,{userRef:manifest.actorRef,ambitoRef:manifest.ambitoRef});
@@ -47,7 +48,7 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
   let root=one(await driver.pages(loteId,'RAICES')),file=one(await driver.pages(loteId,'ARCHIVOS'));
   check(root.idCliente==='r1'&&file.idCliente==='a1'&&id(root.recursoId)&&id(file.recursoId),'INVENTORY_CHANGED');
   archivoId=file.recursoId;onReference({loteId,archivoId,raizId:root.recursoId});
-  grant.nameCorrection={issueKey:'DOC-130',windowId:manifest.windowId,loteId,archivoId,write:true,names:manifest.version===2?[manifest.correctedName,...manifest.raceNames,manifest.lostAckName]:[manifest.correctedName]};
+  grant.nameCorrection={issueKey:manifest.issueKey,windowId:manifest.windowId,loteId,archivoId,write:true,names:manifest.version===2?[manifest.correctedName,...manifest.raceNames,manifest.lostAckName]:[manifest.correctedName]};
   await driver.receive(loteId,file,bytes,manifest.originalName);
   root=one(await driver.pages(loteId,'RAICES'));
   const created=await driver.request('AvanzarLote',{loteId,recursoId:root.recursoId,fase:'CREAR_EXPEDIENTE',revisionEsperada:root.revision,claveOperacion:key()});
@@ -59,6 +60,7 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
   const retained=await controls.snapshotNombre(loteId,archivoId);
   check(String(retained.original.bytes_previstos)===String(bytes.length)&&String(retained.original.bytes_recibidos)===String(bytes.length)&&String(retained.original.contenido_hash).toLowerCase()===crypto.createHash('sha256').update(bytes).digest('hex'),'RECEIVED_BYTES_CHANGED');
   const correction={loteId,archivoId,revisionArchivoEsperada:initial.revisionArchivo,revisionLoteEsperada:initial.revisionLote,versionCorreccionEsperada:0,claveOperacion:key(),nombrePropuesto:manifest.correctedName,motivo:manifest.motivo};
+  if(manifest.issueKey==='DOC-131')await beforeCorrection({driver,controls,correction,grant});
   await shared.runNameCorrectionRoundTrip(driver,controls,correction,grant);
   if(manifest.version===2){
    const peer=(factories.createDriver||shared.createDriver)(peerAuth,profile,grant);await peer.refreshToken();

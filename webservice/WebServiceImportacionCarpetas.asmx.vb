@@ -9,6 +9,7 @@ Imports System.Web.Script.Services
 Public Partial Class WebServiceImportacionCarpetas
     Inherits WebService
 
+    Private ReadOnly _capturaOperativa As Func(Of HttpContext, String, Object, DiagnosticoOperacionImportacion.Captura)
     Private ReadOnly _autoridadOperativa As ImportacionCarpetasContextAdapter
     Private ReadOnly _politicaOperativa As Func(Of LimitesImportacionCarpetas)
     Private ReadOnly _preparacionOperativa As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioPreparacionImportacion)
@@ -19,11 +20,16 @@ Public Partial Class WebServiceImportacionCarpetas
     Public Sub New()
         Me.New(New ImportacionCarpetasContextAdapter(),
                Function() LimitesImportacionCarpetas.DesdeContexto(HttpContext.Current),
-               AddressOf CrearPreparacionOperativa)
+               AddressOf CrearPreparacionOperativa, Nothing, Nothing, Nothing, AddressOf ComposicionDiagnosticoImportacion.CrearCaptura)
     End Sub
 
     Friend Sub New(autoridad As ImportacionCarpetasContextAdapter, politica As Func(Of LimitesImportacionCarpetas), preparacion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioPreparacionImportacion), Optional recepcion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioRecepcionImportacion) = Nothing, Optional consulta As Func(Of HttpContext, ImportacionCarpetasContextAdapter, ServicioConsultaImportacion) = Nothing, Optional coordinacion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, String, CoordinadorImportacionCarpetas) = Nothing)
+        Me.New(autoridad, politica, preparacion, recepcion, consulta, coordinacion, Nothing)
+    End Sub
+
+    Friend Sub New(autoridad As ImportacionCarpetasContextAdapter, politica As Func(Of LimitesImportacionCarpetas), preparacion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioPreparacionImportacion), recepcion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, LimitesImportacionCarpetas, ServicioRecepcionImportacion), consulta As Func(Of HttpContext, ImportacionCarpetasContextAdapter, ServicioConsultaImportacion), coordinacion As Func(Of HttpContext, ImportacionCarpetasContextAdapter, String, CoordinadorImportacionCarpetas), captura As Func(Of HttpContext, String, Object, DiagnosticoOperacionImportacion.Captura))
         _autoridadOperativa = autoridad : _politicaOperativa = politica : _preparacionOperativa = preparacion
+        _capturaOperativa = captura
         _recepcionOperativa = If(recepcion, AddressOf CrearRecepcionOperativa)
         _consultaOperativa = If(consulta, AddressOf CrearConsultaOperativa)
         _coordinacionOperativa = If(coordinacion, AddressOf CrearCoordinacionOperativa)
@@ -121,6 +127,11 @@ Public Partial Class WebServiceImportacionCarpetas
             End Function)
     End Function
 
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarDiagnosticosImportacion(solicitud As ConsultarDiagnosticosImportacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _consultaOperativa(http, _autoridadOperativa).ConsultarDiagnosticos(r))
+    End Function
+
     Private Shared Function CrearConsultaOperativa(http As HttpContext, autoridad As ImportacionCarpetasContextAdapter) As ServicioConsultaImportacion
         Dim maximoPagina = ServicioConsultaImportacion.MaximoPagina
         Dim repositorio As New MySqlImportacionCarpetasRepository(ModuleSessionConnectionStringResolver.Resolve(http, "RA_"))
@@ -158,6 +169,8 @@ Public Partial Class WebServiceImportacionCarpetas
     Private Function EjecutarEntradaOperativa(Of T As Class)(solicitud As T, accion As Func(Of HttpContext, LimitesImportacionCarpetas, T, Object)) As RespuestaPerfilImportacion
         Dim salida As New RespuestaPerfilImportacion With {.operacionId = Guid.NewGuid().ToString("N")}
         Dim http = HttpContext.Current
+        DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
+        Dim captura As DiagnosticoOperacionImportacion.Captura = Nothing
         If http IsNot Nothing Then
             http.Items("DOC120_OPERACION") = salida.operacionId
             http.Items.Remove("DOC120_INCIDENCIAS")
@@ -168,9 +181,17 @@ Public Partial Class WebServiceImportacionCarpetas
             Dim contexto = _autoridadOperativa.Resolver(http)
             Dim limites = _politicaOperativa()
             Dim entrada = ImportacionCarpetasRequestGuard.LeerJson(Of T)(http, contexto, limites)
+            If _capturaOperativa IsNot Nothing Then
+                Try
+                    captura = _capturaOperativa(http, salida.operacionId, entrada)
+                    DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)
+                Catch
+                    salida.diagnostico = New PersistenciaDiagnosticoImportacionResultado With {.operacionId = salida.operacionId, .estadoPersistencia = "NO_DISPONIBLE"}
+                End Try
+            End If
             Dim avanceDiagnostico = TryCast(entrada, AvanzarLoteImportacionSolicitud)
             MedicionAlmacenamientoImportacion.Preparar(http, avanceDiagnostico)
-            If avanceDiagnostico IsNot Nothing Then faseDiagnostico = If({"CREAR_EXPEDIENTE", "RETOMAR_CREACION"}.Contains(avanceDiagnostico.fase), "CREACION", "ALMACENAMIENTO")
+            If avanceDiagnostico IsNot Nothing Then faseDiagnostico = If({"CREAR_EXPEDIENTE", "RETOMAR_CREACION"}.Contains(avanceDiagnostico.fase), "CREACION", If(avanceDiagnostico.fase = "MATERIALIZAR_VALORES", "MATERIALIZAR_VALORES", "ALMACENAMIENTO"))
             If solicitud Is Nothing Then Throw New PerfilImportacionException("SOLICITUD_INVALIDA", "La solicitud es obligatoria.")
             salida.datos = ProyectarFechaPreparacion(accion(http, limites, entrada))
             Dim fase = TryCast(salida.datos, AvanceLoteImportacionResultado)
@@ -191,6 +212,8 @@ Public Partial Class WebServiceImportacionCarpetas
         Catch ex As ArchivoNoDisponibleImportacionException
             salida.codigo = ex.Codigo : salida.mensaje = "El original de este archivo no esta disponible; decide si continuar con los demas o pausar."
             salida.datos = New With {.loteId = ex.LoteId, .archivoId = ex.ArchivoId, .raizId = ex.RaizId, .fase = ex.Fase, .causa = ex.Causa, .certeza = "NO_INICIADO"}
+            DiagnosticoOperacionImportacion.EstadoDiagnostico("NO_INICIADO")
+            DiagnosticoOperacionImportacion.Registrar(ex, faseDiagnostico, salida.operacionId)
         Catch ex As PerfilImportacionException
             DiagnosticoOperacionImportacion.Publicar(salida, ex)
             DiagnosticoOperacionImportacion.Registrar(ex, faseDiagnostico, salida.operacionId)
@@ -200,6 +223,8 @@ Public Partial Class WebServiceImportacionCarpetas
             DiagnosticoOperacionImportacion.Registrar(ex, faseDiagnostico, salida.operacionId)
         End Try
         DiagnosticoOperacionImportacion.Adjuntar(salida)
+        If captura IsNot Nothing Then salida.diagnostico = captura.Finalizar(salida)
+        DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
         MedicionAlmacenamientoImportacion.Adjuntar(http)
         If http IsNot Nothing Then
             http.Response.TrySkipIisCustomErrors = True

@@ -64,6 +64,7 @@ Public Class ServicioPreparacionImportacion
         Dim manifiesto = CanonizadorManifiestoImportacion.Canonizar(New ManifiestoImportacionCarpetas With {
             .Raices = solicitud.raices.Select(Function(r) New RaizManifiestoImportacion With {.SeleccionId = r.seleccionId, .IdCliente = r.idCliente, .Nombre = r.nombre, .FechaInicialImportacion = r.fechaInicialImportacion}).ToList(),
             .Archivos = solicitud.archivos.Select(Function(a) New ArchivoManifiestoImportacion With {.IdCliente = a.idCliente, .RaizIdCliente = a.raizIdCliente, .Nombre = a.nombre, .RutaRelativa = a.rutaRelativa, .Bytes = a.bytes, .UltimaModificacionLocal = a.ultimaModificacionLocal}).ToList()}, _limites, esquemaDoc)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto)
         Dim snapshot = _perfiles.Seleccionar(contexto, solicitud.versionId)
         Dim errores = New ValidadorPerfilImportacion().Validar(snapshot.Configuracion, snapshot.Reglas, True)
         If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
@@ -139,6 +140,7 @@ Public Class ServicioPreparacionImportacion
         If contexto Is Nothing OrElse contexto.NivelRef <> solicitud.nivelRef Then Throw New PerfilImportacionException("ACCESO_DENEGADO", "El destino no esta disponible.")
         If _catalogos Is Nothing OrElse _resolvedor Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La resolucion operativa no esta disponible.")
         _esquema()
+        DiagnosticoOperacionImportacion.VincularDiagnostico(contexto)
         Dim snapshot = _perfiles.Seleccionar(contexto, solicitud.versionId)
         Dim errores = New ValidadorPerfilImportacion().Validar(snapshot.Configuracion, snapshot.Reglas, True)
         If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
@@ -181,6 +183,7 @@ Public Class ServicioPreparacionImportacion
         'GuardarPlan es el repositorio unico ya existente. No confirma lote ni
         'crea efectos documentales; devuelve su representacion persistida.
         Dim guardado = _guardar(plan.Contexto, plan)
+        DiagnosticoOperacionImportacion.VincularDiagnostico(plan.Contexto, planId:=guardado.PlanId)
         If guardado Is Nothing OrElse Not ValidadorPerfilImportacion.ReferenciaValida(guardado.PlanId) OrElse guardado.Revision = 0 OrElse String.IsNullOrEmpty(guardado.Huella) Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el plan persistido.")
         Return New PreparacionImportacionResultado With {.planId = guardado.PlanId, .revision = guardado.Revision, .planHash = guardado.Huella, .expiraUtc = guardado.ExpiraUtc, .nivelRef = guardado.Contexto.NivelRef, .snapshot = guardado.Snapshot, .resultado = guardado.Resultado, .fechaInicialImportacion = FechaImportacion(guardado.Snapshot, guardado.Manifiesto.Raices)}
     End Function

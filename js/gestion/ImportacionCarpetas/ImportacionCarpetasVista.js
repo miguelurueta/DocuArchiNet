@@ -312,6 +312,30 @@
             else if(!c.incierta && data.elegible){actions.appendChild(button('Confirmar corrección del nombre','guardar-nombre',null,ocupado(model)));}
             box.appendChild(actions);content.prepend(box);
         }
+        function renderDiagnosticos(model) {
+            if(!model.puedeConsultarDiagnostico||!model.contexto){return;}
+            var panel=disclosure(content,'historial-diagnostico','Historial de diagnóstico',false),h=model.historialDiagnostico;
+            panel.parentElement.className+=' doc131-history';
+            if(h&&h.scope&&h.cargando){panel.parentElement.open=true;}
+            add(panel,node('p','Observaciones históricas del servidor. El estado actual y las acciones disponibles se muestran por separado.'),button('Consultar historial del lote','historial-diagnostico',null,!!(h&&h.cargando)));
+            if(h&&h.scope){panel.appendChild(node('p',(h.scope.tipoRecurso==='ARCHIVO'?'Archivo ':'Carpeta ')+h.scope.recursoId));}
+            var meta=model.persistenciaDiagnostico;
+            if(meta&&meta.estadoPersistencia!=='REGISTRADO'){panel.appendChild(node('p','La última respuesta no confirmó un diagnóstico persistente. El resultado de importación se conserva. Referencia: '+meta.operacionId,'doc131-note'));}
+            if(!h){panel.appendChild(node('p','Consulta el historial para recuperar un detalle que ya se haya registrado.'));return;}
+            if(h.cargando){var waiting=node('p','Consultando historial…');waiting.setAttribute('role','status');panel.appendChild(waiting);return;}
+            if(h.error){var error=node('p',h.error);error.setAttribute('role','alert');panel.appendChild(error);return;}
+            if(!h.pagina){return;}
+            if(!h.pagina.disponible){panel.appendChild(node('p','El diagnóstico persistente no está disponible en este servidor. El estado de la importación se conserva.'));return;}
+            if(!h.pagina.elementos.length){panel.appendChild(node('p','No hay un diagnóstico registrado para esta consulta. Esto no demuestra que la operación no haya ocurrido.'));return;}
+            var phases={PREPARACION:'Preparación',CONFIRMACION:'Confirmación del lote',RECEPCION:'Recepción del PDF',CREACION:'Creación del expediente',ALMACENAMIENTO:'Guardado del documento',MATERIALIZAR_VALORES:'Preparación de índices',CORREGIR_NOMBRE:'Corrección del nombre',RECUPERACION:'Recuperación',DETENCION:'Detención',REANUDACION:'Reanudación',OPERATIVA:'Operación'},certainty={NO_INICIADO:'Sin inicio comprobado',PENDIENTE:'Pendiente',INCIERTO:'Resultado incierto',CONFIRMADO:'Fase confirmada'};
+            h.pagina.elementos.forEach(function(item){
+                var entry=node('article',undefined,'doc131-entry'),title=node('h4',(item.clasificacion==='ERROR_NO_CLASIFICADO'?'Error no clasificado':item.clasificacion==='RESULTADO_OBSERVADO'?'Resultado observado':'Diagnóstico de operación')+' · '+phases[item.fase]);
+                add(entry,title,node('p',item.ocurridoUtc+' · operación '+item.operacionId,'small muted'),node('p',item.causa),node('p','Certeza observada en esa fase: '+certainty[item.certezaObservada]),node('p','Código: '+item.codigo+(item.archivoId?' · archivo '+item.archivoId:item.raizId?' · carpeta '+item.raizId:'')+(item.intentoId?' · intento '+item.intentoId:'')));
+                item.incidencias.forEach(function(incident){entry.appendChild(node('p',incident.Codigo+' · '+incident.Mensaje));});
+                if(item.detalleLimitado){entry.appendChild(node('p','El detalle se limitó al máximo admitido.'));}panel.appendChild(entry);
+            });
+            if(h.pagina.siguienteCursor){panel.appendChild(button('Diagnósticos anteriores','historial-siguiente',null,false));}
+        }
         function render(model) {
             close.disabled=model.controles ? !model.controles.puedeCerrar : !!model.transicionPendiente;
             var exitActive=!!(model.coordinacion&&model.coordinacion.activa||model.busy&&(model.loteId||model.progresoPreparacion||model.faseSolicitud==='PrepararPlan'||model.faseSolicitud==='ConfirmarPlan')),exitLabel=exitActive?'Pausar y salir':'Cerrar',exitText=close.querySelector('span');
@@ -447,6 +471,7 @@
                         candidates.push({button:operationButton,group:group,resource:resource,root:raiz,title:labels[phase]});
                     });
                     var choose = button("Ver acciones","ver-accion",{tipo:raiz ? "RAICES" : "ARCHIVOS",id:resource.recursoId},ocupado(model)); choose.setAttribute("aria-label","Ver acciones de " + (raiz ? "carpeta " : "archivo ") + resource.recursoId); group.appendChild(choose);
+                    if(model.puedeConsultarDiagnostico){group.appendChild(button('Ver diagnóstico '+resource.recursoId,'historial-diagnostico',{tipoRecurso:raiz?'RAIZ':'ARCHIVO',recursoId:resource.recursoId},false));}
                     if(model.puedeConsultarNombre && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir nombre ':'Ver nombre ')+resource.recursoId,'ver-nombre',resource.recursoId,ocupado(model)||!!(model.correccionNombre&&model.correccionNombre.incierta)));}
                     if(raiz && model.reseleccionCarpetaDisponible && (model.consulta || model.coordinacion && model.coordinacion.estado === "needs-original") && ["COMPLETADA","BLOQUEADO","CANCELADA"].indexOf(resource.estado) === -1){group.appendChild(button("Vincular carpeta de originales","vincular-carpeta",resource.recursoId,ocupado(model) || model.mutacionIncierta));}
                     if (raiz && resource.estado === "PENDIENTE" && !resource.expedienteId && !resource.tieneIntentoActivo && resource.recepcionListaParaCrear !== true) {
@@ -536,7 +561,7 @@
             else if (model.estado) { configValues.push(["Integridad",[model.estado.modoIntegridad,model.estado.ambitoIntegridad].filter(Boolean).join(" / ") || "Definida por el perfil confirmado"]); }
             if(model.plan){configValues.push(['Referencia de revisión','plan '+model.plan.planId]);}
             var pairs = node("dl",undefined,"kv"); configValues.forEach(function (v) { add(pairs,node("dt",v[0]),node("dd",v[1] == null ? "No disponible" : v[1])); }); add(summary,pairs,node("p","Cerrar conserva la referencia del lote confirmado. Los archivos locales pendientes pueden requerir una nueva selección.","small muted"));
-            renderNombre(model);organizeFooter(); scroll.scrollTop = oldScroll;
+            renderDiagnosticos(model);renderNombre(model);organizeFooter(); scroll.scrollTop = oldScroll;
             if (queryModal.open && queryPurpose==='reference' && model.mensaje) { var error = queryBody.querySelector("[role=alert]"); if (!error) { error = node("p",undefined,"notice warn"); error.setAttribute("role","alert"); queryBody.appendChild(error); } error.textContent = model.mensaje; }
             if (restore && !queryModal.open && !closeModal.open) {
                 var replacement = model.fechaImportacionError ? content.querySelector("[data-doc128-fecha]:not(:disabled)") : referenceFocused ? content.querySelector("[data-doc111-reference]:not(:disabled)") : focusFilter ? content.querySelector('[data-doc111-filtros="' + focusPanelKey + '"] [data-doc111-filter="' + focusFilter + '"]') : focusAction ? Array.prototype.filter.call(dialog.querySelectorAll("[data-doc111-action]"), function (b) { return b.getAttribute("data-doc111-action") === focusAction && JSON.stringify(b.doc111Value) === focusValue && !b.disabled; })[0] : content.querySelector("[data-doc111-profile]");
@@ -546,6 +571,10 @@
             if(model.correccionNombre && model.correccionNombre.focus && !ocupado(model)){
                 var editor=content.querySelector('[data-doc130-editor]'),focusName=editor&&editor.querySelector('input:not(:disabled)');
                 if(editor){(focusName || editor.querySelector('h3')).focus();model.correccionNombre.focus=false;}
+            }
+            if(model.historialDiagnostico&&model.historialDiagnostico.focus&&!queryModal.open&&!closeModal.open){
+                var historySummary=content.querySelector('.doc131-history summary');
+                if(historySummary){historySummary.focus();historySummary.scrollIntoView({block:'center'});model.historialDiagnostico.focus=false;}
             }
         }
         return {render:render, confirmarCierre:confirmarCierre, picker:picker, reselector:reselector, reselectorCarpeta:reselectorCarpeta, enfocar:function () { dialog.focus(); }, destruir:function () { resolverCierre(false,true); dialog.removeEventListener("click", click); dialog.removeEventListener("change", change); dialog.removeEventListener("input", change); dialog.removeEventListener("keydown", key); if (queryModal.open) { queryModal.close(); } if(decisionModal.open){decisionModal.close();} overlay.remove(); doc.body.style.overflow = previousOverflow; if (previousFocus && previousFocus.isConnected) { previousFocus.focus(); } }};

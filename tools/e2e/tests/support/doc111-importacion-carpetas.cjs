@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -40,7 +40,8 @@ function nameCorrectionRequest(value, mutation=false) {
 }
 function assertNameCorrectionAuthorization(authorization,request,mutation=false){
   const scope=authorization?.nameCorrection;
-  check(authorization?.environment===true&&authorization.account===true&&authorization.select===true&&scope?.issueKey==='DOC-130'&&/^[a-f0-9]{32}$/.test(scope.windowId||'')&&scope.loteId===request.loteId&&scope.archivoId===request.archivoId,'NAME_AUTHORIZATION_REQUIRED');
+  const issueAuthorized=scope?.issueKey==='DOC-130'||scope?.issueKey==='DOC-131'&&authorization.egresosWindow===scope.windowId;
+  check(authorization?.environment===true&&authorization.account===true&&authorization.select===true&&issueAuthorized&&/^[a-f0-9]{32}$/.test(scope.windowId||'')&&scope.loteId===request.loteId&&scope.archivoId===request.archivoId,'NAME_AUTHORIZATION_REQUIRED');
   if(mutation)check(authorization.effects===true&&authorization.discardable===true&&scope.write===true&&Array.isArray(scope.names)&&scope.names.includes(request.nombrePropuesto),'NAME_WRITE_AUTHORIZATION_REQUIRED');
 }
 function nameCorrectionResponse(data,request,mutation=false){
@@ -221,8 +222,10 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
+    if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
+    if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
     // Correcciones N03: IIS32/42s. Almacenar el archivo existente: IIS94.6s.
     // La espera ampliada está vinculada a la ventana y recurso autorizados.
@@ -230,15 +233,18 @@ function createDriver(auth, profile, authorization, options = {}) {
     const nameWindow=authorization?.nameCorrection?.windowId;
     const matchingNameWindow=/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
     const extendedNameWait=operation==='CorregirNombreArchivo'&&matchingNameWindow;
-    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    const egresosWait=authorization.egresosWindow===authorization.nameCorrection?.windowId&&authorization.nameCorrection?.issueKey==='DOC-131'&&payload?.loteId===authorization.nameCorrection.loteId;
+    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait?90000:existingStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||egresosWait&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});
     if(operation==='ConfirmarPlan'&&id(body?.datos?.loteId))options.onReference?.({loteId:body.datos.loteId});
     check(body && typeof body.ok === 'boolean', 'RESPONSE_INVALID');
+    // Metadatos cerrados del sobre; nunca se conserva el cuerpo, token o mensaje.
+    if(options.onObservation&&/^[a-f0-9]{32}$/.test(body.diagnostico?.operacionId||'')&&['REGISTRADO','NO_CONFIRMADO','NO_DISPONIBLE','NO_VINCULABLE'].includes(body.diagnostico.estadoPersistencia))options.onObservation({operation,httpStatus:response.status(),ok:body.ok,operationId:body.diagnostico.operacionId,persistence:body.diagnostico.estadoPersistencia});
     if (expectFailure) { check(response.status() === 409 && !body.ok && body.codigo === 'OPERACION_EN_CURSO', 'BARRIER_NOT_ENFORCED'); return; }
     if(response.status() !== 200 || !body.ok){
       const error=new Error('DOC111_OPERATION_NOT_CONFIRMED');
