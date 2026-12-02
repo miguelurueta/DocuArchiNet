@@ -51,6 +51,12 @@ El nombre compuesto se destina exclusivamente a `registro_producion_documental.S
 
 Configuración ausente omite propiedades y conserva la ruta histórica. La configuración queda sellada en el plan; desactivarla en un perfil no cambia planes ya confirmados. Intención RA, asignación DA y resultado RA tienen commits separados; no se afirma transacción distribuida. Una interrupción conserva incertidumbre y requiere recuperación explícita del mismo intento; no autoriza otro almacenamiento.
 
-Pendiente de aceptación: integración real en ventana DOC132 nueva, comprobación de correspondencia física RA/DA y QA de la interfaz instalada. El registro Git y el build final se documentan al concluir esta fase. Ninguna ventana anterior sirve de autorización. No se ejecutó E2E autenticada, DDL, despliegue ni consulta a base real.
+Pendiente de aceptación: integración real en ventana DOC132 nueva, comprobación de correspondencia física RA/DA y QA de la interfaz instalada. Ninguna ventana anterior sirve de autorización. No se ejecutó E2E autenticada, DDL, despliegue ni consulta a base real.
 
 Rollback de configuración: desactivar la opción afecta publicaciones/planes nuevos. No reescribir snapshots ni eliminar intenciones de planes ya confirmados. Una unidad con efecto parcial conserva su intento y se recupera explícitamente antes de retirar una versión; deshabilitar el perfil no resuelve ni autoriza repetir ese efecto. El candidato se construye en `.tmp/` sin reemplazar la DLL de IIS.
+
+## Registro y estado del flujo
+
+Implementación y pruebas registradas en `658b9f54` en la carpeta principal, rama `feature/DOC-132`. Un commit documental posterior registra este cierre local. OpenSpec estricto y auditoría OPSXJ de refinamiento PASS. El informe excluido `delivery-audit.json` verifica 77 rutas, vínculos, contratos documentales, logs, escritor idéntico y contexto Jira preservado; su registro posterior incluye el HEAD de entrega. La rama se sincroniza para conservar la entrega sin integrarla a main. No se archiva ni se cierra Jira: tarea 7.6 pendiente, 44/45 completadas localmente.
+
+Candidato DLL SHA256 `8f38b4e39da21651121f6fe49ddf06f92c6d97d8c5f9a41d1cabee3136cbf59a`; DLL instalada sigue `e25fd3afe1f42d961b758ab5ea3545f08fbb97d2ef04c4d8936257a20e72af8b`. El candidato se compiló con el último código verificado, sin activación en IIS.
