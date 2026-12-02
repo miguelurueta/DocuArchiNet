@@ -10,6 +10,6 @@ Base nativa 2/2, cliente serial 116/116 y caracterización histórica anteriores
 
 ## QA/E2E WebForms
 
-Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument admite un título explícito separado del técnico y verifica también la lectura RA por IDs. El modo anterior conserva sus expectativas. No se ejecutó E2E autenticada ni se reutilizaron ventanas, cuentas o lotes anteriores. La preparación y ejecución de una ventana DOC132 nueva siguen pendientes de autorización de ambiente/recursos.
+Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument distingue título y nombre técnico. La ventana autorizada876a7cd8127c terminó STOPPED sobre06b88e86:253HTTP/20SELECT/una sesión, perfil33/publicación53/plan118; cero ConfirmarPlan y AvanzarLote en el registro IIS del intervalo. Secretos liberados, sin retry. Comparador null/omisión corregido con reproducción previa fallida y136/136 protocolos locales PASS; el subcódigo real original se perdió y no se atribuye retrospectivamente una causa única. Almacenamiento y recuperación reales aún no acreditados;7.6 abierta.
 
-[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). Sin despliegue ni aceptación E2E real.
+[Acta local](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md) y [resultado real detenido](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry). IIS actualizado; sin aceptación E2E integral.

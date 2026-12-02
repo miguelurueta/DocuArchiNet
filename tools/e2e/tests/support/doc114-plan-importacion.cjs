@@ -34,15 +34,19 @@ function canonical(v){
 function comparePreparationDocuments(storedSnapshot,responseSnapshot,storedResult,responseResult){
   const snapshot=value=>{
     const copy=structuredClone(value);
+    if(copy?.Configuracion?.NombreListadoDocumental===null)delete copy.Configuracion.NombreListadoDocumental;
     if(Array.isArray(copy?.Reglas))for(const rule of copy.Reglas)if(rule?.Proveedor===null)delete rule.Proveedor;
     return copy;
   };
   const result=value=>{
     const copy=structuredClone(value);
-    if(Array.isArray(copy?.Elementos))for(const element of copy.Elementos)if(Array.isArray(element?.Valores))for(const item of element.Valores)if(item?.Procedencia===null)delete item.Procedencia;
+    if(Array.isArray(copy?.Elementos))for(const element of copy.Elementos){
+      if(element?.NombreListadoDocumental===null)delete element.NombreListadoDocumental;
+      if(Array.isArray(element?.Valores))for(const item of element.Valores)if(item?.Procedencia===null)delete item.Procedencia;
+    }
     return copy;
   };
-  // Sólo estos dos atributos tienen NullValueHandling.Ignore en sus modelos.
+  // Sólo atributos opcionales con NullValueHandling.Ignore en estas fronteras.
   // No eliminar IDs ni otros campos nulos/ausentes, ni procedencias configuradas.
   return {snapshotEqual:stable(snapshot(storedSnapshot))===stable(snapshot(responseSnapshot)),resultEqual:stable(result(storedResult))===stable(result(responseResult))};
 }

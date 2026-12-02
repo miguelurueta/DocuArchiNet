@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: ventana real detenida; conservar33/53/118 — 2026-12-02
+
+876a7cd8127c9362913f041c9271ee60 CONSUMED_STOPPED sobre06b88e86:253HTTP/20SELECT/una sesión, REC/DOC111_REC_FAILED, exit2/secretos liberados, POSTFLIGHT y SOURCE_POSTFLIGHT COMPLETE. Perfil33/publicación53/plan118 conservados. Registro IIS del intervalo: cero ConfirmarPlan y AvanzarLote; el guion no llegó a carga/expediente/almacenamiento. Sin retry ni otra conexión posterior al cierre. [Resultado, diagnóstico y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry).
+
+Defecto del comparador reproducido y corregido localmente: null ASMX y omisión Newtonsoft de NombreListadoDocumental opcional;136/136 protocolos PASS. El fallo real perdió el subcódigo DOC114, por lo que la causa única no se afirma retrospectivamente. Nuevo diagnóstico conserva códigos cerrados y conteos futuros. No repetir la ventana/console/productor ni recrear33: revisar118 y su vigencia en una ventana propia antes de continuar. DLL8f38b4e3 activa;44/45 y7.6 abierta. Cortes inferiores históricos.
+
 ## DOC132: candidato activado y ventana nueva autorizada — 2026-12-02
 
 Autorización expresa para IIS local/cuenta141/empresa2. DLL `8f38b4e39da21651121f6fe49ddf06f92c6d97d8c5f9a41d1cabee3136cbf59a` activa, PDB/ACL/cuatro respaldos verificados, entrada sin autenticación HTTP200. Ventana `876a7cd8127c9362913f041c9271ee60` preparada sobre CLI/spec DOC111 con `--listing-profile`: un perfil/publicación nuevos desde26/40, un plan/lote/expediente/PDF/documento, una corrección técnica y recuperación por intento del acuse retenido.600HTTP/180SELECT/una sesión/15min/retry0; primer fallo inesperado detiene. Credenciales únicamente en consola privada. No tocar50/52/63/64/65 ni reutilizar ventanas consumidas. [Alcance, límites y evidencia](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md).132 protocolos locales PASS; sin aceptación real todavía,7.6 abierta. Los cortes inferiores son históricos.

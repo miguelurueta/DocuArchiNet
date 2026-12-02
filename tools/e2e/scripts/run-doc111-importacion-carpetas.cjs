@@ -110,7 +110,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       await collect(secrets,'dbUser','Cuenta MySQL de solo lectura para los DSN registrados RA/DA',{secret:true});
       await collect(secrets,'dbPassword','Contraseña de la cuenta MySQL de solo lectura',{secret:true});
     }
-    environment={...process.env,DOC111_E2E_AUTHORIZED:'true',DOC111_E2E_DIAGNOSE:String(options.diagnose),DOC111_E2E_SCENARIO:options.scenario,DOC111_E2E_PROFILE:JSON.stringify(profile),DOC111_E2E_MODULE:profile.module,DOC111_AUTH_TLS:authorization.tls||'false',
+    environment={...process.env,PLAYWRIGHT_NO_COPY_PROMPT:'1',DOC111_E2E_AUTHORIZED:'true',DOC111_E2E_DIAGNOSE:String(options.diagnose),DOC111_E2E_SCENARIO:options.scenario,DOC111_E2E_PROFILE:JSON.stringify(profile),DOC111_E2E_MODULE:profile.module,DOC111_AUTH_TLS:authorization.tls||'false',
       DOC111_E2E_RESUME_LOT:options['resume-lot']||'',DOC111_E2E_CLOSE_ATTEMPT:options['close-attempt']||'',DOC111_E2E_RECONCILE_ATTEMPT:options['reconcile-attempt']||'',
       DOC111_E2E_VERIFY_LOT:options['verify-lot']||'',
       DOC111_E2E_PARTIAL_PROPOSAL:partialProposal?JSON.stringify(partialProposal):'',

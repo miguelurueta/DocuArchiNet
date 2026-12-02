@@ -26,6 +26,9 @@ test('DOC132 controles de salida descartan datos privados y nunca convierten res
  const marker=listing.safeMarker('DOC111_LISTING_REFERENCE='+JSON.stringify({windowId:window().windowId,loteId:'66',password:'PRIVATE'}),window());assert.deepEqual(marker.value,{windowId:window().windowId,loteId:'66'});assert.doesNotMatch(JSON.stringify(marker),/PRIVATE|password/);
  assert.equal(listing.safeResult('DOC111_LISTING_RESULT='+JSON.stringify({status:'PASS',windowId:window().windowId}),window()),null);
  assert.equal(listing.safeMarker('DOC111_LISTING_BUDGET='+JSON.stringify({windowId:window().windowId,http:601,select:1,sessions:1,stopped:true}),window()),null);
+ assert.equal(listing.failureCode(Error('DOC114_STORED_RESULT_CHANGED')),'DOC111_LISTING_STORED_RESULT_CHANGED');
+ assert.equal(listing.failureCode(Error('PRIVATE_SENTINEL')),'DOC111_LISTING_UNEXPECTED_ERROR');
+ const counts={plans:'1',lots:'0',roots:'0',documents:'0',private:'PRIVATE_SENTINEL'};const safe=listing.safeMarker('DOC111_LISTING_COUNTS='+JSON.stringify({windowId:window().windowId,baseline:counts,after:counts}),window());assert.equal(safe.value.after.plans,'1');assert.doesNotMatch(JSON.stringify(safe),/PRIVATE_SENTINEL/);
 });
 test('DOC132 concede correccion solo a su ventana y reutiliza transporte sin retry',async()=>{
  const requests=[],auth={page:{locator:()=>({getAttribute:async()=>'synthetic'})},context:{request:{post:async(url,r)=>{requests.push(r);return {status:()=>200,json:async()=>({ok:true,datos:{claveOperacion:'correction',nombre:'corrected.pdf',versionCorreccion:1,revisionArchivo:2,revisionLote:2}})};}}}};

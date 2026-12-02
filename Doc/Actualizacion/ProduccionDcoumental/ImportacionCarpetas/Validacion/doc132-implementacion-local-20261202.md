@@ -2,6 +2,8 @@
 
 Estado: desarrollo y verificación local en curso. No constituye aceptación E2E, despliegue ni cierre Jira.
 
+Continuación posterior autorizada: IIS actualizado y una ventana real detenida antes de confirmar el plan. [Resultado y recursos conservados](doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry). Los apartados siguientes conservan el corte local anterior al despliegue.
+
 ## Entrada a desarrollo
 
 Base: `9757ed0734605845ab060a109d17af9a8ee313f1`, antes de cambios de producto. Evidencias de ejecución excluidas de Git en `.tmp/doc132-implementacion-20261202/` y `.tmp/doc132-baseline-client-20261202/`.

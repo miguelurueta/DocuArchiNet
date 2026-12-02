@@ -92,6 +92,7 @@ Inventario actualizado a la implementación local. Los cinco archivos VB nuevos 
 | Existente | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md` | Evidencia local y límites de aceptación real |
 | Existente | `tools/e2e/tests/support/doc132-nombre-listado.cjs` | Ventana DOC132 sobre orquestadores y controles DOC111/114/117/130/131 |
 | Existente | `tests/doc132-e2e-reuse.test.cjs` | Protocolos sin red del selector, preflight y recuperación del acuse |
+| Existente | `tools/e2e/tests/doc114-plan-serialization.test.cjs` | Equivalencia null/omisión de los campos opcionales sin ocultar cambios reales |
 | Existente | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md` | Autorización actual, activación y límites de la corrida propia |
 
 ## Decisiones

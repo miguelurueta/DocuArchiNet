@@ -12,4 +12,4 @@ Configurar nombre completo o segmentos y Quitar extensión únicamente para SEGU
 
 Configuración opcional; nombre original define el título, DOC130 define el técnico. Se conserva el escritor compartido por hash, los índices, formato, bytes y JSON históricos sin configuración. No hay DDL nuevo. V1 publica retorno y estado recuperable atómicamente; V2 reutiliza su retorno durable.
 
-[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). Sin despliegue ni aceptación E2E real.
+[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). IIS actualizado con autorización; ventana real detenida. Ver [resultado y recursos conservados](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry). Sin aceptación E2E integral.
