@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: aceptación acotada expresa y cierre técnico local — 2026-12-02
+
+Usuario «acepto» sobre la propuesta DOC131: cobertura acumulada y límites reales D02–D05 aceptados, sin nueva E2E de otra cuenta/acuse perdido/solapamiento/vacío inicial. Matriz ACCEPTED_WITH_LIMITS, campos reales PARTIAL conservados;5.10 completada por esa decisión y6.3 por entrega técnica local,39/39. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md). La decisión no hereda permisos DOC130 ni autoriza repetir ventanas/almacenamiento del lote65.
+
+Fuente/JS/DLL y huellas de la E2E conservados; referencias de gobierno reconciliadas por procedencia, sin build/QA/E2E ficticios. Publicación/merge/Jira y sincronización de12 requisitos/35 escenarios para archivo se comunican por separado; no se han ejecutado en esta entrega. Los cortes inferiores conservan la verificación y propuesta anteriores.
+
 ## DOC131: verificación y aceptación acotada propuesta — 2026-12-02
 
 [Dictamen revisable](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-verificacion-cierre-propuesto-20261202.md):37/39,12 requisitos/35 escenarios inventariados, tareas5.10/6.3 abiertas. Producto/JS idénticos a497dd, DLL y huellas de la E2E6af1fee7 conservadas; tres métodos comunes idénticos aDOC1202c37beef por SHA. Garantía del endpoint diagnóstico nuevo cubierta nativamente; no se declara nueva denegación real de otra cuenta.

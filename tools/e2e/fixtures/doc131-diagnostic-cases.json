@@ -1,7 +1,8 @@
 {
   "version": 1,
   "issueKey": "DOC-131",
-  "status": "REAL_EVIDENCE_PARTIAL",
+  "status": "ACCEPTED_WITH_LIMITS",
+  "acceptance": {"decision":"acepto","date":"2026-12-02","scope":"ACCUMULATED_EVIDENCE_WITH_DECLARED_REAL_LIMITS","additionalRealRuns":false,"acceptedRealLimits":["D02","D03","D04","D05"],"record":"Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-aceptacion-cierre-20261202.md"},
   "existingRunner": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
   "runnerOption": "--egresos-profile",
   "initialReadOnlyOption": "--diagnostic-profile",

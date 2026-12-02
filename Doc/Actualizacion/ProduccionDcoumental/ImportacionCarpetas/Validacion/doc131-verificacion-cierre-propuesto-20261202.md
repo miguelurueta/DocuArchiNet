@@ -1,6 +1,6 @@
 # DOC-131 — Verificación y propuesta de aceptación acotada
 
-Estado: **REVISADO; ACEPTACIÓN ACOTADA PROPUESTA, NO APROBADA**. No archivar ni cerrar Jira con este documento. Revisión sobre5bd80155, carpeta principal, posterior al PASS de Egresos. Sin nuevas conexiones, sesiones o efectos sobre lotes50/52/63/64/65.
+Estado vigente2026-12-02: **ACEPTACIÓN ACOTADA APROBADA** por respuesta expresa «acepto». [Acta y cierre técnico](doc131-aceptacion-cierre-20261202.md). Los hallazgos de completitud siguientes corresponden al corte anterior5bd80155 y se conservan como historia; la aceptación resuelve5.10, y la entrega local actualiza6.3/gobierno/Git. No convierte las variantes no corridas en una E2E nueva ni supone Jira/merge/archivo ya realizados. Sin nuevas conexiones, sesiones o efectos sobre lotes50/52/63/64/65.
 
 ## Dictamen de verificación
 
