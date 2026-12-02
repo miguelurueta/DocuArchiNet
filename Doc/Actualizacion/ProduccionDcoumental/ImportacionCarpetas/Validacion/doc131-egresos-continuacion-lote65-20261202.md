@@ -1,5 +1,28 @@
 # DOC-131 — Continuación de Egresos sobre lote65
 
+## Resultado real: PASS de la continuación
+
+Ventana26c0ad11464a3ae710487d84b71b5589 **CONSUMED_PASS**, tras autorización expresa del usuario. Ejecutada sobre6af1fee75b77a3fc3a07ce224be1bfe49833758c; consola2026-12-02T12:02:19.407Z–12:08:13.996Z (Bogotá07:02:19–07:08:13), exit0, secreto liberado y lease consumido. No repetir esta ejecución ni enviar otro ALMACENAR al archivo4131.
+
+| Comprobación real | Resultado |
+| --- | --- |
+| Referencias existentes |Plan117, lote65, raíz88, archivo4131 |
+| Efecto nuevo |Un documento; cero planes/lotes/raíces/recepciones/correcciones nuevos |
+| Almacenamiento |Verificado con DOC117 por IDs de documento/inventario/gabinete/incorporación e índices; unicidad y un solo intento/escritor confirmado |
+| Original y corrección |Bytes/SHA y corrección versión1 conservados, detención sin cambios |
+| Historial |Rechazo CONFLICTO_REVISION/INCIERTO y almacenamiento CONFIRMADO leídos por API, cursor exclusivo verificado, estado de negocio inalterado durante consultas |
+| Control final |COMPLETE, fase HISTORY_PROOF; cero deltas de planes/lotes/expedientes y delta documental1 |
+| Consumo |246HTTP/76SELECT/1 sesión, sin parada/violación/retry; dentro de600/180/1/15min |
+| Reapertura/nueva sesión en esta ventana |No repetidas; sus banderas son false, no se presentan como un resultado nuevo |
+
+Los números finales de documento/inventario se comprobaron dentro de DOC117, pero no se publican en el sobre saneado: no se inventan a partir de otros lotes o secuencias. El resultado acredita almacenamiento físico e incorporación del archivo autorizado; no declara por sí mismo un estado de lote que el sobre no publica.
+
+La revisión posterior validó el resultado con safeResult, el postflight, exit0, la liberación de secretos y el lease consumido. Se recalcularon las huellas de fuente/DLL y del driver y coincidieron con la ejecución: codeSha256 af2a6bd063a5f889b5c1d1f3d8554bb23e40aa7bf9f9e68c910ce357b725cef3; driverSha256 1fd6e4e61883d9dda837eca778cace8c91eaa2af3cd46874a03a322479a69846; DLL e25fd3afe1f42d961b758ab5ea3545f08fbb97d2ef04c4d8936257a20e72af8b. Esa revisión solo leyó artefactos/código locales: cero HTTP/SELECT nuevos, sin despliegue o cambios de producto.
+
+Originales excluidos: execution-summary.json, safe-output.log, console-exit.json y approval.json en `.tmp/doc131-egresos-existing-26c0ad11464a/`; revisión derivada window-state.json y review-pass.cjs. Se conservan separados los originales CONSUMED_STOPPED de9d4c349bd739aac4418b56bd4a2f005b; este PASS no los reetiqueta. La matriz doc131-diagnostic-cases.json identifica las dos ventanas y sus alcances; su contrato actualizado pasó6/6 protocolos locales, sin otra E2E.
+
+D01 queda ejecutado de forma acotada, combinando rechazo/reapertura/nueva sesión de la ventana productora y lectura durable posterior de esta continuación. D02–D05 tienen evidencia parcial: siguen pendientes acceso negativo de otra cuenta al endpoint nuevo, supresión real de entrega de acuse, consultas solapadas y ausencia de diagnóstico antes de la primera observación. No heredar exclusiones DOC130 ni fabricar aceptación de variantes no corridas.5.10/6.3 permanecen abiertas,37/39 tareas. Las secciones siguientes conservan la preparación previa, anterior a la autorización y al PASS.
+
 ## Estado y alcance concreto
 
 Ventana nueva **26c0ad11464a3ae710487d84b71b5589**, PREPARED_NOT_AUTHORIZED. Se preparó tras «continua», sin claim consumido, login, HTTP, SELECT, almacenamiento, DDL o despliegue reales. La ventana productora9d4c349bd739aac4418b56bd4a2f005b conserva CONSUMED_STOPPED y sus registros originales; no se reabre ni se repiten sus comandos. [Resultado anterior y límites](doc131-egresos-ambiente-20261201.md#resultado-real-parada-por-presupuesto-http).

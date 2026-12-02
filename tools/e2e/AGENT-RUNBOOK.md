@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: continuación Egresos PASS, archivo4131 almacenado — 2026-12-02
+
+26c0ad11464a3ae710487d84b71b5589 CONSUMED_PASS sobre6af1fee7: plan117/lote65/raíz88/archivo4131, un documento/escritor verificado por IDs DOC117, original/corrección versión1 intactos; cero planes/lotes/raíces/recepciones/correcciones nuevos. Historial de rechazo INCIERTO y almacenamiento CONFIRMADO, cursor e invariantes de consulta PASS.246HTTP/76SELECT/1sesión, postflight COMPLETE/HISTORY_PROOF, exit0/secretos liberados. No repetir almacenamiento, ventana ni consola. No hay nuevos IDs documentales publicados en el sobre saneado.
+
+[Resultado, huellas y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-continuacion-lote65-20261202.md#resultado-real-pass-de-la-continuación). Revisión local verifica fuente/driver/DLL y lease consumido; cero conexiones nuevas. Matriz actualizada distingue D01 acotado y D02–D05 parciales;6/6 protocolos de esa matriz PASS. La parada9d4c349bd739aac4418b56bd4a2f005b se conserva. Sin nuevas pruebas de reapertura/otra sesión/otra cuenta/acuse suprimido en la continuación;37/39,5.10/6.3 siguen abiertas. No tratar este PASS como cierre integral. Los cortes inferiores son históricos.
+
 ## DOC131: continuación de lote65 preparada — 2026-12-02
 
 Ventana26c0ad11464a3ae710487d84b71b5589 PREPARED_NOT_AUTHORIZED, sin claim/conexiones reales. --egresos-profile v2 sobre plan117/lote65/raíz88/archivo4131: una sesión, un único almacenamiento pendiente y cero nuevos planes/lotes/expedientes/PDF/recepciones/correcciones. Preflight SELECT y API validan original, corrección versión1, revisiones, ausencia de intento/documento previo y diagnóstico histórico antes de escribir. Sin recargas adicionales ni replay del rechazo;600HTTP/180SELECT/15min/retry0. No usar la autorización consumida9d4c349bd739aac4418b56bd4a2f005b ni lanzar sin autorización expresa de esta ventana nueva.

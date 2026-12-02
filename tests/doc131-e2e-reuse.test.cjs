@@ -11,8 +11,9 @@ async function driver(options={}){
  const calls=[],auth={page:{locator:()=>({getAttribute:async()=>'synthetic'})},context:{request:{post:async(url,r)=>{calls.push({url,r});if(options.fail)throw Error('PRIVATE_SENTINEL');return {status:()=>200,json:async()=>({ok:true,codigo:'OK',datos:{disponible:true,elementos:[]}})};}}}};
  const d=createDriver(auth,profile(),options.grant||grant(),{readOnly:true});await d.refreshToken();return {d,calls};
 }
-test('DOC131 E2E: casos distinguen segmento preparado y efectos pendientes',()=>{
- const cases=require('../tools/e2e/fixtures/doc131-diagnostic-cases.json');assert.equal(cases.status,'PREPARED_NOT_EXECUTED');assert.equal(cases.automaticRetries,0);assert.equal(cases.firstUnexpectedFailureStops,true);assert.deepEqual(cases.cases.map(c=>c.id),['D01','D02','D03','D04','D05']);assert.equal(cases.readSubset.newEffects,0);assert.ok(cases.cases.every(c=>c.real==='PENDING'));
+test('DOC131 E2E: un PASS acotado conserva la parada anterior y no acredita escenarios ajenos',()=>{
+ const cases=require('../tools/e2e/fixtures/doc131-diagnostic-cases.json');assert.equal(cases.status,'REAL_EVIDENCE_PARTIAL');assert.equal(cases.automaticRetries,0);assert.equal(cases.firstUnexpectedFailureStops,true);assert.deepEqual(cases.cases.map(c=>c.id),['D01','D02','D03','D04','D05']);assert.equal(cases.readSubset.newEffects,0);
+ assert.equal(cases.evidenceWindows[0].status,'CONSUMED_STOPPED');const current=cases.evidenceWindows[1];assert.equal(current.status,'CONSUMED_PASS');assert.equal(current.documents,1);assert.equal(current.singleWriter,true);assert.equal(current.lostAck,false);assert.equal(current.otherAccount,false);assert.equal(current.reopenUnchanged,false);assert.equal(cases.cases[0].real,'EXECUTED_BOUNDED');assert.ok(cases.cases.slice(1).every(c=>c.real==='PARTIAL'&&c.pending.length>0));
 });
 test('DOC131 E2E: manifiesto cerrado excluye recursos consumidos y otro ticket',()=>{
  assert.equal(history.validateWindow(manifest(),profile()).issueKey,'DOC-131');for(const extra of [{issueKey:'DOC-130'},{loteId:'64'},{secret:'private'},{confirmacionOperacionId:'b'.repeat(32)}])assert.throws(()=>history.validateWindow({...manifest(),...extra},profile()));
