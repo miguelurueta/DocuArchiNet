@@ -518,3 +518,8 @@ Refinamiento2026-12-01 sobre52722329; sin implementación, SQL, despliegue o E2E
 ## DOC-132 — Nombre del listado documental
 
 Refinamiento técnico sobre 58834545, sin implementación ni ejecución real. [Inventario único de rutas y decisiones D-01 a D-08](../../../../../openspec/changes/doc-132-importacion-de-carpetas-configurar-nombre-por-segmentos-y-quitar-extension/design.md) y [matriz y reutilización](../Validacion/doc132-refinamiento-20261202.md). El valor transformado se limita a registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO; escritor workflow/ClassAlmacenamiento.vb, nombres técnicos, índices y bytes siguen intactos. Contrato opcional del perfil/plan, intención durable y asignación DA explícita, recuperación por fase sin segundo escritor. La correspondencia DA/RA y el checkpoint V1 son condiciones expresas, no capacidades ya acreditadas.
+
+
+### Implementación local DOC132
+
+La continuación posterior al refinamiento está implementada y verificada localmente. [Evidencia y límites](../Validacion/doc132-implementacion-local-20261202.md). El retorno V1 y el estado recuperable se confirman en la misma transacción; V2 conserva su diario. Pendiente: ventana real propia y validación de correspondencia física DA/RA.

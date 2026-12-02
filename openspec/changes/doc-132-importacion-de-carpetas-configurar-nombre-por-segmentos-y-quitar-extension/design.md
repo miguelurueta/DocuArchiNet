@@ -5,15 +5,16 @@
 
 Inspección del repositorio principal sobre 58834545. Perfil legacy-webforms-vb/.NET 4.6.1/MySQL 5.1. Única columna documental transformada: registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO. No cambiar workflow/ClassAlmacenamiento.vb, firmas legacy, bytes/rutas/nombres originales, índices de gabinete, NOMBRETITULAR, ra_cert_indice_expediente.segundo_nombre, permisos o política de integridad. Sin configuración, recorrido y huellas históricos exactos. No se requiere que el gabinete tenga NOMBRE.
 
-La publicación del prompt no era implementación. Esta continuación refina el cambio OpenSpec; no ejecuta producto, DDL, despliegue, login o consultas de bases reales. El archivo Jira se conserva como fuente histórica, separado del contrato verificable.
+La publicación del prompt no era implementación. La implementación local continúa sobre 9757ed07; la evidencia vigente está en doc132-implementacion-local-20261202.md. Se ejecutaron compilación, pruebas nativas y cliente/Chromium con dobles, sin DDL, despliegue, login ni consultas reales. El contexto Jira se conserva íntegro como fuente histórica.
 
 ## PRECONDICIONES DE RUTAS
 
-Este inventario distingue lo comprobado de lo propuesto; no declara creados los archivos nuevos. Los seis nuevos se registrarán en el vbproj o harness que corresponda. Los parciales conservan las dependencias de su clase existente y no duplican el subsistema.
+Inventario actualizado a la implementación local. Los cinco archivos VB nuevos están registrados en el vbproj y el harness; los casos C# nuevos están registrados en sus runners existentes. Los parciales conservan las dependencias de su clase y no duplican el escritor.
 
 | Estado | Ruta exacta | Responsabilidad y consumidores |
 | --- | --- | --- |
 | Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb` | ConfiguracionPerfilImportacion; contrato opcional del perfil |
+| Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionInterfaces.vb` | Puertos de capacidad del nombre para ensayo administrativo y preparación operativa; mantener permisos separados |
 | Existente | `Services/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionJson.vb` | Escribir/Leer/Huella/HuellaPlan; compatibilidad ASCII y forma cerrada |
 | Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ValidadorPerfilImportacion.vb` | Validación estructural al guardar/publicar |
 | Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorReglasPerfilImportacion.vb` | Extracción histórica SEGMENTO; preservar semántica |
@@ -68,12 +69,27 @@ Este inventario distingue lo comprobado de lo propuesto; no declara creados los 
 | Existente | `tools/e2e/tests/support/doc117-almacenamiento.cjs` | Control físico por IDs; separar nombre técnico/listado |
 | Existente | `tools/e2e/tests/support/doc130-correccion-nombre.cjs` | Precedencia y único escritor; conservar contrato anterior |
 | Existente | `tools/e2e/tests/support/doc131-diagnostico.cjs` | Historia durable; no es prueba de la asignación nueva |
-| Nuevo propuesto | `Modelo/ProduccionDocumental/ImportacionCarpetas/NombreListadoDocumentalImportacion.vb` | Configuración, objetivo sellado e intención/acuse propios, opcionales |
-| Nuevo propuesto | `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorNombreListadoDocumental.vb` | Composición pura compartida por ensayo y preparación |
-| Nuevo propuesto | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AsignacionNombreListadoImportacion.vb` | Coordinación de intención/DA/acuse en la misma importación |
-| Nuevo propuesto | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.NombreListado.vb` | Capacidad del destino y UPDATE condicional DA con transacción propia |
-| Nuevo propuesto | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.NombreListado.vb` | Objetivo/intención/acuse en ra_integracion_evento, lecturas por recurso |
-| Nuevo propuesto | `tests/ImportacionCarpetasNombreListadoBehaviorTests.cs` | Casos nuevos ejecutados por harness DOC110 existente |
+| Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/NombreListadoDocumentalImportacion.vb` | Configuración, objetivo sellado e intención/acuse propios, opcionales |
+| Existente | `Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorNombreListadoDocumental.vb` | Composición pura compartida por ensayo y preparación |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AsignacionNombreListadoImportacion.vb` | Coordinación de intención/DA/acuse en la misma importación |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.NombreListado.vb` | Capacidad del destino y UPDATE condicional DA con transacción propia |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.NombreListado.vb` | Objetivo/intención/acuse en ra_integracion_evento, lecturas por recurso |
+| Existente | `tests/ImportacionCarpetasNombreListadoBehaviorTests.cs` | Casos nuevos ejecutados por harness DOC110 existente |
+| Existente | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.Legacy.vb` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consolidacion.vb` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Control.vb` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Reconciliacion.vb` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/RecuperacionDocumentoV2Importacion.vb` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/ImportacionCarpetasAdaptadorV2BehaviorTests.cs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/ImportacionCarpetasPersistenciaV2BehaviorTests.cs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/ImportacionCarpetasStagingV2BehaviorTests.cs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/PerfilImportacionServiceBehaviorTests.cs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/doc117-known-document.test.cjs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/doc120-segmentada-browser.test.cjs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/document-streaming.test.cjs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/ImportacionCarpetasNombreListadoConsumerTests.cs` | Frontera reutilizada/registrada en implementación y pruebas locales |
+| Existente | `tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc132-compatibilidad.json` | Captura canónica histórica antes de modificar producto |
+| Existente | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md` | Evidencia local y límites de aceptación real |
 
 ## Decisiones
 
@@ -129,10 +145,10 @@ La solicitud pública de almacenamiento sigue sin nombre objetivo: ignorar/recha
 
 1. Reautorizar usuario/empresa/nivel/gabinete y acreditar capacidad/origen antes del escritor. Leer objetivo sellado y reservar con su procedencia.
 2. Ejecutar una sola vez el escritor existente con NombreEfectivo y copia de trabajo de DOC130. Mantener salida.NombreArchivo como prueba técnica. Acreditar retorno durable con DocumentoId/InventarioId y relaciones originales antes de la fase nueva.
-3. Confirmar una intención ASIGNACION_NOMBRE_LISTADO_INTENCION_V1 en el diario RA ligada al mismo intento/token/hash, objetivo, anterior esperado, origen acreditado y IDs. Bloqueo de lote/intento impide crear intenciones contradictorias. Acuse solo después del commit. Sin ese acuse no escribir en DA; consultar si se perdió la respuesta.
+3. Confirmar una intención NOMBRE_LISTADO_INTENCION_V1 en el diario RA ligada al mismo intento/token/hash, objetivo, anterior esperado, origen acreditado y IDs. Bloqueo de lote/intento impide crear intenciones contradictorias. Acuse solo después del commit. Sin ese acuse no escribir en DA; consultar si se perdió la respuesta.
 4. En una transacción MySQL DA propia, revalidar autoridad y origen, bloquear la fila documental por los dos IDs y verificar gabinete/expediente/empresa/relaciones. Leer/comparar ordinalmente, incluidos mayúsculas y espacios finales. UPDATE parametrizado solo de SEGUNDO_NOMBRE_DOCUMENTO, por IDs y comparación binaria exacta de anterior. Exigir conteo de filas correcto y comprobar valor dentro del mismo tx. Acreditar tablas/engine y charset para la capacidad; ninguna garantía se apoya en colación tolerante ni CHECK moderno.
 5. Si anterior=objetivo, comprobar sin UPDATE. Si ya figura objetivo con la misma intención e identidad y relaciones exactas, reconocer estado satisfecho sin otra escritura; esto no atribuye autoría exclusiva a un cambio externo con el mismo texto. Otro valor produce conflicto y no se sobrescribe.
-6. Tras commit DA, registrar ASIGNACION_NOMBRE_LISTADO_RESULTADO_V1 en RA y ejecutar comprobación final. Fallo o acuse perdido mantiene la fase sin confirmar; jamás compensa ni repite el escritor. RA/DA no forman una transacción distribuida. Los eventos nuevos tienen tipos propios; no cambiar JSON de evidencia V2 anterior ni interpretar toda acción como ResultadoEfectoImportacion.
+6. Tras commit DA, registrar NOMBRE_LISTADO_RESULTADO_V1 en RA y ejecutar comprobación final. Fallo o acuse perdido mantiene la fase sin confirmar; jamás compensa ni repite el escritor. RA/DA no forman una transacción distribuida. Los eventos nuevos tienen tipos propios; no cambiar JSON de evidencia V2 anterior ni interpretar toda acción como ResultadoEfectoImportacion.
 
 La operación reside en el parcial PerfilImportacionCatalogAdapter.NombreListado.vb y recibe un comando interno sellado, no nombres libres de HTTP. AsignacionNombreListadoImportacion coordina los puertos privados existentes/ampliados. No modificar el escritor compartido, no añadir otra reserva documental, trigger o segunda orden del navegador. Lecturas de control/comprobación siguen siendo SELECT y nunca reparan.
 
@@ -142,7 +158,7 @@ LeerAlmacenamiento conserva fase histórica por defecto. En fase preasignación 
 
 V2 extiende la secuencia después de ObservarRetorno confirmado y antes de RegistrarResultado. RecuperarDocumento usa el mismo intento/revisiones y una acción explícita: con intención sin efecto completa solo asignación; con efecto aplicado y acuse perdido lee/comprueba, reconoce y finaliza; con prueba insuficiente, valor ajeno o permiso revocado no escribe ni declara éxito. Reconciliación/consolidación exigen objetivo confirmado antes de COMPLETADO. Consultar/exportar/detallar nunca completa fases.
 
-V1 actualmente registra su resultado al final, después del comprobador: no tiene la observación previa que necesita la nueva asignación. Añadir checkpoint tipado de IDs/retorno en eventos separados antes de intención, sin convertir V1 en V2 ni alterar sus preimágenes. Recuperación explícita reconocerá ese checkpoint. La unidad configurada solo se admite si están compuestos esos puertos durables; de lo contrario CAPACIDAD_NO_DISPONIBLE antes del escritor. La implementación debe cubrir V1 configurado y no conformarse con rechazarlo silenciosamente como entrega completa. V1 sin configuración conserva exactamente el camino actual.
+V1 actualmente registra su resultado al final, después del comprobador: no tiene la observación previa que necesita la nueva asignación. El checkpoint tipado de IDs/retorno y la transición convencional del archivo/intento a INCIERTO se confirman en una misma transacción RA antes de intención, sin convertir V1 en V2. Esto hace que una muerte tras el commit deje los IDs disponibles para ReconciliarRecurso; publicar solo un evento dejaba una ventana EN_CURSO no recuperable. El cierre normal reconoce ese checkpoint y confirma el mismo intento con CAS. Recuperación explícita reconoce el mismo retorno. La unidad configurada solo se admite si están compuestos esos puertos durables; de lo contrario CAPACIDAD_NO_DISPONIBLE antes del escritor. La implementación debe cubrir V1 configurado y no conformarse con rechazarlo silenciosamente como entrega completa. V1 sin configuración conserva exactamente el camino actual.
 
 ## D-07: origen y capacidad
 
@@ -154,7 +170,7 @@ Contrato concreto del preflight: el parcial nuevo obtiene, por los puertos de co
 
 ## D-08: pruebas y entrega
 
-[Matriz y reutilización](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-refinamiento-20261202.md). Antes de producto: matriz, ejecución actual de línea base, fixtures históricos, caracterización observable y fallo esperado de cada unidad nueva. No certificar integración DA/IIS con dobles. Esta etapa solo valida documentos; las tareas de base siguen abiertas.
+[Matriz y reutilización](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-refinamiento-20261202.md). Antes de producto: matriz, ejecución actual de línea base, fixtures históricos, caracterización observable y fallo esperado de cada unidad nueva. No certificar integración DA/IIS con dobles. La base y caracterización ya se ejecutaron antes del producto. La evidencia local no sustituye la ventana real pendiente.
 
 Ampliar harness DOC110 real y sus casos C#/VB, editor/Chromium controlado y runner DOC111 para E2E futura. Separar esperados del nombre técnico/inventario en controles DOC117/DOC130; no invalidar modos anteriores. Ninguna ventana anterior, cuenta o lote consumido se reutiliza para efectos. No login, reintentos automáticos, DDL, despliegue ni E2E real por este refinamiento.
 

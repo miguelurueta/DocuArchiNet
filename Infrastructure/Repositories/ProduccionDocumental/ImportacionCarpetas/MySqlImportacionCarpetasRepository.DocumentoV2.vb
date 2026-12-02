@@ -62,6 +62,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                               resultado = PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))
                               resultado.Estado = "INCIERTO" : resultado.Codigo = "RESULTADO_INCIERTO" : resultado.Mensaje = "La referencia documental requiere comprobacion; no repita el guardado."
                           End If
+                          If paso = "RESULTADO" AndAlso resultado IsNot Nothing AndAlso resultado.Estado = "CONFIRMADO" Then ExigirResultadoNombreListado(conexion, tx, comando, resultado)
                           Return PersistirPasoDocumentoV2(comando, vista, documento, resultado, paso, Ahora(),
                               Function(sql, parametros)
                                   Using cmd = ComandoOperacion(conexion, tx, sql, parametros)
@@ -91,7 +92,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 If Not reader.IsDBNull(reader.GetOrdinal("evidencia_doc")) Then vista.Evidencia = CStr(reader("evidencia_doc"))
             End Using
         End Using
-        vista.Diario = LeerTablaConsulta(conexion, tx, "SELECT evento_id,ocurrido_utc,accion,codigo,actor_ref,recurso_tipo,recurso_id,lote_id,intento_id,detalle_doc FROM ra_integracion_evento WHERE lote_id=@lote AND intento_id=@intento ORDER BY evento_id LIMIT 6 FOR UPDATE", New Object() {"@lote", IdOperacion(lote.LoteId), "@intento", IdOperacion(vista.Intento.IntentoId)})
+        vista.Diario = LeerTablaConsulta(conexion, tx, "SELECT evento_id,ocurrido_utc,accion,codigo,actor_ref,recurso_tipo,recurso_id,lote_id,intento_id,detalle_doc FROM ra_integracion_evento WHERE lote_id=@lote AND intento_id=@intento AND accion NOT IN (@nombreRetorno,@nombreIntencion,@nombreResultado) ORDER BY evento_id LIMIT 6 FOR UPDATE", New Object() {"@lote", IdOperacion(lote.LoteId), "@intento", IdOperacion(vista.Intento.IntentoId), "@nombreRetorno", NombreListadoDocumentalImportacion.AccionRetornoV1, "@nombreIntencion", NombreListadoDocumentalImportacion.AccionIntencion, "@nombreResultado", NombreListadoDocumentalImportacion.AccionResultado})
         CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo, intentoId)
         Return vista
     End Function
@@ -102,6 +103,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim nuevo = DocumentosAlmacenamientoV2Importacion.Leer(DocumentosAlmacenamientoV2Importacion.Escribir(documento))
         Dim l = vista.Lote, r = vista.Raiz, a = vista.Archivo, i = vista.Intento, original = comando.Intento
         If Not CorreccionNombreImportacion.MismoNombre(a.NombreAlmacenamiento, comando.Archivo.NombreAlmacenamiento) Then Throw ConflictoOperacion()
+        If Not NombreListadoDocumentalImportacion.MismoObjetivo(a.ObjetivoNombreListado, comando.Archivo.ObjetivoNombreListado) Then Throw ConflictoOperacion()
         AutorizarOperacion(comando.Contexto)
         If i.IntentoId <> original.IntentoId OrElse i.LoteId <> original.LoteId OrElse i.RaizId <> original.RaizId OrElse i.ArchivoId <> original.ArchivoId OrElse i.Fase <> "ALMACENAR" OrElse i.EjecutorRef <> "WEB_DOCUMENTO" OrElse i.TokenReclamacion <> original.TokenReclamacion OrElse i.SolicitudHash <> original.SolicitudHash OrElse l.LoteId <> i.LoteId OrElse r.LoteId <> l.LoteId OrElse r.RaizId <> i.RaizId OrElse a.RaizId <> r.RaizId OrElse a.ArchivoId <> i.ArchivoId Then Throw ConflictoOperacion()
         If PerfilImportacionJson.Escribir(l.Contexto) <> PerfilImportacionJson.Escribir(comando.Contexto) OrElse PerfilImportacionJson.Escribir(l.Snapshot) <> PerfilImportacionJson.Escribir(comando.Snapshot) OrElse PerfilImportacionJson.Escribir(r.IdentidadExpediente) <> PerfilImportacionJson.Escribir(comando.Raiz.IdentidadExpediente) Then Throw ConflictoOperacion()

@@ -8,6 +8,7 @@ End Class
 
 'Puerto interno de comprobación/recuperación: no contiene invocación legacy.
 Friend NotInheritable Class RecuperacionDocumentoV2Importacion
+    Friend Property CompletarNombreListado As Action(Of ComandoAlmacenamientoCarpetas, ResultadoEfectoImportacion)
     Friend ReadOnly Leer As Func(Of ContextoImportacionCarpetas, String, String, VistaRecuperacionDocumentoV2Importacion)
     Friend ReadOnly Guardia As Func(Of VistaRecuperacionDocumentoV2Importacion, DocumentoAlmacenamientoV2Importacion, IGuardiaOriginalV2Importacion)
     Friend ReadOnly Ausencia As Func(Of ComandoAlmacenamientoCarpetas, Boolean)

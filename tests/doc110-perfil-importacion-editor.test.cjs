@@ -22,6 +22,33 @@ function open(s,p) {
   s.w.document.querySelector('tbody button').click();s.respond(p);
 }
 
+test('DOC132: configuración ausente se omite y posiciones UI se convierten una sola vez',()=>{
+  const s=setup();try{
+    const p=profile(),before=JSON.stringify(p);open(s,p);
+    const field=name=>s.w.document.querySelector('[data-doc132-field="'+name+'"]');
+    assert.ok(field('modo'),'DOC132_CAPACIDAD_AUSENTE: controles del nombre del listado');
+    s.click('[data-doc110=ensayar]');assert.equal(Object.hasOwn(s.calls.at(-1).payload.configuracion,'NombreListadoDocumental'),false);s.respond([{Valores:[],Incidencias:[]}]);
+    field('modo').value='VARIOS';field('modo').dispatchEvent(new s.w.Event('change',{bubbles:true}));
+    field('separador').value='-';field('posiciones').value='2,4';field('quitar-extension').checked=true;
+    s.click('[data-doc110=ensayar]');const configured=s.calls.at(-1).payload.configuracion.NombreListadoDocumental;
+    assert.deepEqual(JSON.parse(JSON.stringify(configured)),{Modo:'SEGMENTOS',Separador:'-',Posiciones:[1,3],QuitarExtension:true});
+    s.respond([{NombreListadoDocumental:'<b>FACTURA</b>',Valores:[],Incidencias:[]}]);
+    const result=s.w.document.querySelector('[data-doc110=resultado-ensayo]');assert.match(result.textContent,/Nombre del listado documental.*<b>FACTURA<\/b>/);assert.equal(result.querySelector('b'),null);
+    field('modo').value='';field('modo').dispatchEvent(new s.w.Event('change',{bubbles:true}));
+    s.click('[data-doc110=ensayar]');assert.equal(Object.hasOwn(s.calls.at(-1).payload.configuracion,'NombreListadoDocumental'),false);
+    assert.equal(JSON.stringify(p),before);
+  }finally{s.dom.window.close();}
+});
+test('DOC132: reabrir conserva selección múltiple; modo completo no envía parámetros de segmentos',()=>{
+  const s=setup();try{
+    const p=profile();p.Version.Configuracion.NombreListadoDocumental={Modo:'SEGMENTOS',Separador:'.*',Posiciones:[1,3],QuitarExtension:false};open(s,p);
+    const field=name=>s.w.document.querySelector('[data-doc132-field="'+name+'"]');
+    assert.equal(field('modo')?.value,'VARIOS');assert.equal(field('posiciones').value,'2,4');assert.equal(field('quitar-extension').checked,false);
+    field('modo').value='COMPLETO';field('modo').dispatchEvent(new s.w.Event('change',{bubbles:true}));
+    s.click('[data-doc110=ensayar]');assert.deepEqual(JSON.parse(JSON.stringify(s.calls.at(-1).payload.configuracion.NombreListadoDocumental)),{Modo:'COMPLETO',Separador:null,Posiciones:null,QuitarExtension:false});
+  }finally{s.dom.window.close();}
+});
+
 test('DOC128: nuevo origen solo para fecha inicial, ensayo tipado y obligatoriedad sin reescribir historia',()=>{
   const s=setup();try{
     const p=profile();p.Version.Reglas=[{ReglaId:'8',DestinoTipo:'CAMPO_EXPEDIENTE',DestinoRef:'FECHA_INICIAL',FuenteTipo:'CONSTANTE',TipoValor:'FECHA',FormatoFecha:'yyyy-MM-dd',Extraccion:'COMPLETO',EtapaResolucion:'PREFLIGHT',ValorConstante:'2020-01-01',LongitudMaxima:10,Obligatoria:false,Orden:0}];

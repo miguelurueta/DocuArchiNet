@@ -9,6 +9,7 @@ Imports System.Text
 Imports System.Text.RegularExpressions
 
 Public Partial Class CoordinadorImportacionCarpetas
+    Friend Property ValidarCapacidadNombreListado As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
     Private ReadOnly _almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion)
     Private ReadOnly _validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
 
@@ -56,6 +57,12 @@ Public Partial Class CoordinadorImportacionCarpetas
             solicitud.SolicitudBaseHash = solicitud.SolicitudHash
             solicitud.SolicitudHash = CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash)
         End If
+        NombreListadoDocumentalImportacion.ValidarObjetivo(archivo.ObjetivoNombreListado, vista.Lote, vista.Raiz, archivo)
+        If archivo.ObjetivoNombreListado IsNot Nothing Then
+            solicitud.ObjetivoNombreListado = archivo.ObjetivoNombreListado
+            solicitud.SolicitudNombreBaseHash = solicitud.SolicitudHash
+            solicitud.SolicitudHash = NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash)
+        End If
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
@@ -63,6 +70,10 @@ Public Partial Class CoordinadorImportacionCarpetas
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
         ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
+        If vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+            If ValidarCapacidadNombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede acreditar el destino del nombre del listado.")
+            ValidarCapacidadNombreListado.Invoke(contexto, vista.Lote.Snapshot, archivo)
+        End If
         If archivo.NombreAlmacenamiento IsNot Nothing Then
             If _validarNombreCorregido Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La validación del nombre corregido no está compuesta.")
             _validarNombreCorregido(contexto, vista.Lote.Snapshot, archivo)

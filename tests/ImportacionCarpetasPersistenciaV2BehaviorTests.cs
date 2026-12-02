@@ -9,15 +9,16 @@ using System.Threading.Tasks;
 public static partial class ImportacionCarpetasBehaviorTests {
     sealed class SqlV2State {
         public LoteImportacionCarpetas Lot;public RaizImportacionCarpetas Root;public ArchivoImportacionCarpetas File;public IntentoImportacionCarpetas Attempt;public string Evidence;public DataTable Journal;
-        public SqlV2State Copy(){return new SqlV2State{Lot=ReceiptClone(Lot),Root=ReceiptClone(Root),File=ReceiptClone(File),Attempt=ReceiptClone(Attempt),Evidence=Evidence,Journal=Journal.Copy()};}
+        public SqlV2State Copy(){return new SqlV2State{Lot=ReceiptClone(Lot),Root=ReceiptClone(Root),File=NombreListadoDocumentalImportacion.ClonarArchivo(File),Attempt=ReceiptClone(Attempt),Evidence=Evidence,Journal=Journal.Copy()};}
         public string Snapshot(){return PerfilImportacionJson.Escribir(new {Lot,Root,File,Attempt,Evidence,Events=Journal.Rows.Cast<DataRow>().Select(r=>String.Join("|",r.ItemArray.Select(v=>Convert.ToString(v,CultureInfo.InvariantCulture)))).ToArray()});}
     }
     sealed class SqlV2Fixture:IDisposable {
-        public readonly AdapterV2Fixture Flow=new AdapterV2Fixture();public readonly ComandoAlmacenamientoCarpetas Command;public readonly object Protocol;public SqlV2State State;
+        public readonly AdapterV2Fixture Flow;public readonly ComandoAlmacenamientoCarpetas Command;public readonly object Protocol;public SqlV2State State;
         public int Writes,Commits,Consolidations,FailAt;public bool FailConsolidation,ReturnZeroAtFailure;public string LostResponseStep;public Exception LastFailure;readonly object sync=new object();
-        public SqlV2Fixture(){
+        public SqlV2Fixture(Action<DocumentAdapterFixture> configure=null){
+            Flow=new AdapterV2Fixture(configure);
             Flow.Disk.Source.Attempt.EjecutorRef="WEB_DOCUMENTO";Command=Flow.Disk.Source.Prepare();
-            State=new SqlV2State{Lot=ReceiptClone(Flow.Disk.Source.Lot),Root=ReceiptClone(Flow.Disk.Source.Root),File=ReceiptClone(Flow.Disk.Source.FileRecord),Attempt=ReceiptClone(Flow.Disk.Source.Attempt),Journal=new DataTable()};
+            State=new SqlV2State{Lot=ReceiptClone(Flow.Disk.Source.Lot),Root=ReceiptClone(Flow.Disk.Source.Root),File=NombreListadoDocumentalImportacion.ClonarArchivo(Flow.Disk.Source.FileRecord),Attempt=ReceiptClone(Flow.Disk.Source.Attempt),Journal=new DataTable()};
             foreach(var name in new[]{"accion","codigo","actor_ref","recurso_tipo","recurso_id","lote_id","intento_id","detalle_doc"})State.Journal.Columns.Add(name,typeof(string));
             AddEvent(State,"RESERVAR_INTENTO","INTENTO_RESERVADO","{}");
             var ctor=typeof(PerfilImportacionJson).Assembly.GetType("PersistenciaDocumentoV2Importacion",true).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();

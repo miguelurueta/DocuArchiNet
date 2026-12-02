@@ -13,6 +13,7 @@ Public Class ValidadorPerfilImportacion
             Return errores
         End If
         If configuracion.Esquema <> 1 Then ErrorCampo(errores, "Esquema", "ESQUEMA_INVALIDO")
+        errores.AddRange(ResolvedorNombreListadoDocumental.Validar(configuracion.NombreListadoDocumental))
         If Not TextoValido(configuracion.NombreVisible, 160, Not publicar) Then ErrorCampo(errores, "NombreVisible", "NOMBRE_INVALIDO")
         If Not {"PERMITIR", "BLOQUEAR", "REUTILIZAR_VALIDADO"}.Contains(configuracion.PoliticaCoincidencias) Then ErrorCampo(errores, "PoliticaCoincidencias", "POLITICA_INVALIDA")
         If configuracion.ModoIntegridad = "PARCIAL_PERMITIDO" Then

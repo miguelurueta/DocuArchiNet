@@ -8749,6 +8749,10 @@
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionExcel\ImportacionExcelRequestGuard.vb" />
     <Compile Include="webservice\WebServiceImportacionExcel.asmx.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionModels.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\NombreListadoDocumentalImportacion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.NombreListado.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionCatalogAdapter.NombreListado.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AsignacionNombreListadoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasModels.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.CorreccionNombre.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionCorreccionNombreImportacion.vb" />
@@ -8855,6 +8859,7 @@
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlProveedorIndicesRepository.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionInterfaces.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ResolvedorReglasPerfilImportacion.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ResolvedorNombreListadoDocumental.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ReglasProveedorIndices.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorProveedorIndices.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ValidadorPerfilImportacion.vb" />

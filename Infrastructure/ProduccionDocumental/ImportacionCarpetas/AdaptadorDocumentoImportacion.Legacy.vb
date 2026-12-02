@@ -22,6 +22,7 @@ Public Partial Class AdaptadorDocumentoImportacion
                          If Not repositorio.ComprobarClasificacionExpedienteConocido(comando.Contexto, comando.Raiz.IdentidadExpediente, comando.Snapshot.Configuracion) Then Throw New PerfilImportacionException("ACCESO_DENEGADO", "La relacion del expediente ha cambiado.")
                      End Sub
         _datos = Function(comando) MedicionAlmacenamientoImportacion.Medir("DATOS_DOCUMENTALES", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() catalogos.PrepararDatosAlmacenamiento(comando))
+        _nombreListado = AsignacionNombreListadoImportacion.Crear(repositorio, catalogos, _autorizar)
         _iniciar = AddressOf repositorio.IniciarAlmacenamientoDocumento
         _invocar = Sub(comando, datos, copia, salida)
                        MedicionAlmacenamientoImportacion.Medir("ESCRITOR_LEGACY", comando.Intento.LoteId, comando.Archivo.ArchivoId,

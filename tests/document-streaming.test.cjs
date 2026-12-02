@@ -70,3 +70,20 @@ test('DOC-102: proyecto registra cada componente streaming exactamente una vez',
     assert.equal(project.split(`Include="${relative}"`).length - 1, 1, relative);
   }
 });
+
+test('DOC132: listado y descarga reales preservan IDs y nombre técnico con título sin extensión', () => {
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'doc132-consumers-'));
+  try {
+    const source=fs.readFileSync(path.join(root,'Gestion/ClassGaProducionDocumental.vb'),'utf8');
+    const start=source.indexOf('    Function Lista_documentos_relacionados_expediente_producion(');
+    assert.ok(start>=0);const end=source.indexOf('    End Function',start);assert.ok(end>start);
+    // El cuerpo se toma del repo en cada ejecución; no se mantiene otra copia.
+    const harness=path.join(directory,'ConsumerBoundary.vb');
+    fs.writeFileSync(harness,`Imports System\nImports System.Data\nImports System.Web\nImports System.Web.UI\nImports System.Web.UI.WebControls\nImports Microsoft.VisualBasic\nPublic Class Doc132ListadoReal\n${source.slice(start,end+'    End Function'.length)}\nEnd Class\nNamespace conect\nPublic Class Dbase_Conction_Mysql_RA\nPublic Shared Data As DataTable\nPublic Shared LastSql As String\nPublic Function SELECTION_SELECT_FIELD(sql As String, ByRef output As DataSet) As String\nLastSql=sql\noutput.Tables.Add(Data.Copy())\nReturn "YES"\nEnd Function\nEnd Class\nEnd Namespace\nPublic Class ClassDaGabinete\nPublic Sub Agrega_icono_image_fownt_extension(extension As String, ByRef icon As String)\nicon="fal fa-file-pdf"\nEnd Sub\nEnd Class\nPublic Class ClassGredview\nPublic Function add_clase_acender_decender(column As String, columns As Object, direction As String, grid As GridView) As String\nReturn "YES"\nEnd Function\nEnd Class\nPartial Public Class WebFormDaDescarga\nPublic WithEvents Button_descarga As New Button\nPublic Hidden_ruta_archivo As New HiddenField\nEnd Class\n`);
+    const zip=path.join(root,'packages/DotNetZip.1.9.1.8/lib/net20/Ionic.Zip.dll'),dll=path.join(directory,'ConsumerBoundary.dll'),exe=path.join(directory,'ConsumerTests.exe');
+    run(compiler('vbc.exe'),['/nologo','/target:library',`/out:${dll}`,'/imports:System,System.Web,System.Web.UI,System.Web.UI.WebControls','/reference:System.dll','/reference:System.Core.dll','/reference:System.Data.dll','/reference:System.Web.dll','/reference:System.Web.Extensions.dll',`/reference:${zip}`,harness,path.join(root,'Docuarchi/WebFormDaDescarga.aspx.vb')]);
+    run(compiler('csc.exe'),['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,'/reference:System.dll','/reference:System.Core.dll','/reference:System.Data.dll','/reference:System.Web.dll','/reference:System.Web.Extensions.dll',path.join(root,'tests/ImportacionCarpetasNombreListadoConsumerTests.cs')]);
+    fs.copyFileSync(zip,path.join(directory,'Ionic.Zip.dll'));
+    assert.match(run(exe,[],{cwd:directory}),/DOC132 real list binding and download handler: passed/);
+  } finally {fs.rmSync(directory,{recursive:true,force:true});}
+});

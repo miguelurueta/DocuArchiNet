@@ -71,6 +71,8 @@ Public Class IncidenciaImportacionCarpetas
 End Class
 
 Public Class ValoresElementoImportacion
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property NombreListadoDocumental As String
     Public Property Ambito As String
     Public Property RaizIdCliente As String
     Public Property ArchivoIdCliente As String
@@ -141,6 +143,8 @@ Public Class RaizImportacionCarpetas
 End Class
 
 Public Class ArchivoImportacionCarpetas
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property ObjetivoNombreListado As ObjetivoNombreListadoDocumental
     'Metadato interno cargado desde historial/vínculo; no altera JSON histórico.
     <Newtonsoft.Json.JsonIgnore>
     Public Property NombreAlmacenamiento As NombreAlmacenamientoImportacion
@@ -283,6 +287,10 @@ Public Class EvidenciaCreacionExpedienteImportacion
 End Class
 
 Public Class ReclamacionImportacionCarpetas
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property SolicitudNombreBaseHash As String
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property ObjetivoNombreListado As ObjetivoNombreListadoDocumental
     <Newtonsoft.Json.JsonIgnore>
     Public Property SolicitudBaseHash As String
     <Newtonsoft.Json.JsonIgnore>

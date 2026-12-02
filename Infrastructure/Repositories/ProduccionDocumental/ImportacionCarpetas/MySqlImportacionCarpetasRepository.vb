@@ -342,6 +342,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, False)
                           If lote.ControlArchivos IsNot Nothing Then VerificarArchivoFocal(conexion, tx, lote, CargarRaizControl(conexion, tx, loteId, archivo.RaizId), archivo)
                           CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo)
+                          If lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing AndAlso archivo.ObjetivoNombreListado Is Nothing Then CompletarObjetivoNombreListado(conexion, tx, lote, CargarRaizControl(conexion, tx, loteId, archivo.RaizId), archivo)
                           Return archivo
                       End Function)
     End Function
@@ -598,6 +599,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Function
 
     Private Shared Sub InsertarInventario(conexion As MySqlConnection, tx As MySqlTransaction, plan As PlanImportacionCarpetas, loteId As String, instante As DateTime)
+        Dim objetivos As Dictionary(Of String, ValoresElementoImportacion) = Nothing
+        If plan.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+            ExigirIndiceControlFocal(conexion, tx)
+            If plan.Huella <> Hexadecimal(HuellaPlanPersistido(plan)) Then Throw ConflictoOperacion()
+            objetivos = plan.Resultado.Elementos.Where(Function(e) e.Ambito = "ARCHIVO").ToDictionary(Function(e) e.RaizIdCliente & ChrW(0) & e.ArchivoIdCliente, StringComparer.Ordinal)
+        End If
         For Each raiz In plan.Manifiesto.Raices
             Dim datos As New DocumentoRaizPersistida With {.SeleccionId = raiz.SeleccionId, .IdCliente = raiz.IdCliente, .NombreOriginal = raiz.Nombre, .ValoresPlan = ValoresPlan(plan, raiz.IdCliente, Nothing)}
             Dim raizId As String
@@ -621,6 +628,13 @@ Public Partial Class MySqlImportacionCarpetasRepository
                     "@recepcion", If(ArchivoElegible(plan, archivo), "PENDIENTE", "RECHAZADO"), "@efecto", If(ArchivoElegible(plan, archivo), "NO_INICIADO", "RECHAZADO"),
                     "@valores", PerfilImportacionJson.Escribir(ValoresPlan(plan, raiz.IdCliente, archivo.IdCliente)), "@instante", instante)
                     UnaFila(cmd.ExecuteNonQuery())
+                    If objetivos IsNot Nothing AndAlso ArchivoElegible(plan, archivo) Then
+                        Dim claveObjetivo = archivo.RaizIdCliente & ChrW(0) & archivo.IdCliente
+                        If Not objetivos.ContainsKey(claveObjetivo) Then Throw ConflictoOperacion()
+                        Dim raizObjetivo As New RaizImportacionCarpetas With {.LoteId = loteId, .RaizId = raizId, .ClienteRaizId = raiz.IdCliente}
+                        Dim archivoObjetivo As New ArchivoImportacionCarpetas With {.ArchivoId = IdentidadInsertada(cmd), .RaizId = raizId, .ClienteArchivoId = archivo.IdCliente, .NombreOriginal = archivo.Nombre, .RutaRelativa = archivo.RutaRelativa, .BytesPrevistos = archivo.Bytes}
+                        InsertarObjetivoNombreListado(conexion, tx, plan.Contexto, NombreListadoDocumentalImportacion.CrearObjetivoSellado(plan, loteId, raizObjetivo, archivoObjetivo, archivo, objetivos(claveObjetivo)), instante)
+                    End If
                 End Using
             Next
         Next

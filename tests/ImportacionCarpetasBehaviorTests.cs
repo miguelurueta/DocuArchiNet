@@ -1948,7 +1948,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public SnapshotPerfilImportacionOperativa ObtenerPublicacion(ContextoImportacionCarpetas context,string version){Requested=version;var copy=PerfilImportacionJson.Leer<SnapshotPerfilImportacionOperativa>(PerfilImportacionJson.Escribir(Value));if(Substitute)copy.VersionId="6";return copy;}
         public List<SnapshotPerfilImportacionOperativa> ListarPublicaciones(ContextoImportacionCarpetas context,int page,int size){return new List<SnapshotPerfilImportacionOperativa>{Value};}
     }
-    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos {
+    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos, ICapacidadNombreListadoOperativa {
+        public bool RejectNombreListado;
+        public List<IncidenciaPerfilImportacion> ValidarNombreListadoOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,string value){return RejectNombreListado?new List<IncidenciaPerfilImportacion>{new IncidenciaPerfilImportacion("NombreListadoDocumental","NOMBRE_LISTADO_INVALIDO","Synthetic destination capacity")}:new List<IncidenciaPerfilImportacion>();}
         public Func<List<ValorReglaPerfilImportacion>,List<IncidenciaPerfilImportacion>> ValidateValues;
         public bool Level=true,Incompatible,Unavailable,Mutate;
         public List<IncidenciaPerfilImportacion> ValidarOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,List<ReglaPerfilImportacion> rules){
@@ -2276,7 +2278,10 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public ComandoAlmacenamientoCarpetas Prepare(){return ComandoAlmacenamientoCarpetas.Preparar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}
         public ResultadoEfectoImportacion Run(){Command=Prepare();return Adapter.Almacenar(Lot.Contexto,Root,FileRecord,Lot.Snapshot,Attempt);}
         public ResultadoEfectoImportacion Save(ComandoAlmacenamientoCarpetas c,ResultadoEfectoImportacion r){
-            var result=(ResultadoEfectoImportacion)RepositoryHelper("PersistirResultadoDocumento",c,Lot,Root,FileRecord,Attempt,r,DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{Writes++;Check(!sql.Contains("ra_integracion_raiz SET")&&!sql.Contains("expediente_archivo"),"Document checkpoint writes created expedition");return FailSqlAt==Writes?0:1;}),new Action(()=>Events++));
+            var beforeWrites=Writes;
+            var kernel=c.NombreListadoDocumental!=null&&new[]{"INCIERTO","CONFIRMADO"}.Contains(Attempt.Estado)?"PersistirCierreNombreListadoV1":"PersistirResultadoDocumento";
+            var result=(ResultadoEfectoImportacion)RepositoryHelper(kernel,c,Lot,Root,FileRecord,Attempt,r,DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{Writes++;Check(!sql.Contains("ra_integracion_raiz SET")&&!sql.Contains("expediente_archivo"),"Document checkpoint writes created expedition");return FailSqlAt==Writes?0:1;}),new Action(()=>Events++));
+            if(Writes==beforeWrites)return result;
             Attempt.Estado=result.Estado;Attempt.Resultado=ReceiptClone(result);Attempt.FinUtc=result.Estado=="CONFIRMADO"?"2026-10-30T12:00:00Z":null;
             FileRecord.EstadoEfecto=result.Estado=="CONFIRMADO"?"COMPLETADO":"INCIERTO";FileRecord.Resultado=ReceiptClone(result);FileRecord.IntentoActivoId=result.Estado=="CONFIRMADO"?null:Attempt.IntentoId;FileRecord.Revision++;Lot.Revision++;if(result.Estado=="INCIERTO")Lot.Estado="PENDIENTE_VERIFICACION";return result;
         }

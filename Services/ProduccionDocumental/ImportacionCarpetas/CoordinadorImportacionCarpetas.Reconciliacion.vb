@@ -4,6 +4,7 @@ Imports System
 Imports System.Linq
 
 Public Partial Class CoordinadorImportacionCarpetas
+    Friend Property CompletarNombreListado As Action(Of VistaReconciliacionImportacion)
     Private ReadOnly _vistaReconciliacion As Func(Of ContextoImportacionCarpetas, String, String, VistaReconciliacionImportacion)
     Private ReadOnly _verificarReconciliacion As Func(Of VistaReconciliacionImportacion, ResultadoEfectoImportacion)
     Private ReadOnly _guardarReconciliacion As Func(Of VistaReconciliacionImportacion, ResultadoEfectoImportacion, ResultadoEfectoImportacion)
@@ -57,6 +58,10 @@ Public Partial Class CoordinadorImportacionCarpetas
         If Not PuedeReconciliar(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         Dim comprobado As ResultadoEfectoImportacion
         Try
+            If vista.Archivo IsNot Nothing AndAlso vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                If CompletarNombreListado Is Nothing Then Throw NoPermitida()
+                CompletarNombreListado.Invoke(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
+            End If
             comprobado = _verificarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
         Catch ex As Exception
             Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)

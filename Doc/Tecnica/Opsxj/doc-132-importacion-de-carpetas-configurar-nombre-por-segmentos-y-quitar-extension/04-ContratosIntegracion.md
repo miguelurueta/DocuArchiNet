@@ -6,10 +6,6 @@
 
 ## Contratos e integraciones
 
-No endpoint público nuevo. Propiedades opcionales del perfil/resultado, prueba por IDs y puertos internos tipados para intención/DA/acuse. UPDATE de una columna en destino DA, commits RA y DA separados.
+Se reutilizan contratos de perfil/plan y endpoints de ensayo, preparación y recuperación; no se publica un endpoint de nombre libre ni otra reserva documental. El escritor usa DA y el listado RA: se exige identidad física acreditada, tabla base InnoDB y capacidad de longitud/charset. CHAR con espacios finales se rechaza porque no satisface la comparación exacta; VARCHAR/TEXT mantienen esos espacios. Sin correspondencia demostrada se bloquea antes del escritor. La equivalencia real de esta instalación aún no fue probada.
 
-## Persistencia y origen
-
-Reutilizar configuracion_doc, resultado y fragmentos, diario detalle_doc con tipos propios; no DDL previsto. Falta de capacidad física impide escritor; controles de lectura SELECT sin reparación.
-
-Inspección y diseño sobre 58834545, perfil legacy-webforms-vb. [Matriz, fuentes y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-refinamiento-20261202.md). Estado de entrega: refinamiento técnico; implementación y validación de ambiente sin ejecutar.
+[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). Sin despliegue ni aceptación E2E real.

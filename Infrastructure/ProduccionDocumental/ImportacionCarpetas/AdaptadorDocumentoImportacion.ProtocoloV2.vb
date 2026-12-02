@@ -49,6 +49,10 @@ Public Partial Class AdaptadorDocumentoImportacion
         _autorizar(comando)
         Dim datos = Copiar(_datos(comando))
         comando.ValidarDatos(datos)
+        If comando.NombreListadoDocumental IsNot Nothing Then
+            If _nombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La asignación del nombre del listado no está compuesta.")
+            _nombreListado.ValidarCapacidad(comando)
+        End If
         Dim resultado = ResultadoInciertoV2(comando)
         Dim retenido As IRetencionOriginalV2Importacion = Nothing
         Try
@@ -106,6 +110,7 @@ Public Partial Class AdaptadorDocumentoImportacion
                 Try
                     retenido.Validar()
                     _autorizar(comando)
+                    If comando.NombreListadoDocumental IsNot Nothing Then _nombreListado.Completar(comando, Copiar(datos), Copiar(resultado))
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
                         resultado.Estado = "CONFIRMADO" : resultado.Codigo = "DOCUMENTO_CONFIRMADO"
                         resultado.Mensaje = "Documento, gabinete e incorporacion comprobados en el expediente confirmado."

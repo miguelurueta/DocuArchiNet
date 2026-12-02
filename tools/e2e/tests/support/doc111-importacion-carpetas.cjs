@@ -321,7 +321,7 @@ function createSelectControls(query) {
     const events = await rows('RA', 'SELECT evento_id,intento_id,recurso_tipo,recurso_id,accion,codigo FROM ra_integracion_evento WHERE lote_id=? ORDER BY evento_id', [loteId]);
     return {lot, roots, files, attempts, events};
   }
-  async function readKnownDocumentBody(c,ctx,identity,expected,fileName,result,cabinet,documentClass,extension) {
+  async function readKnownDocumentBody(c,ctx,identity,expected,fileName,result,cabinet,documentClass,extension,listingName=fileName) {
       const selected = [], physicalNames = new Set();
       for (let i = 0; i < expected.indices.length; i++) {
         const wanted = expected.indices[i];
@@ -334,7 +334,7 @@ function createSelectControls(query) {
       check(nameConfig.length<=1&&nameConfig.every(r=>['0','1'].includes(String(r.VISIBLE))),'NAME_METADATA_INVALID');
       const visible=nameConfig.length===1&&String(nameConfig[0].VISIBLE)==='1';
       const cabinetNameMatches=document.NOMBRE===fileName||(!visible&&(document.NOMBRE===null||document.NOMBRE===''));
-      check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && [document.SEGUNDO_NOMBRE_DOCUMENTO,document.segundo_nombre].every(n => n === fileName) && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
+      check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && document.SEGUNDO_NOMBRE_DOCUMENTO===listingName && document.segundo_nombre===fileName && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
       expected.indices.forEach((v,i) => check(same(document['value_' + i], v.valor, v.tipo), 'PHYSICAL_INDEX_INVALID'));
     return document;
   }
@@ -383,8 +383,9 @@ function createSelectControls(query) {
     return {fingerprint: crypto.createHash('sha256').update(JSON.stringify({view,physical})).digest('hex'), roots: rootCount, documents: rootCount};
   }
   // Physical check by known IDs. Does not project a final operational state.
-  async function verifyKnownDocument(view,rootId,result,expected,fileName) {
+  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName) {
     check(view?.lot&&id(String(rootId))&&id(result?.DocumentoId)&&id(result?.InventarioId)&&typeof fileName==='string'&&fileName.length>0&&!/[\\/\x00-\x1f]/.test(fileName),'CONTROL_SCOPE_INVALID');
+    check(listingName===undefined||typeof listingName==='string'&&listingName.trim().length>0&&!/[\x00-\x1f]/.test(listingName),'CONTROL_SCOPE_INVALID');
     const config=json(view.lot.config_doc).Configuracion,ctx=json(view.lot.contexto_doc),root=one(view.roots.filter(r=>String(r.raiz_id)===String(rootId)),'ROOT_CORRELATION_INVALID'),identity=json(root.identidad_expediente_doc);
     check(id(identity?.ExpedienteId)&&id(identity?.RelacionNivelId)&&identity.OrigenLogico==='RA'&&identity.NivelRef===ctx.NivelRef,'ROOT_IDENTITY_INVALID');
     const cabinet=one(await rows('DA','SELECT NOMBRE FROM system1 WHERE id_gabinete=?',[config.GabineteId]),'CABINET_AMBIGUOUS');
@@ -396,7 +397,12 @@ function createSelectControls(query) {
     for(const [column,key]of [['ID_FONDO','FondoRef'],['id_instrumento','InstrumentoRef'],['CODIGO_AREA_TRD','AreaRef'],['CODIGO_SERIE_TRD','SerieRef'],['CODIGO_SUB_SERIE_TRD','SubserieRef'],['RA_TIP_EXPE_ID_TIPO_EXPEDIENTE','TipoExpedienteRef'],['ID_TIPO_UNIDAD_DOCUMENTAL','UnidadDocumentalRef']])check((exp[column]==null?null:String(exp[column]))===(config[key]??null),'CLASSIFICATION_INVALID');
     const documentClass=one(await rows('RA','SELECT ID_TIPO_DOCUMENTO AS id FROM ra_tipo_documento WHERE DOCUMENTO=?',['DOCUMENTO ELECTRONICO']),'CLASS_AMBIGUOUS');
     const extension=one(await rows('DA','SELECT ESTADO_NORMAL AS id FROM DA_EXTENSION WHERE ESTENSION=?',['.PDF']),'FORMAT_AMBIGUOUS');
-    const document=await readKnownDocumentBody(config,ctx,identity,expected,fileName,result,cabinet,documentClass,extension);
+    check(listingName===undefined||config.NombreListadoDocumental!=null,'LISTING_CONFIGURATION_REQUIRED');
+    const document=await readKnownDocumentBody(config,ctx,identity,expected,fileName,result,cabinet,documentClass,extension,listingName);
+    if(listingName!==undefined){
+      const listed=one(await rows('RA','SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=? AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=? AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=? AND ID_EMPRESA_DOCUMENTO=? AND ID_USUARIO_GESTION=? LIMIT 2',[result.InventarioId,result.DocumentoId,identity.ExpedienteId,ctx.AmbitoRef,ctx.UsuarioRef]),'LISTING_RELATION_INVALID');
+      check(listed.SEGUNDO_NOMBRE_DOCUMENTO===listingName,'LISTING_NAME_INVALID');
+    }
     for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
     return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),documents:1,knownIdsVerified:true};
   }

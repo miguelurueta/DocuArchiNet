@@ -38,4 +38,4 @@ PerfilImportacionJson usa JSON ASCII cerrado y huellas deterministas. ValoresEle
 
 ## Resultado y trazabilidad
 
-Ocho decisiones y requisitos, 38 escenarios, 45 tareas atómicas (16 S/29 M). Ninguna tarea de producto se marca ejecutada. Matriz, limitaciones de origen y cobertura de V1 explícitas. Criterio técnico de composición: orden original y mismo separador; no se atribuye aprobación del usuario a un orden arbitrario. Antes del producto se ejecutarán base/caracterización y los casos nuevos de su unidad. Sin cambios al escritor compartido ni a otras capacidades.
+Ocho decisiones y requisitos, 38 escenarios, 45 tareas atómicas (16 S/29 M). Estado histórico del refinamiento: ninguna tarea de producto se marcaba ejecutada en esa revisión. La implementación posterior y el progreso actual se documentan en tasks.md y el acta local. Matriz, limitaciones de origen y cobertura de V1 explícitas. Criterio técnico de composición: orden original y mismo separador; no se atribuye aprobación del usuario a un orden arbitrario. Antes del producto se ejecutarán base/caracterización y los casos nuevos de su unidad. Sin cambios al escritor compartido ni a otras capacidades.

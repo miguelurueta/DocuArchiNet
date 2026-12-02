@@ -76,3 +76,8 @@ Verificación documental de esta revisión: OpenSpec estricto PASS; opsxj:refine
 No se ha verificado físicamente que DA y RA apunten a la misma tabla. La estabilidad de sesión no basta. V1 no dispone hoy de checkpoint previo: debe implementarse y probarse; no se certifica por inspección. No existe todavía la operación de una columna ni el resolvedor nuevo. Las pruebas reutilizadas son fronteras extensibles, no cobertura ejecutada de DOC132. No hay DDL previsto: configuracion_doc, resultado_doc/fragmentos y detalle_doc del diario son los mecanismos actuales. Si se descubre una limitación material, se revisará el diseño antes del efecto.
 
 Rollback por nueva versión sin configuración solo aplica a planes nuevos; operaciones existentes conservan su objetivo y recuperación. La entrega real separará base, caracterización, fallos esperados, pruebas nuevas PASS y ambiente no ejecutado. No se promete ausencia absoluta de regresiones.
+
+
+## Continuación de implementación
+
+El texto anterior conserva la matriz previa. La ejecución posterior, los cambios y los límites vigentes están en [acta local DOC132](doc132-implementacion-local-20261202.md); no se atribuye ejecución retroactiva al refinamiento.

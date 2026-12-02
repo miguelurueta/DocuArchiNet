@@ -1,6 +1,32 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc132-pipeline-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoPipeline();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc132-journal-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoDiario();return 0;}catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc132-interruptions-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoInterrupciones();return 0;}catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc132-assignment-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoAsignacion();return 0;}catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc132-capacity-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoCapacidad();return 0;}catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc132-target-only"){
+            try{ImportacionCarpetasBehaviorTests.RunNombreListadoObjetivo();return 0;}catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&(args[0]=="--doc132-profile-only"||args[0]=="--doc132-plan-only")){
+            try{if(args[0]=="--doc132-profile-only")ImportacionCarpetasBehaviorTests.RunNombreListadoPerfil();else ImportacionCarpetasBehaviorTests.RunNombreListadoPlan();return 0;}
+            catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
+        if(args.Length==1&&(args[0]=="--doc132-characterization-only"||args[0]=="--doc132-contract-only")){
+            try{if(args[0]=="--doc132-characterization-only")ImportacionCarpetasBehaviorTests.RunNombreListadoCaracterizacion();else ImportacionCarpetasBehaviorTests.RunNombreListadoContrato();return 0;}
+            catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
+        }
         if(args.Length==1&&args[0]=="--doc130-only"){
             try{ImportacionCarpetasBehaviorTests.RunNombreCorreccion();return 0;}
             catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
@@ -21,6 +47,16 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             ImportacionCarpetasBehaviorTests.RunDiagnosticoPersistente();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoCaracterizacion();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoContrato();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoPerfil();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoPlan();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoObjetivo();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoCapacidad();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoAsignacion();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoInterrupciones();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoDiario();
+            ImportacionCarpetasBehaviorTests.RunNombreListadoPipeline();
             Console.WriteLine("DOC-110 behavior tests: passed");
             return 0;
         } catch (Exception error) {

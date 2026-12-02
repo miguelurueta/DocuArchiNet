@@ -101,7 +101,18 @@ Public Class ServicioPerfilImportacion
         Else
             resultados = ejemplos.Select(Function(e) _resolvedor.Resolver(version.Reglas, e)).ToList()
         End If
-        For Each resultado In resultados
+        For indice = 0 To resultados.Count - 1
+            Dim resultado = resultados(indice)
+            If version.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                Try
+                    resultado.NombreListadoDocumental = ResolvedorNombreListadoDocumental.Resolver(ejemplos(indice).NombreArchivo, version.Configuracion.NombreListadoDocumental)
+                    Dim capacidad = TryCast(_catalogos, ICapacidadNombreListadoPerfil)
+                    If capacidad Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede comprobar el destino del nombre del listado documental.")
+                    resultado.Incidencias.AddRange(capacidad.ValidarNombreListadoPerfil(contexto, version.Configuracion, resultado.NombreListadoDocumental))
+                Catch ex As PerfilImportacionException
+                    resultado.Incidencias.Add(New IncidenciaPerfilImportacion("NombreListadoDocumental", ex.Codigo, ex.Message))
+                End Try
+            End If
             For Each valor In resultado.Valores
                 If heredadas.Any(Function(r) r.DestinoTipo = valor.DestinoTipo AndAlso r.DestinoRef = valor.DestinoRef) Then valor.Procedencia = "PROPUESTA_PERFIL"
             Next

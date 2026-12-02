@@ -125,6 +125,15 @@ Public Partial Class PerfilImportacionCatalogAdapter
     End Function
 
     Friend Shared Function LeerAlmacenamiento(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, resultado As ResultadoEfectoImportacion, consultar As Func(Of String, String, Object(), DataTable)) As Boolean
+        Return LeerAlmacenamientoConNombreListado(comando, datos, resultado, consultar, True)
+    End Function
+
+    Friend Function ComprobarRetornoOriginalNombreListado(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, resultado As ResultadoEfectoImportacion) As Boolean
+        AutorizarGabineteImportacion(comando.Contexto, comando.Snapshot.Configuracion)
+        Return LeerAlmacenamientoConNombreListado(comando, datos, resultado, Function(origen, sql, parametros) Leer(If(origen = "RA", _ra, _da), sql, parametros), False)
+    End Function
+
+    Private Shared Function LeerAlmacenamientoConNombreListado(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, resultado As ResultadoEfectoImportacion, consultar As Func(Of String, String, Object(), DataTable), usarNombreListado As Boolean) As Boolean
         If comando Is Nothing OrElse consultar Is Nothing OrElse resultado Is Nothing Then Throw Invalida()
         comando.ValidarDatos(datos)
         If Not ValidadorPerfilImportacion.ReferenciaValida(resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(resultado.InventarioId) Then Return False
@@ -161,6 +170,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim nombreFisico = If(filas.Rows(0).IsNull("nombre"), "", Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture))
         Dim esperados As New Dictionary(Of String, String)(StringComparer.Ordinal) From {{"documento", resultado.DocumentoId}, {"inventario", resultado.InventarioId}, {"expediente", identidad.ExpedienteId}, {"usuario", contexto.UsuarioRef}, {"nombre", comando.NombreEfectivo}, {"gabinete", c.GabineteId.Value.ToString(CultureInfo.InvariantCulture)}, {"documento_inventario", resultado.DocumentoId}, {"expediente_inventario", identidad.ExpedienteId}, {"empresa", contexto.AmbitoRef}, {"usuario_inventario", contexto.UsuarioRef}, {"gabinete_nombre", datos.GabineteNombre}, {"tipologia", comando.TipologiaId}, {"clase", datos.ClaseDocumentoId}, {"segundo_nombre", comando.NombreEfectivo}, {"expediente_indice", identidad.ExpedienteId}, {"inventario_indice", resultado.InventarioId}, {"nombre_indice", comando.NombreEfectivo}}
         'Solo admitir vacio/NULL cuando el catalogo no lo incluye como visible.
+        If usarNombreListado AndAlso comando.NombreListadoDocumental IsNot Nothing Then esperados("segundo_nombre") = comando.NombreListadoDocumental
         'Un nombre diferente no vacio sigue siendo discrepancia.
         If nombreVisible = "0" AndAlso nombreFisico = "" Then esperados.Remove("nombre")
         For indice = 0 To datos.Campos.Count - 1

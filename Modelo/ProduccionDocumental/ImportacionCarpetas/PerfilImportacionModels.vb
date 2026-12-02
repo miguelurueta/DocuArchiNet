@@ -36,6 +36,8 @@ Public Class VersionPerfilImportacion
 End Class
 
 Public Class ConfiguracionPerfilImportacion
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property NombreListadoDocumental As ConfiguracionNombreListadoDocumental
     Public Property Esquema As Integer = 1
     Public Property NombreVisible As String
     Public Property GabineteId As Nullable(Of UInteger)
@@ -130,6 +132,8 @@ Public Class ValorReglaPerfilImportacion
 End Class
 
 Public Class ResultadoEnsayoPerfilImportacion
+    <Newtonsoft.Json.JsonProperty(NullValueHandling:=Newtonsoft.Json.NullValueHandling.Ignore)>
+    Public Property NombreListadoDocumental As String
     Public Property Valores As New List(Of ValorReglaPerfilImportacion)()
     Public Property Incidencias As New List(Of IncidenciaPerfilImportacion)()
 End Class

@@ -27,7 +27,8 @@ public static partial class ImportacionCarpetasBehaviorTests {
     sealed class StagingV2Fixture:IDisposable {
         public readonly DocumentAdapterFixture Source=new DocumentAdapterFixture();
         public readonly AlmacenStagingImportacion Store;public readonly object Document;public readonly string Path;
-        public StagingV2Fixture(){
+        public StagingV2Fixture(Action<DocumentAdapterFixture> configure=null){
+            if(configure!=null)configure(Source);
             Source.Root.Revision=Math.Max(1U,Source.Root.Revision);
             Store=NewStore();Path=Source.Stage.PathFor("30");
             using(var retained=(IDisposable)StagingV2(Store,"ConservarOriginalV2",Source.Lot.Contexto))Document=V2("Preparar",Source.Prepare(),OriginalV2(retained),Source.Lot.Revision);

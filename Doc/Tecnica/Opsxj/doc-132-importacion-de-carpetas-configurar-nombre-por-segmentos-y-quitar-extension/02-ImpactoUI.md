@@ -6,10 +6,10 @@
 
 ## Superficies UI
 
-Editor PerfilImportacionEditor.js: modo, posiciones desde uno y Quitar extensión. Ensayo escapado del servidor y revisión por archivo en ImportacionCarpetasVista.js.
+Editor con modo completo, segmento único o varios, separador literal, posiciones visibles desde 1 y Quitar extensión. Ensayo usa resultado del servidor; la revisión muestra el título por archivo como texto escapado antes de confirmar.
 
 ## Validacion visual
 
-Planificar 390/1280, teclado, foco, etiquetas/incidencias y reapertura. Reutilizar suites controladas del editor/segmentada/DOC130; QA nuevo aún no ejecutado.
+Suites locales del editor y revisión segmentada ampliadas; selección cliente/Chromium 119/119 PASS frente a 116 de base. Se conservaron las pruebas DOC130/DOC131. La revisión de la interfaz instalada en IIS queda para la ventana propia.
 
-Inspección y diseño sobre 58834545, perfil legacy-webforms-vb. [Matriz, fuentes y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-refinamiento-20261202.md). Estado de entrega: refinamiento técnico; implementación y validación de ambiente sin ejecutar.
+[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). Sin despliegue ni aceptación E2E real.

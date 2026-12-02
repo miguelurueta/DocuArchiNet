@@ -6,10 +6,10 @@
 
 ## Objetivo
 
-Configurar nombre completo/segmentos y Quitar extensión solo para SEGUNDO_NOMBRE_DOCUMENTO del listado. Refinamiento técnico, sin implementación.
+Configurar nombre completo o segmentos y Quitar extensión únicamente para SEGUNDO_NOMBRE_DOCUMENTO del listado. Implementación local en feature/DOC-132, pendiente de aceptación real.
 
 ## Alcance y compatibilidad
 
-Configuración opcional, snapshot/plan sellados y escritura explícita de importación; conservar escritor, bytes, índice/gabinete y ruta histórica sin propiedad.
+Configuración opcional; nombre original define el título, DOC130 define el técnico. Se conserva el escritor compartido por hash, los índices, formato, bytes y JSON históricos sin configuración. No hay DDL nuevo. V1 publica retorno y estado recuperable atómicamente; V2 reutiliza su retorno durable.
 
-Inspección y diseño sobre 58834545, perfil legacy-webforms-vb. [Matriz, fuentes y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-refinamiento-20261202.md). Estado de entrega: refinamiento técnico; implementación y validación de ambiente sin ejecutar.
+[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). Sin despliegue ni aceptación E2E real.

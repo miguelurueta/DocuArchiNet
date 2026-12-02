@@ -15,6 +15,7 @@ Public Partial Class AdaptadorDocumentoImportacion
     Private ReadOnly _verificar As Func(Of ComandoAlmacenamientoCarpetas, DatosAlmacenamientoImportacion, ResultadoEfectoImportacion, Boolean)
     Private ReadOnly _registrar As Func(Of ComandoAlmacenamientoCarpetas, ResultadoEfectoImportacion, ResultadoEfectoImportacion)
     Private ReadOnly _staging As IAlmacenStagingImportacion
+    Private ReadOnly _nombreListado As AsignacionNombreListadoImportacion
 
     Friend Sub New(autorizar As Action(Of ComandoAlmacenamientoCarpetas), datos As Func(Of ComandoAlmacenamientoCarpetas, DatosAlmacenamientoImportacion), iniciar As Func(Of ComandoAlmacenamientoCarpetas, DatosAlmacenamientoImportacion, Boolean), invocar As Action(Of ComandoAlmacenamientoCarpetas, DatosAlmacenamientoImportacion, String, SalidaAlmacenamientoLegacy), verificar As Func(Of ComandoAlmacenamientoCarpetas, DatosAlmacenamientoImportacion, ResultadoEfectoImportacion, Boolean), registrar As Func(Of ComandoAlmacenamientoCarpetas, ResultadoEfectoImportacion, ResultadoEfectoImportacion), staging As IAlmacenStagingImportacion)
         If autorizar Is Nothing OrElse datos Is Nothing OrElse iniciar Is Nothing OrElse invocar Is Nothing OrElse verificar Is Nothing OrElse registrar Is Nothing OrElse staging Is Nothing Then Throw New ArgumentNullException()
@@ -27,6 +28,10 @@ Public Partial Class AdaptadorDocumentoImportacion
         _autorizar(comando)
         Dim datos = Copiar(_datos(comando))
         comando.ValidarDatos(datos)
+        If comando.NombreListadoDocumental IsNot Nothing Then
+            If _nombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La asignación del nombre del listado no está compuesta.")
+            _nombreListado.ValidarCapacidad(comando)
+        End If
         _autorizar(comando)
         If Not _iniciar(comando, Copiar(datos)) Then Throw New PerfilImportacionException("CONFLICTO_REVISION", "El intento ya no puede iniciar almacenamiento.")
         intento.EsNuevaReserva = False
@@ -53,6 +58,12 @@ Public Partial Class AdaptadorDocumentoImportacion
             If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
                 Try
                     _autorizar(comando)
+                    If comando.NombreListadoDocumental IsNot Nothing Then
+                        'El retorno propio y el checkpoint INCIERTO quedan en
+                        'el mismo commit RA, recuperable por la interfaz V1.
+                        _nombreListado.ObservarRetornoV1(comando, Copiar(resultado))
+                        _nombreListado.Completar(comando, Copiar(datos), Copiar(resultado))
+                    End If
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
                         resultado.Estado = "CONFIRMADO" : resultado.Codigo = "DOCUMENTO_CONFIRMADO"
                         resultado.Mensaje = "Documento, gabinete e incorporacion comprobados en el expediente confirmado."
