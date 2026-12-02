@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: verificación y aceptación acotada propuesta — 2026-12-02
+
+[Dictamen revisable](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-verificacion-cierre-propuesto-20261202.md):37/39,12 requisitos/35 escenarios inventariados, tareas5.10/6.3 abiertas. Producto/JS idénticos a497dd, DLL y huellas de la E2E6af1fee7 conservadas; tres métodos comunes idénticos aDOC1202c37beef por SHA. Garantía del endpoint diagnóstico nuevo cubierta nativamente; no se declara nueva denegación real de otra cuenta.
+
+Cliente ampliado con acuse perdido→consulta por archivo sin operacionId perdido/reenviar guardado;10/10 PASS, transporte simulado. Gobierno:68PASS/6FAIL por tareas abiertas y revisión/evidencias de SHAs anteriores; no son fallos nuevos del producto. Propuesta de aceptar evidencia acumulada y límites reales D02–D05 todavía NO APROBADA: no marcar5.10, cerrar Jira o archivar hasta decisión expresa DOC131 y entrega correspondiente. No heredar aceptación DOC130. Cero conexiones/efectos nuevos, lote65 protegido; ventanas anteriores consumidas. Cortes inferiores históricos.
+
 ## DOC131: continuación Egresos PASS, archivo4131 almacenado — 2026-12-02
 
 26c0ad11464a3ae710487d84b71b5589 CONSUMED_PASS sobre6af1fee7: plan117/lote65/raíz88/archivo4131, un documento/escritor verificado por IDs DOC117, original/corrección versión1 intactos; cero planes/lotes/raíces/recepciones/correcciones nuevos. Historial de rechazo INCIERTO y almacenamiento CONFIRMADO, cursor e invariantes de consulta PASS.246HTTP/76SELECT/1sesión, postflight COMPLETE/HISTORY_PROOF, exit0/secretos liberados. No repetir almacenamiento, ventana ni consola. No hay nuevos IDs documentales publicados en el sobre saneado.

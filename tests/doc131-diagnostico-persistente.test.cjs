@@ -45,3 +45,26 @@ test('DOC131: instalador tiene un CREATE y no modifica las tablas de control',()
  const sql=fs.readFileSync('Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-diagnostico-persistente-mysql51.sql','utf8');
  assert.equal((sql.match(/CREATE TABLE/gi)||[]).length,1);assert.doesNotMatch(sql,/FOREIGN KEY|\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\b/i);assert.match(sql,/ENGINE=InnoDB/);
 });
+
+test('DOC131: acuse de guardado perdido permite consultar historia por archivo sin reenviar ni necesitar la operación perdida',async()=>{
+ const calls=[];let confirmedWrites=0;
+ const observation=row('9',{codigo:'OK',clasificacion:'RESULTADO_OBSERVADO',certezaObservada:'CONFIRMADO'});
+ const serverPage={disponible:true,hastaId:'9',siguienteCursor:null,elementos:[observation]};
+ const client=api.crear({url:'/synthetic.asmx',uploadUrl:'/synthetic.ashx',token:'synthetic',xhrFactory:()=>({
+  open(_method,url){this.operation=url.split('/').pop();},setRequestHeader(){},send(body){
+   const request=JSON.parse(body).solicitud;calls.push({operation:this.operation,request});
+   queueMicrotask(()=>{
+    if(this.operation==='AvanzarLote'){confirmedWrites++;this.onerror();return;}
+    assert.equal(this.operation,'ConsultarDiagnosticosImportacion');assert.equal(request.operacionId,undefined);
+    this.status=200;this.responseText=JSON.stringify({ok:true,codigo:'OK',mensaje:'',incidencias:[],datos:serverPage});this.onload();
+   });
+  }
+ })});
+ const command={loteId:'20',recursoId:'30',fase:'ALMACENAR',revisionEsperada:1,claveOperacion:'synthetic-once'};
+ await assert.rejects(client.invocar('AvanzarLote',command),error=>error.resultadoIncierto===true);
+ const request={nivelRef:'7',loteId:'20',tipoRecurso:'ARCHIVO',recursoId:'30',tamanoPagina:20};
+ const first=api.normalizarDiagnosticos(await client.invocar('ConsultarDiagnosticosImportacion',request),request);
+ const second=api.normalizarDiagnosticos(await client.invocar('ConsultarDiagnosticosImportacion',request),request);
+ assert.equal(first.elementos[0].certezaObservada,'CONFIRMADO');assert.equal(first.elementos[0].operacionId,observation.operacionId);
+ assert.deepEqual(first,second);assert.equal(confirmedWrites,1);assert.deepEqual(calls.map(c=>c.operation),['AvanzarLote','ConsultarDiagnosticosImportacion','ConsultarDiagnosticosImportacion']);
+});
