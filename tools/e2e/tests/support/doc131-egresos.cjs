@@ -12,10 +12,13 @@ const LIMITS=Object.freeze({http:600,select:180,sessions:2,milliseconds:900000})
 function validateWindow(m,p){
  shared.validateProfile(p);
  const fields=['version','issueKey','windowId','actorRef','ambitoRef','dllSha256','originalName','correctedName','motivo','fixturePath','fixtureSha256','fixtureBytes'];
- check(m&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k))&&m.version===1&&m.issueKey==='DOC-131','WINDOW_INVALID');
+ if(m?.version===2)fields.push('existing');
+ check(m&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k))&&[1,2].includes(m.version)&&m.issueKey==='DOC-131','WINDOW_INVALID');
  check(/^[a-f0-9]{32}$/.test(m.windowId||'')&&[m.dllSha256,m.fixtureSha256].every(x=>/^[a-f0-9]{64}$/.test(x||'')),'WINDOW_INVALID');
  check(m.actorRef==='141'&&m.ambitoRef==='2'&&p.nivelRef==='7'&&p.versionId==='45'&&p.mode==='EXPEDIENTE'&&p.module==='GESTOR','SCOPE_CHANGED');
- check(p.baseUrl==='https://localhost/GestionDocumental-Docuarchi.net/'&&p.rootNames[0]==='DOC131-'+m.windowId.slice(0,12)+'-EGRESOS_1846_20070226'&&p.fechaInicialImportacion===undefined,'SCOPE_CHANGED');
+ if(m.version===2){const e=m.existing,keys=['producerWindowId','planId','loteId','raizId','archivoId'];check(e&&Object.keys(e).length===keys.length&&Object.keys(e).every(k=>keys.includes(k))&&/^[a-f0-9]{32}$/.test(e.producerWindowId||'')&&e.producerWindowId!==m.windowId&&['planId','loteId','raizId','archivoId'].every(k=>typeof e[k]==='string'&&/^[1-9][0-9]{0,9}$/.test(e[k])&&BigInt(e[k])<=4294967295n)&&!['50','52','63','64'].includes(e.loteId),'EXISTING_SCOPE_INVALID');}
+ const rootWindow=m.version===2?m.existing.producerWindowId:m.windowId;
+ check(p.baseUrl==='https://localhost/GestionDocumental-Docuarchi.net/'&&p.rootNames[0]==='DOC131-'+rootWindow.slice(0,12)+'-EGRESOS_1846_20070226'&&p.fechaInicialImportacion===undefined,'SCOPE_CHANGED');
  check(m.originalName==='1846.pdf'&&m.correctedName==='1846-DOC131.pdf'&&Number.isSafeInteger(m.fixtureBytes)&&m.fixtureBytes>0&&m.fixtureBytes<=2*1024*1024,'FIXTURE_CHANGED');
  shared.nameCorrectionRequest({loteId:'1',archivoId:'1',revisionArchivoEsperada:1,revisionLoteEsperada:1,versionCorreccionEsperada:0,claveOperacion:'check',nombrePropuesto:m.correctedName,motivo:m.motivo},true);
  check(typeof m.fixturePath==='string'&&path.isAbsolute(m.fixturePath)&&path.basename(m.fixturePath)===m.originalName&&path.basename(path.dirname(m.fixturePath))===p.rootNames[0],'FIXTURE_PATH_INVALID');
@@ -25,10 +28,11 @@ function readMaterial(m,p){
  validateWindow(m,p);const target=fs.realpathSync(m.fixturePath),bytes=fs.readFileSync(target);
  check(bytes.length===m.fixtureBytes&&sha(bytes)===m.fixtureSha256&&bytes.subarray(0,5).toString()==='%PDF-','FIXTURE_CHANGED');return bytes;
 }
-function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now()}={}){
+function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),maximumSessions=2}={}){
+ check([1,2].includes(maximumSessions),'SESSION_LIMIT_INVALID');
  const counts={http:0,select:0,sessions:0},contexts=[];let stopped=false,firstCode=null;
  const stop=code=>{stopped=true;firstCode=firstCode||code;onChange({...counts,stopped,firstCode});};
- function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=LIMITS[key]){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
+ function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=(key==='sessions'?maximumSessions:LIMITS[key])){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
  const wrapped={newContext:async options=>{
   take('sessions');const context=await browser.newContext(options);contexts.push(context);
   await context.route('**/*',async route=>{
@@ -82,12 +86,12 @@ async function qualify(query,m,p,login){
  const table=one(await query('RA',"SELECT ENGINE,TABLE_COLLATION,(SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE k WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME='ra_integracion_diagnostico' AND k.REFERENCED_TABLE_NAME IS NOT NULL) AS FK_COUNT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?",['ra_integracion_diagnostico']));
  check(table.ENGINE==='InnoDB'&&table.TABLE_COLLATION==='ascii_bin'&&String(table.FK_COUNT)==='0','SCHEMA_CHANGED');
  await query('RA','SELECT lote_id,archivo_id,version,clave_operacion,datos_doc,evento_id FROM ra_integracion_nombre_correccion LIMIT 0',[]);
- const existing=one(await query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',[p.rootNames[0],m.actorRef,m.ambitoRef]));check(String(existing.total)==='0','ROOT_ALREADY_PRESENT');
+ const existing=one(await query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',[p.rootNames[0],m.actorRef,m.ambitoRef]));check(String(existing.total)===(m.version===2?'1':'0'),'ROOT_ALREADY_PRESENT');
  const expected={codigo:p.rootNames[0],nombre:p.rootNames[0],tipologiaId:'50',indices:[{referencia:'21',tipo:'ENTERO',valor:'1846'},{referencia:'23',tipo:'FECHA',valor:'2007-02-26'},{referencia:'13',tipo:'TEXTO',valor:source.nit},{referencia:'17',tipo:'TEXTO',valor:source.beneficiary}]};
  return {...p,expectations:[expected,structuredClone(expected)]};
 }
 async function runProducerWindow({auth,profile,bytes,manifest,authorization,query,openReader,onReference=()=>{},onControl=()=>{},factories={}}){
- validateWindow(manifest,profile);shared.assertAuthorizations(authorization);check(authorization.egresosWindow===manifest.windowId&&typeof openReader==='function','AUTHORIZATION_REQUIRED');
+ validateWindow(manifest,profile);shared.assertAuthorizations(authorization);check(manifest.version===1&&authorization.egresosWindow===manifest.windowId&&typeof openReader==='function','AUTHORIZATION_REQUIRED');
  const observations=[];let rejectedId,storedId,reader,readGrant,loteId,archivoId,raizId,planId;
  const driverFactory=factories.createDriver||shared.createDriver,commands={};
  const take=key=>{const limit=key==='CorregirNombreArchivo'?2:1;check((commands[key]||0)<limit,'COMMAND_BUDGET');commands[key]=(commands[key]||0)+1;};
@@ -138,6 +142,7 @@ async function runProducerWindow({auth,profile,bytes,manifest,authorization,quer
  return {status:'PASS',windowId:manifest.windowId,loteId:result.loteId,archivoId:result.archivoId,roots:1,documents:1,corrections:1,rejectionRead:true,newSessionRead:true,historyRead:verified.historyRead,cursorVerified:verified.cursorVerified,businessUnchanged:verified.businessUnchanged,storageByIds:result.storageByIds,originalPreserved:result.originalPreserved,otherAccount:false,lostAck:false};
 }
 function safeResult(line,m){
+ if(m?.version===2)return require('./doc131-egresos-continuation.cjs').safeResult(line,m);
  const prefix='DOC111_EGRESOS_RESULT=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!m||!line.startsWith(prefix))return null;let r;try{r=JSON.parse(line.slice(prefix.length));}catch{return null;}
  const flags=['rejectionRead','newSessionRead','historyRead','cursorVerified','businessUnchanged','storageByIds','originalPreserved'];
  if(r.status!=='PASS'||r.windowId!==m.windowId||!['loteId','archivoId'].every(k=>/^[1-9][0-9]{0,9}$/.test(r[k]||'')&&BigInt(r[k])<=4294967295n)||r.roots!==1||r.documents!==1||r.corrections!==1||r.otherAccount!==false||r.lostAck!==false||!flags.every(k=>r[k]===true)||!r.budget||r.budget.stopped!==false||r.budget.sessions!==2||!['http','select','sessions'].every(k=>Number.isInteger(r.budget[k])&&r.budget[k]>0&&r.budget[k]<=LIMITS[k])||!/^[a-f0-9]{40}$/.test(r.head||'')||!['codeSha256','driverSha256'].every(k=>/^[a-f0-9]{64}$/.test(r[k]||''))||r.dllSha256!==m.dllSha256)return null;
@@ -146,7 +151,7 @@ function safeResult(line,m){
 function safeBudget(line,m){
  const prefix='DOC111_EGRESOS_BUDGET=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!m||!line.startsWith(prefix))return null;let r;try{r=JSON.parse(line.slice(prefix.length));}catch{return null;}
  const codes=['TIME_LIMIT','LIMIT_HTTP','LIMIT_SELECT','LIMIT_SESSIONS','BROWSER_SCOPE','SELECT_FAILED','UNEXPECTED_FAILURE'];
- if(r.windowId!==m.windowId||!['http','select','sessions'].every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=LIMITS[k])||typeof r.stopped!=='boolean'||(r.stopped?!codes.includes(r.firstCode):r.firstCode!==null))return null;
+ if(r.windowId!==m.windowId||!['http','select','sessions'].every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=(k==='sessions'&&m.version===2?1:LIMITS[k]))||typeof r.stopped!=='boolean'||(r.stopped?!codes.includes(r.firstCode):r.firstCode!==null))return null;
  return {windowId:r.windowId,http:r.http,select:r.select,sessions:r.sessions,stopped:r.stopped,firstCode:r.firstCode};
 }
 module.exports={LIMITS,validateWindow,readMaterial,createBudget,qualify,runProducerWindow,safeResult,safeBudget};

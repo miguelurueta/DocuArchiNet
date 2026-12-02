@@ -20,7 +20,8 @@ function assertScope(grant,request){
  for(const key of ['antesDeId','hastaId'])if(request[key]!==undefined)check(id(request[key]),'CURSOR_INVALID');
  if(request.antesDeId!==undefined)check(request.hastaId!==undefined&&BigInt(request.antesDeId)<=BigInt(request.hastaId),'CURSOR_INVALID');
 }
-async function runReadWindow({driver,query,manifest,profile}){
+async function runReadWindow({driver,query,manifest,profile,verifyReopen=true}){
+ check(typeof verifyReopen==='boolean','REOPEN_OPTION_INVALID');
  const shape={nivelRef:profile.nivelRef,loteId:manifest.loteId,tipoRecurso:'ARCHIVO',recursoId:manifest.archivoId,tamanoPagina:1};
  const snapshot=async()=>{
   const out=[];
@@ -43,15 +44,15 @@ async function runReadWindow({driver,query,manifest,profile}){
  };
  const rejected=await read(manifest.rechazoOperacionId);
  check(rejected.row.clasificacion==='RECHAZO_CONOCIDO'&&rejected.row.certezaObservada===(manifest.version===2?manifest.rechazoCerteza:'NO_INICIADO')&&(manifest.version!==2||rejected.row.codigo===manifest.rechazoCodigo),'REJECTION_NOT_PROVEN');
- await driver.reopen(manifest.loteId);
+ if(verifyReopen){await driver.reopen(manifest.loteId);
  const reopened=await read(manifest.rechazoOperacionId);
- check(JSON.stringify(rejected)===JSON.stringify(reopened),'REOPEN_CHANGED');
+ check(JSON.stringify(rejected)===JSON.stringify(reopened),'REOPEN_CHANGED');}
  const confirmed=await read(manifest.confirmacionOperacionId);
  check(confirmed.row.fase==='ALMACENAMIENTO'&&confirmed.row.certezaObservada==='CONFIRMADO','CONFIRMATION_NOT_PROVEN');
  const tail=await driver.request('ConsultarDiagnosticosImportacion',{...shape,operacionId:manifest.confirmacionOperacionId,hastaId:confirmed.page.hastaId,antesDeId:confirmed.row.diagnosticoId});
  check(tail?.disponible===true&&tail.elementos?.length===0&&tail.siguienteCursor===null,'CURSOR_INVALID');
  check(before===await snapshot(),'BUSINESS_STATE_CHANGED');
- return {status:'PASS',windowId:manifest.windowId,loteId:manifest.loteId,archivoId:manifest.archivoId,historyRead:true,reopenUnchanged:true,cursorVerified:true,businessUnchanged:true,newEffects:0};
+ return {status:'PASS',windowId:manifest.windowId,loteId:manifest.loteId,archivoId:manifest.archivoId,historyRead:true,reopenUnchanged:verifyReopen,cursorVerified:true,businessUnchanged:true,newEffects:0};
 }
 function safeResult(line,manifest){
  const prefix='DOC111_HISTORY_RESULT=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!line.startsWith(prefix))return null;

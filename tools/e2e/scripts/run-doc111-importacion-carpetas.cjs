@@ -82,6 +82,10 @@ async function main(args=process.argv.slice(2),runtime={}) {
       confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta141/empresa2, destino7/gabinete10, perfil Egresos28/publicación45';
       confirmations.find(([k])=>k==='effects')[1]='Autoriza un plan/lote/PDF/expediente/documento nuevos; una recepción, creación y materialización; dos correcciones (un conflicto409 previsto y una confirmada), un almacenamiento y dos sesiones de la misma cuenta. Máximos600HTTP/180SELECT/15min; primer fallo inesperado detiene, sin retry';
       confirmations.find(([k])=>k==='discardable')[1]='Confirma conservar el PDF Egresos1846 y todos los recursos nuevos; cero modificaciones de lotes antiguos, perfiles o DDL';
+      if(egresosProfile.version===2){
+        confirmations.find(([k])=>k==='effects')[1]='Autoriza continuar exclusivamente lote '+egresosProfile.existing.loteId+'/archivo '+egresosProfile.existing.archivoId+': controles SELECT, una sesión y un único almacenamiento si no existe intento previo. Cero planes/lotes/expedientes/PDF/correcciones nuevos, sin repetir rechazo. Máximos600HTTP/180SELECT/15min; primer fallo inesperado detiene, sin retry';
+        confirmations.find(([k])=>k==='discardable')[1]='Confirma conservar el original y la corrección vigente del archivo existente; sin recuperación, borrado, nueva creación o replay de la ventana consumida';
+      }
     }
     if(nameProfile){
       confirmations.find(([k])=>k==='environment')[1]='Autoriza DOC-130 en '+profile.baseUrl;
@@ -111,6 +115,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_HISTORY_PROFILE:historyProfile?JSON.stringify(historyProfile):'',
       DOC111_E2E_EGRESOS_PROFILE:egresosProfile?JSON.stringify(egresosProfile):'',
       DOC111_AUTH_EGRESOS:String(!!egresosProfile&&authorization.effects==='true'),
+      DOC111_AUTH_EGRESOS_EXISTING:String(egresosProfile?.version===2&&authorization.effects==='true'),
       DOC111_EGRESOS_STARTED:String(Date.now()),
       DOC111_E2E_NAME_PROFILE:nameProfile?JSON.stringify(nameProfile):'',
       DOC111_AUTH_NAME_EXTENDED:String([2,3].includes(nameProfile?.version)&&authorization.effects==='true'),
@@ -235,6 +240,7 @@ function safeNameResult(line,mode,manifest){
 function safeNameControl(line,manifest){
  const prefix='DOC111_NAME_CONTROL=';line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!manifest||!line.startsWith(prefix))return null;
  let value;try{value=JSON.parse(line.slice(prefix.length));}catch{return null;}
- return value.windowId===manifest.windowId&&['COMPLETE','FAILED'].includes(value.status)?{windowId:manifest.windowId,status:value.status}:null;
+ const phase=manifest.issueKey==='DOC-131'&&manifest.version===2&&['EXISTING_PREFLIGHT','HISTORY_LOOKUP','STORAGE_LOOKUP','STORAGE_COMMAND','STORAGE_PROOF','HISTORY_PROOF'].includes(value.phase)?value.phase:null;
+ return value.windowId===manifest.windowId&&['COMPLETE','FAILED'].includes(value.status)?{windowId:manifest.windowId,status:value.status,...(phase?{phase}:{})}:null;
 }
 module.exports={parseArgs,safeResult,safeReference,safeProfileReference,safeDegradationResult,safeFailure,safeDiagnostic,safeResumeResult,safeReconcileResumeResult,safeCompletedVerification,safeNameResult,safeNameReference,safeNameControl,main};

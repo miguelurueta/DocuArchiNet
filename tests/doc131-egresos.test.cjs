@@ -129,6 +129,11 @@ test('DOC131 Egresos: preflight SELECT comprueba cuenta, publicación, proveedor
  const qualified=await egresos.qualify(qualificationQuery(),manifest(),profile(),'synthetic-login');assert.equal(qualified.expectations[0].indices.find(i=>i.referencia==='13').valor,'synthetic-nit');
  for(const failure of ['account','source','schema','index','existing'])await assert.rejects(egresos.qualify(qualificationQuery(failure),manifest(),profile(),'synthetic-login'));
 });
+test('DOC131 Egresos: preflight existente admite solo la raíz ya creada y conserva el vínculo a la ventana productora',async()=>{
+ const m={...manifest(),version:2,windowId:'b'.repeat(32),existing:{producerWindowId:windowId,planId:'117',loteId:'65',raizId:'88',archivoId:'4131'}};egresos.validateWindow(m,profile());
+ await egresos.qualify(qualificationQuery('existing'),m,profile(),'synthetic-login');
+ await assert.rejects(egresos.qualify(qualificationQuery(),m,profile(),'synthetic-login'),/ROOT_ALREADY_PRESENT/);
+});
 test('DOC131 Egresos: consola previa exige autorización concreta, filtra salida y libera secretos; no lanza sin autorización',async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'doc131-egresos-console-'));try{
   const p=profile(),m=manifest();fs.mkdirSync(path.join(dir,rootName));m.fixturePath=path.join(dir,rootName,m.originalName);fs.writeFileSync(m.fixturePath,bytes);

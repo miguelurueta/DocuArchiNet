@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC131: continuación de lote65 preparada — 2026-12-02
+
+Ventana26c0ad11464a3ae710487d84b71b5589 PREPARED_NOT_AUTHORIZED, sin claim/conexiones reales. --egresos-profile v2 sobre plan117/lote65/raíz88/archivo4131: una sesión, un único almacenamiento pendiente y cero nuevos planes/lotes/expedientes/PDF/recepciones/correcciones. Preflight SELECT y API validan original, corrección versión1, revisiones, ausencia de intento/documento previo y diagnóstico histórico antes de escribir. Sin recargas adicionales ni replay del rechazo;600HTTP/180SELECT/15min/retry0. No usar la autorización consumida9d4c349bd739aac4418b56bd4a2f005b ni lanzar sin autorización expresa de esta ventana nueva.
+
+[Recorrido, funciones y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc131-egresos-continuacion-lote65-20261202.md).145/145 protocolos locales PASS; siete nuevos de continuación y uno de preflight existente. PDF real/--check/discovery3 PASS sin ejecutar. Estado en `.tmp/doc131-egresos-existing-26c0ad11464a/`; no contiene credenciales. No hay producto/DLL/despliegue nuevos.37/39, aceptación real pendiente. Los cortes inferiores conservan la parada y preparación anteriores.
+
 ## DOC131: Egresos real detenido, ventana consumida — 2026-12-01
 
 9d4c349bd739aac4418b56bd4a2f005b CONSUMED_STOPPED sobre70a26b5d: plan117/lote65/raíz88/archivo4131,600HTTP/57SELECT/2sesiones, firstCode LIMIT_HTTP y fallo DOC111_REOPEN_FAILED, postflight COMPLETE, exit2/secretos liberados. El recorrido alcanzó corrección200 tras rechazo409 e historial leído tras reabrir/nueva sesión; parada en la reapertura posterior, sin llegar al ALMACENAR del guion. Sin resultado global PASS ni prueba física final por IDs;37/39. No repetir plan/recepción/creación/materialización/correcciones ni reabrir esta autorización.
