@@ -2,6 +2,8 @@
 
 ## Sincronización y archivo local — 2026-12-02
 
+Publicación posterior: [PR #144](https://github.com/miguelurueta/DocuArchiNet/pull/144), rama feature/DOC-131 publicada sobre fa646396. La [primera validación remota](https://github.com/miguelurueta/DocuArchiNet/actions/runs/46892439560) falló en checkout por «Filename too long» al crear jira-context.md dentro del archivo; las pruebas no se ejecutaron. Se habilita core.longpaths en el runner Windows antes del checkout. Este ajuste de CI conserva el producto, la evidencia previa y el resultado fallido original. Merge y cierre Jira pendientes de la entrega remota.
+
 El usuario eligió «sincroniza». Se creó la [especificación principal](../../../../../openspec/specs/importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/spec.md), con el propósito, los **12 requisitos y 35 escenarios** del delta aceptado, sin modificar otras capacidades. La validación estricta pasó antes del traslado.
 
 El cambio quedó en [el archivo OpenSpec fechado](../../../../../openspec/changes/archive/2026-12-02-doc-131-importacion-de-carpetas-diagnostico-persistente-de-errores-y-resultados-inciertos/tasks.md), con sus siete archivos y 39/39 tareas. Se ajustaron los enlaces documentales por el traslado y se conservó íntegro el contexto Jira. La aceptación con límites permanece vigente. Esta operación documental no ejecutó otra E2E ni modificó el lote 65. Publicación, merge y cierre Jira siguen pendientes; los apartados siguientes conservan el corte anterior a la sincronización.
