@@ -142,12 +142,21 @@ Public Partial Class MySqlImportacionCarpetasRepository
         If intentoId Is Nothing Then
             archivo.NombreAlmacenamiento = vigente.Nombre : Return
         End If
-        Dim datos = LeerTablaConsulta(conexion, tx, "SELECT v.datos_doc,v.version,v.huella,n.datos_doc AS correccion,i.solicitud_hash AS intento_hash FROM ra_integracion_intento_nombre v INNER JOIN ra_integracion_nombre_correccion n ON n.archivo_id=v.archivo_id AND n.version=v.version AND n.lote_id=@lote INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id AND i.lote_id=n.lote_id WHERE v.intento_id=@intento AND v.archivo_id=@archivo", New Object() {"@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@lote", IdOperacion(loteId)})
+        Dim datos = LeerTablaConsulta(conexion, tx, "SELECT v.datos_doc,v.version,v.huella,n.datos_doc AS correccion,i.solicitud_hash AS intento_hash,l.plan_id,l.contexto_doc,l.config_doc,r.cliente_raiz_id FROM ra_integracion_intento_nombre v INNER JOIN ra_integracion_nombre_correccion n ON n.archivo_id=v.archivo_id AND n.version=v.version AND n.lote_id=@lote INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id AND i.lote_id=n.lote_id INNER JOIN ra_integracion_lote l ON l.lote_id=i.lote_id INNER JOIN ra_integracion_raiz r ON r.raiz_id=i.raiz_id AND r.lote_id=l.lote_id WHERE v.intento_id=@intento AND v.archivo_id=@archivo AND i.raiz_id=@raiz", New Object() {"@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@lote", IdOperacion(loteId), "@raiz", IdOperacion(archivo.RaizId)})
         If datos.Rows.Count = 1 Then
             Dim vinculo = PerfilImportacionJson.Leer(Of VinculoNombreIntentoImportacion)(CStr(datos.Rows(0)("datos_doc")))
             Dim correccion = PerfilImportacionJson.Leer(Of CorreccionNombreRegistroImportacion)(CStr(datos.Rows(0)("correccion")))
             CorreccionNombreImportacion.ValidarVinculo(archivo, vinculo)
-            If vinculo.SolicitudHash <> Hexadecimal(DirectCast(datos.Rows(0)("intento_hash"), Byte())) Then Throw CorreccionNombreImportacion.Invalida()
+            Dim snapshot = LeerPersistido(Of SnapshotPerfilImportacionOperativa)(CStr(datos.Rows(0)("config_doc")))
+            If snapshot Is Nothing OrElse snapshot.Configuracion Is Nothing Then Throw CorreccionNombreImportacion.Invalida()
+            If snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                'El vínculo DOC130 conserva su hash interno. El intento contiene
+                'la envoltura DOC132, acreditada con el objetivo durable del lote.
+                Dim lote As New LoteImportacionCarpetas With {.LoteId = loteId, .PlanId = Convert.ToString(datos.Rows(0)("plan_id"), CultureInfo.InvariantCulture), .Contexto = LeerPersistido(Of ContextoImportacionCarpetas)(CStr(datos.Rows(0)("contexto_doc"))), .Snapshot = snapshot}
+                Dim raiz As New RaizImportacionCarpetas With {.LoteId = loteId, .RaizId = archivo.RaizId, .ClienteRaizId = CStr(datos.Rows(0)("cliente_raiz_id"))}
+                CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
+            End If
+            ValidarHashNombreVinculado(archivo, vinculo, Hexadecimal(DirectCast(datos.Rows(0)("intento_hash"), Byte())))
             If vinculo.IntentoId <> intentoId OrElse vinculo.Huella <> Hexadecimal(DirectCast(datos.Rows(0)("huella"), Byte())) OrElse vinculo.Nombre.Version <> Convert.ToUInt32(datos.Rows(0)("version"), CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(correccion.Nombre) <> PerfilImportacionJson.Escribir(vinculo.Nombre) Then Throw CorreccionNombreImportacion.Invalida()
             archivo.NombreAlmacenamiento = vinculo.Nombre : Return
         End If
@@ -167,11 +176,29 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Private Shared Sub VincularNombreReserva(conexion As MySqlConnection, tx As MySqlTransaction, archivo As ArchivoImportacionCarpetas, intentoId As String, solicitud As ReclamacionImportacionCarpetas)
         If archivo.NombreAlmacenamiento Is Nothing Then Return
-        Dim vinculo = CorreccionNombreImportacion.CrearVinculo(archivo, intentoId, solicitud.SolicitudBaseHash)
-        If vinculo.SolicitudHash <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
+        Dim vinculo = CrearVinculoNombreReserva(archivo, intentoId, solicitud)
         Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento_nombre (intento_id,archivo_id,version,datos_doc,huella) VALUES (@intento,@archivo,@version,@doc,@huella)", "@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@version", vinculo.Nombre.Version, "@doc", PerfilImportacionJson.Escribir(vinculo), "@huella", BytesHuella(vinculo.Huella))
             UnaFila(cmd.ExecuteNonQuery())
         End Using
+    End Sub
+
+    Friend Shared Function CrearVinculoNombreReserva(archivo As ArchivoImportacionCarpetas, intentoId As String, solicitud As ReclamacionImportacionCarpetas) As VinculoNombreIntentoImportacion
+        Dim vinculo = CorreccionNombreImportacion.CrearVinculo(archivo, intentoId, solicitud.SolicitudBaseHash)
+        Dim hash = vinculo.SolicitudHash
+        If archivo.ObjetivoNombreListado IsNot Nothing Then
+            If Not NombreListadoDocumentalImportacion.MismoObjetivo(archivo.ObjetivoNombreListado, solicitud.ObjetivoNombreListado) OrElse solicitud.SolicitudNombreBaseHash <> hash Then Throw ConflictoOperacion()
+            hash = NombreListadoDocumentalImportacion.HashReclamacion(archivo, hash)
+        ElseIf solicitud.ObjetivoNombreListado IsNot Nothing OrElse solicitud.SolicitudNombreBaseHash IsNot Nothing Then
+            Throw ConflictoOperacion()
+        End If
+        If hash <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
+        Return vinculo
+    End Function
+
+    Friend Shared Sub ValidarHashNombreVinculado(archivo As ArchivoImportacionCarpetas, vinculo As VinculoNombreIntentoImportacion, hashIntento As String)
+        Dim hash = vinculo.SolicitudHash
+        If archivo.ObjetivoNombreListado IsNot Nothing Then hash = NombreListadoDocumentalImportacion.HashReclamacion(archivo, hash)
+        If hash <> hashIntento Then Throw CorreccionNombreImportacion.Invalida()
     End Sub
 
     Private Shared Function EsquemaNombreDisponible(conexion As MySqlConnection, tx As MySqlTransaction) As Boolean

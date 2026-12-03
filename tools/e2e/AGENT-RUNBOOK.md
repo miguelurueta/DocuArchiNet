@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: ALMACENAR detenido; continuar sobre67/4133 — 2026-12-02
+
+ac94120b3916911b8c4a4cdc586adfba CONSUMED_STOPPED sobre4f707498:364HTTP/44SELECT/una sesión; plan120 confirmado, lote67/raíz90/archivo4133. IIS: dos AvanzarLote200 y CorregirNombreArchivo200 antes de ALMACENAR409/CONFLICTO_REVISION. Planes2→3, lotes0→1, expedientes41→42, documentos3225→3225; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE, exit2/secretos liberados, sin retry. [Causa, corrección y alcance](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#almacenamiento-detenido-lote67archivo4133).
+
+Comparación interna DOC130/exterior DOC132 reproducida y corregida en reserva/relectura, sin cambiar JSON/huella del vínculo anterior. Nativa2/2, pipeline y build PASS;144 protocolos PASS. Selector versión3 solo permite continuar67/4133 tras SELECT y revalidación de cero intentos de almacenamiento/pendientes, conservando original y corrección. Cero planes/lotes/expedientes/recepciones/correcciones nuevos; máximo un almacenamiento y reconciliación, sin reenviar ALMACENAR. No repetir ac94120b3916 ni las ventanas inferiores.7.6 abierta hasta PASS revisado.
+
 ## DOC132: continuación detenida al confirmar119 — 2026-12-02
 
 d6afdf922a224515c597aae625552d24 CONSUMED_STOPPED sobreac02fb65:249HTTP/24SELECT/una sesión; ConfirmarPlan409/CONFLICTO_REVISION. Perfil33/publicación53 reutilizados; plan118 sin vigencia suficiente, nuevo119. POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE: planes1→2, lotes0→0, raíces41→41, documentos3225→3225; exit2/secretos liberados. Cero almacenamiento alcanzado, sin retry ni conexiones nuevas durante revisión. [Resultado y corrección local](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#continuación-detenida-al-confirmar-y-corrección-local).

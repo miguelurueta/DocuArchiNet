@@ -338,6 +338,27 @@ public static partial class ImportacionCarpetasBehaviorTests {
         return table;
     }
     public static void RunNombreListadoPipeline(){
+        using(var combined=NombreListadoDocumento()){
+            var file=combined.FileRecord;
+            file.NombreAlmacenamiento=CorreccionNombreImportacion.CrearNombre(file.ArchivoId,1,"CORREGIDO.pdf",new List<string>());
+            var baseHash=new string('d',64);var nameHash=CorreccionNombreImportacion.HashReclamacion(file,baseHash);
+            var request=new ReclamacionImportacionCarpetas{SolicitudBaseHash=baseHash,SolicitudNombreBaseHash=nameHash,SolicitudHash=NombreListadoDocumentalImportacion.HashReclamacion(file,nameHash),ObjetivoNombreListado=file.ObjetivoNombreListado};
+            var binding=(VinculoNombreIntentoImportacion)RepositoryHelper("CrearVinculoNombreReserva",file,"50",request);
+            Check(binding.SolicitudHash==nameHash&&binding.SolicitudHash!=request.SolicitudHash,"DOC132 correction journal must preserve DOC130 inner hash");
+            Check(PerfilImportacionJson.Escribir(binding)==PerfilImportacionJson.Escribir(CorreccionNombreImportacion.CrearVinculo(file,"50",baseHash)),"DOC132 changed DOC130 journal JSON/hash");
+            RepositoryHelper("ValidarHashNombreVinculado",file,binding,request.SolicitudHash);
+            Rejected("CORRECCION_NO_PERMITIDA",()=>RepositoryHelper("ValidarHashNombreVinculado",file,binding,nameHash));
+            var savedGoal=file.ObjetivoNombreListado;file.ObjetivoNombreListado=null;
+            Rejected("CORRECCION_NO_PERMITIDA",()=>RepositoryHelper("ValidarHashNombreVinculado",file,binding,request.SolicitudHash));
+            request.ObjetivoNombreListado=null;request.SolicitudNombreBaseHash=null;request.SolicitudHash=nameHash;
+            Check(PerfilImportacionJson.Escribir(RepositoryHelper("CrearVinculoNombreReserva",file,"50",request))==PerfilImportacionJson.Escribir(binding),"DOC132 changed unconfigured DOC130 reservation");
+            RepositoryHelper("ValidarHashNombreVinculado",file,binding,nameHash);
+            file.ObjetivoNombreListado=savedGoal;request.ObjetivoNombreListado=savedGoal;request.SolicitudNombreBaseHash=nameHash;
+            request.SolicitudHash=NombreListadoDocumentalImportacion.HashReclamacion(file,nameHash);
+            request.SolicitudNombreBaseHash=new string('f',64);Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("CrearVinculoNombreReserva",file,"50",request));request.SolicitudNombreBaseHash=nameHash;
+            request.ObjetivoNombreListado=null;Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("CrearVinculoNombreReserva",file,"50",request));request.ObjetivoNombreListado=savedGoal;
+            request.SolicitudHash=new string('e',64);Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("CrearVinculoNombreReserva",file,"50",request));
+        }
         using(var f=NombreListadoDocumento()){
             Rejected("CAPACIDAD_NO_DISPONIBLE",()=>f.Run());Check(f.Writers==0&&f.Starts==0,"DOC132 V1 without durable ports reached writer");
         }
