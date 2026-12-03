@@ -387,3 +387,4 @@
 .doc111-dialog .doc130-name-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 
 .doc131-history .doc131-entry{border-top:1px solid #d9e1eb;padding:12px 0;overflow-wrap:anywhere}.doc131-history .doc131-note{padding:10px;background:#fff4d6;border-radius:6px}.doc131-history button{margin:6px 8px 6px 0}.doc131-history button:focus-visible{outline:3px solid #2176cf;outline-offset:3px}
+#doc111-importacion .doc131-history .doc131-entry:focus{outline:2px solid #2176cf;outline-offset:-2px;scroll-margin-block:12px}

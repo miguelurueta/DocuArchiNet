@@ -331,6 +331,7 @@
             h.pagina.elementos.forEach(function(item){
                 var entry=node('article',undefined,'doc131-entry'),title=node('h4',(item.clasificacion==='ERROR_NO_CLASIFICADO'?'Error no clasificado':item.clasificacion==='RESULTADO_OBSERVADO'?'Resultado observado':'Diagnóstico de operación')+' · '+phases[item.fase]);
                 add(entry,title,node('p',item.ocurridoUtc+' · operación '+item.operacionId,'small muted'),node('p',item.causa),node('p','Certeza observada en esa fase: '+certainty[item.certezaObservada]),node('p','Código: '+item.codigo+(item.archivoId?' · archivo '+item.archivoId:item.raizId?' · carpeta '+item.raizId:'')+(item.intentoId?' · intento '+item.intentoId:'')));
+                if(item.certezaObservada==='INCIERTO'){entry.appendChild(node('p','En ese momento el servidor no confirmó todos los pasos de la fase. Una referencia de documento no confirma por sí sola el guardado completo. Consulta las acciones actuales del archivo.','doc131-note'));}
                 item.incidencias.forEach(function(incident){entry.appendChild(node('p',incident.Codigo+' · '+incident.Mensaje));});
                 if(item.detalleLimitado){entry.appendChild(node('p','El detalle se limitó al máximo admitido.'));}panel.appendChild(entry);
             });
@@ -365,6 +366,11 @@
             notice.setAttribute("role",(model.mutacionIncierta || model.tipoMensaje === "ERROR") && model.mensaje ? "alert" : "status");
             notice.setAttribute("aria-label","Detalle de la última operación");
             if (model.avisoArbol && !ocupado(model)) { notice.textContent += (notice.textContent ? " " : "") + model.avisoArbol; notice.hidden = false; notice.className += " warn"; notice.setAttribute("role","alert"); }
+            if(model.loteId&&model.estado&&(model.estado.hayIncertidumbre||model.estado.estado==='PENDIENTE_VERIFICACION')){
+                var uncertainResource=model.bloqueoFlujo&&model.bloqueoFlujo.recurso,uncertainReference='Lote '+model.loteId+(uncertainResource?' · '+(model.bloqueoFlujo.tipo==='RAICES'?'carpeta ':'archivo ')+uncertainResource.recursoId+(uncertainResource.intentoActivoId?' · intento '+uncertainResource.intentoActivoId:''):'');
+                notice.textContent=uncertainReference+': resultado pendiente de verificación. Revisa Ver acciones'+(model.puedeConsultarDiagnostico?' y Ver diagnóstico':'')+' del archivo antes de repetir la importación.'+(model.mensaje?' '+model.mensaje:'');
+                notice.hidden=false;notice.setAttribute('role','alert');
+            }
             notice.tabIndex = notice.hidden ? -1 : 0;
             Array.prototype.forEach.call(steps.children, function (step, index) { var current = model.etapa < 2 ? 0 : model.etapa - 1, inner = step.firstChild; inner.className = "step" + (index < current ? " done" : ""); inner.firstChild.textContent = index < current ? "✓" : index + 1; if (index === current) { step.setAttribute("aria-current", "step"); inner.setAttribute("aria-current","step"); } else { step.removeAttribute("aria-current"); inner.removeAttribute("aria-current"); } });
             content.textContent = ""; summary.textContent = ""; footer.textContent = ""; feedback.textContent = model.ultimaConsulta ? "Estado actualizado " + new Date(model.ultimaConsulta).toLocaleTimeString() + " · consulta " + model.consultasCompletadas : "";
@@ -576,7 +582,12 @@
             }
             if(model.historialDiagnostico&&model.historialDiagnostico.focus&&!queryModal.open&&!closeModal.open){
                 var historySummary=content.querySelector('.doc131-history summary');
-                if(historySummary){historySummary.focus();historySummary.scrollIntoView({block:'center'});model.historialDiagnostico.focus=false;}
+                if(historySummary){
+                    var historyPending=model.historialDiagnostico.cargando,historyTarget=historyPending?historySummary:content.querySelector('.doc131-history .doc131-entry, .doc131-history [role="alert"]')||historySummary;
+                    if(historyTarget!==historySummary){historyTarget.tabIndex=-1;}
+                    historyTarget.focus({preventScroll:true});historyTarget.scrollIntoView({block:historyPending?'center':'start'});
+                    if(!historyPending){model.historialDiagnostico.focus=false;}
+                }
             }
         }
         return {render:render, confirmarCierre:confirmarCierre, picker:picker, reselector:reselector, reselectorCarpeta:reselectorCarpeta, enfocar:function () { dialog.focus(); }, destruir:function () { resolverCierre(false,true); dialog.removeEventListener("click", click); dialog.removeEventListener("change", change); dialog.removeEventListener("input", change); dialog.removeEventListener("keydown", key); if (queryModal.open) { queryModal.close(); } if(decisionModal.open){decisionModal.close();} overlay.remove(); doc.body.style.overflow = previousOverflow; if (previousFocus && previousFocus.isConnected) { previousFocus.focus(); } }};
