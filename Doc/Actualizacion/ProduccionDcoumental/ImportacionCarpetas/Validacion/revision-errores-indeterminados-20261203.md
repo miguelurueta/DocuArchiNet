@@ -82,13 +82,13 @@ Ampliación posterior al registro de comentarios. Cada caso usa contexto autoriz
 | 23 | Instalar captura lanza | NO_DISPONIBLE y traza independiente | N/H |
 | 24 | Excepción administrativa | Registro seguro por operación y respuesta compatible | N/H |
 | 25 | Fila ausente/duplicada, anterior cambiado, UPDATE0 o lectura distinta | Subcausa cerrada con CONFLICTO_REVISION | N/H |
-| 26 | Retorno legacy parcial o causa interna no observable | Etapa acreditable y limitación explícita; escritor idéntico | N/H |
+| 26 | Retorno legacy parcial o excepción interna | Etapa acreditable y tipo seguro; solo inserción autorizada del Catch, retorno/SQL idénticos; desconocido conserva límite | N/H |
 
 Base ejecutada antes del producto sobre db4db700:2/2 nativas en `baseline-native.log` y41/41 cliente en `baseline-client.log`, dentro de `.tmp/doc132-diagnostico-20261203/`. Sin login, red autenticada, SQL real ni modificación de lotes del usuario.
 
 ## Estado posterior de implementación
 
-DIAG-IC01–25 tienen implementación y casos observables en el harness existente; el detalle de cada rama, invariantes y resultados está en [acta de implementación](doc132-diagnosticos-implementacion-20261203.md). Los comentarios TODO de esos puntos pasan a referencias DIAG-IC resueltas en el código. DIAG-IC26 traduce nueve códigos exactos acreditados y declara los retornos no observables, pero el Catch del escritor compartido sigue ocultando su excepción original: tarea15.3 permanece pendiente de ampliar ese alcance. No se considera cerrado con el mensaje genérico.
+DIAG-IC01–25 tienen implementación y casos observables en el harness existente; el detalle de cada rama, invariantes y resultados está en [acta de implementación](doc132-diagnosticos-implementacion-20261203.md). Los comentarios TODO de esos puntos pasan a referencias DIAG-IC resueltas en el código. DIAG-IC26 traduce nueve códigos exactos y, tras la aprobación acotada del2026-12-03, observa la excepción original del Catch compartido solo con captura activa. La tarea15.3 pasa sus casos de tipo seguro, privacidad, retorno idéntico, un escritor y fallo del observador; se ejecuta el Catch extraído, no el cuerpo SQL real. Las excepciones desconocidas conservan su límite de identificación. La E2E16.7 permanece pendiente.
 
 Resultado local:2/2 nativas,69/69 cliente/Chromium,41/41 protocolos E2E sin red y build aislado sin errores. La prueba real16.7 y su aceptación permanecen pendientes de una nueva ventana autorizada. Los resultados reales anteriores de DOC132 no cubren esta ampliación. No se ha escrito sobre lote68/archivo4134.
 

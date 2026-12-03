@@ -225,4 +225,12 @@ El sistema SHALL conservar motivos seguros y verificables para DIAG-IC-01 a DIAG
 
 #### Scenario: Causa interna legacy no acreditada
 - **WHEN** el escritor compartido no entrega evidencia estructurada suficiente de su fallo interno
-- **THEN** se explica la etapa observable y la limitación de identificación, se conserva la referencia para verificar y no se modifica el escritor ni se declara resuelto el hallazgo sin evidencia
+- **THEN** se explica la etapa observable y la limitación de identificación, se conserva la referencia para verificar y no se declara una causa exacta sin evidencia; la excepción autorizada en D-09 solo permite la observación protegida siguiente
+
+#### Scenario: Excepción del escritor compartido con captura de importación
+- **WHEN** el Catch de AlmacenamientoDocumentoProduccionDocumental recibe una excepción y hay captura de importación activa
+- **THEN** observa el tipo/categoría seguros en ESCRITOR_DOCUMENTO antes de devolver el mismo PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO, sin cambiar SQL, firmas, IDs, transacciones o invocaciones; no publica Exception.Message y una causa desconocida conserva clasificación no determinada
+
+#### Scenario: Escritor ajeno a importación o diagnóstico fallido
+- **WHEN** no hay captura activa, o falla consultar la captura o registrar la excepción
+- **THEN** no se ejecuta diagnóstico sin captura y cualquier fallo de observación queda contenido conservando el retorno histórico del escritor

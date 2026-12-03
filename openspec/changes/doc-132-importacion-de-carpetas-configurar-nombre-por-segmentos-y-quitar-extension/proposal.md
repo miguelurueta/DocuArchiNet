@@ -24,6 +24,8 @@ El usuario necesita presentar el nombre completo o segmentos del archivo origina
 
 Modelos/JSON del perfil y plan, preparación, repositorio de importación, adaptadores, editor y comprobación/recuperación. Inventario exacto en design.md. Sin endpoint de renombrado, flags globales, otro ejecutor o DDL previsto. workflow/ClassAlmacenamiento.vb, archivo físico, índices del gabinete e índice del expediente permanecen intactos.
 
+Ampliación autorizada el2026-12-03: la protección del escritor admite exclusivamente observar la excepción de su Catch cuando hay captura de importación, conteniendo cualquier fallo del diagnóstico y conservando el retorno original. Alcance y verificación exactos en D-09; no modifica el cuerpo de almacenamiento ni autoriza la E2E pendiente.
+
 ## Fuente y estado
 
 [Contexto Jira original](specs/importacion-de-carpetas-configurar-nombre-por-segmentos-y-quitar-extension/jira-context.md), preservado íntegro. El refinamiento sobre58834545 fue seguido por implementación local sobre9757ed07, compilación y regresión. La validación real autorizada completó45/45 tareas por cadena de ventanas sobre67/4133: un almacenamiento/reconciliación confirmados y PASS final de lectura/reapertura; correspondencia y título RA/DA comprobados. [Verificación final y límites](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-verificacion-final-20261202.md). Los segmentos conservan orden de aparición y separador original.

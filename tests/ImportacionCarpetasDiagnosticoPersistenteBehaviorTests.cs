@@ -46,6 +46,46 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static bool TieneMotivo(DiagnosticoPublicoImportacion row,string cause){Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 diagnostic leaked private details");return row.incidencias.Any(i=>i.Codigo==cause);}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("doc132_shared_writer_original_exception_reaches_capture_without_changing_return",()=>{
+            foreach(var failure in new Exception[]{new TimeoutException("PRIVATE_TIMEOUT"),new UnauthorizedAccessException("PRIVATE_PERMISSION"),new IOException("PRIVATE_IO"),new Exception("PRIVATE_UNKNOWN")}){
+                var row=CapturarDiagnostico(new QueryRepository().Lot.Contexto,()=>{
+                    var result=SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(failure);
+                    Check(result=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO","DOC132 shared writer return changed");
+                    return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};
+                });
+                Check(row.puntos.Contains("ESCRITOR_DOCUMENTO")&&row.certezaObservada=="INCIERTO","DOC132 shared writer lost boundary or fabricated certainty");
+                var cause=failure is TimeoutException?"FALLO_TIEMPO_ESPERA":failure is UnauthorizedAccessException?"FALLO_PERMISO_ARCHIVO":failure is IOException?"FALLO_ENTRADA_SALIDA":null;
+                Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 shared writer leaked raw exception");
+                if(cause!=null)Check(TieneMotivo(row,cause),"DOC132 shared writer swallowed original typed cause");
+                else Check(row.clasificacion=="ERROR_NO_CLASIFICADO","DOC132 shared writer invented unknown cause");
+            }
+        });
+        run("doc132_shared_writer_without_import_capture_preserves_return_and_emits_no_trace",()=>{
+            var previous=HttpContext.Current;var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);
+            try{System.Diagnostics.Trace.Listeners.Add(listener);
+                foreach(var http in new HttpContext[]{null,new HttpContext(new HttpRequest("","http://localhost/synthetic",""),new HttpResponse(new StringWriter()))}){
+                    HttpContext.Current=http;if(http!=null)http.Items["DOC120_OPERACION"]=new string('a',32);
+                    Check(SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new IOException("PRIVATE_NO_CAPTURE"))=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO","DOC132 writer without capture changed return");
+                }
+                listener.Flush();Check(log.ToString()=="","DOC132 writer outside import emitted diagnostic");
+            }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();HttpContext.Current=previous;}
+        });
+        run("doc132_shared_writer_cause_survives_legacy_adapter_with_one_invocation",()=>{
+            using(var f=new DocumentAdapterFixture()){
+                typeof(AdaptadorDocumentoImportacion).GetField("_invocar",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(f.Adapter,new Action<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,string,SalidaAlmacenamientoLegacy>((c,d,p,o)=>{
+                    f.Writers++;o.Respuesta=SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new TimeoutException("PRIVATE_WRITER_TIMEOUT"));File.Delete(p);
+                }));
+                var row=CapturarDiagnostico(f.Lot.Contexto,()=>{Check(f.Run().Estado=="INCIERTO","DOC132 legacy rejection became confirmation");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(row.codigo=="ERROR_INTERNO"&&TieneMotivo(row,"FALLO_TIEMPO_ESPERA")&&TieneMotivo(row,"LEGACY_ALMACENAMIENTO_RECHAZADO")&&f.Writers==1,"DOC132 original writer cause overwritten or writer replayed");
+            }
+        });
+        run("doc132_shared_writer_failed_lookup_or_observer_preserves_original_rejection",()=>{
+            foreach(var lookup in new[]{true,false}){
+                WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.FailLookup=lookup;WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.Calls=0;
+                var result=WriterDiagnosticFailureProbe.SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new IOException("PRIVATE_ORIGINAL"));
+                Check(result=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO"&&WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.Calls==(lookup?1:2),"DOC132 shared writer diagnostic failure escaped or original return changed");
+            }
+        });
         run("doc132_legacy_unstructured_rejection_explicitly_limits_internal_cause_without_replay",()=>{
             using(var f=new DocumentAdapterFixture()){
                 f.RejectWriter=true;ResultadoEfectoImportacion result=null;

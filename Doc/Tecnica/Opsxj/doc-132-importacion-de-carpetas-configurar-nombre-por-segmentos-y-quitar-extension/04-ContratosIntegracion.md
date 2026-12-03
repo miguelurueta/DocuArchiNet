@@ -12,6 +12,8 @@ Se reutilizan contratos de perfil/plan y endpoints de ensayo, preparación y rec
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Excepción acotada aprobada a la protección histórica del escritor: siete líneas de observación en su Catch con captura activa y aislamiento de fallos. El archivo completo se compara con2031066e más esa inserción; firmas, SQL, IDs, retorno, cuerpo exitoso y transacciones permanecen iguales. El candidato está compilado en salida aislada, pendiente de activación y aceptación real16.7.
+
 No cambian firmas ASMX, DTO públicos, SQL literal, tablas ni permisos. Se amplían catálogos de causas/puntos y el Campo existente admite referencias lógicas DOCUMENTO y ARCHIVO:id autorizado. El adaptador traduce solo nueve códigos exactos ya emitidos; no interpreta texto libre. El lector E2E existente admite ventana DOC132 versión3 cerrada y el rechazo planificado exige diagnosticFaultWindow específico antes de producir efectos.
 
 Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.

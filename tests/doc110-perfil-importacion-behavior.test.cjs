@@ -16,7 +16,32 @@ function compileBehaviorHarness(directory) {
     const dll = path.join(directory, 'PerfilImportacion.dll');
     const exe = path.join(directory, 'PerfilImportacionTests.exe');
     const json = path.join(root, 'packages/Newtonsoft.Json.13.0.2/lib/net45/Newtonsoft.Json.dll');
+    // Execute the production exception boundary without running the writer's SQL/body.
+    // The second namespace injects observer failures against the same extracted code.
+    const writer = fs.readFileSync(path.join(root, 'workflow/ClassAlmacenamiento.vb'), 'utf8');
+    const method = writer.match(/^    Function AlmacenamientoDocumentoProduccionDocumental\b[\s\S]*?^    End Function/m);
+    assert.ok(method, 'shared writer method must be found');
+    const boundary = method[0].match(/        Catch ex As Exception\r?\n(?:(?!        Catch ex As Exception)[\s\S])*?        End Try\r?\n    End Function$/);
+    assert.ok(boundary, 'shared writer final exception boundary must be found');
+    const probe = `Public Class SharedWriterCatchProbe\nPublic Shared Function AlmacenamientoDocumentoProduccionDocumental(failure As Exception) As String\nTry\nThrow failure\n${boundary[0]}\nEnd Class\n`;
+    const probeFile = path.join(directory, 'SharedWriterCatchProbe.vb');
+    fs.writeFileSync(probeFile, `Imports System\n${probe}\nNamespace WriterDiagnosticFailureProbe\n${probe}
+Public Class DiagnosticoOperacionImportacion
+Public Shared FailLookup As Boolean
+Public Shared Calls As Integer
+Public Shared Function CapturaActual() As Object
+Calls += 1
+If FailLookup Then Throw New Exception("PRIVATE_DIAGNOSTIC_LOOKUP")
+Return New Object()
+End Function
+Public Shared Sub Registrar(ex As Exception, fase As String, Optional operacionId As String = Nothing, Optional punto As String = "ENTRADA")
+Calls += 1
+Throw New Exception("PRIVATE_DIAGNOSTIC_OBSERVER")
+End Sub
+End Class
+End Namespace\n`);
     const source = [
+      probeFile,
       'Modelo/ProduccionDocumental/ImportacionCarpetas/DiagnosticoPersistenteImportacion.vb',
       'DTOs/ProduccionDocumental/ImportacionCarpetas/DiagnosticoImportacionDtos.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb',

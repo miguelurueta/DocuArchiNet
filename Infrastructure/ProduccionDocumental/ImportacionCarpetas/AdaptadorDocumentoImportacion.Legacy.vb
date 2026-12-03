@@ -39,7 +39,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         comando.ValidarDatos(datos)
         Dim campos = datos.Campos.Where(Function(c) Not ComandoAlmacenamientoCarpetas.EsCampoAutomatico(c.Nombre)).Select(Function(c) New CDcamposAsignaAlmacenamiento With {.NombreCampoGabinete = c.Nombre, .ValorCampoGabinete = c.Valor}).ToList()
         Dim documentoId As Integer = 0, estructura As stru_datos_image_lista = Nothing
-        'TODO(DIAG-IC-26): codigos literales traducidos; el detalle del Catch interno sigue protegido.
+        'DIAG-IC-26: codigos literales traducidos; el Catch autorizado observa la excepcion con captura activa.
         Try
             salida.Respuesta = New ClassAlmacenamiento().AlmacenamientoDocumentoProduccionDocumental(
                 NombreGabinete:=datos.GabineteNombre, RutaArchivoAlmacenar:=copia, NombreDocumento:=comando.NombreEfectivo,

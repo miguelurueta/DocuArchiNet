@@ -24,4 +24,6 @@ Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument distingue tí
 
 Base sobre db4db700:2/2 nativas y41/41 cliente. Regresión implementada:2/2 nativas (43 grupos de diagnóstico),69/69 cliente/Chromium y41/41 protocolos E2E sin red; build .NET4.6.1 aislado sin errores y advertencias preexistentes iguales. La ejecución real16.7 sigue pendiente de ventana nueva autorizada; no hay login/SQL real ni cambios a68/4134 por esta ampliación. No se declara la build aislada como despliegue.
 
+Después de aprobar la observación del escritor: fallo funcional previo conservado,47 grupos de diagnóstico y2/2 de regresión nativa PASS; build completo aislado PASS con308 advertencias preexistentes. El Catch se extrae del producto y se ejecuta con captura real; un observador sustituido provoca sus fallos. Se prueba también la combinación con el adaptador y una invocación. El cuerpo SQL del escritor no se ejecuta. `writer-audit.json` acredita exactamente la inserción autorizada;15.3 resuelta localmente,16.7 pendiente. No se repiten cliente/Chromium sin cambios en sus fuentes.
+
 Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.

@@ -19,13 +19,23 @@ Antes del producto se ejecutaron2/2 pruebas del harness nativo y41/41 pruebas cl
 
 No se agregan endpoints, DTO públicos, tablas, estados, reintentos ni permisos. La captura mantiene sus límites de cuatro puntos y16 incidencias. Los cambios no reescriben diagnósticos históricos vacíos.
 
-## Frontera legacy y dependencia pendiente
+## Frontera legacy antes de la aprobación del escritor
 
 `ClassAlmacenamiento.AlmacenamientoDocumentoProduccionDocumental` existía antes del importador y comparte consumidores. Su firma devuelve String e IDs por referencia. Se acreditaron nueve códigos literales cerrados en el mismo método: archivo no disponible, expediente, contexto, clase, fecha, índice, extensión, persistencia y rechazo general de almacenamiento. El adaptador traduce únicamente igualdad exacta con esas constantes; no interpreta mensajes Multi-TIFF libres, SQL ni Exception.Message. Un código desconocido declara que no existe causa interna verificable.
 
 La traducción se ejecuta en el parcial base del adaptador ya incorporado al harness nativo; el límite invocador permanece en su parcial Legacy. Los casos nuevos prueban los nueve códigos, retorno desconocido, nombres/IDs y una sola invocación. El escritor conserva SHA256 `77d96def65f27c95817524dc2be25e2a0bcaf3e3a3035ff0be3828e818347a8c`.
 
-El Catch interno del escritor sigue descartando la excepción original y devolviendo PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO. Ese detalle de DIAG-IC-26/15.3 permanece pendiente bajo la protección del diseño. Se preparó una propuesta de una línea excluida en `.tmp/doc132-diagnostico-20261203/shared-writer-proposed.patch`, comprobada con `git apply --check`, que registraría la excepción solo con una captura de importación activa. No está aplicada ni autorizada por el mero hecho de existir. Requiere ampliar el alcance protegido y validar sus consumidores antes de considerarse resuelto.
+En el checkpoint2031066e, el Catch interno descartaba la excepción original y devolvía PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO. DIAG-IC-26/15.3 seguía pendiente bajo la protección del diseño. La propuesta excluida en `.tmp/doc132-diagnostico-20261203/shared-writer-proposed.patch`, comprobada con `git apply --check`, aún no estaba aplicada ni autorizada. El apartado siguiente registra la aprobación posterior y su resultado, sin atribuirlos a ese checkpoint histórico.
+
+## Cambio acotado del escritor aprobado — 2026-12-03
+
+Tras explicar el cambio concreto, el usuario respondió «aprobado». D-09/RQ-09 y15.3 incorporan exclusivamente siete líneas dentro del Catch de AlmacenamientoDocumentoProduccionDocumental: comprobar captura activa y observar la excepción en ESCRITOR_DOCUMENTO, con Try/Catch independiente. El retorno sigue siendo PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO. Sin captura no se emite diagnóstico; un fallo al consultarla o registrar no escapa al escritor. No cambia SQL, firma, IDs, almacenamiento, transacción ni cuerpo exitoso.
+
+El harness existente extrae y ejecuta el Catch real del archivo de producción con la captura real. Cubre timeout, permiso, IO y excepción desconocida, privacidad, ausencia de HttpContext/captura y la combinación con el adaptador: conserva primera causa, resultado incierto y una sola invocación. Un segundo probe ejecuta el mismo bloque con observador sustituido para provocar fallo de consulta/registro. No se ejecuta el cuerpo SQL del escritor ni se presenta esta prueba como integración real con IIS/DA.
+
+La prueba nueva falló primero con el Catch anterior (`writer-red.log`) y pasó tras la inserción (`writer-green.log`:47 grupos). La regresión nativa completa pasa2/2 y la compilación completa .NET4.6.1 aislada pasa, con las mismas308 advertencias (307 BC). `writer-audit.json` compara todo el archivo con2031066e más exactamente la inserción autorizada; SQL y firmas ASMX permanecen idénticos. Logs y candidato están excluidos bajo `.tmp/doc132-diagnostico-20261203/`, en `writer-regression-native.log`, `writer-build.log` y `writer-build/bin/`.
+
+Con ello15.3 queda validada localmente. Una excepción desconocida conserva clasificación no determinada: no se promete identificar cualquier causa, campo o daño. La aprobación del escritor no ejecuta16.7. El candidato de esta ampliación todavía no se ha activado en IIS; queda pendiente la ventana real separada.
 
 ## Pruebas y límites
 
@@ -56,6 +66,6 @@ La ejecución real de16.7 necesita autorización específica de ambiente/cuenta/
 
 ## Registro y compuerta de cierre
 
-La implementación y sus pruebas se registraron en cae0034c y se sincronizaron en `feature/DOC-132` con divergencia0/0. La revisión posterior de16.9 es un checkpoint documental, no cierre del ticket. OpenSpec estricto y refinement pasan; la validación completa debe seguir bloqueada por las tareas15.3 y16.7. La evidencia local se registra con su SHA, identificando el QA visual como sintético y sin sustituir la prueba real.
+La implementación inicial y sus pruebas se registraron en cae0034c y se sincronizaron en `feature/DOC-132` con divergencia0/0. El checkpoint documental2031066e mantenía pendientes15.3 y16.7. Después de la aprobación acotada,15.3 queda implementada y verificada; la validación completa debe seguir bloqueada por16.7. La evidencia local identifica su SHA y el QA visual sintético no sustituye la prueba real.
 
-La auditoría mecánica confirma literales SQL idénticos en18 archivos VB afectados, firmas públicas ASMX iguales y SHA del escritor protegido intacto. La comparación de advertencias conserva307 avisos BC y el aviso MSBuild restante (308 totales). El candidato compilado está en `.tmp/doc132-diagnostico-20261203/build/bin/`; todavía no sustituye la DLL activa de IIS.
+La auditoría inicial confirmó literales SQL idénticos en18 archivos VB afectados, firmas públicas ASMX iguales y escritor intacto. La auditoría posterior `writer-audit.json` permite solo las siete líneas autorizadas. La comparación de advertencias conserva307 avisos BC y el aviso MSBuild restante (308 totales). El nuevo candidato está en `.tmp/doc132-diagnostico-20261203/writer-build/bin/`; todavía no sustituye la DLL activa de IIS.
