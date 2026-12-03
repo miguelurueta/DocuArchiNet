@@ -28,6 +28,15 @@ test('DOC132 archivo existente exige IDs y cero intentos previos antes del login
  await assert.rejects(listing.runWindow({...storageFixture().args,manifest:m}),/CONTINUATION_PREFLIGHT_REQUIRED/);
  for(const change of [v=>delete v.existing.archivoId,v=>v.existing.raizId='0',v=>v.existing.extra=true]){const bad=structuredClone(m);change(bad);assert.throws(()=>listing.validateWindow(bad,p));}
 });
+test('DOC132 snapshot SQL compartido proyecta el plan que valida la continuación',async()=>{
+ const lot={lote_id:'67',plan_id:'120',config_doc:'{}',contexto_doc:'{}',estado:'EN_CURSO',revision:7,detencion_solicitada:0,total_raices:1,total_archivos:1,total_bytes:677};
+ const controls=shared.createSelectControls(async(origin,sql,args)=>{
+  assert.match(sql,/^SELECT /);assert.deepEqual(args,['67']);
+  if(sql.includes('FROM ra_integracion_lote')){const columns=sql.match(/^SELECT (.+) FROM /)[1].split(',');return [Object.fromEntries(columns.map(k=>{assert.ok(Object.hasOwn(lot,k),'fixture has no column '+k);return [k,lot[k]];}))];}
+  return [];
+ });
+ const view=await controls.snapshot('67');assert.equal(view.lot.plan_id,'120');
+});
 test('DOC132 almacena archivo existente una vez, recupera acuse y conserva recursos/corrección',async()=>{
  const f=storageFixture();await listing.qualify(f.args.query,f.m,f.p,'synthetic');const result=await listing.runWindow(f.args);
  assert.deepEqual(f.ops,['ConsultarCorreccionNombre','AvanzarLote','ReconciliarRecurso','reopen','ConsultarLote']);assert.equal(f.adminOps.length,2);assert.equal(result.documents,1);for(const k of ['plans','lots','roots','receipts','corrections','newProfiles','newPlans'])assert.equal(result[k],0);

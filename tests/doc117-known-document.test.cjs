@@ -6,7 +6,7 @@ function fixture(failure,listingName){
  const view={lot:{config_doc:JSON.stringify({VersionId:'38',Configuracion:{...config,ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'LOTE'}}),contexto_doc:JSON.stringify(ctx),estado:'EN_CURSO',total_raices:2,total_archivos:2},roots:[{raiz_id:'33',identidad_expediente_doc:JSON.stringify(identity)}],files:[],attempts:[{raiz_id:'33',fase:'CREAR_EXPEDIENTE',estado:'CONFIRMADO',fin_utc:'2026-11-06',evidencia_doc:JSON.stringify({Creacion:{CicloArchivoId:'1'},Expediente:identity})}]};
  const query=async(origin,sql,args)=>{
   assert.match(sql,/^SELECT\b/);assert.ok(!sql.includes(';'));
-  if(sql.startsWith('SELECT lote_id,config_doc'))return[view.lot];if(sql.startsWith('SELECT raiz_id,'))return view.roots;if(sql.startsWith('SELECT f.archivo_id,'))return view.files;if(sql.startsWith('SELECT intento_id,'))return view.attempts;if(sql.startsWith('SELECT evento_id,'))return[];
+  if(sql.startsWith('SELECT lote_id,')&&sql.includes('FROM ra_integracion_lote'))return[view.lot];if(sql.startsWith('SELECT raiz_id,'))return view.roots;if(sql.startsWith('SELECT f.archivo_id,'))return view.files;if(sql.startsWith('SELECT intento_id,'))return view.attempts;if(sql.startsWith('SELECT evento_id,'))return[];
   if(sql.includes('SELECT NOMBRE FROM system1'))return[{NOMBRE:'synthetic_cabinet'}];
   if(sql.includes('Nombre_Tipo_ciclo_archivo'))return[{id:'1',nombre:'Archivo Gestión'}];
   if(sql.includes('SELECT e.*'))return[{nivel:'7',ID_USUARIO_GESTION:'141',ID_EMPRESA_EXPEDIENTE:'2',CODIGO_UNICO:'LOCAL',ALEAS_EXPEDIENTE:'LOCAL',TEMA_EXPEDIENTE:'LOCAL',Id_tipos_ciclo_archivo:1,NOMBRE_CICLO_ARCHIVO:'Archivo Gestión'}];

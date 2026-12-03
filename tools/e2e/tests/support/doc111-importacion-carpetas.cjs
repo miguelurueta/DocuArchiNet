@@ -315,7 +315,7 @@ function createSelectControls(query) {
   }
   async function snapshot(loteId) {
     check(id(loteId), 'LOT_INVALID');
-    const lot = one(await rows('RA', 'SELECT lote_id,config_doc,contexto_doc,estado,revision,detencion_solicitada,total_raices,total_archivos,total_bytes FROM ra_integracion_lote WHERE lote_id=?', [loteId]), 'LOT_NOT_FOUND');
+    const lot = one(await rows('RA', 'SELECT lote_id,plan_id,config_doc,contexto_doc,estado,revision,detencion_solicitada,total_raices,total_archivos,total_bytes FROM ra_integracion_lote WHERE lote_id=?', [loteId]), 'LOT_NOT_FOUND');
     const roots = await rows('RA', 'SELECT raiz_id,cliente_raiz_id,datos_doc,estado,identidad_expediente_doc,intento_activo_id,revision FROM ra_integracion_raiz WHERE lote_id=? ORDER BY raiz_id', [loteId]);
     const files = await rows('RA', 'SELECT f.archivo_id,f.raiz_id,f.cliente_archivo_id,f.bytes_previstos,f.estado_recepcion,f.estado_efecto,f.valores_efectivos_doc,f.resultado_doc,f.intento_activo_id,f.revision FROM ra_integracion_archivo f INNER JOIN ra_integracion_raiz r ON r.raiz_id=f.raiz_id WHERE r.lote_id=? ORDER BY f.archivo_id', [loteId]);
     const attempts = await rows('RA', 'SELECT intento_id,raiz_id,archivo_id,fase,estado,evidencia_doc,fin_utc FROM ra_integracion_intento WHERE lote_id=? ORDER BY intento_id', [loteId]);

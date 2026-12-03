@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: control de continuación corregido; mismos67/4133 — 2026-12-02
+
+df70bd44d888724096d577948e4e7a6f CONSUMED_STOPPED sobrea42f8a41:246HTTP/26SELECT/una sesión, EXISTING_CONTEXT_CHANGED antes de enviar ALMACENAR. Calificación previa pasó; cero intentos existentes/pendientes. POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE: planes3→3, lotes1→1, expedientes42→42, documentos3225→3225; exit2/secretos liberados, sin retry. `snapshot` no proyectaba plan_id, aunque el fixture lo simulaba; ahora lo incluye. Prueba contra proyección SQL real falló antes y pasa después,145 protocolos PASS; expectativas históricas DOC117 conservadas. DLL6393095f activa, cuatro respaldos/ACL; corrección del control sin cambio de producto o nueva compilación. [Acta actual](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#continuación-detenida-en-el-control-de-contexto). No repetir df70bd44d888; conservar67/4133 y continuar solo con ventana propia versión3, cero creaciones/recepciones/correcciones.7.6 abierta.
+
 ## DOC132: ALMACENAR detenido; continuar sobre67/4133 — 2026-12-02
 
 ac94120b3916911b8c4a4cdc586adfba CONSUMED_STOPPED sobre4f707498:364HTTP/44SELECT/una sesión; plan120 confirmado, lote67/raíz90/archivo4133. IIS: dos AvanzarLote200 y CorregirNombreArchivo200 antes de ALMACENAR409/CONFLICTO_REVISION. Planes2→3, lotes0→1, expedientes41→42, documentos3225→3225; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE, exit2/secretos liberados, sin retry. [Causa, corrección y alcance](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#almacenamiento-detenido-lote67archivo4133).
