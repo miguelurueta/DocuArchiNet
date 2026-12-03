@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: validación completada;67/4133 almacenados — 2026-12-02
+
+4bb3556724aee175445d2a5290f99d43 PASS de solo lectura sobref6f4845df13817211579444929d8fa3aa9894776:342HTTP/58SELECT/una sesión, exit0/secretos liberados, cero efectos. Documento19274/inventario27314, título79-CLIENTE y nombres técnicos/originales verificados; intento único CONFIRMADO, evidencia concordante, original/historial y reapertura sin cambios. Conteos3 planes/1 lote/42 expedientes/3226 documentos inalterados; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE. Cadena con cb04e7866b69 acredita un almacenamiento y reconciliación confirmados, sin segundo escritor.45/45 tareas. [Acta final](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-final-revisado-pass-de-lectura-y-reapertura). No repetir ninguna ventana ni ALMACENAR67/4133; apartados inferiores históricos.
+
 ## DOC132: ya almacenado67/4133; solo lectura final — 2026-12-02
 
 cb04e7866b6934a8fb0fc5703a1deef2 STOPPED sobre1c4b95e4 después de ALMACENAR y ReconciliarRecurso CONFIRMADO, intento único y checkpoint sin cambios.246HTTP/52SELECT/una sesión, documentos3225→3226; planes/lotes/expedientes sin cambios, POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE, secretos liberados. Falló EXPEDITION_VALUES_INVALID: el alias legacy es código y el tema es nombre; control asumía alias=nombre. Comprobación corregida sin modificar producto; dos pruebas fallaron antes y pasan después. [Evidencia actual](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#almacenamiento-y-reconciliación-confirmados-lectura-final-pendiente).

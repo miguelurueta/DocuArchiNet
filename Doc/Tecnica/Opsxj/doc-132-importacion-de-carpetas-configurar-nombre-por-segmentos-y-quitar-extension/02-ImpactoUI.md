@@ -10,6 +10,6 @@ Editor con modo completo, segmento único o varios, separador literal, posicione
 
 ## Validacion visual
 
-Suites locales del editor y revisión segmentada ampliadas; selección cliente/Chromium 119/119 PASS frente a 116 de base. Se conservaron las pruebas DOC130/DOC131. La revisión de la interfaz instalada en IIS queda para la ventana propia.
+Suites locales del editor y revisión segmentada ampliadas; selección cliente/Chromium119/119 PASS frente a116 de base. Se conservaron las pruebas DOC130/DOC131. Navegador real en IIS comprobó consulta/reapertura del lote67 sin modificar su checkpoint; lectura RA/DA verificó79-CLIENTE. El editor se validó en Chromium controlado; no se atribuye al usuario aceptación visual manual.
 
-[Acta y límites de implementación](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md). IIS actualizado con autorización; ventana real detenida. Ver [resultado y recursos conservados](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry). Sin aceptación E2E integral.
+[Verificación final y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-verificacion-final-20261202.md).45/45 tareas; pruebas finales sobre los mismos IDs, sin repetir almacenamiento ni corrección.

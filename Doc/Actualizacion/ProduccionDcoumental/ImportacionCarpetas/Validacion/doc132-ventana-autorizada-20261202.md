@@ -1,6 +1,6 @@
 # DOC132 — IIS y ventana real autorizados
 
-Estado vigente: lote67/archivo4133 almacenados con un documento nuevo; almacenamiento y reconciliación confirmados. cb04e7866b69 se detuvo en la comprobación física del expediente por una expectativa errónea del alias. Control corregido y149 protocolos PASS; continuar únicamente con lectura y reapertura, sin ALMACENAR.7.6 sigue pendiente hasta terminar esa prueba. Los cortes anteriores conservan su contexto histórico.
+Estado vigente: validación real completada por cadena de ventanas sobre lote67/archivo4133. Un almacenamiento y reconciliación confirmados en cb04e7866b69, seguidos de PASS de solo lectura/reapertura en 4bb3556724ae. Título79-CLIENTE, documento19274/inventario27314 verificados;45/45 tareas. Los fallos anteriores se conservan íntegros como historia de ejecución.
 
 El usuario autorizó actualizar IIS local y ejecutar la E2E DOC132 con cuenta141/empresa2. Esa autorización se aplica a la ventana nueva `876a7cd8127c9362913f041c9271ee60`; no reutiliza autorizaciones consumidas.
 
@@ -89,3 +89,14 @@ Ventana cb04e7866b6934a8fb0fc5703a1deef2 sobre1c4b95e4: inicio2026-12-03T01:11:5
 La expectativa de alias era incorrecta para un nombre distinto del código: el adaptador existente invoca Registrar_Expediente_Conservacion con `aleas_expediente:=comando.Codigo` y `tema_unidad_conservacion:=comando.Nombre`. El control comparaba alias con nombre. Se corrigen ambas rutas del comprobador compartido a alias=código y tema=nombre, conservando igualdad exacta de cada campo. Dos pruebas nuevas con código/tema distintos fallaron antes y pasan después, incluido rechazo del alias cambiado al tema. Producto y creador legacy intactos.
 
 Selector versión4 reutiliza toda la comprobación física y reapertura de versión3 con driver readOnly, effects/discardable=false, ALMACENAR y ReconciliarRecurso bloqueados. Calificación SELECT exige lote/archivo COMPLETADO, un almacenamiento confirmado y cero intentos pendientes; se revalida el checkpoint y su evidencia antes de leer gabinete/inventario/índice y el título RA. Debe conservar todos los conteos, original e historial.149/149 protocolos PASS (`stored-read-protocol-delivery.log`), incluyendo cero comandos de negocio y checkpoint ajeno rechazado. DLL6393095f sin cambios; prueba final exclusivamente de lectura, sin nuevas creaciones ni segundo escritor.
+
+
+## Resultado final revisado: PASS de lectura y reapertura
+
+Ventana 4bb3556724aee175445d2a5290f99d43 sobref6f4845df13817211579444929d8fa3aa9894776, inicio2026-12-03T01:52:18.338Z, cierre2026-12-03T01:56:35.260Z; exit0 y secretos liberados. 342HTTP/58SELECT/una sesión, sin retry. Driver readOnly y cero comandos de negocio: sin ALMACENAR, ReconciliarRecurso, creaciones, recepción ni corrección. POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE. Conteos conservados: planes3, lotes1, expedientes42, documentos3226.
+
+Verificados por IDs: lote67/raíz90/archivo4133, documento19274, inventario27314. SEGUNDO_NOMBRE_DOCUMENTO=79-CLIENTE tanto por la relación física DA como por lectura RA; nombre técnico/índice001-79-2026-CORREGIDO.pdf y original001-79-2026-CLIENTE.pdf conservados. Un único intento ALMACENAR CONFIRMADO, evidencia igual al resultado del archivo, original/historial intactos y reapertura sin cambiar el checkpoint. Perfil fuente26/40 preservado.
+
+Aceptación compuesta: cb04e7866b69 conserva STOPPED por la expectativa de alias anterior, pero acredita el almacenamiento único, respuesta confirmada y reconciliación sin cambios; esta ventana PASS completa la comprobación física y la reapertura sin repetir escrituras. No se transforma retroactivamente ninguna corrida fallida en PASS ni se afirma una corrida única de punta a punta.45/45 tareas;7.6 completada con esta cadena de evidencia. Se mantienen las limitaciones declaradas: cortes internos V1/V2 y consumidores/descarga caracterizados localmente, sin caída abrupta real del servidor.
+
+Evidencia privada/excluida: .tmp/doc132-read-4bb3556724ae/review-pass.json y sobres originales. DLL activa6393095fd641480622cd8474c490245f18feebac6ec54e13a92cc33aa9f71712; producto compiladoa42f8a41, cambios posteriores de control/pruebas. No repetir las ventanas consumidas ni almacenar de nuevo67/4133.
