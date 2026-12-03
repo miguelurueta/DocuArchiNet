@@ -44,3 +44,13 @@ El catálogo y la persistencia de servicio usan dobles; se ejecutan proyector, v
 18.19 requiere instalar el SQL revisado y acreditar candidato activo en IIS local, después autorización de ambiente/cuenta/empresa/recursos y presupuesto propios. Los controles usan exclusivamente SELECT; una cuenta SELECT no aplica DDL. No se reutilizan ventanas consumidas ni lote68. Primer fallo inesperado detiene, sin retry ni recuperación automática.
 
 18.20 sigue pendiente de aceptación real; registrar este avance no cierra DOC-132. Estado112/116, cuatro tareas pendientes. Rollback: sin marcas nuevas la ruta histórica conserva sus preimágenes; con correcciones/intentos existentes se necesita mantener lector compatible o drenar operaciones antes de retirar código/esquema.
+
+## Continuación: esquema comprobado y candidato activo
+
+Después del aviso del usuario de que había ejecutado los archivos SQL restantes, la ventana de lectura `bf3335490cf4e12886d6b23cce058dff` terminó PASS: siete SELECT, cero DDL y cero solicitudes HTTP. El validador real del candidato confirmó dos tablas,14 columnas,12 componentes de índices y siete componentes de claves foráneas, además del índice de eventos requerido. La consulta anterior `e131aeb06dcf11892b142a4df6ce8f2e` quedó detenida con cero tablas visibles; no se reintentó esa ventana. Las credenciales se liberaron al terminar ambas consolas.
+
+La lectura del snapshot del lote68, sin modificarlo, identificó perfil29/versión54/gabinete43 y dos campos candidatos ARCHIVO/TEXTO sin proveedor:547 NUMEROORDEN varchar(40) y551 MODELO varchar(60), ambos latin1. Esto aporta metadatos para preparar el escenario; no demuestra todavía la elegibilidad operativa de un archivo nuevo ni completa18.18. No se almacenó un documento ni se corrigió un archivo del lote68.
+
+Se activaron la DLL candidata `4f0dae2011cedb695396820cca79b0793fc2cd56c0919ef926086db2220c51c9` y su PDB `1131028dfa9450c1e6bbdd0a83248d55d8d9dd92371b8a433474384cfe5a4fa2` en la ruta física de IIS local verificada contra la carpeta principal. La operación autorizada conservó permisos y cuatro respaldos: dos de la DLL anterior y dos del PDB anterior. Código fuente del candidato: `6aa8392f66d5fa9beb24d2854b2c0ecd0365fc27`; escritor compartido sin cambios. Registro, scripts y respaldos permanecen excluidos en `.tmp/doc132-indices-20261203/activation-indices/` y `.tmp/doc132-index-schema-bf3335490cf4/`.
+
+Una solicitud GET sin autenticación al inicio del sitio devolvió HTTP200. Acredita respuesta del sitio tras la activación; no valida permisos, endpoints autenticados, correcciones ni almacenamiento. No se ejecutó una E2E autenticada nueva.18.19 conserva su aceptación pendiente;17.4,18.18 y18.20 también permanecen abiertas. Progreso112/116.
