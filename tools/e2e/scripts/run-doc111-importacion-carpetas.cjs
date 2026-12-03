@@ -102,6 +102,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
     }
     if(degradationProfile){const entry=confirmations.find(([key])=>key==='effects');entry[1]='Autoriza ocultar/restaurar exclusivamente ra_integracion_evento y almacenar/incorporar un PDF en el expediente 467, conservando recursos y lotes 2 a 5';confirmations.find(([key])=>key==='discardable')[1]='Confirma que el expediente de pruebas 467 y el PDF son recursos autorizados; se conservaran al terminar';}
     if(listingProfile){confirmations.find(([k])=>k==='effects')[1]='Autoriza un perfil/publicación DOC132 nuevos, un plan/lote/PDF/expediente/documento, una corrección técnica y recuperación del acuse retenido sin repetir almacenamiento';confirmations.find(([k])=>k==='discardable')[1]='Confirma los recursos DOC132 nuevos de esta ventana; se conservarán sin limpieza';}
+    if(listingProfile?.version===2){confirmations.find(([k])=>k==='effects')[1]='Autoriza continuar con el perfil/publicación existente: reutilizar el plan si conserva vigencia suficiente o preparar uno solo si no tiene vigencia suficiente; un lote/PDF/documento, una corrección y reconciliación. Cero perfiles/publicaciones nuevos.';}
     for(const [key,label] of confirmations)await confirm(authorization,key,label);
     if(profile.ignoreHttpsErrors)await confirm(authorization,'tls','Autoriza el certificado de pruebas de este ambiente');
     await collect(secrets,'user','Cuenta autorizada (visible solo en esta consola)',{secret:false});
