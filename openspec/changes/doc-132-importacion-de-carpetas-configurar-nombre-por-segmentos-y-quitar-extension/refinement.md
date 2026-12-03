@@ -30,6 +30,7 @@ Ampliación solicitada el2026-12-03: D-09 — Diagnóstico verificable sin modif
 | ID | Decisión verificable | Evidencia de código | Design | Requirement | Tasks |
 | --- | --- | --- | --- | --- | --- |
 | D-09 | Diagnóstico seguro por etapa/campo sin modificar estados, traducciones públicas, permisos o efectos; fallos de la captura usan traza independiente y causas legacy no observables quedan limitadas explícitamente. | Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb; Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb; tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs | D-09 | RQ-09 | Origen: D-09, RQ-09 |
+| D-10 | Alinear recepción independiente con procedencia focal y comprobador existente de escritor vivo; preservar incertidumbre ajena y diferenciar rechazos. | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb; tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs | D-10 | RQ-10 | Origen: D-10, RQ-10 |
 
 | ID | Resultado observable | Escenario o criterio de aceptación | Riesgo/compatibilidad |
 | --- | --- | --- | --- |
@@ -42,6 +43,7 @@ Ampliación solicitada el2026-12-03: D-09 — Diagnóstico verificable sin modif
 | RQ-07 | Capacidad y correspondencia del origen | Capacidad comprobada; Correspondencia no acreditada; Origen cambia después | Identidad física no acreditada bloquea antes del escritor |
 | RQ-08 | Compatibilidad y verificación progresiva | Base antes del producto; Prueba nueva antes de su unidad; Consumidores y descarga; E2E real separada; Rollback de configuración | Ruta sin configuración y evidencia histórica conservadas |
 | RQ-09 | Diagnóstico verificable de fallos de importación | Matriz DIAG-IC01–26; causa separada de certeza; persistencia fallida; presentación segura; límite legacy explícito | Códigos/estados/autoridad compatibles, ningún escritor adicional ni texto privado |
+| RQ-10 | Recepción coherente con aislamiento por archivo | Incertidumbre ajena aislada; rechazo concreto; historia incompleta | Procedencia y ausencia de escritor acreditadas, sin liberar ni repetir intento incierto |
 
 ## Resultado y trazabilidad
 

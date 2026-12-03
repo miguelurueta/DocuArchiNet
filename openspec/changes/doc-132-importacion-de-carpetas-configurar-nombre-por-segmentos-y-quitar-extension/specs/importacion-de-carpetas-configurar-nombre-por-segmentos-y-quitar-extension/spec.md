@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10 -->
 # Nombre del listado documental por perfil
 
 ## Purpose
@@ -234,3 +234,19 @@ El sistema SHALL conservar motivos seguros y verificables para DIAG-IC-01 a DIAG
 #### Scenario: Escritor ajeno a importación o diagnóstico fallido
 - **WHEN** no hay captura activa, o falla consultar la captura o registrar la excepción
 - **THEN** no se ejecuta diagnóstico sin captura y cualquier fallo de observación queda contenido conservando el retorno histórico del escritor
+
+### Requirement: Recepción coherente con el aislamiento por archivo
+
+El sistema SHALL admitir recibir un archivo pendiente de un lote independiente PENDIENTE_VERIFICACION solo con procedencia focal comprobada y ausencia acreditada de escritor vivo, sin liberar ni repetir el guardado incierto de otro archivo. Origen: D-10, RQ-10.
+
+#### Scenario: Incertidumbre ajena aislada
+- **WHEN** el control independiente y la procedencia del archivo están verificados, no hay escritor vivo según el comprobador existente y el archivo receptor conserva revisión válida, recepción pendiente y efecto NO_INICIADO
+- **THEN** la reserva puede continuar en el mismo lote aunque permanezca PENDIENTE_VERIFICACION, conservando la incertidumbre del otro archivo
+
+#### Scenario: Recepción rechazada con causa concreta
+- **WHEN** cambian identidad, revisión, estado, detención, procedencia o disponibilidad del escritor
+- **THEN** se conserva el rechazo antes de escribir bytes y se publica un motivo cerrado específico, sin valores privados ni diagnóstico inventado de otro archivo
+
+#### Scenario: Historia anterior incompleta
+- **WHEN** un diagnóstico previo no contiene causa ni punto
+- **THEN** se conserva la falta de evidencia y no se presenta una causa deducida o un nuevo almacenamiento como recuperación

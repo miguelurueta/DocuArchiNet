@@ -378,6 +378,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, solicitud.LoteId, solicitud.RecursoId, True)
                           Dim repeticion = CargarIntentoRecepcion(conexion, tx, contexto, solicitud.LoteId, solicitud.RecursoId, Nothing, solicitud.SolicitudHash)
                           If repeticion IsNot Nothing Then Return repeticion
+                          If lote.ControlArchivos IsNot Nothing Then
+                              VerificarArchivoFocal(conexion, tx, lote, CargarRaizControl(conexion, tx, lote.LoteId, archivo.RaizId), archivo)
+                              ExigirSinEscritorRecepcion(HayEscritorVivoFocal(conexion, tx, lote.LoteId))
+                          End If
                           ValidarReservaRecepcion(lote, archivo, solicitud)
                           Dim instante = Ahora(), intentoId As String
                           Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento (lote_id,raiz_id,archivo_id,fase,estado,ejecutor_ref,token_reclamacion,solicitud_hash,inicio_utc,ultimo_contacto_utc) VALUES (@lote,@raiz,@archivo,'RECEPCION','EN_CURSO',@ejecutor,@token,@hash,@ahora,@ahora)",
@@ -454,12 +458,28 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Friend Shared Sub ValidarReservaRecepcion(lote As LoteImportacionCarpetas, archivo As ArchivoImportacionCarpetas, solicitud As ReclamacionImportacionCarpetas)
         ValidarSolicitudRecepcion(solicitud)
-        If lote Is Nothing OrElse archivo Is Nothing OrElse lote.LoteId <> solicitud.LoteId OrElse archivo.ArchivoId <> solicitud.RecursoId OrElse archivo.Revision <> solicitud.RevisionEsperada Then Throw ConflictoOperacion()
-        If lote.DetencionSolicitada OrElse Not {"RECIBIENDO", "LISTO", "EN_CURSO", "PARCIAL"}.Contains(lote.Estado) Then Throw ConflictoOperacion()
-        If Not String.IsNullOrEmpty(archivo.IntentoActivoId) OrElse {"RECIBIENDO", "INCIERTO"}.Contains(archivo.EstadoRecepcion) Then Throw New PerfilImportacionException("OPERACION_EN_CURSO", "El archivo tiene un intento pendiente de verificación.")
-        If Not {"PENDIENTE", "RECHAZADO"}.Contains(archivo.EstadoRecepcion) OrElse archivo.EstadoEfecto <> "NO_INICIADO" Then Throw ConflictoOperacion()
+        If lote Is Nothing OrElse archivo Is Nothing OrElse lote.LoteId <> solicitud.LoteId OrElse archivo.ArchivoId <> solicitud.RecursoId Then Throw RechazoReservaRecepcion("RECEPCION_IDENTIDAD_ARCHIVO_NO_COINCIDE")
+        If archivo.Revision <> solicitud.RevisionEsperada Then Throw RechazoReservaRecepcion("RECEPCION_REVISION_ARCHIVO_CAMBIADA")
+        If lote.DetencionSolicitada Then Throw RechazoReservaRecepcion("RECEPCION_LOTE_DETENIDO")
+        If lote.Estado = "PENDIENTE_VERIFICACION" Then
+            If lote.ControlArchivos Is Nothing Then Throw RechazoReservaRecepcion("RECEPCION_LOTE_PENDIENTE_VERIFICACION")
+            If Not archivo.ProcedenciaVerificada Then Throw RechazoReservaRecepcion("RECEPCION_PROCEDENCIA_NO_ACREDITADA")
+        ElseIf Not {"RECIBIENDO", "LISTO", "EN_CURSO", "PARCIAL"}.Contains(lote.Estado) Then
+            Throw RechazoReservaRecepcion("RECEPCION_ESTADO_LOTE_NO_PERMITIDO")
+        End If
+        If Not String.IsNullOrEmpty(archivo.IntentoActivoId) OrElse {"RECIBIENDO", "INCIERTO"}.Contains(archivo.EstadoRecepcion) Then Throw RechazoReservaRecepcion("RECEPCION_INTENTO_ARCHIVO_ACTIVO", "OPERACION_EN_CURSO")
+        If Not {"PENDIENTE", "RECHAZADO"}.Contains(archivo.EstadoRecepcion) Then Throw RechazoReservaRecepcion("RECEPCION_ESTADO_ARCHIVO_NO_PERMITIDO")
+        If archivo.EstadoEfecto <> "NO_INICIADO" Then Throw RechazoReservaRecepcion("RECEPCION_EFECTO_ARCHIVO_PENDIENTE")
         CoordinadorImportacionCarpetas.ValidarTransicion("RECEPCION", archivo.EstadoRecepcion, "RECIBIENDO")
     End Sub
+
+    Friend Shared Sub ExigirSinEscritorRecepcion(hayEscritorVivo As Boolean)
+        If hayEscritorVivo Then Throw RechazoReservaRecepcion("RECEPCION_ESCRITOR_ACTIVO", "OPERACION_EN_CURSO")
+    End Sub
+
+    Private Shared Function RechazoReservaRecepcion(motivo As String, Optional codigo As String = "CONFLICTO_REVISION") As PerfilImportacionException
+        Return DiagnosticoOperacionImportacion.Fallo(codigo, "recepcion", motivo)
+    End Function
 
     Friend Shared Sub ValidarConfirmacionRecepcion(archivo As ArchivoImportacionCarpetas, intento As IntentoImportacionCarpetas, loteId As String, token As String, recepcion As RecepcionVerificadaImportacion)
         ValidarIntentoRecepcion(archivo, intento, loteId, token)

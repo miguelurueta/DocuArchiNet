@@ -1,5 +1,7 @@
 # DOC-132 — Implementación de diagnóstico seguro de importación
 
+Entrega reabierta por la grabación120018: se detectó una incompatibilidad de recepción independiente no cubierta por el PASS de un PDF. Las tareas17.1–17.4 y [la revisión de la grabación](doc132-video120018-recepcion-independiente-20261203.md) documentan la corrección y su aceptación pendiente. El estado92/92 siguiente es el checkpoint anterior.
+
 Estado final: **92/92 tareas**, candidato activo en IIS local y E2E real PASS sobre69/5155, ventana eff0fea4776a. [Aceptación real y límites](doc132-diagnosticos-e2e-20261203.md). Los apartados de preparación conservan el estado de sus checkpoints anteriores; las dependencias de15.3 y16.7 ya están resueltas con la evidencia posterior explícita.
 
 ## Alcance y base

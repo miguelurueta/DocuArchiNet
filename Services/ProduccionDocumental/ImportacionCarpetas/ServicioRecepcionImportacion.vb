@@ -158,7 +158,7 @@ Public Class ServicioRecepcionImportacion
         Dim archivo = _recepciones.ObtenerArchivo(contexto, solicitud.loteId, solicitud.archivoId)
         If archivo Is Nothing OrElse archivo.ArchivoId <> solicitud.archivoId OrElse Not ValidadorPerfilImportacion.ReferenciaValida(archivo.RaizId) OrElse archivo.Revision = 0 OrElse Not EstadosImportacionCarpetas.EsRecepcion(archivo.EstadoRecepcion) OrElse archivo.EstadoRecepcion = "CANCELADO" OrElse archivo.EstadoEfecto = "RECHAZADO" OrElse archivo.EstadoEfecto = "CANCELADO" Then Throw Denegado()
         DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, lote.LoteId, archivo.RaizId, archivo.ArchivoId, planId:=lote.PlanId)
-        If archivo.EstadoRecepcion <> "RECIBIDO" AndAlso archivo.EstadoEfecto <> "NO_INICIADO" Then Throw Conflicto()
+        If archivo.EstadoRecepcion <> "RECIBIDO" AndAlso archivo.EstadoEfecto <> "NO_INICIADO" Then Throw Conflicto("RECEPCION_EFECTO_ARCHIVO_PENDIENTE")
         Dim bytes As ULong
         If Not ULong.TryParse(archivo.BytesPrevistos, NumberStyles.None, CultureInfo.InvariantCulture, bytes) OrElse bytes = 0UL OrElse bytes > _limites.MaximoBytesArchivo Then Throw New PerfilImportacionException("LIMITE_EXCEDIDO", "El archivo no está dentro de los límites vigentes.")
         Return New RecursoRecepcion With {.Contexto = contexto, .Lote = lote, .Archivo = archivo}

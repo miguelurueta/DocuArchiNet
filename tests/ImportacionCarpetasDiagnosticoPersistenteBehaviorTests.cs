@@ -46,6 +46,51 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static bool TieneMotivo(DiagnosticoPublicoImportacion row,string cause){Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 diagnostic leaked private details");return row.incidencias.Any(i=>i.Codigo==cause);}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("doc132_video120018_receipt_after_isolated_uncertainty_keeps_lot_state",()=>{
+            using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";f.Repository.Lot.ControlArchivos=new CabeceraControlArchivosImportacion{LoteId="20"};f.Repository.File.ProcedenciaVerificada=true;
+                using(var input=new StagingStream(f.Pdf)){var result=f.Service.Recibir(f.Request,input);Check(result.estadoRecepcion=="RECIBIDO"&&input.BytesRead==f.Pdf.Length,"DOC132 independent second receipt rejected");}
+                Check(f.Repository.Lot.Estado=="PENDIENTE_VERIFICACION"&&f.Repository.Reservations==1&&f.Repository.Commits==1,"DOC132 receipt erased unrelated uncertainty or replayed");
+            }
+        });
+        run("doc132_video120018_receipt_rejections_retain_specific_cause_and_no_effect",()=>{
+            foreach(var mode in new[]{"legacy","provenance","stopped","revision","effect","active"})using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";
+                if(mode!="legacy")f.Repository.Lot.ControlArchivos=new CabeceraControlArchivosImportacion{LoteId="20"};
+                f.Repository.File.ProcedenciaVerificada=mode!="provenance";
+                if(mode=="stopped")f.Repository.Lot.DetencionSolicitada=true;
+                if(mode=="effect")f.Repository.File.EstadoEfecto="INCIERTO";
+                if(mode=="active")f.Repository.File.IntentoActivoId="99";
+                var request=new ReclamacionImportacionCarpetas{LoteId="20",RecursoTipo="ARCHIVO",RecursoId="30",Fase="RECEPCION",RevisionEsperada=f.Repository.File.Revision+(mode=="revision"?1U:0U),EjecutorRef="fixture",TokenReclamacion=new string('a',32),SolicitudHash=new string('b',64)};
+                var cause=mode=="legacy"?"RECEPCION_LOTE_PENDIENTE_VERIFICACION":mode=="provenance"?"RECEPCION_PROCEDENCIA_NO_ACREDITADA":mode=="stopped"?"RECEPCION_LOTE_DETENIDO":mode=="revision"?"RECEPCION_REVISION_ARCHIVO_CAMBIADA":mode=="effect"?"RECEPCION_EFECTO_ARCHIVO_PENDIENTE":"RECEPCION_INTENTO_ARCHIVO_ACTIVO";
+                var before=PerfilImportacionJson.Escribir(new{f.Repository.Lot,f.Repository.File});
+                MessageFailure(()=>RepositoryHelper("ValidarReservaRecepcion",f.Repository.Lot,f.Repository.File,request),mode=="active"?"OPERACION_EN_CURSO":"CONFLICTO_REVISION",cause);
+                Check(PerfilImportacionJson.Escribir(new{f.Repository.Lot,f.Repository.File})==before&&f.Repository.Reservations==0&&f.StageFactories==0,"DOC132 receipt rejection mutated business");
+            }
+        });
+        run("doc132_video120018_live_writer_blocks_receipt_without_expiry_inference",()=>{
+            RepositoryHelper("ExigirSinEscritorRecepcion",false);
+            MessageFailure(()=>RepositoryHelper("ExigirSinEscritorRecepcion",true),"OPERACION_EN_CURSO","RECEPCION_ESCRITOR_ACTIVO");
+        });
+        run("doc132_video120018_upload_publishes_and_persists_actual_guard_reason",()=>{
+            var previous=HttpContext.Current;
+            try{foreach(var mode in new[]{"legacy","stopped","effect"})using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";
+                if(mode=="stopped")f.Repository.Lot.DetencionSolicitada=true;
+                if(mode=="effect")f.Repository.File.EstadoEfecto="INCIERTO";
+                DiagnosticoPublicoImportacion saved=null;int writes=0;
+                Func<HttpContext,string,object,DiagnosticoOperacionImportacion.Captura> factory=(http,op,input)=>new DiagnosticoOperacionImportacion.Captura(op,"RECEPCION",record=>{saved=record.Observacion;writes++;return "REGISTRADO";});
+                var constructor=typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single(c=>c.GetParameters().Length==4);
+                Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioRecepcionImportacion> service=(h,a,l)=>f.Service;
+                var handler=(ImportacionCarpetasUpload)constructor.Invoke(new object[]{f.Resources.Adapter,(Func<LimitesImportacionCarpetas>)(()=>f.Limits),service,factory});
+                var worker=new ImportRequest{Body=ReceiptMultipart(f.Pdf),Mime="multipart/form-data; boundary=doc111-receipt"};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
+                handler.ProcessRequest(http);http.Response.Flush();
+                var output=Newtonsoft.Json.Linq.JObject.Parse(worker.ResponseText);
+                var cause=mode=="legacy"?"RECEPCION_LOTE_PENDIENTE_VERIFICACION":mode=="stopped"?"RECEPCION_LOTE_DETENIDO":"RECEPCION_EFECTO_ARCHIVO_PENDIENTE";
+                Check(http.Response.StatusCode==409&&(string)output["codigo"]=="CONFLICTO_REVISION"&&output["incidencias"].Any(i=>(string)i["Codigo"]==cause),"DOC132 upload hides actual rejection behind generic revision");
+                Check(writes==1&&TieneMotivo(saved,cause)&&f.Repository.Reservations==0&&f.StageFactories==0,"DOC132 rejection lost history or started staging");
+            }}finally{HttpContext.Current=previous;}
+        });
         run("doc132_shared_writer_original_exception_reaches_capture_without_changing_return",()=>{
             foreach(var failure in new Exception[]{new TimeoutException("PRIVATE_TIMEOUT"),new UnauthorizedAccessException("PRIVATE_PERMISSION"),new IOException("PRIVATE_IO"),new Exception("PRIVATE_UNKNOWN")}){
                 var row=CapturarDiagnostico(new QueryRepository().Lot.Contexto,()=>{

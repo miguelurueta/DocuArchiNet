@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10 -->
 # DOC-132 — Diseño de nombre del listado documental
 
 ## Contexto y alcance
@@ -201,3 +201,9 @@ Verificación: línea base sobre db4db700 (2/2 nativas y41/41 cliente); casos nu
 El usuario respondió «aprobado» a la explicación y propuesta concreta del Catch de AlmacenamientoDocumentoProduccionDocumental. Se autoriza añadir siete líneas antes del retorno histórico: comprobar captura de importación activa y llamar Registrar(ex, ALMACENAMIENTO, punto ESCRITOR_DOCUMENTO), todo dentro de un Try/Catch independiente. Sin captura no se registra; si falla la consulta u observación se conserva PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO. No cambia SQL, firmas, IDs, retorno, cuerpo exitoso, transacción ni cardinalidad. Esta excepción prevalece sobre la protección original solo para esas líneas; la fuente Jira histórica se conserva.
 
 La prueba nativa ejecuta el Catch extraído del archivo de producción con la captura real, sin ejecutar el cuerpo SQL del escritor. Un segundo probe del mismo bloque sustituye solo el observador para comprobar fallos de consulta y registro. Comparar todo el archivo con la base más la inserción exacta y compilar la aplicación completa. Una excepción desconocida mantiene su clasificación no determinada; no se publican mensajes libres. La autorización no ejecuta la ventana E2E de16.7 ni sustituye su aceptación real.
+
+## D-10 — Recepción coherente con procesamiento independiente
+
+RQ-10. Grabación120018 del2026-12-03: lote68 PENDIENTE_VERIFICACION; archivo4134 incierto, siguiente4135 PENDIENTE/NO_INICIADO; el cliente ofrece continuar pero ValidarReservaRecepcion excluye ese estado aunque exista control independiente. La guardia documental sí lo admite. Se corrige esta discrepancia reutilizando, bajo el bloqueo de lote existente, VerificarArchivoFocal y HayEscritorVivoFocal. No se infiere fin de un escritor por antigüedad; solo el retorno V2 duradero existente permite aislar una incertidumbre ajena. Se preservan reclamación/resultado del archivo incierto y se validan revisión, estado, detención y procedencia del receptor. SQL, firmas públicas y transacciones permanecen iguales.
+
+Cada rechazo de la reserva informa un motivo cerrado de identidad, revisión, estado de lote/archivo, detención, procedencia o escritor activo, manteniendo código HTTP y certeza compatibles. Un registro histórico sin puntos/incidencias no acredita retrospectivamente su causa: consultar intento/evidencia actuales exige lectura propia, nunca repetir almacenamiento ni completar la historia por inferencia. La aceptación de un único PDF no cubre este caso;17.4 necesita su ventana propia.
