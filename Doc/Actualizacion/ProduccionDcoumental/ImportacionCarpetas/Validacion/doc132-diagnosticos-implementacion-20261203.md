@@ -64,6 +64,8 @@ Presupuesto global propuesto: máximo600 solicitudes,160 SELECT y una sesión au
 
 La ejecución real de16.7 necesita autorización específica de ambiente/cuenta/datos y candidato activo acreditado. La build aislada no es despliegue. La aceptación y el cierre de DOC-132 permanecen pendientes mientras no se resuelvan estas dependencias; ningún PASS histórico sustituye esta ventana.
 
+Autorización posterior a d6fe8b46: el usuario autorizó activar el candidato en IIS local y ejecutar la E2E con cuenta141/empresa2 y un lote nuevo. La revisión del selector detectó que faltaba conectar el callback ya probado al recorrido real; se añadió `--listing-diagnostic`, limitado al productor DOC132 versión1. Compone el rechazo esperado, almacenamiento/recuperación e historia mediante los helpers existentes, una sesión y máximo160 SELECT/600HTTP. El lector usa una concesión nueva de solo lectura dentro de la misma corrida; el resultado exige causa, cursor y negocio intacto.45 protocolos locales PASS tras fallo inicial, incluyendo límites y parada sin retry. Cero cambios de producto compilado por esta conexión. La autorización y preparación aún no acreditan ejecución ni PASS real;16.7 continúa abierta hasta revisar el resultado.
+
 ## Registro y compuerta de cierre
 
 La implementación inicial y sus pruebas se registraron en cae0034c y se sincronizaron en `feature/DOC-132` con divergencia0/0. El checkpoint documental2031066e mantenía pendientes15.3 y16.7. Después de la aprobación acotada,15.3 queda implementada y verificada; la validación completa debe seguir bloqueada por16.7. La evidencia local identifica su SHA y el QA visual sintético no sustituye la prueba real.

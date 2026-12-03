@@ -180,11 +180,34 @@ function safeExistingResult(v,m){
  if(v.status!=='PASS'||v.windowId!==m.windowId||v.loteId!==m.existing.loteId||v.archivoId!==m.existing.archivoId||v.perfilId!==m.existing.perfilId||v.versionId!==m.existing.versionId||v.documents!==1||v.totalCorrections!==1||!zero.every(k=>v[k]===0)||!flags.every(k=>v[k]===true)||!/^[a-f0-9]{40}$/.test(v.head||'')||!['driverSha256','codeSha256','dllSha256'].every(k=>/^[a-f0-9]{64}$/.test(v[k]||''))||v.dllSha256!==m.dllSha256)return null;
  return Object.fromEntries(['status','windowId','loteId','archivoId','perfilId','versionId','documents','totalCorrections',...zero,...flags,'head','codeSha256','driverSha256','dllSha256'].map(k=>[k,v[k]]));
 }
-function safeResult(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const prefix='DOC111_LISTING_RESULT=';if(!line.startsWith(prefix))return null;let v;try{v=JSON.parse(line.slice(prefix.length));}catch{return null;}
+async function runDiagnosticWindow(args){
+ const {manifest:m,profile,authorization,auth,query,onReference=()=>{},factories={}}=args;
+ validateWindow(m,profile);shared.assertAuthorizations(authorization);
+ check(m.version===1&&authorization.listingWindow===m.windowId&&authorization.diagnosticFaultWindow===m.windowId,'AUTHORIZATION_REQUIRED');
+ const history=require('./doc131-diagnostico.cjs'),observations=[];let rejected;
+ const createDriver=(a,p,g,options={})=>(factories.createDriver||shared.createDriver)(a,p,g,{...options,onObservation:o=>observations.push(o)});
+ const result=await (factories.runListingWindow||runWindow)({...args,factories:{...factories,createDriver,beforeCorrection:async context=>{
+  check(!rejected,'SECOND_REJECTION_FORBIDDEN');
+  rejected=await (factories.proveExpectedStaleCorrection||history.proveExpectedStaleCorrection)({...context,observations});
+ }}});
+ check(rejected&&rejected.loteId===result.loteId&&rejected.archivoId===result.archivoId,'REJECTION_NOT_PROVEN');
+ const stored=observations.filter(o=>o.operation==='AvanzarLote'&&o.ok&&o.persistence==='REGISTRADO').at(-1);
+ check(stored,'STORAGE_DIAGNOSTIC_MISSING');
+ const manifest={version:3,issueKey:'DOC-132',windowId:require('node:crypto').randomBytes(16).toString('hex'),actorRef:m.actorRef,ambitoRef:m.ambitoRef,dllSha256:m.dllSha256,loteId:result.loteId,archivoId:result.archivoId,rechazoOperacionId:rejected.operationId,confirmacionOperacionId:stored.operationId,rechazoCerteza:'INCIERTO',rechazoCodigo:'CONFLICTO_REVISION',expectedCause:'CONFLICTO_REVISION',producerWindowId:m.windowId};
+ const readProfile={...profile,versionId:result.versionId};history.validateWindow(manifest,readProfile);
+ const grant={environment:true,account:true,select:true,effects:false,discardable:false,listingWindow:manifest.windowId,diagnosticWindow:{...manifest,nivelRef:profile.nivelRef}};
+ const driver=createDriver(auth,readProfile,grant,{readOnly:true});await driver.refreshToken();
+ const proof=await (factories.runReadWindow||history.runReadWindow)({driver,query,manifest,profile:readProfile});
+ check(['historyRead','reopenUnchanged','cursorVerified','businessUnchanged','expectedCauseVerified'].every(k=>proof[k]===true),'HISTORY_NOT_PROVEN');
+ return {...result,diagnosticRejected:true,...Object.fromEntries(['historyRead','cursorVerified','businessUnchanged','expectedCauseVerified'].map(k=>[k,true]))};
+}
+function safeResult(line,m,requireDiagnostic=false){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const prefix='DOC111_LISTING_RESULT=';if(!line.startsWith(prefix))return null;let v;try{v=JSON.parse(line.slice(prefix.length));}catch{return null;}
+ if(requireDiagnostic&&m.version!==1)return null;
  if(m.version>=3)return safeExistingResult(v,m);
  const flags=['listingVerified','sourceProfilePreserved','lostAck','recovery','reopenUnchanged','storageByIds','originalPreserved'];if(v.status!=='PASS'||v.windowId!==m.windowId||!['loteId','archivoId','perfilId','versionId'].every(k=>id(v[k]))||v.roots!==1||v.documents!==1||v.corrections!==1||!flags.every(k=>v[k]===true)||v.newProfiles!==(m.version===2?0:1)||!/^[a-f0-9]{40}$/.test(v.head)||!['driverSha256','codeSha256','dllSha256'].every(k=>/^[a-f0-9]{64}$/.test(v[k])))return null;
  if(m.version===2&&(v.perfilId!==m.existing.perfilId||v.versionId!==m.existing.versionId||v.existingProfileReused!==true||typeof v.existingPlanUsed!=='boolean'||v.newPlans!==(v.existingPlanUsed?0:1)))return null;
- return Object.fromEntries(['status','windowId','loteId','archivoId','perfilId','versionId','roots','documents','corrections','newProfiles','newPlans','existingProfileReused','existingPlanUsed',...flags,'head','codeSha256','driverSha256','dllSha256'].map(k=>[k,v[k]]));}
+ const diagnosticFlags=['diagnosticRejected','historyRead','cursorVerified','businessUnchanged','expectedCauseVerified'];if(requireDiagnostic&&(m.version!==1||!diagnosticFlags.every(k=>v[k]===true)))return null;
+ return Object.fromEntries(['status','windowId','loteId','archivoId','perfilId','versionId','roots','documents','corrections','newProfiles','newPlans','existingProfileReused','existingPlanUsed',...flags,...(requireDiagnostic?diagnosticFlags:[]),'head','codeSha256','driverSha256','dllSha256'].map(k=>[k,v[k]]));}
 function safeMarker(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const match=/^(DOC111_LISTING_REFERENCE|DOC111_LISTING_CONTROL|DOC111_LISTING_BUDGET|DOC111_LISTING_COUNTS)=(.+)$/.exec(line);if(!match)return null;let v;try{v=JSON.parse(match[2]);}catch{return null;}if(v.windowId!==m.windowId)return null;
  if(match[1].endsWith('COUNTS')){const keys=['plans','lots','roots','documents'];if(![v.baseline,v.after].every(o=>o&&keys.every(k=>/^\d{1,12}$/.test(String(o[k])))))return null;return {prefix:match[1],kind:'COUNTS',value:{windowId:m.windowId,...Object.fromEntries(['baseline','after'].map(name=>[name,Object.fromEntries(keys.map(k=>[k,String(v[name][k])]))]))}};}
  if(match[1].endsWith('REFERENCE')){const keys=['planId','loteId','archivoId','raizId','perfilId','versionId'].filter(k=>Object.hasOwn(v,k));if(!keys.length||!keys.every(k=>id(v[k])))return null;return {prefix:match[1],kind:'REFERENCE',value:{windowId:m.windowId,...Object.fromEntries(keys.map(k=>[k,v[k]]))}};}
@@ -193,4 +216,4 @@ function safeMarker(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[
  return {prefix:match[1],kind:'BUDGET',value:{windowId:m.windowId,http:v.http,select:v.select,sessions:v.sessions,stopped:v.stopped}};
 }
 function failureCode(e){const value=e?.message||'';if(/^DOC111_[A-Z_]{3,70}$/.test(value))return value;const known=['STORED_RESULT_CHANGED','STORED_PLAN_INVALID','STORED_EXPIRY_INVALID','STORED_MANIFEST_CHANGED','STORED_CONTEXT_INVALID','STORED_JSON_INVALID','STORED_VERSION_CHANGED','STORED_SCHEMA_INVALID'];for(const code of known)if(value==='DOC114_'+code)return 'DOC111_LISTING_'+code;if(/^DOC110_TRANSPORT_FAILED: [A-Za-z]+; resultado no confirmado\. Sin reintento automático\.$/.test(value))return 'DOC111_LISTING_TRANSPORT_NOT_CONFIRMED';return 'DOC111_LISTING_UNEXPECTED_ERROR';}
-module.exports={NAME,validateWindow,validateSource,qualify,runWindow,safeResult,safeMarker,failureCode};
+module.exports={NAME,validateWindow,validateSource,qualify,runWindow,runDiagnosticWindow,safeResult,safeMarker,failureCode};

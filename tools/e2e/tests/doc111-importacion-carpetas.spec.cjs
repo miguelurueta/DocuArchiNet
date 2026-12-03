@@ -31,6 +31,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
   try {
     let profile = validateProfile(JSON.parse(process.env.DOC111_E2E_PROFILE));
     listingProfile=process.env.DOC111_E2E_LISTING_PROFILE?require('./support/doc132-nombre-listado.cjs').validateWindow(JSON.parse(process.env.DOC111_E2E_LISTING_PROFILE),profile):null;
+    const diagnosticWindow=process.env.DOC111_LISTING_DIAGNOSTIC_WINDOW;
+    if(diagnosticWindow){if(listingProfile?.version!==1||diagnosticWindow!==listingProfile.windowId)throw Error('DOC111_LISTING_SCOPE_INVALID');authorization.diagnosticFaultWindow=diagnosticWindow;}
     if(listingProfile){
       if(mode!=='EXPEDIENTE'||process.env.DOC111_AUTH_LISTING!=='true'||['DIAGNOSE','VERIFY_LOT','RESUME_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE','NAME_PROFILE','HISTORY_PROFILE','EGRESOS_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]&&process.env['DOC111_E2E_'+k]!=='false'))throw Error('DOC111_LISTING_SCOPE_INVALID');
       assertAuthorizations(authorization);
@@ -87,7 +89,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     // Reuse the registered DSNs and SELECT bridge; never request connection URLs.
     let query=(origin,sql,args)=>queryRows(sql,args,process.env,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E');
     if(egresosProfile){const started=Number(process.env.DOC111_EGRESOS_STARTED);if(!Number.isSafeInteger(started)||started>Date.now()||Date.now()-started>=900000)throw Error('DOC111_EGRESOS_TIME_LIMIT');budget=require('./support/doc131-egresos.cjs').createBudget(browser,query,{started,maximumSessions:egresosProfile.version===2?1:2});query=budget.query;}
-    if(listingProfile){const started=Number(process.env.DOC111_LISTING_STARTED);if(!Number.isSafeInteger(started)||started>Date.now()||Date.now()-started>=900000)throw Error('DOC111_LISTING_TIME_LIMIT');budget=require('./support/doc131-egresos.cjs').createBudget(browser,query,{started,maximumSessions:1});query=budget.query;}
+    if(listingProfile){const started=Number(process.env.DOC111_LISTING_STARTED);if(!Number.isSafeInteger(started)||started>Date.now()||Date.now()-started>=900000)throw Error('DOC111_LISTING_TIME_LIMIT');budget=require('./support/doc131-egresos.cjs').createBudget(browser,query,{started,maximumSessions:1,maximumSelect:diagnosticWindow?160:180});query=budget.query;}
     for(const origin of diagnosticOnly?[]:['RA','DA']){
       stage='READONLY_'+origin;
       await query(origin,origin==='RA'?'SELECT COUNT(*) AS total FROM ra_integracion_plan WHERE plan_id=?':'SELECT COUNT(*) AS total FROM system1 WHERE id_gabinete=?',[0]);
@@ -97,7 +99,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     stage='LOGIN';
     auth = await openSession(budget?budget.browser:browser,profile,process.env,authorization);
     if(listingProfile){
-      stage='REC';const result=await require('./support/doc132-nombre-listado.cjs').runWindow({auth,profile,bytes,manifest:listingProfile,authorization,query,onReference:r=>console.log('DOC111_LISTING_REFERENCE='+JSON.stringify({windowId:listingProfile.windowId,...r})),onControl:c=>{if(c.kind==='COUNTS')console.log('DOC111_LISTING_COUNTS='+JSON.stringify({windowId:listingProfile.windowId,baseline:c.baseline,after:c.after}));if(['POSTFLIGHT','SOURCE_POSTFLIGHT'].includes(c.kind))console.log('DOC111_LISTING_CONTROL='+JSON.stringify({windowId:listingProfile.windowId,...c}));}});
+      const listing=require('./support/doc132-nombre-listado.cjs');
+      stage='REC';const result=await (diagnosticWindow?listing.runDiagnosticWindow:listing.runWindow)({auth,profile,bytes,manifest:listingProfile,authorization,query,onReference:r=>console.log('DOC111_LISTING_REFERENCE='+JSON.stringify({windowId:listingProfile.windowId,...r})),onControl:c=>{if(c.kind==='COUNTS')console.log('DOC111_LISTING_COUNTS='+JSON.stringify({windowId:listingProfile.windowId,baseline:c.baseline,after:c.after}));if(['POSTFLIGHT','SOURCE_POSTFLIGHT'].includes(c.kind))console.log('DOC111_LISTING_CONTROL='+JSON.stringify({windowId:listingProfile.windowId,...c}));}});
       budget.assertActive();if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==listingProfile.dllSha256)throw Error('DOC111_LISTING_RUNTIME_CHANGED');
       if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');
       console.log('DOC111_LISTING_RESULT='+JSON.stringify({...result,budget:budget.snapshot(),head:code.head,codeSha256:code.scopeSha256,driverSha256,dllSha256:listingProfile.dllSha256}));return;

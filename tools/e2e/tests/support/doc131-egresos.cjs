@@ -28,11 +28,12 @@ function readMaterial(m,p){
  validateWindow(m,p);const target=fs.realpathSync(m.fixturePath),bytes=fs.readFileSync(target);
  check(bytes.length===m.fixtureBytes&&sha(bytes)===m.fixtureSha256&&bytes.subarray(0,5).toString()==='%PDF-','FIXTURE_CHANGED');return bytes;
 }
-function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),maximumSessions=2}={}){
+function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),maximumSessions=2,maximumSelect=180}={}){
  check([1,2].includes(maximumSessions),'SESSION_LIMIT_INVALID');
+ check(Number.isInteger(maximumSelect)&&maximumSelect>0&&maximumSelect<=LIMITS.select,'SELECT_LIMIT_INVALID');
  const counts={http:0,select:0,sessions:0},contexts=[];let stopped=false,firstCode=null;
  const stop=code=>{stopped=true;firstCode=firstCode||code;onChange({...counts,stopped,firstCode});};
- function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=(key==='sessions'?maximumSessions:LIMITS[key])){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
+ function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=(key==='sessions'?maximumSessions:key==='select'?maximumSelect:LIMITS[key])){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
  const wrapped={newContext:async options=>{
   take('sessions');const context=await browser.newContext(options);contexts.push(context);
   await context.route('**/*',async route=>{

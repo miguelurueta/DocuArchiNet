@@ -5,6 +5,30 @@ const shared=require('../tools/e2e/tests/support/doc111-importacion-carpetas.cjs
 const window=()=>({version:1,issueKey:'DOC-132',windowId:'a'.repeat(32),actorRef:'141',ambitoRef:'2',dllSha256:'d'.repeat(64),sourceProfileId:'26',sourceVersionId:'40',originalName:'001-79-2026-CLIENTE.pdf',correctedName:'001-79-2026-CORREGIDO.pdf',listingName:'79-CLIENTE',motivo:'Prueba autorizada'});
 const profile=()=>({baseUrl:'https://localhost/GestionDocumental-Docuarchi.net/',module:'GESTOR',ignoreHttpsErrors:true,timeoutMilliseconds:300000,odbcDsn:'synthetic',docuarchiOdbcDsn:'synthetic',nivelRef:'7',versionId:'40',mode:'EXPEDIENTE',pdfFixture:'doc111-carga-individual.pdf',rootNames:['DOC132'+ 'a'.repeat(12)+'-20261202','UNUSED-NOT-SENT'],expectations:[0,1].map(()=>({codigo:'DOC132'+ 'a'.repeat(12),nombre:'DOC132'+ 'a'.repeat(12)+'-20261202',tipologiaId:'79',indices:[{referencia:'14',tipo:'TEXTO',valor:'CONFIRMED_EXPEDIENTE_ID'}]}))});
 const grant=()=>({environment:true,account:true,effects:true,discardable:true,select:true,tls:true,listingWindow:'a'.repeat(32)});
+test('DOC132 selector diagnostico exige productor nuevo y permiso exacto antes de efectos',async()=>{
+ assert.equal(runner.parseArgs(['--profile','fixture','--scenario','EXPEDIENTE','--listing-profile','window','--listing-diagnostic'])['listing-diagnostic'],true);
+ assert.throws(()=>runner.parseArgs(['--profile','fixture','--scenario','EXPEDIENTE','--listing-diagnostic']));
+ await assert.rejects(listing.runDiagnosticWindow({profile:profile(),manifest:window(),authorization:grant(),factories:{runListingWindow:()=>assert.fail('unauthorized effects')}}),/AUTHORIZATION_REQUIRED/);
+});
+test('DOC132 composicion diagnostica une rechazo, almacenamiento e historia en solo lectura',async()=>{
+ const events=[],observations=[],m=window(),p=profile(),authorization={...grant(),diagnosticFaultWindow:m.windowId};
+ const result=await listing.runDiagnosticWindow({auth:{},profile:p,bytes:Buffer.from('fixture'),manifest:m,authorization,query:()=>{},factories:{
+  createDriver:(a,profile,grant,options)=>{events.push(options.readOnly?'reader':'writer');assert.equal(grant.effects,!options.readOnly);return {refreshToken:async()=>{},request:async()=>{options.onObservation({operation:'AvanzarLote',ok:true,persistence:'REGISTRADO',operationId:'c'.repeat(32)});}};},
+  proveExpectedStaleCorrection:async args=>{observations.push(args.observations);return {operationId:'b'.repeat(32),loteId:'69',archivoId:'4135'};},
+  runListingWindow:async args=>{events.push('produce');await args.factories.beforeCorrection({driver:{},controls:{},correction:{},grant:authorization});await args.factories.createDriver({},p,authorization).request();return {loteId:'69',archivoId:'4135',versionId:'55',status:'PASS'};},
+  runReadWindow:async args=>{events.push('read');assert.equal(args.manifest.rechazoOperacionId,'b'.repeat(32));assert.equal(args.manifest.confirmacionOperacionId,'c'.repeat(32));assert.equal(args.manifest.expectedCause,'CONFLICTO_REVISION');assert.equal(args.manifest.producerWindowId,m.windowId);assert.notEqual(args.manifest.windowId,m.windowId);assert.equal(args.profile.versionId,'55');return {historyRead:true,reopenUnchanged:true,cursorVerified:true,businessUnchanged:true,expectedCauseVerified:true};}
+ }});
+ assert.deepEqual(events,['produce','writer','reader','read']);assert.equal(observations.length,1);assert.equal(result.diagnosticRejected,true);assert.equal(result.expectedCauseVerified,true);
+});
+test('DOC132 composicion diagnostica detiene primer fallo sin lector ni retry',async()=>{
+ let calls=0;await assert.rejects(listing.runDiagnosticWindow({profile:profile(),manifest:window(),authorization:{...grant(),diagnosticFaultWindow:window().windowId},factories:{runListingWindow:async()=>{calls++;throw Error('DOC111_EXPECTED_STOP');},createDriver:()=>assert.fail('unexpected reader')}}),/DOC111_EXPECTED_STOP/);assert.equal(calls,1);
+});
+test('DOC132 presupuesto diagnostico se limita a160 SELECT y rechaza ampliacion',async()=>{
+ const {createBudget}=require('../tools/e2e/tests/support/doc131-egresos.cjs');let calls=0;
+ const b=createBudget({},async()=>{calls++;return [];},{maximumSessions:1,maximumSelect:160});
+ try{for(let i=0;i<160;i++)await b.query('RA','SELECT 1',[]);await assert.rejects(b.query('RA','SELECT 1',[]),/LIMIT_SELECT/);assert.equal(calls,160);assert.equal(b.snapshot().stopped,true);}finally{b.dispose();}
+ assert.throws(()=>createBudget({},()=>{}, {maximumSelect:181}),/SELECT_LIMIT_INVALID/);
+});
 function storageContinuation(){const {m,p,a}=continuation();m.version=3;Object.assign(m.existing,{planId:'120',loteId:'67',archivoId:'4133',raizId:'90'});return {m,p,a};}
 function storageQuery(attempt=false){const base=continuationQuery();return async(origin,sql,args)=>{
  if(sql.includes('FROM expediente_archivo'))return [{total:'1'}];
