@@ -140,9 +140,9 @@ Public Partial Class CoordinadorImportacionCarpetas
             Dim guardado = _historicoDocumental(contexto, solicitud)
             salida = ProyectarDocumento(ultima, ultimoArchivo, solicitud, If(guardado, reserva), observado, False)
         Catch ex As Exception
+            DiagnosticoOperacionImportacion.RegistrarMotivo("LECTURA_POSTERIOR_DOCUMENTO_FALLIDA", "ALMACENAMIENTO", "LECTURA_FINAL_DOCUMENTO", ex:=ex)
             salida = ProyectarDocumento(vista, archivo, solicitud, reserva, observado, False)
-            'TODO(DIAG-IC-04): la lectura final fallida usa la vista anterior sin registrar ese fallo.
-            'Distinguir fallo de refresco de fallo de almacenamiento; conservar el resultado observado.
+            'DIAG-IC-04: la lectura fallida no sustituye el resultado observado.
         End Try
         If retenciones IsNot Nothing Then
             salida.ArchivosVerificados = New List(Of String)(retenciones.Resultado.ArchivosVerificados)

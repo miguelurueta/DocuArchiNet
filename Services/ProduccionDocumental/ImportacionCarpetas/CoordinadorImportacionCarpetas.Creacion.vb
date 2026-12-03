@@ -99,9 +99,9 @@ Public Partial Class CoordinadorImportacionCarpetas
             Dim guardado = _historicoDocumental(contexto, solicitud)
             salida = ProyectarCreacion(ultima, solicitud, If(guardado, reserva.Intento), resultado, False)
         Catch ex As Exception
+            DiagnosticoOperacionImportacion.RegistrarMotivo("LECTURA_POSTERIOR_CREACION_FALLIDA", "CREACION", "LECTURA_FINAL_CREACION", ex:=ex)
             salida = ProyectarCreacion(vista, solicitud, reserva.Intento, resultado, False)
-            'TODO(DIAG-IC-05): no queda causa del fallo de lectura final; se responde con la vista anterior.
-            'Registrar lectura posterior fallida sin convertir un resultado confirmado en rechazo de creacion.
+            'DIAG-IC-05: conservar el expediente observado aunque falle refrescar la vista.
         End Try
         Dim pruebas = If(retenciones Is Nothing, reserva, retenciones.Resultado)
         salida.ArchivosVerificados = New List(Of String)(pruebas.ArchivosVerificados)

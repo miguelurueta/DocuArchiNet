@@ -78,12 +78,14 @@ Public Partial Class CoordinadorImportacionCarpetas
                 If retenido Is Nothing OrElse retenido.StagingRef <> archivo.StagingRef OrElse retenido.BytesRecibidos <> archivo.BytesRecibidos OrElse retenido.ContenidoHash <> archivo.ContenidoHash Then Throw StagingCreacionIncierto()
                 salida.ArchivosVerificados.Add(archivo.ArchivoId)
             Catch ex As PerfilImportacionException When parcial AndAlso objetivo Is Nothing AndAlso {"RESULTADO_INCIERTO", "ARCHIVO_RECHAZADO", "CONTENIDO_DISTINTO"}.Contains(ex.Codigo)
-                'TODO(DIAG-IC-16): la lista parcial conserva archivoId pero pierde su motivo; el Catch general
-                'tambien reemplaza IO/permisos por capacidad no disponible. Retener motivo cerrado por archivo.
+                'DIAG-IC-16: conservar motivo por archivo autorizado sin omitirlo del inventario.
+                DiagnosticoOperacionImportacion.RegistrarMotivo("ORIGINAL_COMPROBACION_FALLIDA", If(objetivo Is Nothing, "CREACION", "ALMACENAMIENTO"), "VERIFICACION_ORIGINAL", "ARCHIVO:" & metadatos.ArchivoId, ex:=ex)
                 salida.ArchivosInciertos.Add(metadatos.ArchivoId)
             Catch ex As PerfilImportacionException
+                DiagnosticoOperacionImportacion.RegistrarMotivo("ORIGINAL_COMPROBACION_FALLIDA", If(objetivo Is Nothing, "CREACION", "ALMACENAMIENTO"), "VERIFICACION_ORIGINAL", "ARCHIVO:" & metadatos.ArchivoId, ex:=ex)
                 Throw
             Catch ex As Exception
+                DiagnosticoOperacionImportacion.RegistrarMotivo("ORIGINAL_COMPROBACION_FALLIDA", If(objetivo Is Nothing, "CREACION", "ALMACENAMIENTO"), "VERIFICACION_ORIGINAL", "ARCHIVO:" & metadatos.ArchivoId, codigo:="CAPACIDAD_NO_DISPONIBLE", ex:=ex)
                 Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el staging privado.")
             End Try
         Next

@@ -51,4 +51,45 @@ Orden sugerido:01–03 y12 para que Verificar intento explique por qué no resue
 
 ## Verificación de esta entrega
 
+## Matriz de implementación D-09 / RQ-09
+
+Ampliación posterior al registro de comentarios. Cada caso usa contexto autorizado sintético y conserva código principal, certeza, IDs y número de efectos salvo el diagnóstico aditivo. N=nativo en harness DOC110, H=captura/persistencia DOC131, B=Chromium DOC131/DOC120. La comprobación primaria de cada corrección se suma a las invariantes anteriores; riesgo y función constan en la tabla de hallazgos. No se presume ejecutado un caso por figurar aquí.
+
+| DIAG-IC | Fallo inyectado / entrada | Salida adicional esperada | Suite |
+|---|---|---|---|
+| 01 | Completar nombre/verificación lanza | Punto y causa de comprobación; resuelta=False | N/H |
+| 02 | Verificador Nothing/no confirmado | Motivo de resultado sin confirmar; no confirmación | N/H |
+| 03 | Guardar reconciliación pierde acuse | Motivo de checkpoint; lectura reconoce estado durable | N/H |
+| 04 | Lectura documental final cae tras confirmar | Causa de lectura posterior; guardado conservado | N/H/B |
+| 05 | Lectura de creación final cae | Causa de lectura posterior; expediente conservado | N/H |
+| 06 | Respuesta no YES o IDs incompletos | Motivos distintos de retorno de creación | N/H |
+| 07 | Comprobación de expediente False | Motivo de discrepancia de creación | N/H |
+| 08 | Acuse de creación Nothing/distinto | Motivo de acuse ausente/incompatible | N/H |
+| 09 | Acuse documental V1 Nothing/distinto | Motivo de acuse; un escritor | N/H |
+| 10 | Acuse documental V2 Nothing/distinto | Motivo de acuse; retorno durable intacto | N/H |
+| 11 | Cada familia de discrepancia física | Causa/campo lógico identificable sin valores | N/H |
+| 12 | Ciclo, elegibilidad o verificación distintos | Motivos por rama; resultado Nothing conservado | N/H |
+| 13 | Ausencia no probada/comprobación falsa | Motivos de evidencia distintos sin liberar reserva | N/H |
+| 14 | Copia completa y confirmación fallida | Motivo anterior a sustituir respuesta incierta | N/H |
+| 15 | Registro de fallo de recepción cae | Traza independiente con operación y etapa, sin recursión | N/H |
+| 16 | Original parcial rechazado o IO | Motivo y Campo ARCHIVO:id autorizado; mismo inventario | N/H/B |
+| 17 | Apertura, diario, eliminación o acuse fallan | Motivo de etapa y LIMPIEZA_NO_CONFIRMADA conservado | N/H |
+| 18 | Conexión/esquema o consulta fallan | Categoría segura y número técnico permitido; mismo rechazo | N/H |
+| 19 | Open/consulta/commit fallan | Etapa diferenciada; commit no implica rollback | N/H |
+| 20 | Documento persistido JSON inválido | Motivo de contrato inválido sin contenido del documento | N/H |
+| 21 | Timeout, driver, permisos, IO y desconocida | Categorías acreditadas; desconocida conserva fallback | H |
+| 22 | Guardar diagnóstico lanza | NO_CONFIRMADO y traza segura; negocio idéntico | H |
+| 23 | Instalar captura lanza | NO_DISPONIBLE y traza independiente | N/H |
+| 24 | Excepción administrativa | Registro seguro por operación y respuesta compatible | N/H |
+| 25 | Fila ausente/duplicada, anterior cambiado, UPDATE0 o lectura distinta | Subcausa cerrada con CONFLICTO_REVISION | N/H |
+| 26 | Retorno legacy parcial o causa interna no observable | Etapa acreditable y limitación explícita; escritor idéntico | N/H |
+
+Base ejecutada antes del producto sobre db4db700:2/2 nativas en `baseline-native.log` y41/41 cliente en `baseline-client.log`, dentro de `.tmp/doc132-diagnostico-20261203/`. Sin login, red autenticada, SQL real ni modificación de lotes del usuario.
+
+## Estado posterior de implementación
+
+DIAG-IC01–25 tienen implementación y casos observables en el harness existente; el detalle de cada rama, invariantes y resultados está en [acta de implementación](doc132-diagnosticos-implementacion-20261203.md). Los comentarios TODO de esos puntos pasan a referencias DIAG-IC resueltas en el código. DIAG-IC26 traduce nueve códigos exactos acreditados y declara los retornos no observables, pero el Catch del escritor compartido sigue ocultando su excepción original: tarea15.3 permanece pendiente de ampliar ese alcance. No se considera cerrado con el mensaje genérico.
+
+Resultado local:2/2 nativas,69/69 cliente/Chromium,41/41 protocolos E2E sin red y build aislado sin errores. La prueba real16.7 y su aceptación permanecen pendientes de una nueva ventana autorizada. Los resultados reales anteriores de DOC132 no cubren esta ampliación. No se ha escrito sobre lote68/archivo4134.
+
 Solo comentarios y este índice; ninguna instrucción ejecutable, contrato, predicado SQL, permiso, estado, retry o escritor modificado. Comprobación mecánica del diff: inserciones de comentarios exclusivamente en los18 archivos,26 IDs únicos consecutivos y2 resguardos; contenido ejecutable idéntico a HEAD base. `git diff --check` y sintaxis JS comprobados. No se requiere recompilar/activar IIS ni ejecutar E2E autenticada o SQL para estas anotaciones. Evidencia local excluida en `.tmp/revision-diagnosticos-20261203/`.

@@ -61,15 +61,20 @@ Public Partial Class CoordinadorImportacionCarpetas
             If PerfilImportacionJson.Escribir(guardia.Original) <> PerfilImportacionJson.Escribir(documento.Inicio.Original) Then Throw NoPermitida()
             ReautorizarFase(contexto, operacion.Lote.Snapshot.Configuracion)
             If documento.Fase = "PREPARADO" Then
-                'TODO(DIAG-IC-13): ausencia no acreditada y comprobacion positiva fallida usan NoPermitida.
-                'Distinguir rechazo de evidencia de recuperacion de conflicto de revision, sin liberar la reserva.
-                If Not puerto.Ausencia(comando) Then Throw NoPermitida()
+                'DIAG-IC-13: motivos distintos sin modificar el rechazo ni liberar la reserva.
+                If Not puerto.Ausencia(comando) Then
+                    DiagnosticoOperacionImportacion.RegistrarMotivo("AUSENCIA_DOCUMENTAL_NO_ACREDITADA", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION", codigo:="CONFLICTO_REVISION")
+                    Throw NoPermitida()
+                End If
             Else
                 If comando.NombreListadoDocumental IsNot Nothing Then
                     If puerto.CompletarNombreListado Is Nothing Then Throw NoPermitida()
                     puerto.CompletarNombreListado.Invoke(comando, resultado)
                 End If
-                If Not puerto.Comprobar(comando, PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))) Then Throw NoPermitida()
+                If Not puerto.Comprobar(comando, PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))) Then
+                    DiagnosticoOperacionImportacion.RegistrarMotivo("RECUPERACION_COMPROBACION_FALLIDA", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION", codigo:="CONFLICTO_REVISION")
+                    Throw NoPermitida()
+                End If
             End If
             guardia.Validar()
             ReautorizarFase(contexto, operacion.Lote.Snapshot.Configuracion)

@@ -75,6 +75,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
       const lease=await store.acquire({contractId:'doc131-history-window',scope:'local',role:'single-file',resourceKey:historyProfile.windowId,generation:historyProfile.windowId});
       await store.consume(lease,historyProfile.windowId);
       authorization.diagnosticWindow={...historyProfile,nivelRef:profile.nivelRef};
+      if(historyProfile.version===3)authorization.listingWindow=historyProfile.windowId;
     }
     if(diagnosticOnly){if(!authorization.environment||!authorization.account)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}
     else if(verifyLot||historyProfile){if(!authorization.environment||!authorization.account||!authorization.select||authorization.effects||authorization.discardable)throw new Error('DOC111_AUTHORIZATION_REQUIRED');}

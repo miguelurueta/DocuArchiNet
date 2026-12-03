@@ -134,19 +134,17 @@ Public Partial Class PerfilImportacionCatalogAdapter
     End Function
 
     Private Shared Function LeerAlmacenamientoConNombreListado(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, resultado As ResultadoEfectoImportacion, consultar As Func(Of String, String, Object(), DataTable), usarNombreListado As Boolean) As Boolean
-        'TODO(DIAG-IC-11): los Return False colapsan IDs, clasificacion, esquema, cardinalidad, nombres e indices.
-        'Identificar cada subcomprobacion con un codigo cerrado y campo logico; no publicar SQL ni valores.
-        'El adaptador ya registra COMPROBACION_DOCUMENTO_NO_COINCIDE, pero ese motivo no identifica el campo.
+        'DIAG-IC-11: conservar predicados y solo observar la subcomprobacion fallida.
         If comando Is Nothing OrElse consultar Is Nothing OrElse resultado Is Nothing Then Throw Invalida()
         comando.ValidarDatos(datos)
-        If Not ValidadorPerfilImportacion.ReferenciaValida(resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(resultado.InventarioId) Then Return False
+        If Not ValidadorPerfilImportacion.ReferenciaValida(resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(resultado.InventarioId) Then Return ComprobacionFallida("COMPROBACION_IDENTIDAD_NO_COINCIDE", "DOCUMENTO:IDENTIDAD")
         Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion, identidad = comando.Raiz.IdentidadExpediente
-        If resultado.OrigenGabinete <> c.OrigenGabinete OrElse resultado.GabineteId <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(identidad) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(comando.ValoresAlmacenamiento) Then Return False
-        If Not MySqlImportacionCarpetasRepository.LeerClasificacionExpedienteConocido(contexto, identidad, c, Function(sql, parametros) consultar("RA", sql, parametros)) Then Return False
+        If resultado.OrigenGabinete <> c.OrigenGabinete OrElse resultado.GabineteId <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(identidad) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(comando.ValoresAlmacenamiento) Then Return ComprobacionFallida("COMPROBACION_IDENTIDAD_NO_COINCIDE", "DOCUMENTO:IDENTIDAD")
+        If Not MySqlImportacionCarpetasRepository.LeerClasificacionExpedienteConocido(contexto, identidad, c, Function(sql, parametros) consultar("RA", sql, parametros)) Then Return ComprobacionFallida("COMPROBACION_CLASIFICACION_NO_COINCIDE", "DOCUMENTO:CLASIFICACION")
         Dim metadatosNombre = consultar("DA", ConsultaNombreDocumento(), New Object() {"@gabinete", c.GabineteId.Value, "@nombreGabinete", datos.GabineteNombre})
-        If metadatosNombre Is Nothing OrElse metadatosNombre.Rows.Count <> 1 OrElse Convert.ToString(metadatosNombre.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Return False
+        If metadatosNombre Is Nothing OrElse metadatosNombre.Rows.Count <> 1 OrElse Convert.ToString(metadatosNombre.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Return ComprobacionFallida("ESQUEMA_DOCUMENTAL_NO_VERIFICABLE", "DOCUMENTO:GABINETE")
         Dim nombrePresente = Not metadatosNombre.Rows(0).IsNull("DATA_TYPE"), visible = NombreDocumentoVisible(metadatosNombre.Rows(0))
-        If Not visible.HasValue OrElse (Not nombrePresente AndAlso visible.Value) Then Return False
+        If Not visible.HasValue OrElse (Not nombrePresente AndAlso visible.Value) Then Return ComprobacionFallida("CONFIGURACION_NOMBRE_NO_VERIFICABLE", "DOCUMENTO:NOMBRE_TECNICO")
         Dim parametrosSql As New List(Of Object) From {"@documento", resultado.DocumentoId, "@inventario", resultado.InventarioId, "@gabinete", c.GabineteId.Value}
         Dim campos = "g.ID AS documento,g.ID_INVENTARIO_DOCUMENTAL AS inventario,g.ID_EXPEDIENTE AS expediente,g.ID_USUARIO_GESTION AS usuario," & If(nombrePresente, "g.NOMBRE", "NULL") & " AS nombre,s.id_gabinete AS gabinete,r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AS documento_inventario,r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE AS expediente_inventario,r.ID_EMPRESA_DOCUMENTO AS empresa,r.ID_USUARIO_GESTION AS usuario_inventario,r.NOMBRE_GABINETE AS gabinete_nombre,r.ID_TIPO_DOCUMENTO AS tipologia,r.ID_CLASE_DOCUMENTO AS clase,r.SEGUNDO_NOMBRE_DOCUMENTO AS segundo_nombre,i.expediente_archivo_ID_EXPEDIENTE AS expediente_indice,i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL AS inventario_indice,i.segundo_nombre AS nombre_indice"
         campos &= ",g.DBT AS tipo_archivo,r.FORMATO AS formato_inventario,i.formato AS formato_indice"
@@ -161,15 +159,15 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim sqlDocumento = "SELECT " & campos & " FROM `" & datos.GabineteNombre & "` g INNER JOIN system1 s ON s.id_gabinete=@gabinete AND s.NOMBRE=@nombreGabinete INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=@documento AND g.ID_INVENTARIO_DOCUMENTAL=@inventario LIMIT 2"
         parametrosSql.AddRange(New Object() {"@nombreGabinete", datos.GabineteNombre})
         Dim filas = consultar("DA", sqlDocumento, parametrosSql.ToArray())
-        If filas Is Nothing OrElse filas.Rows.Count <> 1 Then Return False
+        If filas Is Nothing OrElse filas.Rows.Count <> 1 Then Return ComprobacionFallida("DOCUMENTO_NO_UNIVOCO", "DOCUMENTO:INCORPORACION")
         For Each columna In New String() {"nombre", "nombre_configuraciones", "nombre_visible"}
             If Not filas.Columns.Contains(columna) Then Throw Invalida()
         Next
         Dim configuracionesNombre = Convert.ToString(filas.Rows(0)("nombre_configuraciones"), CultureInfo.InvariantCulture)
         Dim nombreVisible = Convert.ToString(filas.Rows(0)("nombre_visible"), CultureInfo.InvariantCulture)
         If configuracionesNombre = "0" AndAlso nombreVisible = "-1" Then nombreVisible = "0"
-        If Not {"0", "1"}.Contains(configuracionesNombre) OrElse Not {"0", "1"}.Contains(nombreVisible) OrElse (configuracionesNombre = "0" AndAlso nombreVisible <> "0") Then Return False
-        If Not nombrePresente AndAlso nombreVisible = "1" Then Return False
+        If Not {"0", "1"}.Contains(configuracionesNombre) OrElse Not {"0", "1"}.Contains(nombreVisible) OrElse (configuracionesNombre = "0" AndAlso nombreVisible <> "0") Then Return ComprobacionFallida("CONFIGURACION_NOMBRE_NO_VERIFICABLE", "DOCUMENTO:NOMBRE_TECNICO")
+        If Not nombrePresente AndAlso nombreVisible = "1" Then Return ComprobacionFallida("CONFIGURACION_NOMBRE_NO_VERIFICABLE", "DOCUMENTO:NOMBRE_TECNICO")
         Dim nombreFisico = If(filas.Rows(0).IsNull("nombre"), "", Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture))
         Dim esperados As New Dictionary(Of String, String)(StringComparer.Ordinal) From {{"documento", resultado.DocumentoId}, {"inventario", resultado.InventarioId}, {"expediente", identidad.ExpedienteId}, {"usuario", contexto.UsuarioRef}, {"nombre", comando.NombreEfectivo}, {"gabinete", c.GabineteId.Value.ToString(CultureInfo.InvariantCulture)}, {"documento_inventario", resultado.DocumentoId}, {"expediente_inventario", identidad.ExpedienteId}, {"empresa", contexto.AmbitoRef}, {"usuario_inventario", contexto.UsuarioRef}, {"gabinete_nombre", datos.GabineteNombre}, {"tipologia", comando.TipologiaId}, {"clase", datos.ClaseDocumentoId}, {"segundo_nombre", comando.NombreEfectivo}, {"expediente_indice", identidad.ExpedienteId}, {"inventario_indice", resultado.InventarioId}, {"nombre_indice", comando.NombreEfectivo}}
         'Solo admitir vacio/NULL cuando el catalogo no lo incluye como visible.
@@ -184,9 +182,9 @@ Public Partial Class PerfilImportacionCatalogAdapter
         For Each par In esperados
             If Not filas.Columns.Contains(par.Key) Then Throw Invalida()
             If par.Value Is Nothing Then
-                If Not filas.Rows(0).IsNull(par.Key) Then Return False
+                If Not filas.Rows(0).IsNull(par.Key) Then Return ComprobacionFallida("VALOR_DOCUMENTAL_NO_COINCIDE", CampoComprobacion(par.Key, datos))
             Else
-                If filas.Rows(0).IsNull(par.Key) Then Return False
+                If filas.Rows(0).IsNull(par.Key) Then Return ComprobacionFallida("VALOR_DOCUMENTAL_NO_COINCIDE", CampoComprobacion(par.Key, datos))
                 Dim actual = Convert.ToString(filas.Rows(0)(par.Key), CultureInfo.InvariantCulture)
                 If par.Key.StartsWith("valor_", StringComparison.Ordinal) Then
                     Dim campo = datos.Campos(Integer.Parse(par.Key.Substring(6), CultureInfo.InvariantCulture))
@@ -196,13 +194,31 @@ Public Partial Class PerfilImportacionCatalogAdapter
                         'No normalizar texto/referencias: conservar sus ceros.
                         Dim numero As Decimal, esperado As Decimal
                         Dim estilo = NumberStyles.AllowLeadingSign Or NumberStyles.AllowDecimalPoint
-                        If Not Decimal.TryParse(actual, estilo, CultureInfo.InvariantCulture, numero) OrElse Not Decimal.TryParse(par.Value, estilo, CultureInfo.InvariantCulture, esperado) OrElse numero <> esperado Then Return False
+                        If Not Decimal.TryParse(actual, estilo, CultureInfo.InvariantCulture, numero) OrElse Not Decimal.TryParse(par.Value, estilo, CultureInfo.InvariantCulture, esperado) OrElse numero <> esperado Then Return ComprobacionFallida("VALOR_DOCUMENTAL_NO_COINCIDE", CampoComprobacion(par.Key, datos))
                         Continue For
                     End If
                 End If
-                If Not String.Equals(actual, par.Value, StringComparison.Ordinal) Then Return False
+                If Not String.Equals(actual, par.Value, StringComparison.Ordinal) Then Return ComprobacionFallida("VALOR_DOCUMENTAL_NO_COINCIDE", CampoComprobacion(par.Key, datos))
             End If
         Next
         Return True
+    End Function
+
+    Private Shared Function ComprobacionFallida(motivo As String, campo As String) As Boolean
+        DiagnosticoOperacionImportacion.RegistrarMotivo(motivo, "ALMACENAMIENTO", "VERIFICACION_DOCUMENTO", campo)
+        Return False
+    End Function
+    Private Shared Function CampoComprobacion(clave As String, datos As DatosAlmacenamientoImportacion) As String
+        If clave.StartsWith("valor_", StringComparison.Ordinal) Then Return "INDICE_GABINETE:" & datos.Campos(Integer.Parse(clave.Substring(6), CultureInfo.InvariantCulture)).Referencia
+        Select Case clave
+            Case "segundo_nombre" : Return "DOCUMENTO:NOMBRE_LISTADO"
+            Case "nombre" : Return "DOCUMENTO:NOMBRE_TECNICO"
+            Case "formato_indice", "formato_inventario", "tipo_archivo" : Return "DOCUMENTO:FORMATO"
+            Case "tipologia" : Return "TIPOLOGIA:TIPO_DOCUMENTAL"
+            Case "clase" : Return "DOCUMENTO:CLASIFICACION"
+            Case "gabinete", "gabinete_nombre" : Return "DOCUMENTO:GABINETE"
+            Case "nombre_indice", "expediente_indice", "inventario_indice" : Return "DOCUMENTO:INCORPORACION"
+            Case Else : Return "DOCUMENTO:IDENTIDAD"
+        End Select
     End Function
 End Class

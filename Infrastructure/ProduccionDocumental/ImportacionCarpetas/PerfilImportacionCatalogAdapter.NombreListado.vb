@@ -85,25 +85,28 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim parametros As Object() = {"@documento", resultado.DocumentoId, "@inventario", resultado.InventarioId, "@empresa", comando.Contexto.AmbitoRef, "@usuario", comando.Contexto.UsuarioRef, "@expediente", comando.Raiz.IdentidadExpediente.ExpedienteId, "@gabinete", comando.Snapshot.Configuracion.GabineteId.Value, "@nombreGabinete", datos.GabineteNombre}
         Dim sql = "SELECT r.SEGUNDO_NOMBRE_DOCUMENTO AS nombre FROM registro_producion_documental r INNER JOIN `" & datos.GabineteNombre & "` g ON g.ID=r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AND g.ID_INVENTARIO_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL INNER JOIN system1 s ON s.NOMBRE=r.NOMBRE_GABINETE AND s.id_gabinete=@gabinete INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL AND i.expediente_archivo_ID_EXPEDIENTE=@expediente WHERE r.ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND r.ID_EMPRESA_DOCUMENTO=@empresa AND r.ID_USUARIO_GESTION=@usuario AND g.ID_USUARIO_GESTION=@usuario AND g.ID_EXPEDIENTE=@expediente AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND r.NOMBRE_GABINETE=@nombreGabinete LIMIT 2 FOR UPDATE"
         Dim filas = consultar(sql, parametros)
-        If filas Is Nothing OrElse filas.Rows.Count <> 1 OrElse Not filas.Columns.Contains("nombre") OrElse filas.Rows(0).IsNull("nombre") Then Throw NombreListadoConflicto()
+        If filas Is Nothing OrElse filas.Rows.Count = 0 Then Throw NombreListadoConflicto("NOMBRE_LISTADO_FILA_AUSENTE")
+        If filas.Rows.Count <> 1 Then Throw NombreListadoConflicto("NOMBRE_LISTADO_FILA_DUPLICADA")
+        If Not filas.Columns.Contains("nombre") OrElse filas.Rows(0).IsNull("nombre") Then Throw NombreListadoConflicto("NOMBRE_LISTADO_LECTURA_NO_COINCIDE")
         Dim actual = Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture)
         If String.Equals(actual, comando.NombreListadoDocumental, StringComparison.Ordinal) Then Return False
-        If Not String.Equals(actual, intencion.Anterior, StringComparison.Ordinal) Then Throw NombreListadoConflicto()
+        If Not String.Equals(actual, intencion.Anterior, StringComparison.Ordinal) Then Throw NombreListadoConflicto("NOMBRE_LISTADO_ANTERIOR_CAMBIADO")
         Dim argumentos = parametros.Concat(New Object() {"@anterior", intencion.Anterior, "@objetivo", comando.NombreListadoDocumental}).ToArray()
         Dim relaciones = " AND EXISTS(SELECT 1 FROM `" & datos.GabineteNombre & "` g INNER JOIN system1 s ON s.NOMBRE=@nombreGabinete AND s.id_gabinete=@gabinete INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND i.expediente_archivo_ID_EXPEDIENTE=@expediente WHERE g.ID=@documento AND g.ID_INVENTARIO_DOCUMENTAL=@inventario AND g.ID_EXPEDIENTE=@expediente AND g.ID_USUARIO_GESTION=@usuario)"
         'Comparar bytes de la misma codificacion: latin1 y utf8 representan
         'la misma tilde con bytes distintos. Mantener igualdad exacta, incluidos
         'mayusculas, acentos y espacios; no usar la collation de la columna.
-        If ejecutar("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@nombreGabinete AND CAST(CONVERT(SEGUNDO_NOMBRE_DOCUMENTO USING utf8) AS BINARY)=CAST(CONVERT(@anterior USING utf8) AS BINARY)" & relaciones, argumentos) <> 1 Then Throw NombreListadoConflicto()
+        If ejecutar("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@nombreGabinete AND CAST(CONVERT(SEGUNDO_NOMBRE_DOCUMENTO USING utf8) AS BINARY)=CAST(CONVERT(@anterior USING utf8) AS BINARY)" & relaciones, argumentos) <> 1 Then Throw NombreListadoConflicto("NOMBRE_LISTADO_ACTUALIZACION_RECHAZADA")
         filas = consultar(sql, parametros)
-        If filas Is Nothing OrElse filas.Rows.Count <> 1 OrElse filas.Rows(0).IsNull("nombre") OrElse Not String.Equals(Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture), comando.NombreListadoDocumental, StringComparison.Ordinal) Then Throw NombreListadoConflicto()
+        If filas Is Nothing OrElse filas.Rows.Count <> 1 OrElse filas.Rows(0).IsNull("nombre") OrElse Not String.Equals(Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture), comando.NombreListadoDocumental, StringComparison.Ordinal) Then Throw NombreListadoConflicto("NOMBRE_LISTADO_LECTURA_NO_COINCIDE")
         Return True
     End Function
 
-    Private Shared Function NombreListadoConflicto() As PerfilImportacionException
-        'TODO(DIAG-IC-25): motivo ya visible, pero fila ausente/duplicada, nombre cambiado, UPDATE=0
-        'y lectura posterior discrepante siguen compartiendo una causa. Registrar subcomprobacion cerrada.
-        Return DiagnosticoOperacionImportacion.Fallo("CONFLICTO_REVISION", "almacenamiento", "NOMBRE_LISTADO_NO_CONFIRMADO")
+    Private Shared Function NombreListadoConflicto(Optional motivo As String = "NOMBRE_LISTADO_NO_CONFIRMADO") As PerfilImportacionException
+        'DIAG-IC-25: subcausa cerrada; codigo principal y CAS conservados.
+        Dim fallo = DirectCast(DiagnosticoOperacionImportacion.Fallo("CONFLICTO_REVISION", "almacenamiento", "NOMBRE_LISTADO_NO_CONFIRMADO"), ConfiguracionPerfilImportacionException)
+        If motivo <> "NOMBRE_LISTADO_NO_CONFIRMADO" Then fallo.Incidencias.Add(DiagnosticoOperacionImportacion.Incidencia("DOCUMENTO:NOMBRE_LISTADO", motivo))
+        Return fallo
     End Function
     Friend Function CapacidadNombreListado(comando As ComandoAlmacenamientoCarpetas) As String
         If comando Is Nothing OrElse comando.NombreListadoDocumental Is Nothing Then Throw NombreListadoNoDisponible()

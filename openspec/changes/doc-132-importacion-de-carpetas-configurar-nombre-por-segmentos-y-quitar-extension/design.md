@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
 # DOC-132 — Diseño de nombre del listado documental
 
 ## Contexto y alcance
@@ -179,3 +179,19 @@ Contrato concreto del preflight: el parcial nuevo obtiene, por los puertos de co
 Ampliar harness DOC110 real y sus casos C#/VB, editor/Chromium controlado y runner DOC111 para E2E futura. Separar esperados del nombre técnico/inventario en controles DOC117/DOC130; no invalidar modos anteriores. Ninguna ventana anterior, cuenta o lote consumido se reutiliza para efectos. No login, reintentos automáticos, DDL, despliegue ni E2E real por este refinamiento.
 
 Rollback de configuración: publicar una nueva versión sin la propiedad solo afecta planes nuevos. Planes existentes conservan objetivo y su fase de recuperación; no borrar pruebas/intenciones ni revertir nombres ya aplicados. Retirar código requiere resolver operaciones configuradas en curso previamente. Sin DDL previsto, no se solicita al usuario crear tablas en esta etapa.
+
+## D-09 — Diagnóstico verificable sin modificar el efecto
+
+Ampliación solicitada el 2026-12-03 para DIAG-IC-01 a DIAG-IC-26. Origen contractual: RQ-09. La matriz de aceptación está en `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/revision-errores-indeterminados-20261203.md`. No se modifica la fuente Jira histórica ni se atribuye este alcance a la entrega original.
+
+Reutilizar `incidencias`, `puntos`, `operacionId`, referencias autorizadas y certeza de DOC131. No añadir endpoints, DTO públicos, DDL, estados, permisos o un ejecutor. Los motivos nuevos pertenecen al catálogo cerrado VB/JS y cada frase explica el fallo y la acción sin SQL, rutas, valores de índices, credenciales ni mensajes libres del escritor. El código principal, valor booleano/Nothing, elegibilidad y transiciones existentes se conservan; el diagnóstico es una observación adicional y no concede reintento o confirmación. La captura conserva su primera causa y puede agregar puntos/motivos posteriores dentro de sus límites. Las denegaciones mantienen el filtro de detalles.
+
+Registrar motivos también en ramas sin excepción: retorno no confirmado/IDs incompletos, comprobación falsa y acuse ausente o incompatible. En reconciliación y lecturas posteriores distinguir fallo de comprobación, checkpoint y refresco, conservando los IDs y cualquier efecto confirmado. Las subcomprobaciones físicas informan campos lógicos de un catálogo cerrado, nunca valores. En originales parciales se permite usar el Campo existente `ARCHIVO:<id autorizado>` para asociar la incidencia a su archivo; se valida su formato y se presenta como referencia, no como nombre o ruta libre.
+
+La clasificación técnica distingue timeout, acceso al sistema de archivos, IO y driver mediante tipos/códigos conocidos. No adivinar una causa interna de una excepción desconocida ni analizar Exception.Message. En el repositorio se observa la fase y el número permitido del driver antes de traducir el error, manteniendo su traducción pública. Fallo durante commit conserva incertidumbre: ninguna excepción demuestra rollback.
+
+Separar el observador de captura del canal de traza técnica existente. Si falla guardar un diagnóstico, instalar la captura o registrar un fallo de recepción, la traza independiente recibe operación, fase/punto y categoría/código técnico permitido. No consulta negocio, no vuelve al repositorio caído ni altera la respuesta; su propio fallo se contiene. La traza no publica contenido técnico en la interfaz. El usuario conserva la referencia y el estado de persistencia aun si la historia no pudo guardarse.
+
+El adaptador legacy solo puede afirmar etapas y causas respaldadas por su retorno, IDs o excepciones estructuradas. `workflow/ClassAlmacenamiento.vb` y sus firmas permanecen idénticos; si una causa interna no es observable sin modificar ese escritor compartido, DIAG-IC-26 conserva esa dependencia explícita. Cortes de red/proceso no garantizan un diagnóstico persistido y requieren consultar el mismo intento. Nunca presentar la falta de evidencia como causa exacta conocida.
+
+Verificación: línea base sobre db4db700 (2/2 nativas y41/41 cliente); casos nuevos por frontera antes de producto; comparación de certeza/códigos/IDs/escrituras y exclusión de marcadores privados. La E2E futura reutiliza DOC111/131/132 en ventana nueva autorizada, sin afectar lotes del usuario, con primer fallo inesperado detiene y sin retry. No trasladar PASS de la entrega original a esta ampliación.

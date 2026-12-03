@@ -9,3 +9,9 @@
 Se reutilizan contratos de perfil/plan y endpoints de ensayo, preparación y recuperación; no se publica un endpoint de nombre libre ni otra reserva documental. El escritor usa DA y el listado RA: se exige identidad física acreditada, tabla base InnoDB y capacidad de longitud/charset. CHAR con espacios finales se rechaza porque no satisface la comparación exacta; VARCHAR/TEXT mantienen esos espacios. Sin correspondencia demostrada se bloquea antes del escritor. La calificación real pasó en esta instalación; el título se comprobó por sus IDs en RA/DA.
 
 [Verificación final y límites](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-verificacion-final-20261202.md).45/45 tareas; configuración y planes históricos conservados, sin DDL.
+
+## Ampliación de diagnóstico — 2026-12-03
+
+No cambian firmas ASMX, DTO públicos, SQL literal, tablas ni permisos. Se amplían catálogos de causas/puntos y el Campo existente admite referencias lógicas DOCUMENTO y ARCHIVO:id autorizado. El adaptador traduce solo nueve códigos exactos ya emitidos; no interpreta texto libre. El lector E2E existente admite ventana DOC132 versión3 cerrada y el rechazo planificado exige diagnosticFaultWindow específico antes de producir efectos.
+
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.

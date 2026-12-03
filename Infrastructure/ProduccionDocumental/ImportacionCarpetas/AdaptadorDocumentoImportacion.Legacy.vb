@@ -39,9 +39,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         comando.ValidarDatos(datos)
         Dim campos = datos.Campos.Where(Function(c) Not ComandoAlmacenamientoCarpetas.EsCampoAutomatico(c.Nombre)).Select(Function(c) New CDcamposAsignaAlmacenamiento With {.NombreCampoGabinete = c.Nombre, .ValorCampoGabinete = c.Valor}).ToList()
         Dim documentoId As Integer = 0, estructura As stru_datos_image_lista = Nothing
-        'TODO(DIAG-IC-26): el limite legacy entrega texto/IDs, no una causa estructurada de sus pasos internos.
-        'El adaptador ya distingue retorno no confirmado/incompleto; revisar el escritor compartido antes de
-        'ampliar ese contrato. No publicar su texto libre ni llamarlo otra vez para obtener un diagnostico.
+        'TODO(DIAG-IC-26): codigos literales traducidos; el detalle del Catch interno sigue protegido.
         Try
             salida.Respuesta = New ClassAlmacenamiento().AlmacenamientoDocumentoProduccionDocumental(
                 NombreGabinete:=datos.GabineteNombre, RutaArchivoAlmacenar:=copia, NombreDocumento:=comando.NombreEfectivo,
@@ -54,4 +52,5 @@ Public Partial Class AdaptadorDocumentoImportacion
             salida.NombreArchivo = estructura.nombre_archivo : salida.GabineteNombre = estructura.nombre_gabinete
         End Try
     End Sub
+
 End Class

@@ -439,6 +439,61 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Case "COMPROBACION_DOCUMENTO_NO_COINCIDE" : Return "El documento se creó, pero su comprobación final no coincide con los datos confirmados. Conserva el intento y revisa el diagnóstico; no vuelvas a almacenar."
             Case "RETORNO_DOCUMENTAL_NO_CONFIRMADO" : Return "El guardado no devolvió una confirmación válida. Puede haber creado registros; comprueba el mismo intento antes de repetir."
             Case "RETORNO_DOCUMENTAL_INCOMPLETO" : Return "El guardado devolvió referencias incompletas o distintas del documento solicitado. Conserva el intento para comprobar lo que alcanzó a registrarse."
+            Case "FALLO_TIEMPO_ESPERA" : Return "Se agotó el tiempo de espera de una dependencia. Consulta el mismo intento antes de repetir la operación."
+            Case "FALLO_PERMISO_ARCHIVO" : Return "El servidor no pudo acceder al archivo con sus permisos actuales. Solicita revisar el acceso y conserva la referencia del intento."
+            Case "FALLO_ENTRADA_SALIDA" : Return "No se pudo completar el acceso al archivo. Comprueba su disponibilidad y consulta el mismo intento antes de repetir."
+            Case "FALLO_BASE_DATOS" : Return "No se pudo completar el acceso a los datos. Conserva la referencia y consulta el mismo intento antes de repetir."
+            Case "RECONCILIACION_COMPROBACION_FALLIDA" : Return "No se pudo terminar la verificación del intento. Revisa las incidencias de esta comprobación; no vuelvas a almacenar el archivo."
+            Case "RECONCILIACION_SIN_CONFIRMACION" : Return "La comprobación no confirmó el resultado del intento. Conserva su referencia y revisa la causa indicada; no repitas el guardado."
+            Case "RECONCILIACION_NO_ELEGIBLE" : Return "La evidencia actual no permite verificar este intento. Actualiza su estado y revisa las acciones disponibles."
+            Case "RECONCILIACION_CICLO_NO_COINCIDE" : Return "El ciclo del expediente no coincide con la evidencia del intento. Solicita revisar esa relación antes de continuar."
+            Case "CHECKPOINT_RECONCILIACION_NO_CONFIRMADO" : Return "No se recibió confirmación del registro de la verificación. Consulta el mismo intento; su resultado pudo quedar guardado."
+            Case "LECTURA_POSTERIOR_DOCUMENTO_FALLIDA" : Return "No se pudo consultar el estado posterior al guardado. Se conserva el resultado observado; actualiza el mismo lote sin repetir el almacenamiento."
+            Case "LECTURA_POSTERIOR_CREACION_FALLIDA" : Return "No se pudo consultar el estado posterior a crear el expediente. Se conserva el resultado observado; actualiza el mismo lote sin repetir la creación."
+            Case "RETORNO_CREACION_NO_CONFIRMADO" : Return "La creación del expediente no devolvió una confirmación válida. Verifica el mismo intento antes de crear otro expediente."
+            Case "RETORNO_CREACION_INCOMPLETO" : Return "La creación devolvió identificadores incompletos del expediente o su relación. Conserva el intento para comprobar lo que quedó registrado."
+            Case "COMPROBACION_CREACION_NO_COINCIDE" : Return "El expediente no superó su comprobación final. Verifica sus relaciones con el mismo intento; no vuelvas a crearlo."
+            Case "ACUSE_CREACION_AUSENTE" : Return "No llegó la confirmación del registro del resultado de creación. Consulta el mismo intento antes de repetir la creación."
+            Case "ACUSE_CREACION_INCOMPATIBLE" : Return "La confirmación recibida no coincide con el resultado de creación. Conserva la referencia y verifica el mismo intento."
+            Case "ACUSE_DOCUMENTO_AUSENTE" : Return "No llegó la confirmación del registro del resultado documental. Consulta el mismo intento; no vuelvas a almacenar el PDF."
+            Case "ACUSE_DOCUMENTO_INCOMPATIBLE" : Return "La confirmación recibida no coincide con el resultado documental. Conserva la referencia y verifica el mismo intento."
+            Case "COMPROBACION_IDENTIDAD_NO_COINCIDE" : Return "Las referencias del documento no coinciden con el intento confirmado. Solicita revisar sus relaciones; no repitas el guardado."
+            Case "COMPROBACION_CLASIFICACION_NO_COINCIDE" : Return "La clasificación del expediente no coincide con la confirmada. Solicita revisar esa clasificación antes de continuar."
+            Case "ESQUEMA_DOCUMENTAL_NO_VERIFICABLE" : Return "No se pudo comprobar la estructura requerida del gabinete. Solicita revisar su configuración antes de continuar."
+            Case "DOCUMENTO_NO_UNIVOCO" : Return "No se encontró una única relación entre documento, inventario y expediente. Conserva las referencias y solicita revisar esa relación."
+            Case "CONFIGURACION_NOMBRE_NO_VERIFICABLE" : Return "La configuración del nombre del gabinete no permite comprobar el documento. Solicita revisar su configuración; no repitas el guardado."
+            Case "VALOR_DOCUMENTAL_NO_COINCIDE" : Return "Un dato del documento no coincide con el valor confirmado. Revisa el campo indicado y verifica el mismo intento sin volver a almacenar."
+            Case "AUSENCIA_DOCUMENTAL_NO_ACREDITADA" : Return "No se pudo demostrar que la ejecución no hubiera creado un documento. Conserva la reserva y verifica el mismo intento antes de repetir."
+            Case "RECUPERACION_COMPROBACION_FALLIDA" : Return "El documento no superó la comprobación para recuperarlo. Revisa las incidencias del mismo intento; no vuelvas a almacenar."
+            Case "RECEPCION_CONFIRMACION_FALLIDA" : Return "No se pudo confirmar la recepción del PDF. La copia puede estar guardada; consulta el mismo archivo antes de enviarlo otra vez."
+            Case "REGISTRO_FALLO_RECEPCION_NO_CONFIRMADO" : Return "No se pudo registrar el fallo de recepción. Se conserva el archivo y su referencia para comprobar el mismo intento."
+            Case "ORIGINAL_COMPROBACION_FALLIDA" : Return "No se pudo comprobar el original de este archivo. Revisa su disponibilidad o las acciones actuales para continuar con los demás."
+            Case "LIMPIEZA_APERTURA_FALLIDA" : Return "No se pudo abrir el original para la limpieza. Revisa su disponibilidad; el documento almacenado conserva su identidad."
+            Case "LIMPIEZA_DIARIO_FALLIDO" : Return "No se pudo confirmar la autorización de limpieza. Consulta su estado antes de intentar retirar el original otra vez."
+            Case "LIMPIEZA_ELIMINACION_FALLIDA" : Return "No se confirmó la retirada del original. Consulta su estado; no repitas la eliminación automáticamente."
+            Case "LIMPIEZA_ACUSE_FALLIDO" : Return "No se confirmó el registro final de limpieza. El original pudo retirarse; consulta el mismo archivo antes de repetir."
+            Case "ESQUEMA_CONTROL_NO_DISPONIBLE" : Return "No se pudo comprobar la estructura de control de importación. Solicita revisar su disponibilidad y conserva la referencia."
+            Case "CONSULTA_CONTROL_FALLIDA" : Return "No se pudo completar una consulta de control de importación. Actualiza el estado del mismo lote antes de repetir una operación."
+            Case "APERTURA_CONTROL_FALLIDA" : Return "No se pudo abrir el acceso al control de importación. Solicita revisar su disponibilidad antes de continuar."
+            Case "OPERACION_CONTROL_FALLIDA" : Return "No se pudo completar la operación de control de importación. Consulta el mismo intento para conocer lo que quedó registrado."
+            Case "COMMIT_CONTROL_NO_CONFIRMADO" : Return "No se recibió confirmación de la transacción de control. Su resultado pudo quedar guardado; consulta el mismo intento antes de repetir."
+            Case "CONTRATO_PERSISTIDO_INVALIDO" : Return "La información guardada de esta importación no cumple el formato esperado. Conserva la referencia y solicita revisar su compatibilidad."
+            Case "NOMBRE_LISTADO_FILA_AUSENTE" : Return "No se encontró la relación documental necesaria para asignar el nombre del listado. Verifica las referencias del mismo intento."
+            Case "NOMBRE_LISTADO_FILA_DUPLICADA" : Return "Se encontró más de una relación documental al asignar el nombre. Solicita revisar la duplicidad; no vuelvas a almacenar."
+            Case "NOMBRE_LISTADO_ANTERIOR_CAMBIADO" : Return "El nombre actual cambió respecto de la intención registrada. Revisa ese cambio antes de verificar el mismo intento."
+            Case "NOMBRE_LISTADO_ACTUALIZACION_RECHAZADA" : Return "La asignación del nombre no afectó exactamente al registro esperado. Verifica el mismo intento y sus relaciones; no vuelvas a almacenar."
+            Case "NOMBRE_LISTADO_LECTURA_NO_COINCIDE" : Return "La lectura posterior no confirmó el nombre del listado previsto. Verifica el mismo intento; el cambio pudo quedar pendiente."
+            Case "LIMITE_LEGACY_NO_DETALLADO" : Return "El guardado anterior no entregó una causa interna verificable. Se conservan sus referencias; verifica el mismo intento antes de repetir."
+            Case "LEGACY_ARCHIVO_NO_DISPONIBLE" : Return "El guardado no pudo acceder a su copia de trabajo. Comprueba el mismo intento y la disponibilidad del archivo antes de repetir."
+            Case "LEGACY_EXPEDIENTE_INVALIDO" : Return "El guardado rechazó el expediente de destino. Solicita revisar su identificación y relación con el mismo intento."
+            Case "LEGACY_CONTEXTO_INVALIDO" : Return "El guardado rechazó el contexto documental. Actualiza el estado y solicita revisar sus relaciones antes de continuar."
+            Case "LEGACY_CLASE_DOCUMENTAL_INVALIDA" : Return "El guardado no pudo resolver la clase documental requerida. Solicita revisar ese catálogo y verifica el mismo intento."
+            Case "LEGACY_FECHA_INVALIDA" : Return "El guardado rechazó la fecha documental. Solicita revisar su formato y verifica el mismo intento antes de repetir."
+            Case "LEGACY_INDICE_GABINETE_INVALIDO" : Return "El guardado rechazó la configuración o los valores de índices del gabinete. Revisa sus incidencias y verifica el mismo intento."
+            Case "LEGACY_EXTENSION_INVALIDA" : Return "El guardado rechazó el formato del archivo. Solicita revisar el catálogo de extensiones y verifica el mismo intento."
+            Case "LEGACY_PERSISTENCIA_RECHAZADA" : Return "El escritor rechazó el registro del documento. Puede haber dejado registros parciales; verifica el mismo intento sin volver a almacenar."
+            Case "LEGACY_ALMACENAMIENTO_RECHAZADO" : Return "El escritor informó un fallo de almacenamiento sin detalle interno. Conserva las referencias y verifica el mismo intento antes de repetir."
+            Case "CAPTURA_DIAGNOSTICO_NO_DISPONIBLE" : Return "No se pudo iniciar el registro de diagnóstico. Conserva la referencia de operación y consulta el estado antes de repetir."
             Case "ORIGINAL_REQUERIDO" : Return "Falta el PDF original de un archivo pendiente. Vincúlalo al mismo archivo y pulsa Continuar importación; seleccionarlo no lo envía."
             Case "SIN_AVANCE_DISPONIBLE" : Return "El estado consultado no permite iniciar otra fase. Revisa los pendientes y sus requisitos en el mismo lote."
             Case "REVISION_TAMANO_EXCEDIDO" : Return "Los datos necesarios para preparar esta revisión superan el tamaño que admite el servicio de importación."
@@ -459,6 +514,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         Return New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {Incidencia(campo, motivo, longitud, maximo)}, codigo)
     End Function
     Public Shared Function CampoSeguro(campo As String) As String
+        If {"DOCUMENTO:IDENTIDAD", "DOCUMENTO:NOMBRE_TECNICO", "DOCUMENTO:NOMBRE_LISTADO", "DOCUMENTO:FORMATO", "DOCUMENTO:CLASIFICACION", "DOCUMENTO:GABINETE", "DOCUMENTO:INCORPORACION"}.Contains(campo) Then Return campo
+        If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\AARCHIVO:[1-9][0-9]{0,9}\z") AndAlso ValidadorPerfilImportacion.ReferenciaValida(campo.Substring(8)) Then Return campo
         If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\A(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)\z") Then Return campo
         Return "seleccion"
     End Function
@@ -490,10 +547,24 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         Catch
         End Try
         Try
+            Dim detalle = TryCast(ex, ConfiguracionPerfilImportacionException)
+            If detalle IsNot Nothing AndAlso System.Web.HttpContext.Current IsNot Nothing Then
+                Dim publica As New RespuestaPerfilImportacion()
+                Publicar(publica, detalle)
+                System.Web.HttpContext.Current.Items("DOC120_INCIDENCIAS") = publica.incidencias
+            End If
+        Catch
+        End Try
+        RegistrarTecnico(ex, fase, operacionId, punto)
+    End Sub
+
+    'Canal independiente: no vuelve a la captura ni al repositorio de diagnostico.
+    Public Shared Sub RegistrarTecnico(ex As Exception, fase As String, Optional operacionId As String = Nothing, Optional punto As String = "ENTRADA")
+        Try
             If operacionId Is Nothing AndAlso System.Web.HttpContext.Current IsNot Nothing Then operacionId = TryCast(System.Web.HttpContext.Current.Items("DOC120_OPERACION"), String)
             If operacionId Is Nothing OrElse Not System.Text.RegularExpressions.Regex.IsMatch(operacionId, "\A[0-9a-f]{32}\z") Then Return
             If Not {"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "OPERATIVA"}.Contains(fase) Then fase = "OPERATIVA"
-            If Not {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO"}.Contains(punto) Then punto = "ENTRADA"
+            punto = PuntoSeguro(punto)
             Dim tipo = If(TypeOf ex Is PerfilImportacionException, "RECHAZO_CONTROLADO", If(TypeOf ex Is IO.IOException, "IO_EXCEPTION", "EXCEPTION"))
             Dim registro = "DOC120 operacion=" & operacionId & " fase=" & fase & " punto=" & punto & " captura=" & tipo
             registro &= " version=" & GetType(DiagnosticoOperacionImportacion).Assembly.GetName().Version.ToString()
@@ -509,7 +580,6 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             If detalle IsNot Nothing AndAlso System.Web.HttpContext.Current IsNot Nothing Then
                 Dim publica As New RespuestaPerfilImportacion()
                 Publicar(publica, detalle)
-                System.Web.HttpContext.Current.Items("DOC120_INCIDENCIAS") = publica.incidencias
                 For Each item In publica.incidencias.Take(5)
                     If Texto(item.Codigo) <> Texto(Nothing) Then registro &= " causa=" & item.Codigo
                 Next
@@ -522,6 +592,35 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
                 End Try
             Next
         Catch
+        End Try
+    End Sub
+
+    Public Shared Function MotivoTecnico(ex As Exception) As String
+        If TypeOf ex Is TimeoutException Then Return "FALLO_TIEMPO_ESPERA"
+        If TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is System.Security.SecurityException Then Return "FALLO_PERMISO_ARCHIVO"
+        If TypeOf ex Is System.Data.Odbc.OdbcException OrElse TypeOf ex Is MySql.Data.MySqlClient.MySqlException Then Return "FALLO_BASE_DATOS"
+        If TypeOf ex Is IO.IOException Then Return "FALLO_ENTRADA_SALIDA"
+        Return Nothing
+    End Function
+
+    'Observacion aditiva. Nunca se utiliza este metodo para conceder estados o reintentos.
+    Public Shared Sub RegistrarMotivo(motivo As String, fase As String, punto As String, Optional campo As String = "seleccion", Optional codigo As String = Nothing, Optional ex As Exception = Nothing)
+        Try
+            Dim rechazo = TryCast(ex, PerfilImportacionException)
+            If rechazo IsNot Nothing AndAlso {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(rechazo.Codigo) Then Return
+            Dim incidencias As New List(Of IncidenciaPerfilImportacion) From {Incidencia(CampoSeguro(campo), motivo)}
+            If rechazo IsNot Nothing Then
+                If codigo Is Nothing Then codigo = rechazo.Codigo
+                Dim publica As New RespuestaPerfilImportacion()
+                Publicar(publica, rechazo)
+                incidencias.AddRange(publica.incidencias)
+            End If
+            Dim tecnico = MotivoTecnico(ex)
+            If tecnico IsNot Nothing Then incidencias.Add(Incidencia(CampoSeguro(campo), tecnico))
+            Registrar(New ConfiguracionPerfilImportacionException(incidencias, If(codigo, "RESULTADO_INCIERTO")), fase, punto:=punto)
+            If ex IsNot Nothing Then RegistrarTecnico(ex, fase, punto:=punto)
+        Catch
+            'El diagnostico no sustituye el resultado ni consulta otra vez el recurso.
         End Try
     End Sub
     Public Shared Sub Adjuntar(salida As RespuestaPerfilImportacion)

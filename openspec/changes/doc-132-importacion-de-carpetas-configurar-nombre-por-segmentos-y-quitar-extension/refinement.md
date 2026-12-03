@@ -25,6 +25,12 @@ PerfilImportacionJson usa JSON ASCII cerrado y huellas deterministas. ValoresEle
 
 ## Requisitos verificables
 
+Ampliación solicitada el2026-12-03: D-09 — Diagnóstico verificable sin modificar el efecto. Identificar causas por los 26 puntos marcados y conservar certeza/estado/autoridad/escritor. Evidencia: `Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb`, `Servicios`/adaptadores/repo referenciados en la matriz y `tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs`. Trazabilidad: design D-09; spec RQ-09; tareas 8–16, Origen: D-09, RQ-09. Es una ampliación de diagnóstico autorizada por el usuario, sin cambio del escritor protegido ni de sus firmas.
+
+| ID | Decisión verificable | Evidencia de código | Design | Requirement | Tasks |
+| --- | --- | --- | --- | --- | --- |
+| D-09 | Diagnóstico seguro por etapa/campo sin modificar estados, traducciones públicas, permisos o efectos; fallos de la captura usan traza independiente y causas legacy no observables quedan limitadas explícitamente. | Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb; Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb; tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs | D-09 | RQ-09 | Origen: D-09, RQ-09 |
+
 | ID | Resultado observable | Escenario o criterio de aceptación | Riesgo/compatibilidad |
 | --- | --- | --- | --- |
 | RQ-01 | Configuración opcional del nombre | Ausencia compatible; Modos y posiciones; Estructura inválida; Persistencia del editor | Ruta sin configuración y evidencia histórica conservadas |
@@ -35,7 +41,10 @@ PerfilImportacionJson usa JSON ASCII cerrado y huellas deterministas. ValoresEle
 | RQ-06 | Recuperación por fase sin duplicar escritor | Retorno sin intención acreditada; Interrupción antes de asignar; Acuse DA o checkpoint perdido; Verificación por fase; V1 durable; Lecturas y consolidación | Una fase sin acreditar impide completar; nunca repetir escritor |
 | RQ-07 | Capacidad y correspondencia del origen | Capacidad comprobada; Correspondencia no acreditada; Origen cambia después | Identidad física no acreditada bloquea antes del escritor |
 | RQ-08 | Compatibilidad y verificación progresiva | Base antes del producto; Prueba nueva antes de su unidad; Consumidores y descarga; E2E real separada; Rollback de configuración | Ruta sin configuración y evidencia histórica conservadas |
+| RQ-09 | Diagnóstico verificable de fallos de importación | Matriz DIAG-IC01–26; causa separada de certeza; persistencia fallida; presentación segura; límite legacy explícito | Códigos/estados/autoridad compatibles, ningún escritor adicional ni texto privado |
 
 ## Resultado y trazabilidad
+
+RQ-09 — Diagnóstico verificable de fallos de importación. Escenarios: verificación no resuelta, ramas sin excepción, lectura posterior, campo físico, recepción/originales/limpieza, categorías técnicas, fallo del diagnóstico, presentación compatible y límite legacy. Verificación primaria: matriz DIAG-IC01–26, pruebas nativas con dobles y Chromium reutilizados; E2E real separada requiere nueva autorización. Las45 tareas originales conservan su aceptación histórica; las47 añadidas no se presumen implementadas por este anexo.
 
 Ocho decisiones y requisitos, 38 escenarios, 45 tareas atómicas (16 S/29 M). Estado histórico del refinamiento: ninguna tarea de producto se marcaba ejecutada en esa revisión. La implementación posterior y el progreso actual se documentan en tasks.md y el acta local. Matriz, limitaciones de origen y cobertura de V1 explícitas. Criterio técnico de composición: orden original y mismo separador; no se atribuye aprobación del usuario a un orden arbitrario. Antes del producto se ejecutarán base/caracterización y los casos nuevos de su unidad. Sin cambios al escritor compartido ni a otras capacidades.

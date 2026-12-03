@@ -22,7 +22,7 @@ async function install(page,mode='normal'){
    if(this.operation!=='ConsultarDiagnosticosImportacion'){return original.call(this,body);}
    const request=JSON.parse(body).solicitud;calls.push({operation:this.operation,request});window.doc131HistoryCount++;
    const entry={diagnosticoId:request.antesDeId?'8':'9',operacionId:'b'.repeat(32),ocurridoUtc:'2026-12-01T12:00:00.000Z',fase:'ALMACENAMIENTO',codigo:'NOMBRE_ARCHIVO_INVALIDO',clasificacion:'RECHAZO_CONOCIDO',certezaObservada:'NO_INICIADO',loteId:request.loteId,archivoId:request.recursoId||'78',raizId:'52',planId:null,intentoId:null,detalleLimitado:false,incidencias:[{Codigo:'NOMBRE_ARCHIVO_INVALIDO',Mensaje:'PRIVATE_SQL_PASSWORD_MARKER'}]};
-   if(window.doc131Mode==='bulk-uncertain'){entry.certezaObservada='INCIERTO';entry.intentoId='1813';entry.puntos=['VERIFICACION_DOCUMENTO','PRIVATE_POINT_MARKER'];entry.incidencias=[{Codigo:'NOMBRE_LISTADO_NO_CONFIRMADO',Mensaje:'PRIVATE_SQL_PASSWORD_MARKER'}];}
+   if(window.doc131Mode==='bulk-uncertain'){entry.certezaObservada='INCIERTO';entry.intentoId='1813';entry.puntos=['VERIFICACION_DOCUMENTO','PRIVATE_POINT_MARKER'];entry.incidencias=[{Codigo:'NOMBRE_LISTADO_NO_CONFIRMADO',Campo:'DOCUMENTO:NOMBRE_LISTADO',Mensaje:'PRIVATE_SQL_PASSWORD_MARKER'}];}
    const send=()=>{this.status=200;this.responseText=JSON.stringify({ok:true,codigo:'OK',mensaje:'',incidencias:[],datos:{disponible:window.doc131Mode!=='absent',hastaId:window.doc131Mode==='empty'?null:'9',siguienteCursor:request.antesDeId||request.recursoId||window.doc131Mode!=='normal'?null:'9',elementos:['absent','empty'].includes(window.doc131Mode)?[]:[entry]}});this.onload();};
    if(window.doc131Mode==='late'||window.doc131Delay){window.doc131Release=send;}else{queueMicrotask(send);}
   };
@@ -44,11 +44,13 @@ test('DOC131: Ver diagnóstico enfoca el detalle recibido, visible sobre el pie,
  await page.waitForFunction(()=>typeof window.doc131Release==='function');await page.evaluate(()=>window.doc131Release());
  const entry=page.locator('.doc131-history .doc131-entry').first();await entry.waitFor();
  assert.match(await entry.textContent(),/El documento existe, pero no se pudo confirmar el nombre del listado/);assert.match(await entry.textContent(),/Punto de la fase: Comprobación final del documento/);assert.doesNotMatch(await entry.textContent(),/PRIVATE_/);
+ assert.match(await entry.textContent(),/Campo: Nombre del listado documental/);assert.match(await entry.textContent(),/no vuelvas a almacenar/);
  await page.screenshot({path:path.join(output,'detalle-1021-1626.png')});
  assert.equal(await entry.evaluate(e=>document.activeElement===e),true,'El foco debe llegar a la causa cuando termina la consulta');
  const cause=entry.locator('p').nth(1),certainty=entry.getByText('Certeza observada en esa fase: Resultado incierto',{exact:true}),footer=page.locator('.doc111-actionbar');
  const boxes=await Promise.all([cause.boundingBox(),certainty.boundingBox(),footer.boundingBox()]);
  assert.ok(boxes[0].y>=0&&boxes[1].y+boxes[1].height<=boxes[2].y,'La causa y la certeza no deben quedar ocultas por el pie');
+ const specific=await entry.getByText(/Campo: Nombre del listado documental/).boundingBox();assert.ok(specific.y>=0&&specific.y+specific.height<=boxes[2].y,'La causa específica y el campo deben quedar visibles sobre el pie');
  assert.doesNotMatch(await entry.textContent(),/PRIVATE_SQL_PASSWORD_MARKER/);
  assert.equal(await page.evaluate(()=>calls.filter(c=>['AvanzarLote','ReanudarLote','ReconciliarRecurso','CorregirNombreArchivo'].includes(c.operation)).length),0);
 }));

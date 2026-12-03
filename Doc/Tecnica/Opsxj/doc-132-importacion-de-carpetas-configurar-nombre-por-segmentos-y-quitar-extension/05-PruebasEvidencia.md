@@ -19,3 +19,9 @@ Continuación d6afdf922a22 sobreac02fb65 STOPPED en ConfirmarPlan119 con409/CONF
 Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument distingue título y nombre técnico. La ventana autorizada876a7cd8127c terminó STOPPED sobre06b88e86:253HTTP/20SELECT/una sesión, perfil33/publicación53/plan118; cero ConfirmarPlan y AvanzarLote en el registro IIS del intervalo. Secretos liberados, sin retry. Comparador null/omisión corregido con reproducción previa fallida y136/136 protocolos locales PASS; el subcódigo real original se perdió y no se atribuye retrospectivamente una causa única. Almacenamiento y recuperación reales aún no acreditados;7.6 abierta.
 
 [Acta local](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-implementacion-local-20261202.md) y [resultado real detenido](../../../Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-real-stopped-sin-retry). IIS actualizado; sin aceptación E2E integral.
+
+## Ampliación de diagnóstico — 2026-12-03
+
+Base sobre db4db700:2/2 nativas y41/41 cliente. Regresión implementada:2/2 nativas (43 grupos de diagnóstico),69/69 cliente/Chromium y41/41 protocolos E2E sin red; build .NET4.6.1 aislado sin errores y advertencias preexistentes iguales. La ejecución real16.7 sigue pendiente de ventana nueva autorizada; no hay login/SQL real ni cambios a68/4134 por esta ampliación. No se declara la build aislada como despliegue.
+
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.

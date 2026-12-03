@@ -128,9 +128,9 @@ Public Partial Class AdaptadorDocumentoImportacion
                 retenido.Validar()
                 _autorizar(comando)
                 Dim guardado = MedicionAlmacenamientoImportacion.Medir("CHECKPOINT", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.RegistrarResultado(comando, Copiar(retorno), Copiar(resultado)))
-                'TODO(DIAG-IC-10): acuse Nothing/distinto no entra en Catch; se pierde el motivo de checkpoint V2.
-                'Registrar punto y acuse incompatible sin repetir RegistrarResultado ni el escritor.
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return Copiar(guardado)
+                'DIAG-IC-10: conservar una invocacion aunque el acuse sea incompatible.
+                DiagnosticoOperacionImportacion.RegistrarMotivo(If(guardado Is Nothing, "ACUSE_DOCUMENTO_AUSENTE", "ACUSE_DOCUMENTO_INCOMPATIBLE"), "ALMACENAMIENTO", "CHECKPOINT_DOCUMENTO", "almacenamiento")
             Catch ex As Exception When Not EsInterrupcionV2(ex)
                 DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                 'El checkpoint pudo confirmar aunque su respuesta se perdiera.

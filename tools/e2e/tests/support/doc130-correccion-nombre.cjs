@@ -28,6 +28,7 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
  validateWindow(manifest,profile);shared.assertAuthorizations(authorization);
  const extended=manifest.issueKey==='DOC-130'&&manifest.version===2;
  check(manifest.issueKey==='DOC-131'?authorization.egresosWindow===manifest.windowId&&typeof beforeCorrection==='function':authorization.nameWindow===manifest.windowId,'AUTHORIZATION_REQUIRED');
+ if(authorization.diagnosticFaultWindow!==undefined)check(manifest.issueKey==='DOC-132'&&authorization.diagnosticFaultWindow===manifest.windowId&&typeof beforeCorrection==='function','AUTHORIZATION_REQUIRED');
  if(extended)check(peerAuth&&peerAuth!==auth&&authorization.nameExtendedWindow===manifest.windowId,'EXTENDED_AUTHORIZATION_REQUIRED');
  const controls=(factories.createSelectControls||shared.createSelectControls)(query);
  const planControls=(factories.createPlanControls||createPlanControls)(query,profile,{userRef:manifest.actorRef,ambitoRef:manifest.ambitoRef});
@@ -62,7 +63,7 @@ async function runSingleFileWindow({auth,peerAuth,profile,bytes,manifest,authori
   const retained=await controls.snapshotNombre(loteId,archivoId);
   check(String(retained.original.bytes_previstos)===String(bytes.length)&&String(retained.original.bytes_recibidos)===String(bytes.length)&&String(retained.original.contenido_hash).toLowerCase()===crypto.createHash('sha256').update(bytes).digest('hex'),'RECEIVED_BYTES_CHANGED');
   const correction={loteId,archivoId,revisionArchivoEsperada:initial.revisionArchivo,revisionLoteEsperada:initial.revisionLote,versionCorreccionEsperada:0,claveOperacion:key(),nombrePropuesto:manifest.correctedName,motivo:manifest.motivo};
-  if(manifest.issueKey==='DOC-131')await beforeCorrection({driver,controls,correction,grant});
+  if(manifest.issueKey==='DOC-131'||authorization.diagnosticFaultWindow===manifest.windowId)await beforeCorrection({driver,controls,correction,grant});
   await shared.runNameCorrectionRoundTrip(driver,controls,correction,grant);
   if(extended){
    const peer=(factories.createDriver||shared.createDriver)(peerAuth,profile,grant);await peer.refreshToken();

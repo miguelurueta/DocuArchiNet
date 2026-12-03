@@ -37,7 +37,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     sealed class ReceiptRepository : IRecepcionArchivosImportacionRepository {
         readonly object sync=new object();readonly List<IntentoImportacionCarpetas> history=new List<IntentoImportacionCarpetas>();
         public LoteImportacionCarpetas Lot;public ArchivoImportacionCarpetas File;public IntentoImportacionCarpetas Attempt;
-        public bool FailBeforeCommit,FailAfterCommit;public int Reservations,Commits,Events,FailureCalls;
+        public bool FailBeforeCommit,FailAfterCommit,FailFailure;public int Reservations,Commits,Events,FailureCalls;
         void Owner(ContextoImportacionCarpetas c){if(c==null||!c.PuedeImportar||c.UsuarioRef!=Lot.Contexto.UsuarioRef||c.AmbitoRef!=Lot.Contexto.AmbitoRef||c.NivelRef!=Lot.Contexto.NivelRef||c.SelloDestino!=Lot.Contexto.SelloDestino)throw new PerfilImportacionException("ACCESO_DENEGADO","Fixture");}
         void Resource(string lot,string file){if(lot!=Lot.LoteId||file!=File.ArchivoId)throw new PerfilImportacionException("ACCESO_DENEGADO","Fixture");}
         public ContextoImportacionCarpetas ObtenerContextoLote(ContextoImportacionCarpetas c,string id){lock(sync){if(id!=Lot.LoteId||c==null||!c.PuedeImportar||c.UsuarioRef!=Lot.Contexto.UsuarioRef||c.AmbitoRef!=Lot.Contexto.AmbitoRef)throw new PerfilImportacionException("ACCESO_DENEGADO","Fixture");return ReceiptClone(Lot.Contexto);}}
@@ -60,7 +60,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             if(FailAfterCommit)throw new PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE","Fixture lost commit response");return ReceiptClone(File);
         }}
         public void RegistrarFalloRecepcion(ContextoImportacionCarpetas c,string lot,string file,string attempt,string token,string code){lock(sync){
-            Owner(c);Resource(lot,file);FailureCalls++;var item=history.Single(i=>i.IntentoId==attempt);Check(item.TokenReclamacion==token,"DOC111 failed receipt token changed");
+            Owner(c);Resource(lot,file);FailureCalls++;if(FailFailure)throw new IOException("PRIVATE_FAILURE_LOG");var item=history.Single(i=>i.IntentoId==attempt);Check(item.TokenReclamacion==token,"DOC111 failed receipt token changed");
             if(File.EstadoRecepcion=="RECIBIDO"||item.Estado=="CONFIRMADO"||item.Estado=="RECHAZADO")return;
             Check(File.IntentoActivoId==attempt,"DOC111 failed receipt steals another attempt");var known=new[]{"ARCHIVO_RECHAZADO","LIMITE_EXCEDIDO","FORMATO_NO_SOPORTADO","SOLICITUD_INVALIDA","RECEPCION_OCUPADA"}.Contains(code);
             item.Estado=known?"RECHAZADO":"INCIERTO";item.Resultado=new ResultadoEfectoImportacion{Estado=item.Estado,Codigo=code};File.EstadoRecepcion=item.Estado;if(known)File.IntentoActivoId=null;File.Revision++;Events++;
@@ -2745,6 +2745,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var result=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",command);result.DocumentoId="90";result.InventarioId="100";
             Func<bool> verify=()=>(bool)DocumentCatalogHelper("LeerAlmacenamiento",command,f.Data,result,query);
             Check(verify()&&reads==3,"DOC111 exact documentary relations not verified");
+            foreach(var key in new[]{"segundo_nombre","nombre","formato_inventario","valor_0","usuario","tipologia"}){
+                var saved=da.Rows[0][key];da.Rows[0][key]="PRIVATE_DIFFERENT_VALUE";
+                var row=CapturarDiagnostico(c,()=>{Check(!verify(),"DOC132 discrepant document accepted");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});da.Rows[0][key]=saved;
+                Check(TieneMotivo(row,"VALOR_DOCUMENTAL_NO_COINCIDE"),"DOC132 physical discrepancy has no safe reason");
+                Check(row.incidencias.Any(i=>i.Campo.StartsWith("DOCUMENTO:")||i.Campo.StartsWith("INDICE_GABINETE:")||i.Campo=="TIPOLOGIA:TIPO_DOCUMENTAL"),"DOC132 physical discrepancy lost logical field");
+            }
             da.Rows[0]["nombre"]=DBNull.Value;Check(!verify(),"Visible cabinet name can be absent");
             da.Rows[0]["nombre_visible"]="0";Check(verify(),"Invisible legacy cabinet name incorrectly blocks canonical inventory/index names");
             da.Rows[0]["nombre_configuraciones"]="0";Check(verify(),"Unconfigured physical name incorrectly required");

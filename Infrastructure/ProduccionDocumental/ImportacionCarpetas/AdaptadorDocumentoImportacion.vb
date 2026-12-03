@@ -77,9 +77,9 @@ Public Partial Class AdaptadorDocumentoImportacion
             End If
             Try
                 Dim guardado = _registrar(comando, Copiar(resultado))
-            'TODO(DIAG-IC-09): acuse de checkpoint ausente/distinto cae a INCIERTO sin una causa especifica.
-            'Marcar la incompatibilidad aunque no lance excepcion; no repetir el escritor.
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return guardado
+                'DIAG-IC-09: observar el acuse sin modificar el resultado durable.
+                DiagnosticoOperacionImportacion.RegistrarMotivo(If(guardado Is Nothing, "ACUSE_DOCUMENTO_AUSENTE", "ACUSE_DOCUMENTO_INCOMPATIBLE"), "ALMACENAMIENTO", "CHECKPOINT_DOCUMENTO", "almacenamiento")
             Catch ex As Exception
                 DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                 'Un checkpoint sin respuesta puede haber confirmado; consultar.
@@ -100,8 +100,26 @@ Public Partial Class AdaptadorDocumentoImportacion
         End If
         If motivo Is Nothing Then Return True
         DiagnosticoOperacionImportacion.Registrar(DiagnosticoOperacionImportacion.Fallo("RESULTADO_INCIERTO", "almacenamiento", motivo), "ALMACENAMIENTO", punto:="ESCRITOR_DOCUMENTO")
+        ObservarRetornoLegacy(salida)
         Return False
     End Function
+    Private Shared Sub ObservarRetornoLegacy(salida As SalidaAlmacenamientoLegacy)
+        If salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 Then Return
+        Dim motivo As String
+        Select Case salida.Respuesta
+            Case "PRODUCCION_CARGA_ARCHIVO_NO_DISPONIBLE" : motivo = "LEGACY_ARCHIVO_NO_DISPONIBLE"
+            Case "PRODUCCION_CARGA_EXPEDIENTE_INVALIDO" : motivo = "LEGACY_EXPEDIENTE_INVALIDO"
+            Case "PRODUCCION_CARGA_CONTEXTO_INVALIDO" : motivo = "LEGACY_CONTEXTO_INVALIDO"
+            Case "PRODUCCION_CARGA_CLASE_DOCUMENTAL_INVALIDA" : motivo = "LEGACY_CLASE_DOCUMENTAL_INVALIDA"
+            Case "PRODUCCION_CARGA_FECHA_INVALIDA" : motivo = "LEGACY_FECHA_INVALIDA"
+            Case "PRODUCCION_CARGA_INDICE_GABINETE_INVALIDO" : motivo = "LEGACY_INDICE_GABINETE_INVALIDO"
+            Case "PRODUCCION_CARGA_EXTENSION_INVALIDA" : motivo = "LEGACY_EXTENSION_INVALIDA"
+            Case "PRODUCCION_CARGA_PERSISTENCIA_RECHAZADA" : motivo = "LEGACY_PERSISTENCIA_RECHAZADA"
+            Case "PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO" : motivo = "LEGACY_ALMACENAMIENTO_RECHAZADO"
+            Case Else : motivo = "LIMITE_LEGACY_NO_DETALLADO"
+        End Select
+        DiagnosticoOperacionImportacion.RegistrarMotivo(motivo, "ALMACENAMIENTO", "ESCRITOR_DOCUMENTO", "almacenamiento")
+    End Sub
     Private Shared Sub VerificarCopia(comando As ComandoAlmacenamientoCarpetas, ruta As String)
         If String.IsNullOrWhiteSpace(ruta) OrElse Not Path.IsPathRooted(ruta) OrElse Path.GetFileName(ruta) <> comando.NombreEfectivo Then Throw New IOException()
         Using entrada As New FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read), sha = SHA256.Create()

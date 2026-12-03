@@ -241,7 +241,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Func<bool> assign=()=>(bool)NombreListadoCall(method,null,f.Command,f.Data,result,intention,query,execute);
             Check(assign()&&updates==1&&current==f.Command.NombreListadoDocumental,"DOC132 conditional assignment failed");
             Check(!assign()&&updates==1,"DOC132 satisfied target performs duplicate update");
-            current="OTRO.pdf";Rejected("CONFLICTO_REVISION",()=>assign());
+            current="OTRO.pdf";var diagnostic=CapturarDiagnostico(f.Lot.Contexto,()=>{try{assign();throw new Exception("DOC132 name conflict missing");}catch(PerfilImportacionException e){Check(e.Codigo=="CONFLICTO_REVISION","DOC132 conflict code changed");DiagnosticoOperacionImportacion.Registrar(e,"ALMACENAMIENTO",punto:"VERIFICACION_DOCUMENTO");}return new RespuestaPerfilImportacion{codigo="CONFLICTO_REVISION"};});Check(TieneMotivo(diagnostic,"NOMBRE_LISTADO_ANTERIOR_CAMBIADO"),"DOC132 name conflict has no subcause");
             current=f.Command.NombreEfectivo.ToUpperInvariant();Rejected("CONFLICTO_REVISION",()=>assign());
             current=f.Command.NombreEfectivo+" ";Rejected("CONFLICTO_REVISION",()=>assign());
             current=f.Command.NombreEfectivo;rows=0;Rejected("CONFLICTO_REVISION",()=>assign());rows=2;Rejected("CONFLICTO_REVISION",()=>assign());

@@ -123,15 +123,20 @@ test('DOC132 concede correccion solo a su ventana y reutiliza transporte sin ret
  a.listingWindow='b'.repeat(32);await assert.rejects(d.request('CorregirNombreArchivo',input),/NAME_AUTHORIZATION_REQUIRED/);assert.equal(requests.length,1);
 });
 test('DOC132 orquesta una publicación, retiene acuse, reconcilia y reabre sin segundo almacenamiento',async()=>{
+ for(const withDiagnostic of [false,true]){
+ let hookCalls=0;const diagnosticHook=withDiagnostic?async()=>{hookCalls++;}:undefined,authorization={...grant(),...(withDiagnostic?{diagnosticFaultWindow:window().windowId}:{})};
  const actions=[],adminCalls=[],original=source(),controlsEvents=[],view={lot:{revision:8},roots:[{raiz_id:'89',identidad_expediente_doc:JSON.stringify({ExpedienteId:'705'})}],attempts:[{archivo_id:'4132',intento_id:'150',fase:'ALMACENAR',estado:'CONFIRMADO'}]};let p,storage=0,physical=0;
  const admin={call:async(op,r)=>{adminCalls.push(op);if(op==='ObtenerPerfil')return structuredClone(original);if(op==='ListarPerfiles')return {Total:0,Elementos:[]};if(op==='CrearPerfil'){p={PerfilId:'33',AmbitoRef:'2',Activo:false,Revision:1,Version:{PerfilId:'33',VersionId:'50',Revision:1,Estado:'BORRADOR'}};return structuredClone(p);}if(op==='GuardarBorrador'){p.Version.Configuracion=r.configuracion;p.Version.Reglas=r.reglas;p.Version.Revision++;}if(op==='PublicarVersion'){p.Version.Estado='PUBLICADA';p.Revision++;}if(op==='CambiarDisponibilidad'){p.Activo=true;p.Revision++;}return structuredClone(p);}};
  const baseControls={snapshot:async()=>structuredClone(view),verifyKnownDocument:async(v,r,s,e,t,n)=>{physical++;assert.equal(e.indices[0].valor,'705');assert.equal(t,window().correctedName);assert.equal(n,window().listingName);return {knownIdsVerified:true};}};
  const createDriver=()=>({refreshToken:async()=>{},reopen:async()=>actions.push('reopen'),request:async(op,r)=>{actions.push(op);if(op==='AvanzarLote'){storage++;return {estado:'CONFIRMADO'};}if(op==='ReconciliarRecurso')return {resuelta:true,repeticion:true,estado:'CONFIRMADO',documentoId:'19272',inventarioId:'26402'};return {};}});
- const result=await listing.runWindow({auth:{},profile:profile(),bytes:Buffer.from('%PDF-fixture'),manifest:window(),authorization:grant(),query:async()=>assert.fail('unexpected SQL'),onControl:c=>controlsEvents.push(c),factories:{admin,createDriver,createSelectControls:()=>baseControls,createPlanControls:()=>({verifyPlan:async()=>({verified:true})}),runSingleFileWindow:async args=>{
+ const result=await listing.runWindow({auth:{},profile:profile(),bytes:Buffer.from('%PDF-fixture'),manifest:window(),authorization,query:async()=>assert.fail('unexpected SQL'),onControl:c=>controlsEvents.push(c),factories:{admin,createDriver,beforeCorrection:diagnosticHook,createSelectControls:()=>baseControls,createPlanControls:()=>({verifyPlan:async()=>({verified:true})}),runSingleFileWindow:async args=>{
+  if(withDiagnostic){assert.equal(args.beforeCorrection,diagnosticHook);await args.beforeCorrection();}
   assert.equal(args.profile.versionId,'50');const pc=args.factories.createPlanControls();await pc.verifyPlan({resultado:{Elementos:[{Ambito:'ARCHIVO',ArchivoIdCliente:'a1',NombreListadoDocumental:window().listingName}]},snapshot:{Configuracion:{NombreListadoDocumental:listing.NAME}}},{});
   const d=args.factories.createDriver({},args.profile,args.authorization);await d.request('AvanzarLote',{loteId:'66',recursoId:'4132',fase:'ALMACENAR'});
   await args.factories.createSelectControls().verifyKnownDocument(view,'89',{},args.profile.expectations[0],window().correctedName,window().listingName);args.onControl({kind:'POSTFLIGHT',status:'COMPLETE'});
   return {status:'PASS',windowId:window().windowId,loteId:'66',archivoId:'4132',roots:1,documents:1,corrections:1,storageByIds:true,originalPreserved:true};
  }}});
  assert.equal(storage,1);assert.equal(physical,1);assert.equal(result.recovery,true);assert.equal(result.lostAck,true);assert.equal(result.sourceProfilePreserved,true);assert.deepEqual(actions,['AvanzarLote','ReconciliarRecurso','reopen','ConsultarLote']);assert.equal(adminCalls.filter(o=>o==='CrearPerfil').length,1);assert.deepEqual(controlsEvents.map(c=>c.status),['COMPLETE','COMPLETE']);
+ assert.equal(hookCalls,withDiagnostic?1:0);
+ }
 });

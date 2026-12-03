@@ -56,16 +56,23 @@ Public Partial Class AdaptadorExpedienteImportacion
                     .ExpedienteId = If(salida.ExpedienteId > 0, salida.ExpedienteId.ToString(Globalization.CultureInfo.InvariantCulture), Nothing),
                     .RelacionNivelId = If(salida.RelacionNivelId > 0, salida.RelacionNivelId.ToString(Globalization.CultureInfo.InvariantCulture), Nothing)}
             End If
-            'TODO(DIAG-IC-06): retorno no YES o IDs incompletos dejan INCIERTO sin motivo si no hubo excepcion.
-            'Separar retorno no confirmado de referencias incompletas; no publicar el texto legacy.
-            If Not llamadaConcluida OrElse salida.Respuesta <> "YES" OrElse salida.ExpedienteId <= 0 OrElse salida.RelacionNivelId <= 0 Then Return RegistrarSalida(comando, resultado)
+            'DIAG-IC-06: separar los retornos sin publicar texto libre legacy.
+            If Not llamadaConcluida OrElse salida.Respuesta <> "YES" Then
+                DiagnosticoOperacionImportacion.RegistrarMotivo("RETORNO_CREACION_NO_CONFIRMADO", "CREACION", "ESCRITOR_CREACION", "creacion")
+                Return RegistrarSalida(comando, resultado)
+            End If
+            If salida.ExpedienteId <= 0 OrElse salida.RelacionNivelId <= 0 Then
+                DiagnosticoOperacionImportacion.RegistrarMotivo("RETORNO_CREACION_INCOMPLETO", "CREACION", "ESCRITOR_CREACION", "creacion")
+                Return RegistrarSalida(comando, resultado)
+            End If
             Try
                 _autorizar(comando)
                 If _verificar(comando, resultado.Expediente, New Dictionary(Of String, String)(datos, StringComparer.Ordinal)) Then
                     resultado.Estado = "CONFIRMADO" : resultado.Codigo = "EXPEDIENTE_CONFIRMADO" : resultado.Mensaje = "Expediente y relación comprobados en el destino confirmado."
+                Else
+                    DiagnosticoOperacionImportacion.RegistrarMotivo("COMPROBACION_CREACION_NO_COINCIDE", "CREACION", "VERIFICACION_CREACION", "creacion")
                 End If
-                'TODO(DIAG-IC-07): verificar=False no pasa por Catch; falta motivo de la discrepancia del expediente.
-                'Conservar sus IDs y registrar la comprobacion rechazada sin otra llamada al escritor.
+                'DIAG-IC-07: conservar IDs/certeza aun cuando la comprobacion sea falsa.
             Catch ex As Exception
                 DiagnosticoOperacionImportacion.Registrar(ex, "CREACION", punto:="VERIFICACION_CREACION")
                 'Conservar IDs/evidencia aun si la autoridad o la lectura ya no es valida.
@@ -80,9 +87,9 @@ Public Partial Class AdaptadorExpedienteImportacion
         Try
             Dim copia = PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))
             Dim guardado = _registrar(comando, copia)
-            'TODO(DIAG-IC-08): checkpoint Nothing/incompatible no genera excepcion ni incidencia propia.
-            'Distinguir acuse ausente/incompatible de excepcion, sin asumir que no hubo commit.
             If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return guardado
+            'DIAG-IC-08: observar acuse sin repetir checkpoint ni creacion.
+            DiagnosticoOperacionImportacion.RegistrarMotivo(If(guardado Is Nothing, "ACUSE_CREACION_AUSENTE", "ACUSE_CREACION_INCOMPATIBLE"), "CREACION", "CHECKPOINT_CREACION", "creacion")
         Catch ex As Exception
             DiagnosticoOperacionImportacion.Registrar(ex, "CREACION", punto:="CHECKPOINT_CREACION")
             'Puede haber commit sin respuesta. Consultar el intento; nunca

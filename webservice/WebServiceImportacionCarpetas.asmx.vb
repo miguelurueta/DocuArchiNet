@@ -185,9 +185,9 @@ Public Partial Class WebServiceImportacionCarpetas
                 Try
                     captura = _capturaOperativa(http, salida.operacionId, entrada)
                     DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)
-                Catch
-                    'TODO(DIAG-IC-23): fallo al instalar la captura solo devuelve NO_DISPONIBLE.
-                    'Conservar operacionId y causa tecnica segura por otro canal, sin bloquear ni repetir el negocio.
+                Catch ex As Exception
+                    'DIAG-IC-23: canal independiente, sin otra instalacion ni efecto.
+                    DiagnosticoOperacionImportacion.RegistrarTecnico(ex, faseDiagnostico, salida.operacionId, "CAPTURA_DIAGNOSTICO")
                     salida.diagnostico = New PersistenciaDiagnosticoImportacionResultado With {.operacionId = salida.operacionId, .estadoPersistencia = "NO_DISPONIBLE"}
                 End Try
             End If
@@ -447,9 +447,9 @@ Public Partial Class WebServiceImportacionCarpetas
         Catch ex As Exception
             salida.codigo = "ERROR_INTERNO"
             salida.mensaje = "No se confirmó la operación. Consulte su estado antes de repetir."
+            DiagnosticoOperacionImportacion.RegistrarTecnico(ex, "OPERATIVA", salida.operacionId, "ENTRADA_ADMINISTRACION")
         End Try
-        'TODO(DIAG-IC-24): este fallback de administracion no registra la excepcion ni usa captura operativa.
-        'Instrumentar su propio limite con operacionId; no confundirlo con EjecutarOperativo, que si registra.
+        'DIAG-IC-24: observacion administrativa sin usar captura/autoridad operativa.
         If http IsNot Nothing Then
             http.Response.TrySkipIisCustomErrors = True
             http.Response.SuppressFormsAuthenticationRedirect = True

@@ -34,18 +34,20 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Public Sub VerificarEsquema()
-        'TODO(DIAG-IC-18): aqui y en ComprobarCoincidencias se reemplazan errores de conexion/esquema
-        'por NoDisponible sin guardar el motivo tecnico. Conservar categoria y numero del driver, sin cadena/SQL.
+        'DIAG-IC-18: observar la causa antes de conservar la traduccion publica.
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
                 ValidarMetadatos(LeerMetadatos(conexion))
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Sub
@@ -153,10 +155,13 @@ Public Partial Class MySqlImportacionCarpetasRepository
                     End Function)
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function
@@ -794,27 +799,45 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Private Function Operar(Of T)(operacion As Func(Of MySqlConnection, MySqlTransaction, T), Optional aislamiento As IsolationLevel = IsolationLevel.ReadCommitted) As T
-        'TODO(DIAG-IC-19): las traducciones del Catch pierden fase (Open/consulta/Commit) y numero original.
-        'Distinguir conflicto, dependencia y acuse de commit incierto; nunca inferir rollback por la excepcion.
+        'DIAG-IC-19: etapa observada, sin cambiar tx ni deducir rollback.
+        Dim etapaControl = "APERTURA_CONTROL_FALLIDA"
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
                 ValidarMetadatos(LeerMetadatos(conexion))
+                etapaControl = "OPERACION_CONTROL_FALLIDA"
                 Using tx = conexion.BeginTransaction(aislamiento)
                     Dim resultado = operacion(conexion, tx)
+                    etapaControl = "COMMIT_CONTROL_NO_CONFIRMADO"
                     tx.Commit()
                     Return resultado
                 End Using
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, etapaControl, If({1062, 1205, 1213}.Contains(ex.Number), "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE"))
             If {1062, 1205, 1213}.Contains(ex.Number) Then Throw ConflictoOperacion()
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, etapaControl, "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, etapaControl, "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function
+
+    Private Shared Sub ObservarFalloControl(ex As Exception, motivo As String, codigo As String)
+        Dim punto As String
+        Select Case motivo
+            Case "ESQUEMA_CONTROL_NO_DISPONIBLE" : punto = "ESQUEMA_CONTROL"
+            Case "APERTURA_CONTROL_FALLIDA" : punto = "APERTURA_CONTROL"
+            Case "OPERACION_CONTROL_FALLIDA" : punto = "OPERACION_CONTROL"
+            Case "COMMIT_CONTROL_NO_CONFIRMADO" : punto = "COMMIT_CONTROL"
+            Case "CONTRATO_PERSISTIDO_INVALIDO" : punto = "LECTURA_PERSISTIDA"
+            Case Else : punto = "CONSULTA_CONTROL"
+        End Select
+        DiagnosticoOperacionImportacion.RegistrarMotivo(motivo, If(motivo = "CONSULTA_CONTROL_FALLIDA", "PREPARACION", "OPERATIVA"), punto, codigo:=codigo, ex:=ex)
+    End Sub
 
     Private Shared Function CategoriaLecturaControl(sql As String) As String
         If sql.IndexOf("information_schema.", StringComparison.OrdinalIgnoreCase) >= 0 Then Return "sql_esquema"
@@ -905,12 +928,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Return New PerfilImportacionException("ACCESO_DENEGADO", "El recurso no está disponible para este contexto.")
     End Function
     Private Shared Function LeerPersistido(Of T)(texto As String) As T
-        'TODO(DIAG-IC-20): un documento persistido invalido acaba en NoDisponible, igual que una BD caida.
-        'Marcar formato/contrato persistido invalido sin registrar el JSON ni cambiar sus validaciones.
+        'DIAG-IC-20: formato invalido conserva rechazo sin publicar el JSON.
         Try
             MedicionAlmacenamientoImportacion.Contar("json_chars", CULng(If(texto, "").Length))
             Return MedicionAlmacenamientoImportacion.MedirParte("json_control", Function() PerfilImportacionJson.Leer(Of T)(texto))
         Catch ex As PerfilImportacionException
+            ObservarFalloControl(ex, "CONTRATO_PERSISTIDO_INVALIDO", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function

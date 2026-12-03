@@ -55,6 +55,7 @@ function validateSource(source,m){
 }
 async function runWindow({auth,profile,bytes,manifest:m,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
  validateWindow(m,profile);shared.assertAuthorizations(authorization);check(authorization.listingWindow===m.windowId,'AUTHORIZATION_REQUIRED');
+ if(factories.beforeCorrection!==undefined||authorization.diagnosticFaultWindow!==undefined)check(m.version===1&&typeof factories.beforeCorrection==='function'&&authorization.diagnosticFaultWindow===m.windowId,'AUTHORIZATION_REQUIRED');
  if(m.version>=3)return runExistingStorageWindow({auth,profile,bytes,manifest:m,authorization,query,onReference,onControl,factories});
  const admin=factories.admin||await createProfileAdministrator(auth,profile);
  const source=validateSource(await admin.call('ObtenerPerfil',{perfilId:m.sourceProfileId,versionId:m.sourceVersionId}),m),sourceText=JSON.stringify(source);
@@ -101,7 +102,7 @@ async function runWindow({auth,profile,bytes,manifest:m,authorization,query,onRe
    check(JSON.stringify(await controls.snapshot(payload.loteId))===before,'RECOVERY_CHANGED_CHECKPOINT');recovery=true;
    return {loteId:payload.loteId,archivoId:payload.recursoId,estado:reconciled.estado,documentoId:reconciled.documentoId,inventarioId:reconciled.inventarioId};
   }};};
-  result=await (factories.runSingleFileWindow||require('./doc130-correccion-nombre.cjs').runSingleFileWindow)({auth,profile,bytes,manifest:m,authorization:grant,query,onReference,onControl,factories:{createDriver:driverFactory,createSelectControls:()=>controls,createPlanControls:wrappedPlans,expectedNewPlans:()=>newPlans}});
+  result=await (factories.runSingleFileWindow||require('./doc130-correccion-nombre.cjs').runSingleFileWindow)({auth,profile,bytes,manifest:m,authorization:grant,query,onReference,onControl,beforeCorrection:factories.beforeCorrection,factories:{createDriver:driverFactory,createSelectControls:()=>controls,createPlanControls:wrappedPlans,expectedNewPlans:()=>newPlans}});
   check(lostAck&&recovery,'RECOVERY_NOT_EXERCISED');
   const verifyDriver=(factories.createDriver||shared.createDriver)(auth,profile,grant);await verifyDriver.refreshToken();await verifyDriver.reopen(result.loteId);
   const before=await controls.snapshot(result.loteId);await verifyDriver.request('ConsultarLote',{loteId:result.loteId});check(JSON.stringify(await controls.snapshot(result.loteId))===JSON.stringify(before),'REOPEN_CHANGED_CHECKPOINT');

@@ -55,7 +55,10 @@ Public Partial Class CoordinadorImportacionCarpetas
         DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, vista.Raiz.RaizId, If(vista.Archivo Is Nothing, Nothing, vista.Archivo.ArchivoId), intentoId, vista.Lote.PlanId)
         If ConfirmacionReconciliacionPersistida(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, True, True)
         If vista.Lote.Revision <> revisionEsperada Then Throw NoPermitida()
-        If Not PuedeReconciliar(vista) Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
+        If Not PuedeReconciliar(vista) Then
+            DiagnosticoOperacionImportacion.RegistrarMotivo("RECONCILIACION_NO_ELEGIBLE", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION")
+            Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
+        End If
         Dim comprobado As ResultadoEfectoImportacion
         Try
             If vista.Archivo IsNot Nothing AndAlso vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
@@ -64,23 +67,26 @@ Public Partial Class CoordinadorImportacionCarpetas
             End If
             comprobado = _verificarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
         Catch ex As Exception
-            'TODO(DIAG-IC-01): se pierde la excepcion de nombre/verificacion y solo se devuelve resuelta=False.
-            'Registrar fase/punto y motivo seguro antes de proyectar; no repetir almacenamiento.
+            'DIAG-IC-01: observar la comprobacion fallida sin volver al escritor.
+            DiagnosticoOperacionImportacion.RegistrarMotivo("RECONCILIACION_COMPROBACION_FALLIDA", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION", ex:=ex)
             Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         End Try
-        'TODO(DIAG-IC-02): Nothing y resultado no confirmado se proyectan sin distinguir la comprobacion fallida.
-        'Propagar un motivo cerrado del verificador, conservando los mismos IDs e INCIERTO.
-        If comprobado Is Nothing OrElse comprobado.Estado <> "CONFIRMADO" Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
+        'DIAG-IC-02: conservar tambien la subcausa que observo el verificador.
+        If comprobado Is Nothing OrElse comprobado.Estado <> "CONFIRMADO" Then
+            DiagnosticoOperacionImportacion.RegistrarMotivo("RECONCILIACION_SIN_CONFIRMACION", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION")
+            Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
+        End If
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
         'El repositorio compara de nuevo la vista y la prueba ya registrada;
         'el verificador no puede sustituir IDs o valores mediante su respuesta.
         Try
             _guardarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista), comprobado)
         Catch ex As PerfilImportacionException
+            DiagnosticoOperacionImportacion.RegistrarMotivo("CHECKPOINT_RECONCILIACION_NO_CONFIRMADO", "ALMACENAMIENTO", "CHECKPOINT_RECONCILIACION", ex:=ex)
             Throw
         Catch ex As Exception
-            'TODO(DIAG-IC-03): un fallo de checkpoint se absorbe sin registrar el punto ni la causa segura.
-            'Conservar la lectura posterior: puede haber commit con acuse perdido; nunca deducir rollback.
+            'DIAG-IC-03: observar y mantener la lectura que puede acreditar commit.
+            DiagnosticoOperacionImportacion.RegistrarMotivo("CHECKPOINT_RECONCILIACION_NO_CONFIRMADO", "ALMACENAMIENTO", "CHECKPOINT_RECONCILIACION", ex:=ex)
             'Una respuesta perdida no autoriza repetir escrituras ni efectos.
             'La lectura siguiente determina si el checkpoint quedo confirmado.
         End Try

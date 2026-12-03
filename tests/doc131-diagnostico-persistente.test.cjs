@@ -22,6 +22,15 @@ test('DOC131: muestra la comprobación fallida y el punto sin publicar texto té
  const result=api.normalizarDiagnosticos(page([row('9',{codigo:'CONFLICTO_REVISION',certezaObservada:'INCIERTO',puntos:['VERIFICACION_DOCUMENTO','PRIVATE_SQL_PASSWORD','VERIFICACION_DOCUMENTO'],incidencias:[{Codigo:'NOMBRE_LISTADO_NO_CONFIRMADO',Campo:'almacenamiento',Mensaje:'PRIVATE_SQL_PASSWORD'}]})]),request).elementos[0];
  assert.deepEqual(result.puntos,[{codigo:'VERIFICACION_DOCUMENTO',descripcion:'Comprobación final del documento'}]);assert.match(result.incidencias[0].Mensaje,/nombre del listado/);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);
 });
+test('DOC132: campo documental y archivo autorizado se muestran sin valores ni referencias inválidas',()=>{
+ const result=api.normalizarDiagnosticos(page([row('9',{puntos:['VERIFICACION_ORIGINAL'],incidencias:[{Codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',Campo:'DOCUMENTO:NOMBRE_LISTADO',Mensaje:'PRIVATE_VALUE'},{Codigo:'ORIGINAL_COMPROBACION_FALLIDA',Campo:'ARCHIVO:31',Mensaje:'PRIVATE_PATH'},{Codigo:'ORIGINAL_COMPROBACION_FALLIDA',Campo:'ARCHIVO:4294967296',Mensaje:'PRIVATE_PATH'},{Codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',Campo:'PRIVATE_COLUMN',Mensaje:'PRIVATE_VALUE'}]})]),request).elementos[0];
+ assert.match(result.incidencias[0].Mensaje,/Campo: Nombre del listado documental/);assert.equal(result.incidencias[0].Campo,'DOCUMENTO:NOMBRE_LISTADO');assert.match(result.incidencias[1].Mensaje,/Archivo 31/);assert.equal(result.incidencias[2].Campo,undefined);assert.equal(result.incidencias[3].Campo,undefined);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_|4294967296/);assert.equal(result.puntos[0].descripcion,'Comprobación del original');
+});
+test('DOC132: el aviso inmediato conserva campo legible y acción sin necesitar abrir la historia',()=>{
+ const error={codigo:'RESULTADO_INCIERTO',resultadoIncierto:true,incidencias:[{Codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',Campo:'DOCUMENTO:NOMBRE_LISTADO',Mensaje:'PRIVATE_VALUE'}]};
+ const text=api.describirError(error,{fase:'ALMACENAR',loteId:'20'}),detail=api.detalleOperacion(error,{fase:'ALMACENAR',tipo:'ARCHIVO',recursoId:'30',nombre:'archivo.pdf'});
+ assert.match(text,/Campo: Nombre del listado documental/);assert.match(text,/sin volver a almacenar/);assert.equal(detail.incidencias[0].campo,'DOCUMENTO:NOMBRE_LISTADO');assert.doesNotMatch(JSON.stringify({text,detail}),/PRIVATE_/);
+});
 test('DOC131: rechaza historia cruzada, desordenada, duplicada y cursores incompatibles',()=>{
  for(const data of [page([row('9',{loteId:'21'})]),page([row('9'),row('9')]),page([row('8'),row('9')]),page([row('10')]),{...page(),siguienteCursor:'8'},{...page(),disponible:false}])assert.throws(()=>api.normalizarDiagnosticos(data,request));
  assert.throws(()=>api.normalizarDiagnosticos(page(),{...request,tipoRecurso:'ARCHIVO',recursoId:'31'}));

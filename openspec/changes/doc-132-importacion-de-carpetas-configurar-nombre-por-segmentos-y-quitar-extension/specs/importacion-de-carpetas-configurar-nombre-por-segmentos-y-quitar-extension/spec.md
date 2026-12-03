@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
 # Nombre del listado documental por perfil
 
 ## Purpose
@@ -190,3 +190,39 @@ El sistema SHALL demostrar compatibilidad mediante línea base, caracterización
 #### Scenario: Rollback de configuración
 - **WHEN** se publica una versión sin la configuración
 - **THEN** solo afecta planes nuevos; se conservan objetivos e intenciones de planes existentes hasta su resolución
+
+### Requirement: Diagnóstico verificable de fallos de importación
+
+El sistema SHALL conservar motivos seguros y verificables para DIAG-IC-01 a DIAG-IC-26 usando el contrato de diagnóstico existente, separando la causa de la certeza del efecto y manteniendo los estados, códigos principales, autoridades y cardinalidad de escrituras existentes. Origen: D-09, RQ-09.
+
+#### Scenario: Verificación de intento no resuelta
+- **WHEN** falla completar el nombre, el verificador devuelve Nothing/no confirmado o falla guardar la reconciliación
+- **THEN** se conserva la causa/punto acreditados, el mismo intento y la lectura posterior sin escritor adicional ni confirmación por inferencia
+
+#### Scenario: Ramas sin excepción y lectura posterior
+- **WHEN** creación/almacenamiento reciben retorno incompleto, comprobación falsa, acuse ausente/distinto o lectura final caída
+- **THEN** la incidencia distingue la rama y una lectura caída no invalida un efecto previamente confirmado
+
+#### Scenario: Comprobación física por campo
+- **WHEN** no coinciden identidad, clasificación, cardinalidad, metadatos, nombre, formato o índices
+- **THEN** se conserva el rechazo booleano y se identifica una subcomprobación/campo lógico seguro sin publicar valores ni escribir durante la lectura
+
+#### Scenario: Recepción, originales y limpieza
+- **WHEN** falla confirmar recepción, registrar su fallo, verificar originales parciales o retirar un original
+- **THEN** se conserva motivo y referencia autorizada, con Campo ARCHIVO:id cuando corresponda, manteniendo disco, reclamación, política y ausencia de reenvío/borrado repetido
+
+#### Scenario: Clasificación técnica y traducción compatible
+- **WHEN** se observa timeout, driver, permiso, IO o documento persistido inválido
+- **THEN** la causa acreditada se clasifica por tipo/código y etapa, conservando traducción pública y sin interpretar mensajes arbitrarios ni afirmar rollback de un commit
+
+#### Scenario: Fallo del propio diagnóstico
+- **WHEN** falla instalar la captura, persistir la historia o registrar el fallo de recepción
+- **THEN** el canal de traza existente conserva observación segura independiente con operación y punto, sin recursión, consulta adicional ni alteración de negocio
+
+#### Scenario: Presentación segura y compatibilidad histórica
+- **WHEN** el usuario consulta el diagnóstico de un archivo o lote
+- **THEN** ve paso, causa segura, referencia y acción disponible desde catálogo cerrado; historias antiguas vacías y códigos desconocidos conservan fallback sin inventar detalles ni ejecutar comandos
+
+#### Scenario: Causa interna legacy no acreditada
+- **WHEN** el escritor compartido no entrega evidencia estructurada suficiente de su fallo interno
+- **THEN** se explica la etapa observable y la limitación de identificación, se conserva la referencia para verificar y no se modifica el escritor ni se declara resuelto el hallazgo sin evidencia
