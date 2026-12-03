@@ -53,3 +53,9 @@ Después se compone una ventana lectora independiente versión3 con nuevo nonce,
 Presupuesto global propuesto: máximo600 solicitudes,160 SELECT y una sesión autenticada; primer fallo inesperado detiene y sin retry. Credenciales solo por consola privada efímera y controles exclusivamente SELECT. No se reutilizan ventanas consumidas ni se provocan errores en lotes del usuario, incluido68/4134. Es una prueba real de entrega/consulta y recuperación del acuse; los cortes internos y subcausas se acreditan por separado con dobles nativos.
 
 La ejecución real de16.7 necesita autorización específica de ambiente/cuenta/datos y candidato activo acreditado. La build aislada no es despliegue. La aceptación y el cierre de DOC-132 permanecen pendientes mientras no se resuelvan estas dependencias; ningún PASS histórico sustituye esta ventana.
+
+## Registro y compuerta de cierre
+
+La implementación y sus pruebas se registraron en cae0034c y se sincronizaron en `feature/DOC-132` con divergencia0/0. La revisión posterior de16.9 es un checkpoint documental, no cierre del ticket. OpenSpec estricto y refinement pasan; la validación completa debe seguir bloqueada por las tareas15.3 y16.7. La evidencia local se registra con su SHA, identificando el QA visual como sintético y sin sustituir la prueba real.
+
+La auditoría mecánica confirma literales SQL idénticos en18 archivos VB afectados, firmas públicas ASMX iguales y SHA del escritor protegido intacto. La comparación de advertencias conserva307 avisos BC y el aviso MSBuild restante (308 totales). El candidato compilado está en `.tmp/doc132-diagnostico-20261203/build/bin/`; todavía no sustituye la DLL activa de IIS.
