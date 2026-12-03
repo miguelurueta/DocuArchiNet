@@ -135,6 +135,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var entry=new ValoresElementoImportacion{Ambito="ARCHIVO",RaizIdCliente=root.ClienteRaizId,ArchivoIdCliente=file.ClienteArchivoId,Valores=file.ValoresPlan};plan.Resultado.Elementos.RemoveAll(e=>e.Ambito=="ARCHIVO");plan.Resultado.Elementos.Add(entry);
             entry.NombreListadoDocumental=ResolvedorNombreListadoDocumental.Resolver(file.NombreOriginal,plan.Snapshot.Configuracion.NombreListadoDocumental);
             plan.Huella=Hex(plan.EsquemaDoc==2?PlanSegmentadoImportacionJson.HuellaPlan(plan):PerfilImportacionJson.HuellaPlan(plan));
+            // Misma proyección invocada por InsertarInventario antes de sellar el evento RA.
+            // El navegador envía "0"; una fecha real también debe sobrevivir a la relectura.
+            foreach(var schema in new ushort[]{1,2})foreach(var originalModification in new[]{"0","1796241600123"}){
+                plan.EsquemaDoc=schema;
+                plan.Manifiesto.Archivos[0].UltimaModificacionLocal=originalModification;file.UltimaModificacionLocal=originalModification;
+                plan.Huella=Hex(plan.EsquemaDoc==2?PlanSegmentadoImportacionJson.HuellaPlan(plan):PerfilImportacionJson.HuellaPlan(plan));
+                var inventoryProof=RepositoryHelper("CrearObjetivoArchivoInventario",plan,lot.LoteId,root,file.ArchivoId,plan.Manifiesto.Archivos[0],entry);
+                var expected=NombreListadoCall(contract.GetMethod("CrearObjetivo"),null,plan,lot.LoteId,root,file);
+                Check(PerfilImportacionJson.Escribir(inventoryProof)==PerfilImportacionJson.Escribir(expected),"DOC132 inventory projection changed sealed origin metadata");
+                NombreListadoCall(contract.GetMethod("ValidarObjetivo"),null,inventoryProof,lot,root,file);
+            }
             var proof=NombreListadoCall(contract.GetMethod("CrearObjetivo"),null,plan,lot.LoteId,root,file);
             NombreListadoCall(contract.GetMethod("ValidarObjetivo"),null,proof,lot,root,file);
             var json=PerfilImportacionJson.Escribir(proof);var value=proofType.GetProperty("Valor");

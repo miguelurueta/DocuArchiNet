@@ -632,8 +632,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                         Dim claveObjetivo = archivo.RaizIdCliente & ChrW(0) & archivo.IdCliente
                         If Not objetivos.ContainsKey(claveObjetivo) Then Throw ConflictoOperacion()
                         Dim raizObjetivo As New RaizImportacionCarpetas With {.LoteId = loteId, .RaizId = raizId, .ClienteRaizId = raiz.IdCliente}
-                        Dim archivoObjetivo As New ArchivoImportacionCarpetas With {.ArchivoId = IdentidadInsertada(cmd), .RaizId = raizId, .ClienteArchivoId = archivo.IdCliente, .NombreOriginal = archivo.Nombre, .RutaRelativa = archivo.RutaRelativa, .BytesPrevistos = archivo.Bytes}
-                        InsertarObjetivoNombreListado(conexion, tx, plan.Contexto, NombreListadoDocumentalImportacion.CrearObjetivoSellado(plan, loteId, raizObjetivo, archivoObjetivo, archivo, objetivos(claveObjetivo)), instante)
+                        InsertarObjetivoNombreListado(conexion, tx, plan.Contexto, CrearObjetivoArchivoInventario(plan, loteId, raizObjetivo, IdentidadInsertada(cmd), archivo, objetivos(claveObjetivo)), instante)
                     End If
                 End Using
             Next

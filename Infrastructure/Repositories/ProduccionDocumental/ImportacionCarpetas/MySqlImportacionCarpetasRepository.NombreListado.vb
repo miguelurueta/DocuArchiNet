@@ -8,6 +8,11 @@ Imports System.Linq
 Imports MySql.Data.MySqlClient
 
 Public Partial Class MySqlImportacionCarpetasRepository
+    Friend Shared Function CrearObjetivoArchivoInventario(plan As PlanImportacionCarpetas, loteId As String, raiz As RaizImportacionCarpetas, archivoId As String, original As ArchivoManifiestoImportacion, valor As ValoresElementoImportacion) As ObjetivoNombreListadoDocumental
+        Dim archivo As New ArchivoImportacionCarpetas With {.ArchivoId = archivoId, .RaizId = raiz.RaizId, .ClienteArchivoId = original.IdCliente, .NombreOriginal = original.Nombre, .RutaRelativa = original.RutaRelativa, .BytesPrevistos = original.Bytes, .UltimaModificacionLocal = original.UltimaModificacionLocal}
+        Return NombreListadoDocumentalImportacion.CrearObjetivoSellado(plan, loteId, raiz, archivo, original, valor)
+    End Function
+
     Friend Function LeerIntencionNombreListado(comando As ComandoAlmacenamientoCarpetas, resultado As ResultadoEfectoImportacion) As IntencionNombreListadoDocumental
         Dim texto = ProcesarNombreListado(comando, resultado, "LEER_INTENCION", Nothing)
         Return If(texto Is Nothing, Nothing, PerfilImportacionJson.Leer(Of IntencionNombreListadoDocumental)(texto))

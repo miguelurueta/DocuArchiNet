@@ -1,5 +1,7 @@
 # DOC132 — IIS y ventana real autorizados
 
+Estado vigente: la continuación d6afdf922a22 también terminó STOPPED al confirmar el plan119. La corrección de producto y su verificación local se documentan al final; la tarea7.6 sigue pendiente. Los cortes anteriores conservan su contexto histórico.
+
 El usuario autorizó actualizar IIS local y ejecutar la E2E DOC132 con cuenta141/empresa2. Esa autorización se aplica a la ventana nueva `876a7cd8127c9362913f041c9271ee60`; no reutiliza autorizaciones consumidas.
 
 ## Activación
@@ -45,3 +47,15 @@ Preflight SELECT comprueba propiedad/versión/estado del plan118 y ausencia de c
 Máximos:un lote/PDF/expediente/documento, una corrección y reconciliación del acuse;600HTTP/180SELECT/una sesión/15min/retry0. Si ya existe un lote del perfil, se detiene sin repetir recepción, creación o almacenamiento. La raíz y nombres conservan el productor original para verificar exactamente la preparación118. No se repite la consola ni la autorización consumida.
 
 140/140 protocolos locales PASS. Casos adicionales: vínculos de continuación, lote existente rechazado, versión2 sin activar la carrera DOC130, reutilización sin POST PrepararPlan y renovación de plan vencido con un solo POST; ninguna mutación de perfiles. `--check` y sintaxis de consola PASS. DLL8f38b4e3 sin reemplazar ni recompilar; los cambios son de orquestación/pruebas. Credenciales nuevas solo en consola privada; ningún secreto de la corrida detenida se recupera o reutiliza. Estado preparado no equivale a ejecución o aceptación real.
+
+## Continuación detenida al confirmar y corrección local
+
+Ejecución real sobre `ac02fb65311ce5d90cf47a74f63dbabfa29b9cb6`: inicio2026-12-03T00:16:36.013Z, cierre00:18:40.991Z (2 de diciembre,19:16–19:18 en Colombia), exit2 y secretos liberados. Ventana d6afdf922a224515c597aae625552d24 CONSUMED_STOPPED:249HTTP/24SELECT/una sesión. El plan118 no conservaba vigencia suficiente; se preparó119 con perfil33/publicación53 existentes. `ConfirmarPlan` devolvió409/CONFLICTO_REVISION; primer fallo detuvo la ejecución, sin retry.
+
+POSTFLIGHT y SOURCE_POSTFLIGHT COMPLETE. Conteos guardados: planes1→2, lotes0→0, raíces41→41, documentos3225→3225. El alcance de planes/lotes corresponde al perfil de prueba y los totales de raíces/documentos al control reutilizado. Se conserva119, sin lote confirmado ni almacenamiento alcanzado. No hubo perfiles/publicaciones nuevos. Resúmenes originales, salida cerrada, estado consumido y revisión quedan excluidos de Git en `.tmp/doc132-continuation-d6afdf922a22/`; ninguna conexión nueva durante la revisión. El contexto automático de error generado por Playwright se sustituyó por un resumen cerrado, conservando solo tamaño y huella; `PLAYWRIGHT_NO_COPY_PROMPT` inhibe la captura de página, pero no la generación del archivo de contexto del error.
+
+Se reprodujo un defecto en la frontera real de confirmación: `InsertarInventario` construía el archivo para sellar su objetivo sin copiar `UltimaModificacionLocal`, aunque `CrearObjetivoSellado` exige que coincida con el manifiesto. Un valor original `"0"` causa el mismo CONFLICTO_REVISION. Se extrajo la proyección a `CrearObjetivoArchivoInventario`, usada por esa misma inserción, y se conserva la fecha original; no se relajó la comprobación de identidad ni se alteraron los planes existentes. La prueba nueva falló con la proyección anterior y pasa al completar el campo. No se capturó un stack del servidor ni se atribuyen otras posibles ramas de409 a esa reproducción local.
+
+Verificación: regresión nativa existente2/2 PASS (`regression-native-confirmation-fix.log`); prueba focal ampliada con esquema1/2 y fecha `"0"`/milisegundos PASS (`--doc132-target-only-1796257538476.log`). Conserva pruebas de manipulación/identidad ajena. MSBuild net461 PASS en salida aislada (`build-confirmation-fix.log`), con advertencias heredadas. Candidato DLL SHA256 `3a92860ffcf4ae89359fecfbb0790fc1f13ed9db061c3077b8c3d6023bdf0f91`; PDB `c407c45a212786da0b23e79aa074696b783534429158f270767e2a519709c532`. El escritor compartido permanece idéntico. Estas pruebas usan código VB real con dobles de SQL/transacciones; no acreditan una confirmación real corregida.
+
+La tarea7.6 permanece abierta. No repetir la consola d6afdf922a22 ni876a7cd8127c. Una nueva validación debe conservar33/53/118/119 y comprobar ausencia de lote y vigencia antes de confirmar; el fallo actual no autoriza reconstruir o borrar recursos persistidos.

@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: continuación detenida al confirmar119 — 2026-12-02
+
+d6afdf922a224515c597aae625552d24 CONSUMED_STOPPED sobreac02fb65:249HTTP/24SELECT/una sesión; ConfirmarPlan409/CONFLICTO_REVISION. Perfil33/publicación53 reutilizados; plan118 sin vigencia suficiente, nuevo119. POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE: planes1→2, lotes0→0, raíces41→41, documentos3225→3225; exit2/secretos liberados. Cero almacenamiento alcanzado, sin retry ni conexiones nuevas durante revisión. [Resultado y corrección local](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#continuación-detenida-al-confirmar-y-corrección-local).
+
+Proyección de inventario omitía UltimaModificacionLocal al sellar el objetivo. Reproducción local fallida antes y PASS después de copiar el valor original, conservando controles de identidad. Nativa2/2, focal esquemas1/2 y fechas0/milisegundos y build net461 PASS. No hay aceptación real corregida:7.6 sigue abierta. No repetir ventanas/console876a7cd8127c ni d6afdf922a22; conservar33/53/118/119 y lotes50/52/63/64/65. Los apartados siguientes son históricos.
+
 ## DOC132: continuación preparada sobre33/53/118 — 2026-12-02
 
 «continua» posterior al fallo: ventana propia d6afdf922a224515c597aae625552d24, IIS local/cuenta141/empresa2, `--listing-profile` versión2. Cero perfiles/publicaciones nuevos. SELECT exige plan118 propio/revisable y ningún lote de33/53; reutiliza118 con vigencia suficiente o prepara un solo plan si venció/está por vencer. Después, máximo un lote/PDF/expediente/documento/corrección/reconciliación.600HTTP/180SELECT/una sesión/15min/retry0; primer fallo inesperado detiene.140 protocolos locales PASS, sin conexiones en preparación. [Alcance y reglas](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#continuación-propia-d6afdf922a22). DLL8f38b4e3 sigue activa; no repetir876a7cd8127c ni tocar50/52/63/64/65.7.6 abierta; estado real se revisará por separado.
