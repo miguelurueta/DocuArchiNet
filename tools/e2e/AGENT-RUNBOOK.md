@@ -6,6 +6,8 @@ d6afdf922a224515c597aae625552d24 CONSUMED_STOPPED sobreac02fb65:249HTTP/24SELECT
 
 Proyección de inventario omitía UltimaModificacionLocal al sellar el objetivo. Reproducción local fallida antes y PASS después de copiar el valor original, conservando controles de identidad. Nativa2/2, focal esquemas1/2 y fechas0/milisegundos y build net461 PASS. No hay aceptación real corregida:7.6 sigue abierta. No repetir ventanas/console876a7cd8127c ni d6afdf922a22; conservar33/53/118/119 y lotes50/52/63/64/65. Los apartados siguientes son históricos.
 
+Corrección836b53c5 activada en IIS local: DLL3a92860ffcf4ae89359fecfbb0790fc1f13ed9db061c3077b8c3d6023bdf0f91, PDB correspondiente, cuatro respaldos verificados y ACL conservadas. GET de salud sin autenticar HTTP200. Sin nueva confirmación, SQL de control o E2E tras corregir; activación no equivale a PASS real.
+
 ## DOC132: continuación preparada sobre33/53/118 — 2026-12-02
 
 «continua» posterior al fallo: ventana propia d6afdf922a224515c597aae625552d24, IIS local/cuenta141/empresa2, `--listing-profile` versión2. Cero perfiles/publicaciones nuevos. SELECT exige plan118 propio/revisable y ningún lote de33/53; reutiliza118 con vigencia suficiente o prepara un solo plan si venció/está por vencer. Después, máximo un lote/PDF/expediente/documento/corrección/reconciliación.600HTTP/180SELECT/una sesión/15min/retry0; primer fallo inesperado detiene.140 protocolos locales PASS, sin conexiones en preparación. [Alcance y reglas](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#continuación-propia-d6afdf922a22). DLL8f38b4e3 sigue activa; no repetir876a7cd8127c ni tocar50/52/63/64/65.7.6 abierta; estado real se revisará por separado.
