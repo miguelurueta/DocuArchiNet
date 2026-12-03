@@ -22,6 +22,8 @@ Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument distingue tí
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Reapertura posterior por grabación120018:95/96 tareas,17.4 pendiente. La reserva de recepción independiente no admitía el estado PENDIENTE_VERIFICACION que sí ofrecía el cliente. Corrección73edcedd activa en IIS, motivos concretos y referencias API/Vista actualizadas para evitar caché antigua.51 grupos/2nativas/72cliente y5browser adicionales PASS. El4134 conserva una incertidumbre histórica sin causa acreditada. Ver doc132-video120018-recepcion-independiente-20261203.md; el estado92/92 siguiente corresponde al checkpoint anterior.
+
 Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
 
 Base sobre db4db700:2/2 nativas y41/41 cliente. Regresión implementada:2/2 nativas (43 grupos de diagnóstico),69/69 cliente/Chromium y41/41 protocolos E2E sin red; build .NET4.6.1 aislado sin errores y advertencias preexistentes iguales. La ejecución real16.7 sigue pendiente de ventana nueva autorizada; no hay login/SQL real ni cambios a68/4134 por esta ampliación. No se declara la build aislada como despliegue.

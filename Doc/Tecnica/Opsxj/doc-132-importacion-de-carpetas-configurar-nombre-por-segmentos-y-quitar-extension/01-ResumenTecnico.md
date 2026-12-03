@@ -16,6 +16,8 @@ Configuración opcional; nombre original define el título, DOC130 define el té
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Reapertura posterior por grabación120018:95/96 tareas,17.4 pendiente. La reserva de recepción independiente no admitía el estado PENDIENTE_VERIFICACION que sí ofrecía el cliente. Corrección73edcedd activa en IIS, motivos concretos y referencias API/Vista actualizadas para evitar caché antigua.51 grupos/2nativas/72cliente y5browser adicionales PASS. El4134 conserva una incertidumbre histórica sin causa acreditada. Ver doc132-video120018-recepcion-independiente-20261203.md; el estado92/92 siguiente corresponde al checkpoint anterior.
+
 Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
 
 Ampliación D-09/RQ-09 solicitada después de la entrega original: DIAG-IC01–25 implementan diagnóstico por etapa/campo conservando estados, códigos y efectos. DIAG-IC26 traduce nueve códigos legacy y, tras la aprobación acotada del2026-12-03, observa el Catch compartido con captura activa y protección ante fallo del diagnóstico.15.3 queda validada localmente;16.7 sigue pendiente. La aceptación histórica45/45 no acredita esta ampliación. El candidato nuevo no está activo en IIS.

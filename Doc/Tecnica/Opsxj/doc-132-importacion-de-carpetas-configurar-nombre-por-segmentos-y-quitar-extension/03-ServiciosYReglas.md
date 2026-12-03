@@ -12,6 +12,8 @@ Reserva/relectura componen la huella interna DOC130 con la envoltura DOC132, con
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Reapertura posterior por grabación120018:95/96 tareas,17.4 pendiente. La reserva de recepción independiente no admitía el estado PENDIENTE_VERIFICACION que sí ofrecía el cliente. Corrección73edcedd activa en IIS, motivos concretos y referencias API/Vista actualizadas para evitar caché antigua.51 grupos/2nativas/72cliente y5browser adicionales PASS. El4134 conserva una incertidumbre histórica sin causa acreditada. Ver doc132-video120018-recepcion-independiente-20261203.md; el estado92/92 siguiente corresponde al checkpoint anterior.
+
 Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
 
 RegistrarMotivo observa motivos acreditados sin repetir puertos. RegistrarTecnico es independiente de captura/persistencia y contiene sus propios fallos. Reconciliación, adaptadores, recepción, originales, limpieza y repositorio conservan sus predicados/estados. La respuesta de respaldo puede permanecer INCIERTO aunque exista un estado durable confirmado, hasta poder leerlo; se preservan IDs y no se fabrica una confirmación.

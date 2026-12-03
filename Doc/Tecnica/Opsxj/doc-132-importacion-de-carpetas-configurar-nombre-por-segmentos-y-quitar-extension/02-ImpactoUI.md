@@ -16,6 +16,8 @@ Suites locales del editor y revisión segmentada ampliadas; selección cliente/C
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Reapertura posterior por grabación120018:95/96 tareas,17.4 pendiente. La reserva de recepción independiente no admitía el estado PENDIENTE_VERIFICACION que sí ofrecía el cliente. Corrección73edcedd activa en IIS, motivos concretos y referencias API/Vista actualizadas para evitar caché antigua.51 grupos/2nativas/72cliente y5browser adicionales PASS. El4134 conserva una incertidumbre histórica sin causa acreditada. Ver doc132-video120018-recepcion-independiente-20261203.md; el estado92/92 siguiente corresponde al checkpoint anterior.
+
 Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
 
 La interfaz usa sus componentes existentes: causas de catálogo cerrado, puntos de fase y etiquetas de campo/archivo autorizadas, tanto en aviso inmediato como en historia. Chromium comprueba causa específica y campo visibles sobre el pie con1021 archivos, foco y cero comandos al consultar. No se añaden botones, pantallas ni acciones de recuperación inferidas del diagnóstico.

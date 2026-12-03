@@ -12,6 +12,8 @@ Se reutilizan contratos de perfil/plan y endpoints de ensayo, preparación y rec
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Reapertura posterior por grabación120018:95/96 tareas,17.4 pendiente. La reserva de recepción independiente no admitía el estado PENDIENTE_VERIFICACION que sí ofrecía el cliente. Corrección73edcedd activa en IIS, motivos concretos y referencias API/Vista actualizadas para evitar caché antigua.51 grupos/2nativas/72cliente y5browser adicionales PASS. El4134 conserva una incertidumbre histórica sin causa acreditada. Ver doc132-video120018-recepcion-independiente-20261203.md; el estado92/92 siguiente corresponde al checkpoint anterior.
+
 Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
 
 Excepción acotada aprobada a la protección histórica del escritor: siete líneas de observación en su Catch con captura activa y aislamiento de fallos. El archivo completo se compara con2031066e más esa inserción; firmas, SQL, IDs, retorno, cuerpo exitoso y transacciones permanecen iguales. El candidato está compilado en salida aislada, pendiente de activación y aceptación real16.7.

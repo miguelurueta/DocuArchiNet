@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: entrega reabierta por grabación120018; recepción independiente corregida — 2026-12-03
+
+95/96 tareas;17.4 pendiente. Lote68 PENDIENTE_VERIFICACION,4134 RECIBIDO/INCIERTO/intento7998 y4135 PENDIENTE/NO_INICIADO confirmados por dos SELECT. Reserva de recepción excluía el estado que el cliente independiente permite continuar.73edcedd corrige con procedencia focal, comprobador existente de escritor vivo y diez motivos cerrados.51 grupos/2nativas/72cliente PASS; DLL3a05e6f0 activa, PDB/ACL/cuatro respaldos verificados, entrada HTTP200. Referencias API/Vista actualizadas para evitar catálogo antiguo en caché. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-video120018-recepcion-independiente-20261203.md).
+
+El diagnóstico histórico de4134 no tiene causa registrada y no se reconstruye por inferencia. La consulta de soporte1eec65b5 se detuvo en su tercer SELECT por columna inexistente del propio guion; dos consultas previas conservadas, secretos liberados, sin retry. No repetir esa consola, almacenar4134, liberar7998 ni provocar otro fallo en68. La ventana eff0fea4776a de69/5155 sigue consumida y su PASS de un PDF no acredita este caso nuevo. Una continuación de lectura o E2E requiere su alcance propio; apartados inferiores históricos.
+
 ## DOC132: diagnóstico y recuperación real PASS;69/5155 — 2026-12-03
 
 eff0fea4776a2bd8c20078fe18cb60da CONSUMED_PASS sobre1aafc089, DLLb79e6735 activa con PDB/ACL/cuatro respaldos verificados. Cuenta141/empresa2, perfil34/publicación55/plan123/lote69/raíz92/archivo5155. Un rechazo409/CONFLICTO_REVISION esperado con causa persistida, una corrección válida, un almacenamiento y recuperación del acuse retenido del mismo documento; historia/cursor/reapertura/negocio intacto PASS.564HTTP/109SELECT/una sesión/exit0/secretos liberados, sin retry. POSTFLIGHT y SOURCE_POSTFLIGHT COMPLETE; planes0→1/lotes0→1/expedientes42→43/documentos3226→3227.92/92 tareas. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-e2e-20261203.md).
