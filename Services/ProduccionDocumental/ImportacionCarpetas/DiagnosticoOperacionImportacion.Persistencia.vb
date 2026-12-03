@@ -48,6 +48,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         End Sub
 
         Public Sub Observar(ex As Exception, fase As String, punto As String)
+            'TODO(DIAG-IC-21): salvo IOException y rechazo conocido, toda excepcion queda ERROR_NO_CLASIFICADO.
+            'Faltan categorias cerradas para timeout, driver y permisos; no usar Exception.Message como detalle.
             If _terminada OrElse ex Is Nothing Then Return
             Dim o = Registro.Observacion
             Dim rechazo = TryCast(ex, PerfilImportacionException)
@@ -124,6 +126,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
                 meta.estadoPersistencia = If(_guardar Is Nothing, "NO_DISPONIBLE", _guardar(Registro))
                 If Not {"REGISTRADO", "NO_DISPONIBLE", "NO_CONFIRMADO", "NO_VINCULABLE"}.Contains(meta.estadoPersistencia) Then meta.estadoPersistencia = "NO_CONFIRMADO"
             Catch
+                'TODO(DIAG-IC-22): NO_CONFIRMADO avisa perdida del diagnostico pero no conserva por que fallo.
+                'Agregar observacion tecnica independiente del mismo repositorio; nunca repetir el efecto de negocio.
                 meta.estadoPersistencia = "NO_CONFIRMADO"
             End Try
             Return meta

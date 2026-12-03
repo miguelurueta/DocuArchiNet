@@ -101,6 +101,8 @@ Public Partial Class PerfilImportacionCatalogAdapter
     End Function
 
     Private Shared Function NombreListadoConflicto() As PerfilImportacionException
+        'TODO(DIAG-IC-25): motivo ya visible, pero fila ausente/duplicada, nombre cambiado, UPDATE=0
+        'y lectura posterior discrepante siguen compartiendo una causa. Registrar subcomprobacion cerrada.
         Return DiagnosticoOperacionImportacion.Fallo("CONFLICTO_REVISION", "almacenamiento", "NOMBRE_LISTADO_NO_CONFIRMADO")
     End Function
     Friend Function CapacidadNombreListado(comando As ComandoAlmacenamientoCarpetas) As String

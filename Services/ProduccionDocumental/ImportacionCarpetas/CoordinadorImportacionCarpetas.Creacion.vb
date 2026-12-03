@@ -100,6 +100,8 @@ Public Partial Class CoordinadorImportacionCarpetas
             salida = ProyectarCreacion(ultima, solicitud, If(guardado, reserva.Intento), resultado, False)
         Catch ex As Exception
             salida = ProyectarCreacion(vista, solicitud, reserva.Intento, resultado, False)
+            'TODO(DIAG-IC-05): no queda causa del fallo de lectura final; se responde con la vista anterior.
+            'Registrar lectura posterior fallida sin convertir un resultado confirmado en rechazo de creacion.
         End Try
         Dim pruebas = If(retenciones Is Nothing, reserva, retenciones.Resultado)
         salida.ArchivosVerificados = New List(Of String)(pruebas.ArchivosVerificados)

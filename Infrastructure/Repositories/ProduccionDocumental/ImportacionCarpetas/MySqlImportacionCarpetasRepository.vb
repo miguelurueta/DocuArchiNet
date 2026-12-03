@@ -34,6 +34,8 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Public Sub VerificarEsquema()
+        'TODO(DIAG-IC-18): aqui y en ComprobarCoincidencias se reemplazan errores de conexion/esquema
+        'por NoDisponible sin guardar el motivo tecnico. Conservar categoria y numero del driver, sin cadena/SQL.
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
@@ -792,6 +794,8 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Private Function Operar(Of T)(operacion As Func(Of MySqlConnection, MySqlTransaction, T), Optional aislamiento As IsolationLevel = IsolationLevel.ReadCommitted) As T
+        'TODO(DIAG-IC-19): las traducciones del Catch pierden fase (Open/consulta/Commit) y numero original.
+        'Distinguir conflicto, dependencia y acuse de commit incierto; nunca inferir rollback por la excepcion.
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
@@ -901,6 +905,8 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Return New PerfilImportacionException("ACCESO_DENEGADO", "El recurso no está disponible para este contexto.")
     End Function
     Private Shared Function LeerPersistido(Of T)(texto As String) As T
+        'TODO(DIAG-IC-20): un documento persistido invalido acaba en NoDisponible, igual que una BD caida.
+        'Marcar formato/contrato persistido invalido sin registrar el JSON ni cambiar sus validaciones.
         Try
             MedicionAlmacenamientoImportacion.Contar("json_chars", CULng(If(texto, "").Length))
             Return MedicionAlmacenamientoImportacion.MedirParte("json_control", Function() PerfilImportacionJson.Leer(Of T)(texto))

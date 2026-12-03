@@ -299,6 +299,8 @@
                     xhr.setRequestHeader("X-Importacion-Carpetas-CSRF", token);
                     if (!multipart) { xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8"); }
                     xhr.onload = function () {
+                        // DIAG-IC-RESGUARDO-02: respuesta ilegible, timeout o corte de red no prueban fallo del negocio.
+                        // Mantener incertidumbre y consulta de la misma referencia; nunca mostrar responseText ni reenviar.
                         var response = null, raw = null;
                         try { raw = JSON.parse(xhr.responseText); response = sobre(raw); } catch (_) {}
                         if (xhr.status === 401 || xhr.status === 403) { closed = true; token = ""; }

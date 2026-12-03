@@ -112,6 +112,8 @@ Public Class ServicioRecepcionImportacion
             Dim confirmado = _recepciones.ConfirmarRecepcion(recurso.Contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, recepcion)
             Return ResultadoRecepcion(confirmado, solicitud.loteId, recepcion)
         Catch ex As PerfilImportacionException
+            'TODO(DIAG-IC-14): al existir copia completa se sustituye el motivo original por Incierto();
+            'el Catch general tambien lo sustituye. Registrar antes la causa segura de recepcion/confirmacion.
             If propio Then RegistrarFallo(recurso.Contexto, solicitud, intento, If(completoCreado, "RESULTADO_INCIERTO", ex.Codigo))
             If completoCreado AndAlso ex.Codigo <> "ACCESO_DENEGADO" Then Throw Incierto()
             Throw
@@ -181,6 +183,8 @@ Public Class ServicioRecepcionImportacion
             Dim permitido = {"ARCHIVO_RECHAZADO", "LIMITE_EXCEDIDO", "FORMATO_NO_SOPORTADO", "SOLICITUD_INVALIDA", "RECEPCION_OCUPADA", "RESULTADO_INCIERTO", "CAPACIDAD_NO_DISPONIBLE", "ERROR_INTERNO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "OPERACION_EN_CURSO"}.Contains(codigo)
             _recepciones.RegistrarFalloRecepcion(contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, If(permitido, codigo, "RESULTADO_INCIERTO"))
         Catch ex As Exception
+            'TODO(DIAG-IC-15): tampoco queda evidencia tecnica de que fallo RegistrarFalloRecepcion.
+            'Registrar por un canal seguro independiente; conservar disco y reclamacion, sin retry.
             'Si la BD no esta disponible, conservar disco y la reclamacion. No
             'disfrazar el fallo como rechazo sin efectos ni iniciar otro intento.
         End Try

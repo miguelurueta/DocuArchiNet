@@ -64,8 +64,12 @@ Public Partial Class CoordinadorImportacionCarpetas
             End If
             comprobado = _verificarReconciliacion(PlanSegmentadoImportacionJson.ClonarReconciliacion(vista))
         Catch ex As Exception
+            'TODO(DIAG-IC-01): se pierde la excepcion de nombre/verificacion y solo se devuelve resuelta=False.
+            'Registrar fase/punto y motivo seguro antes de proyectar; no repetir almacenamiento.
             Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         End Try
+        'TODO(DIAG-IC-02): Nothing y resultado no confirmado se proyectan sin distinguir la comprobacion fallida.
+        'Propagar un motivo cerrado del verificador, conservando los mismos IDs e INCIERTO.
         If comprobado Is Nothing OrElse comprobado.Estado <> "CONFIRMADO" Then Return ProyectarReconciliacion(vista, vista.Intento.Resultado, False, False)
         ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
         'El repositorio compara de nuevo la vista y la prueba ya registrada;
@@ -75,6 +79,8 @@ Public Partial Class CoordinadorImportacionCarpetas
         Catch ex As PerfilImportacionException
             Throw
         Catch ex As Exception
+            'TODO(DIAG-IC-03): un fallo de checkpoint se absorbe sin registrar el punto ni la causa segura.
+            'Conservar la lectura posterior: puede haber commit con acuse perdido; nunca deducir rollback.
             'Una respuesta perdida no autoriza repetir escrituras ni efectos.
             'La lectura siguiente determina si el checkpoint quedo confirmado.
         End Try

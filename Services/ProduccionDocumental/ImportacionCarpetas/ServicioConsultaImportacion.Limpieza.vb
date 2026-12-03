@@ -71,6 +71,8 @@ Public Partial Class ServicioConsultaImportacion
         Catch ex As PerfilImportacionException When {"ACCESO_DENEGADO", "CONFLICTO_REVISION", "SOLICITUD_INVALIDA"}.Contains(ex.Codigo)
             Throw
         Catch ex As Exception
+            'TODO(DIAG-IC-17): LIMPIEZA_NO_CONFIRMADA no distingue fallo de diario, apertura, borrado o acuse.
+            'Registrar el punto exacto manteniendo INCIERTO; no repetir borrado ni afectar el documento.
             'El diario preparado puede haber quedado confirmado o el archivo
             'ya ausente. Nunca reintentar aqui el borrado ni el efecto documental.
             Return ResultadoLimpieza(vista, "INCIERTO", "LIMPIEZA_NO_CONFIRMADA", False)

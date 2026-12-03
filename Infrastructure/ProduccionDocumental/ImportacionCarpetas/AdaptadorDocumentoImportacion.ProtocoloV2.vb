@@ -128,6 +128,8 @@ Public Partial Class AdaptadorDocumentoImportacion
                 retenido.Validar()
                 _autorizar(comando)
                 Dim guardado = MedicionAlmacenamientoImportacion.Medir("CHECKPOINT", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.RegistrarResultado(comando, Copiar(retorno), Copiar(resultado)))
+                'TODO(DIAG-IC-10): acuse Nothing/distinto no entra en Catch; se pierde el motivo de checkpoint V2.
+                'Registrar punto y acuse incompatible sin repetir RegistrarResultado ni el escritor.
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return Copiar(guardado)
             Catch ex As Exception When Not EsInterrupcionV2(ex)
                 DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
@@ -155,6 +157,8 @@ Public Partial Class AdaptadorDocumentoImportacion
         Return New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.ValoresAlmacenamiento}
     End Function
     Private Shared Function EsInterrupcionV2(ex As Exception) As Boolean
+        'DIAG-IC-RESGUARDO-01: aborto/cancelacion/caida del proceso no acreditan ausencia de efectos.
+        'Mantener el filtro y el diario durable; no envolver estas interrupciones para forzar un diagnostico.
         Return TypeOf ex Is ThreadAbortException OrElse TypeOf ex Is OperationCanceledException OrElse TypeOf ex Is AppDomainUnloadedException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is StackOverflowException
     End Function
     Private Shared Function AcuseInvalidoV2() As PerfilImportacionException

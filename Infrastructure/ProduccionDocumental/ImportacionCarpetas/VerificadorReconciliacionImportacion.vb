@@ -17,6 +17,8 @@ Public NotInheritable Class VerificadorReconciliacionImportacion
         _datosCreacion = datosCreacion : _verificarCreacion = verificarCreacion : _datosDocumento = datosDocumento : _verificarDocumento = verificarDocumento
     End Sub
     Public Function Verificar(vista As VistaReconciliacionImportacion) As ResultadoEfectoImportacion
+        'TODO(DIAG-IC-12): los Nothing mezclan inelegibilidad, ciclo distinto y comprobacion fisica fallida.
+        'Conservar un motivo cerrado por rama para DIAG-IC-02; Nothing nunca demuestra ausencia de efecto.
         If Not CoordinadorImportacionCarpetas.PuedeReconciliar(vista) Then Return Nothing
         Dim resultado = MySqlImportacionCarpetasRepository.ResultadoConfirmadoReconciliacion(vista)
         If vista.Intento.Fase = "CREAR_EXPEDIENTE" Then

@@ -134,6 +134,9 @@ Public Partial Class PerfilImportacionCatalogAdapter
     End Function
 
     Private Shared Function LeerAlmacenamientoConNombreListado(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, resultado As ResultadoEfectoImportacion, consultar As Func(Of String, String, Object(), DataTable), usarNombreListado As Boolean) As Boolean
+        'TODO(DIAG-IC-11): los Return False colapsan IDs, clasificacion, esquema, cardinalidad, nombres e indices.
+        'Identificar cada subcomprobacion con un codigo cerrado y campo logico; no publicar SQL ni valores.
+        'El adaptador ya registra COMPROBACION_DOCUMENTO_NO_COINCIDE, pero ese motivo no identifica el campo.
         If comando Is Nothing OrElse consultar Is Nothing OrElse resultado Is Nothing Then Throw Invalida()
         comando.ValidarDatos(datos)
         If Not ValidadorPerfilImportacion.ReferenciaValida(resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(resultado.InventarioId) Then Return False

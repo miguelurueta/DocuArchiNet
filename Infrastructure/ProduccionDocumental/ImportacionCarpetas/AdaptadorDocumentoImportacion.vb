@@ -77,6 +77,8 @@ Public Partial Class AdaptadorDocumentoImportacion
             End If
             Try
                 Dim guardado = _registrar(comando, Copiar(resultado))
+            'TODO(DIAG-IC-09): acuse de checkpoint ausente/distinto cae a INCIERTO sin una causa especifica.
+            'Marcar la incompatibilidad aunque no lance excepcion; no repetir el escritor.
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return guardado
             Catch ex As Exception
                 DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")

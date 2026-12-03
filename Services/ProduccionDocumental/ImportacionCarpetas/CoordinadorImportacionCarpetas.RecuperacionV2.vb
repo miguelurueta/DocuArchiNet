@@ -61,6 +61,8 @@ Public Partial Class CoordinadorImportacionCarpetas
             If PerfilImportacionJson.Escribir(guardia.Original) <> PerfilImportacionJson.Escribir(documento.Inicio.Original) Then Throw NoPermitida()
             ReautorizarFase(contexto, operacion.Lote.Snapshot.Configuracion)
             If documento.Fase = "PREPARADO" Then
+                'TODO(DIAG-IC-13): ausencia no acreditada y comprobacion positiva fallida usan NoPermitida.
+                'Distinguir rechazo de evidencia de recuperacion de conflicto de revision, sin liberar la reserva.
                 If Not puerto.Ausencia(comando) Then Throw NoPermitida()
             Else
                 If comando.NombreListadoDocumental IsNot Nothing Then

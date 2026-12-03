@@ -141,6 +141,8 @@ Public Partial Class CoordinadorImportacionCarpetas
             salida = ProyectarDocumento(ultima, ultimoArchivo, solicitud, If(guardado, reserva), observado, False)
         Catch ex As Exception
             salida = ProyectarDocumento(vista, archivo, solicitud, reserva, observado, False)
+            'TODO(DIAG-IC-04): la lectura final fallida usa la vista anterior sin registrar ese fallo.
+            'Distinguir fallo de refresco de fallo de almacenamiento; conservar el resultado observado.
         End Try
         If retenciones IsNot Nothing Then
             salida.ArchivosVerificados = New List(Of String)(retenciones.Resultado.ArchivosVerificados)
