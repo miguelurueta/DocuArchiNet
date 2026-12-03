@@ -18,6 +18,10 @@ test('DOC131: confirmación observada no se presenta como un error interno',()=>
  const result=api.normalizarDiagnosticos(page([row('9',{codigo:'OK',clasificacion:'RESULTADO_OBSERVADO',certezaObservada:'CONFIRMADO'})]),request);
  assert.equal(result.elementos[0].codigo,'OK');assert.match(result.elementos[0].causa,/fase observada quedó confirmada/);
 });
+test('DOC131: muestra la comprobación fallida y el punto sin publicar texto técnico arbitrario',()=>{
+ const result=api.normalizarDiagnosticos(page([row('9',{codigo:'CONFLICTO_REVISION',certezaObservada:'INCIERTO',puntos:['VERIFICACION_DOCUMENTO','PRIVATE_SQL_PASSWORD','VERIFICACION_DOCUMENTO'],incidencias:[{Codigo:'NOMBRE_LISTADO_NO_CONFIRMADO',Campo:'almacenamiento',Mensaje:'PRIVATE_SQL_PASSWORD'}]})]),request).elementos[0];
+ assert.deepEqual(result.puntos,[{codigo:'VERIFICACION_DOCUMENTO',descripcion:'Comprobación final del documento'}]);assert.match(result.incidencias[0].Mensaje,/nombre del listado/);assert.doesNotMatch(JSON.stringify(result),/PRIVATE_/);
+});
 test('DOC131: rechaza historia cruzada, desordenada, duplicada y cursores incompatibles',()=>{
  for(const data of [page([row('9',{loteId:'21'})]),page([row('9'),row('9')]),page([row('8'),row('9')]),page([row('10')]),{...page(),siguienteCursor:'8'},{...page(),disponible:false}])assert.throws(()=>api.normalizarDiagnosticos(data,request));
  assert.throws(()=>api.normalizarDiagnosticos(page(),{...request,tipoRecurso:'ARCHIVO',recursoId:'31'}));

@@ -97,16 +97,18 @@ Public Partial Class AdaptadorDocumentoImportacion
                         ExigirAcuseV2(MedicionAlmacenamientoImportacion.Medir("V2_RETORNO", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.ObservarRetorno(comando, Copiar(retorno))), retorno, "RETORNO_OBSERVADO")
                         observada = True
                     Catch ex As Exception When Not EsInterrupcionV2(ex)
+                        DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                         'Sin retry, mensajes legacy o permiso inferido del fallo.
                     End Try
                 End Try
             Catch ex As Exception When Not EsInterrupcionV2(ex)
+                DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="ESCRITOR_DOCUMENTO")
                 'Se mantiene INCIERTO y cualquier ID que entregó el escritor.
             End Try
             If Not observada Then Return resultado
             'Retorno observado permanece INCIERTO: la confirmación física es una
             'comprobación posterior y no reescribe la observación del escritor.
-            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
+            If RetornoDocumentalConfirmable(comando, datos, salida, concluida) Then
                 Try
                     retenido.Validar()
                     _autorizar(comando)
@@ -114,8 +116,11 @@ Public Partial Class AdaptadorDocumentoImportacion
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
                         resultado.Estado = "CONFIRMADO" : resultado.Codigo = "DOCUMENTO_CONFIRMADO"
                         resultado.Mensaje = "Documento, gabinete e incorporacion comprobados en el expediente confirmado."
+                    Else
+                        DiagnosticoOperacionImportacion.Registrar(DiagnosticoOperacionImportacion.Fallo("RESULTADO_INCIERTO", "almacenamiento", "COMPROBACION_DOCUMENTO_NO_COINCIDE"), "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
                     End If
                 Catch ex As Exception When Not EsInterrupcionV2(ex)
+                    DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
                     'No atribuir certeza a una comprobación interrumpida.
                 End Try
             End If
@@ -125,9 +130,11 @@ Public Partial Class AdaptadorDocumentoImportacion
                 Dim guardado = MedicionAlmacenamientoImportacion.Medir("CHECKPOINT", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.RegistrarResultado(comando, Copiar(retorno), Copiar(resultado)))
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return Copiar(guardado)
             Catch ex As Exception When Not EsInterrupcionV2(ex)
+                DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                 'El checkpoint pudo confirmar aunque su respuesta se perdiera.
             End Try
         Catch ex As Exception When Not EsInterrupcionV2(ex)
+            DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="COORDINACION_DOCUMENTO")
             'Incluye acuse ausente/incoherente: cero llamadas posteriores.
         Finally
             If retenido IsNot Nothing Then retenido.Dispose()

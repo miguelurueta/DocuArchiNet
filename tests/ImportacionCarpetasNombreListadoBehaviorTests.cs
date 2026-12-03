@@ -217,11 +217,27 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Check(method!=null,"DOC132_CAPACIDAD_AUSENTE: conditional DA assignment");
         var contract=NombreListadoType("NombreListadoDocumentalImportacion");
         using(var f=NombreListadoDocumento()){
+            f.FileRecord.NombreOriginal="225- ORDEN DE REPARACIÓN-7004123283-HILUX DIESEL 2.8.pdf";f.FileRecord.RutaRelativa="JUNIO 2025/"+f.FileRecord.NombreOriginal;ConfigurarNombreListadoDocumento(f);
+            var result=new ResultadoEfectoImportacion{Estado="INCIERTO",Codigo="RESULTADO_INCIERTO",DocumentoId="90",InventarioId="100",Expediente=f.Root.IdentidadExpediente,OrigenGabinete="DA",GabineteId="7",ValoresEfectivos=f.Command.ValoresAlmacenamiento};
+            var intention=NombreListadoCall(contract.GetMethod("CrearIntencion"),null,f.Command,result,new string('c',64));
+            string current=f.Command.NombreEfectivo;int updates=0;
+            Func<string,object[],DataTable> query=(sql,args)=>DocumentRow(new Dictionary<string,object>{{"nombre",current}});
+            Func<string,object[],int> execute=(sql,args)=>{
+                var previous=(string)args[Array.IndexOf(args,"@anterior")+1];
+                // MySQL real: columna latin1, parámetro utf8. La misma tilde
+                // ocupa un byte en la primera y dos en el segundo.
+                bool common=sql.Contains("CONVERT(SEGUNDO_NOMBRE_DOCUMENTO USING utf8)")&&sql.Contains("CONVERT(@anterior USING utf8)");
+                var left=(common?System.Text.Encoding.UTF8:System.Text.Encoding.GetEncoding(28591)).GetBytes(current);var right=System.Text.Encoding.UTF8.GetBytes(previous);
+                if(!left.SequenceEqual(right))return 0;updates++;current=(string)args[Array.IndexOf(args,"@objetivo")+1];return 1;
+            };
+            Check((bool)NombreListadoCall(method,null,f.Command,f.Data,result,intention,query,execute)&&updates==1&&current==f.Command.NombreListadoDocumental,"DOC132 Latin1/UTF8 exact name update rejected identical accented text");
+        }
+        using(var f=NombreListadoDocumento()){
             var result=new ResultadoEfectoImportacion{Estado="INCIERTO",Codigo="RESULTADO_INCIERTO",DocumentoId="90",InventarioId="100",Expediente=f.Root.IdentidadExpediente,OrigenGabinete="DA",GabineteId="7",ValoresEfectivos=f.Command.ValoresAlmacenamiento};
             var intention=NombreListadoCall(contract.GetMethod("CrearIntencion"),null,f.Command,result,new string('c',64));
             string current=f.Command.NombreEfectivo;int updates=0,rows=1;
             Func<string,object[],DataTable> query=(sql,args)=>{Check(sql.StartsWith("SELECT ")&&sql.Contains("FOR UPDATE")&&sql.Contains("ID_DOCUMENTO_DOCUARCHI_ALMACEN")&&sql.Contains("ID_EMPRESA_DOCUMENTO")&&sql.Contains("ra_cert_indice_expediente"),"DOC132 DA identity/row lock missing");var data=DocumentRow(new Dictionary<string,object>{{"nombre",current}});if(rows==2)data.Rows.Add(data.Rows[0].ItemArray);if(rows==0)data.Rows.Clear();return data;};
-            Func<string,object[],int> execute=(sql,args)=>{updates++;Check(sql.StartsWith("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo")&&sql.Contains("CAST(SEGUNDO_NOMBRE_DOCUMENTO AS BINARY)")&&!sql.Contains("SET segundo_nombre")&&!sql.Contains("NOMBRETITULAR"),"DOC132 assignment writes unauthorized fields or uses collation equality");Check(sql.Contains("EXISTS(SELECT")&&sql.Contains("g.ID_USUARIO_GESTION=@usuario")&&sql.Contains("i.expediente_archivo_ID_EXPEDIENTE=@expediente"),"DOC132 mutation does not recheck relationships atomically");Check((string)args[Array.IndexOf(args,"@objetivo")+1]==f.Command.NombreListadoDocumental,"DOC132 target not parametrized");current=f.Command.NombreListadoDocumental;return 1;};
+            Func<string,object[],int> execute=(sql,args)=>{updates++;Check(sql.StartsWith("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo")&&sql.Contains("CAST(CONVERT(SEGUNDO_NOMBRE_DOCUMENTO USING utf8) AS BINARY)=CAST(CONVERT(@anterior USING utf8) AS BINARY)")&&!sql.Contains("SET segundo_nombre")&&!sql.Contains("NOMBRETITULAR"),"DOC132 assignment writes unauthorized fields or uses collation equality");Check(sql.Contains("EXISTS(SELECT")&&sql.Contains("g.ID_USUARIO_GESTION=@usuario")&&sql.Contains("i.expediente_archivo_ID_EXPEDIENTE=@expediente"),"DOC132 mutation does not recheck relationships atomically");Check((string)args[Array.IndexOf(args,"@objetivo")+1]==f.Command.NombreListadoDocumental,"DOC132 target not parametrized");current=f.Command.NombreListadoDocumental;return 1;};
             Func<bool> assign=()=>(bool)NombreListadoCall(method,null,f.Command,f.Data,result,intention,query,execute);
             Check(assign()&&updates==1&&current==f.Command.NombreListadoDocumental,"DOC132 conditional assignment failed");
             Check(!assign()&&updates==1,"DOC132 satisfied target performs duplicate update");
@@ -338,6 +354,22 @@ public static partial class ImportacionCarpetasBehaviorTests {
         return table;
     }
     public static void RunNombreListadoPipeline(){
+        foreach(var failure in new[]{"before-assignment","foreign","verify_false","no"})using(var f=new AdapterV2Fixture(ConfigurarNombreListadoDocumento)){
+            var ports=new NombreListadoPorts(f.Disk.Source){Mode=failure};if(failure=="foreign")ports.Current="NOMBRE_CAMBIADO.pdf";ports.Diary=()=>NombreListadoDiarioV2(f);ports.Attach(f.Adapter);
+            if(failure=="verify_false"||failure=="no")f.Mode=failure;
+            var prior=System.Web.HttpContext.Current;var observations=new List<DiagnosticoPublicoImportacion>();
+            try{
+                var http=new System.Web.HttpContext(new System.Web.HttpRequest("","http://localhost/synthetic",""),new System.Web.HttpResponse(new StringWriter()));System.Web.HttpContext.Current=http;
+                var capture=new DiagnosticoOperacionImportacion.Captura(new string('d',32),"ALMACENAMIENTO",record=>{observations.Add(DiagnosticoOperacionImportacion.ProyectarDiagnostico(record.Observacion));return "REGISTRADO";});
+                var command=f.Disk.Source.Command;capture.Vincular(command.Contexto,command.Intento.LoteId,command.Raiz.RaizId,command.Archivo.ArchivoId,command.Intento.IntentoId);DiagnosticoOperacionImportacion.InstalarCaptura(http,capture);
+                var output=f.Run();capture.Finalizar(new RespuestaPerfilImportacion{ok=false,codigo="RESULTADO_INCIERTO"});
+                Check(output.Estado=="INCIERTO"&&f.Writers==1&&f.Observations==1,"DOC132 V2 failure changed writer/return behavior");
+                Check(observations.Count==1&&observations[0].puntos.Contains(failure=="no"?"ESCRITOR_DOCUMENTO":"VERIFICACION_DOCUMENTO"),"DOC132 V2 swallowed verification failure without diagnostic point");
+                if(failure=="foreign")Check(PerfilImportacionJson.Escribir(observations[0]).Contains("NOMBRE_LISTADO_NO_CONFIRMADO"),"DOC132 V2 swallowed the known name conflict reason");
+                if(failure=="verify_false")Check(PerfilImportacionJson.Escribir(observations[0]).Contains("COMPROBACION_DOCUMENTO_NO_COINCIDE"),"DOC132 V2 false verification lacks a reason");
+                if(failure=="no")Check(PerfilImportacionJson.Escribir(observations[0]).Contains("RETORNO_DOCUMENTAL_NO_CONFIRMADO"),"DOC132 V2 unconfirmed writer lacks a reason");
+            }finally{System.Web.HttpContext.Current=prior;}
+        }
         using(var combined=NombreListadoDocumento()){
             var file=combined.FileRecord;
             file.NombreAlmacenamiento=CorreccionNombreImportacion.CrearNombre(file.ArchivoId,1,"CORREGIDO.pdf",new List<string>());

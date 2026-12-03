@@ -91,14 +91,17 @@ Public Partial Class PerfilImportacionCatalogAdapter
         If Not String.Equals(actual, intencion.Anterior, StringComparison.Ordinal) Then Throw NombreListadoConflicto()
         Dim argumentos = parametros.Concat(New Object() {"@anterior", intencion.Anterior, "@objetivo", comando.NombreListadoDocumental}).ToArray()
         Dim relaciones = " AND EXISTS(SELECT 1 FROM `" & datos.GabineteNombre & "` g INNER JOIN system1 s ON s.NOMBRE=@nombreGabinete AND s.id_gabinete=@gabinete INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND i.expediente_archivo_ID_EXPEDIENTE=@expediente WHERE g.ID=@documento AND g.ID_INVENTARIO_DOCUMENTAL=@inventario AND g.ID_EXPEDIENTE=@expediente AND g.ID_USUARIO_GESTION=@usuario)"
-        If ejecutar("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@nombreGabinete AND CAST(SEGUNDO_NOMBRE_DOCUMENTO AS BINARY)=CAST(@anterior AS BINARY)" & relaciones, argumentos) <> 1 Then Throw NombreListadoConflicto()
+        'Comparar bytes de la misma codificacion: latin1 y utf8 representan
+        'la misma tilde con bytes distintos. Mantener igualdad exacta, incluidos
+        'mayusculas, acentos y espacios; no usar la collation de la columna.
+        If ejecutar("UPDATE registro_producion_documental SET SEGUNDO_NOMBRE_DOCUMENTO=@objetivo WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@nombreGabinete AND CAST(CONVERT(SEGUNDO_NOMBRE_DOCUMENTO USING utf8) AS BINARY)=CAST(CONVERT(@anterior USING utf8) AS BINARY)" & relaciones, argumentos) <> 1 Then Throw NombreListadoConflicto()
         filas = consultar(sql, parametros)
         If filas Is Nothing OrElse filas.Rows.Count <> 1 OrElse filas.Rows(0).IsNull("nombre") OrElse Not String.Equals(Convert.ToString(filas.Rows(0)("nombre"), CultureInfo.InvariantCulture), comando.NombreListadoDocumental, StringComparison.Ordinal) Then Throw NombreListadoConflicto()
         Return True
     End Function
 
     Private Shared Function NombreListadoConflicto() As PerfilImportacionException
-        Return New PerfilImportacionException("CONFLICTO_REVISION", "El registro documental cambió; compruebe el mismo intento antes de continuar.")
+        Return DiagnosticoOperacionImportacion.Fallo("CONFLICTO_REVISION", "almacenamiento", "NOMBRE_LISTADO_NO_CONFIRMADO")
     End Function
     Friend Function CapacidadNombreListado(comando As ComandoAlmacenamientoCarpetas) As String
         If comando Is Nothing OrElse comando.NombreListadoDocumental Is Nothing Then Throw NombreListadoNoDisponible()

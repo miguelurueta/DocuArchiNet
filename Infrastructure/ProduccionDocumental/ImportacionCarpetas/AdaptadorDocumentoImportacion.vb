@@ -55,7 +55,7 @@ Public Partial Class AdaptadorDocumentoImportacion
             End Try
             If salida.DocumentoId > 0 Then resultado.DocumentoId = salida.DocumentoId.ToString(CultureInfo.InvariantCulture)
             If salida.InventarioId > 0 Then resultado.InventarioId = salida.InventarioId.ToString(CultureInfo.InvariantCulture)
-            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
+            If RetornoDocumentalConfirmable(comando, datos, salida, concluida) Then
                 Try
                     _autorizar(comando)
                     If comando.NombreListadoDocumental IsNot Nothing Then
@@ -67,6 +67,8 @@ Public Partial Class AdaptadorDocumentoImportacion
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
                         resultado.Estado = "CONFIRMADO" : resultado.Codigo = "DOCUMENTO_CONFIRMADO"
                         resultado.Mensaje = "Documento, gabinete e incorporacion comprobados en el expediente confirmado."
+                    Else
+                        DiagnosticoOperacionImportacion.Registrar(DiagnosticoOperacionImportacion.Fallo("RESULTADO_INCIERTO", "almacenamiento", "COMPROBACION_DOCUMENTO_NO_COINCIDE"), "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
                     End If
                 Catch ex As Exception
                     DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
@@ -86,6 +88,17 @@ Public Partial Class AdaptadorDocumentoImportacion
         Finally
             If retenido IsNot Nothing Then retenido.Dispose()
         End Try
+    End Function
+    Private Shared Function RetornoDocumentalConfirmable(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, salida As SalidaAlmacenamientoLegacy, concluida As Boolean) As Boolean
+        Dim motivo As String = Nothing
+        If Not concluida OrElse salida.Respuesta <> "YES" Then
+            motivo = "RETORNO_DOCUMENTAL_NO_CONFIRMADO"
+        ElseIf salida.DocumentoId <= 0 OrElse salida.InventarioId <= 0 OrElse salida.NombreArchivo <> comando.NombreEfectivo OrElse salida.GabineteNombre <> datos.GabineteNombre Then
+            motivo = "RETORNO_DOCUMENTAL_INCOMPLETO"
+        End If
+        If motivo Is Nothing Then Return True
+        DiagnosticoOperacionImportacion.Registrar(DiagnosticoOperacionImportacion.Fallo("RESULTADO_INCIERTO", "almacenamiento", motivo), "ALMACENAMIENTO", punto:="ESCRITOR_DOCUMENTO")
+        Return False
     End Function
     Private Shared Sub VerificarCopia(comando As ComandoAlmacenamientoCarpetas, ruta As String)
         If String.IsNullOrWhiteSpace(ruta) OrElse Not Path.IsPathRooted(ruta) OrElse Path.GetFileName(ruta) <> comando.NombreEfectivo Then Throw New IOException()

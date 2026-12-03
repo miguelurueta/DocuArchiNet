@@ -62,6 +62,6 @@ Friend NotInheritable Class AsignacionNombreListadoImportacion
     End Sub
 
     Private Shared Function Conflicto() As PerfilImportacionException
-        Return New PerfilImportacionException("CONFLICTO_REVISION", "La asignación del nombre requiere comprobar el mismo intento documental.")
+        Return DiagnosticoOperacionImportacion.Fallo("CONFLICTO_REVISION", "almacenamiento", "NOMBRE_LISTADO_NO_CONFIRMADO")
     End Function
 End Class

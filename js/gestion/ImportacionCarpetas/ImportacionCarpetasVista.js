@@ -331,6 +331,7 @@
             h.pagina.elementos.forEach(function(item){
                 var entry=node('article',undefined,'doc131-entry'),title=node('h4',(item.clasificacion==='ERROR_NO_CLASIFICADO'?'Error no clasificado':item.clasificacion==='RESULTADO_OBSERVADO'?'Resultado observado':'Diagnóstico de operación')+' · '+phases[item.fase]);
                 add(entry,title,node('p',item.ocurridoUtc+' · operación '+item.operacionId,'small muted'),node('p',item.causa),node('p','Certeza observada en esa fase: '+certainty[item.certezaObservada]),node('p','Código: '+item.codigo+(item.archivoId?' · archivo '+item.archivoId:item.raizId?' · carpeta '+item.raizId:'')+(item.intentoId?' · intento '+item.intentoId:'')));
+                if(item.puntos&&item.puntos.length){entry.appendChild(node('p','Punto de la fase: '+item.puntos.map(function(p){return p.descripcion;}).join(' · '),'small muted'));}
                 if(item.certezaObservada==='INCIERTO'){entry.appendChild(node('p','En ese momento el servidor no confirmó todos los pasos de la fase. Una referencia de documento no confirma por sí sola el guardado completo. Consulta las acciones actuales del archivo.','doc131-note'));}
                 item.incidencias.forEach(function(incident){entry.appendChild(node('p',incident.Codigo+' · '+incident.Mensaje));});
                 if(item.detalleLimitado){entry.appendChild(node('p','El detalle se limitó al máximo admitido.'));}panel.appendChild(entry);

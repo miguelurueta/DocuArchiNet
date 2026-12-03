@@ -5,6 +5,7 @@
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
     var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
+    var puntosDiagnostico={ENTRADA:'Recepción de la solicitud',COORDINACION_CREACION:'Preparación de la creación del expediente',COORDINACION_DOCUMENTO:'Preparación del guardado',ESCRITOR_CREACION:'Creación del expediente',VERIFICACION_CREACION:'Comprobación del expediente',CHECKPOINT_CREACION:'Registro del resultado del expediente',ESCRITOR_DOCUMENTO:'Guardado en el gabinete',VERIFICACION_DOCUMENTO:'Comprobación final del documento',CHECKPOINT_DOCUMENTO:'Registro del resultado del documento'};
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
     }
@@ -164,6 +165,10 @@
     "OPERACION_EN_CURSO": "Hay un intento sin resultado final confirmado. Consulte su estado; no repita el efecto.",
     "COORDINACION_LIMITE": "Se alcanzó el tope de consultas u operaciones de esta continuación. Consulta el mismo lote y revisa lo confirmado antes de continuar.",
     "RESULTADO_PENDIENTE_LECTURA": "La consulta todavía no refleja el resultado de la última operación. Consulta el mismo lote; no repitas esa operación.",
+    "NOMBRE_LISTADO_NO_CONFIRMADO": "El documento existe, pero no se pudo confirmar el nombre del listado. Comprueba el mismo intento antes de continuar; no vuelvas a almacenar.",
+    "COMPROBACION_DOCUMENTO_NO_COINCIDE": "El documento se creó, pero su comprobación final no coincide con los datos confirmados. Conserva el intento y revisa el diagnóstico; no vuelvas a almacenar.",
+    "RETORNO_DOCUMENTAL_NO_CONFIRMADO": "El guardado no devolvió una confirmación válida. Puede haber creado registros; comprueba el mismo intento antes de repetir.",
+    "RETORNO_DOCUMENTAL_INCOMPLETO": "El guardado devolvió referencias incompletas o distintas del documento solicitado. Conserva el intento para comprobar lo que alcanzó a registrarse.",
     "ORIGINAL_REQUERIDO": "Falta el PDF original de un archivo pendiente. Vincúlalo al mismo archivo y pulsa Continuar importación; seleccionarlo no lo envía.",
     "SIN_AVANCE_DISPONIBLE": "El estado consultado no permite iniciar otra fase. Revisa los pendientes y sus requisitos en el mismo lote.",
     "REVISION_TAMANO_EXCEDIDO": "Los datos necesarios para preparar esta revisión superan el tamaño que admite el servicio de importación.",
@@ -251,6 +256,7 @@
             item.fase=['PREPARACION','CONFIRMACION','RECEPCION','CREACION','ALMACENAMIENTO','MATERIALIZAR_VALORES','CORREGIR_NOMBRE','RECUPERACION','DETENCION','REANUDACION','OPERATIVA'].indexOf(row.fase)!==-1?row.fase:'OPERATIVA';
             item.clasificacion=['RECHAZO_CONOCIDO','FALLO_TECNICO','ERROR_NO_CLASIFICADO','RESULTADO_OBSERVADO'].indexOf(row.clasificacion)!==-1?row.clasificacion:'ERROR_NO_CLASIFICADO';
             item.certezaObservada=['NO_INICIADO','PENDIENTE','INCIERTO','CONFIRMADO'].indexOf(row.certezaObservada)!==-1?row.certezaObservada:'INCIERTO';
+            item.puntos=(Array.isArray(row.puntos)?row.puntos:[]).filter(function(p,i,all){return typeof p==='string'&&Object.prototype.hasOwnProperty.call(puntosDiagnostico,p)&&all.indexOf(p)===i;}).slice(0,4).map(function(p){return {codigo:p,descripcion:puntosDiagnostico[p]};});
             item.incidencias=(Array.isArray(row.incidencias)?row.incidencias:[]).slice(0,16).map(function(v){return {Codigo:v&&Object.prototype.hasOwnProperty.call(diagnosticos,v.Codigo)?v.Codigo:'COMPROBACION_NO_COMPLETADA',Mensaje:detalleIncidencia(v)};});
             return item;
         });
