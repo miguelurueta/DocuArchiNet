@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11 -->
 # Nombre del listado documental por perfil
 
 ## Purpose
@@ -250,3 +250,59 @@ El sistema SHALL admitir recibir un archivo pendiente de un lote independiente P
 #### Scenario: Historia anterior incompleta
 - **WHEN** un diagnóstico previo no contiene causa ni punto
 - **THEN** se conserva la falta de evidencia y no se presenta una causa deducida o un nuevo almacenamiento como recuperación
+
+### Requirement: Corrección explícita de índices antes del almacenamiento
+
+El sistema SHALL permitir confirmar desde el mismo archivo recibido una corrección explícita, auditada y versionada de índices elegibles antes del primer efecto documental. Esta ampliación propuesta distingue la acción de Corregir nombre, preserva los valores históricos y liga la proyección efectiva a cada intento. Origen: D-11, RQ-11. No declara implementada esta capacidad ni autoriza aplicar su DDL o ejecutar E2E real.
+
+#### Scenario: Elegibilidad acreditada y consulta sin efectos
+- **WHEN** el propietario autorizado consulta un PDF íntegro RECIBIDO con valores fijados, expediente confirmado, efecto NO_INICIADO e historial sin inicio acreditado
+- **THEN** se presentan campos autorizados, valores históricos/efectivos, revisiones, versiones y causa de inelegibilidad sin escribir negocio, auditoría de corrección, reservas ni recuperaciones
+
+#### Scenario: Índices editables acotados por servidor
+- **WHEN** se consulta o propone una corrección
+- **THEN** solo son editables referencias INDICE_GABINETE unívocas del snapshot con fuente ARCHIVO, tipo TEXTO, resueltas, sin proveedor y columna física de texto autorizada; se excluyen campos automáticos, NOMBRETITULAR, tipología, clasificación, expediente e identificadores internos
+
+#### Scenario: Autoridad e historia insuficientes
+- **WHEN** accede otra cuenta, cambian permisos/catálogo/procedencia, falta integridad o hay intento activo, historia incompleta o efecto iniciado/incierto/confirmado
+- **THEN** se rechaza la modificación sin exponer valores ajenos ni inferir ausencia de efecto; una reserva solo puede cerrarse por la recuperación SIN_INICIO existente y una lectura no la ejecuta
+
+#### Scenario: Nombre válido y otro índice incompatible
+- **WHEN** se intenta Corregir nombre y MODELO u otro índice histórico sigue siendo incompatible
+- **THEN** se conserva el rechazo sin guardar parcialmente el nombre, se identifica campo/causa y se orienta a Corregir índices; no se recalcula MODELO desde el nombre propuesto
+
+#### Scenario: Confirmación conjunta sin bloqueo circular
+- **WHEN** tanto el nombre técnico como un índice elegible son incompatibles y el usuario confirma propuestas explícitas válidas para ambos
+- **THEN** se valida la proyección final completa y se guardan las dos correcciones en una transacción RA con una revisión nueva de archivo/lote; un campo inválido impide todas las escrituras y no se invoca el escritor
+
+#### Scenario: Validación de valor sin normalización
+- **WHEN** el usuario propone texto con tildes, comillas, vacíos o longitudes límite
+- **THEN** se comprueban obligatoriedad, tipo y longitud del snapshot, capacidad/charset físicos vigentes, ValorCompatible y TextoLegacy, conservando español representable y rechazando incompatibles con campo explícito sin quitar caracteres, truncar o normalizar
+
+#### Scenario: Versionado y CAS de la propuesta
+- **WHEN** se confirma una solicitud con motivo, anterior/nuevo por referencia, versiones de índices/nombre y revisiones esperadas
+- **THEN** se reautoriza y compara exactamente bajo bloqueo de lote, se persiste un mapa acumulado nuevo con auditoría y huellas, y un cambio concurrente, referencia duplicada/desconocida o anterior diferente rechaza sin mutación
+
+#### Scenario: Acuse de corrección perdido
+- **WHEN** se pierde la respuesta de una corrección que pudo confirmar
+- **THEN** se conserva solicitud/clave y se consulta el resultado antes de otra mutación; la misma clave y solicitud canónica reconocen el resultado sin otra versión aun después del almacenamiento, otra propuesta rechaza y no hay reenvío automático
+
+#### Scenario: Fuentes históricas y nombres independientes
+- **WHEN** se confirma una corrección de índices o después se corrige el nombre mediante DOC130
+- **THEN** se proyectan solo los campos autorizados sobre una copia conservando NombreOriginal, PDF/hash/bytes, plan/snapshot, valores históricos, demás archivos y título DOC132 desde el original; Corregir nombre valida la proyección vigente y conserva la versión de índices
+
+#### Scenario: Reserva y huellas compatibles
+- **WHEN** se reserva un archivo con corrección de índices
+- **THEN** se liga atómicamente su versión exacta y los valores finales al intento mediante una envoltura adicional después de DOC130/DOC132; recursos sin corrección mantienen JSON/huellas históricos exactos y una evidencia ausente/manipulada o versión distinta rechaza antes del escritor
+
+#### Scenario: Primer almacenamiento y recuperación V1 o V2
+- **WHEN** el archivo corregido se almacena o se recupera explícitamente su intento
+- **THEN** comando, escritor y comprobador usan la misma proyección ligada, una versión posterior no la sustituye y la recuperación conserva fases/evidencias sin otra invocación del escritor, edición de efecto iniciado ni reparación al consultar
+
+#### Scenario: Esquema nuevo y rollback compatible
+- **WHEN** faltan las dos tablas nuevas o se retira un componente
+- **THEN** no se ofrece edición sin esquema acreditado, recursos históricos sin marca conservan su ruta y los que ya tienen corrección rechazan sin volver a valores originales; DDL requiere aplicación separada y rollback conserva lector/evidencia para operaciones pendientes
+
+#### Scenario: Interfaz y aceptación separadas
+- **WHEN** se usa Corregir índices en un lote de1021 archivos o se publica la capacidad
+- **THEN** se conservan filtros/página/foco, errores por campo, confirmación explícita y borrador/clave inciertos, se invalida caché de API/Vista/controlador coherentemente y no se reanuda automáticamente; navegador/build locales y E2E nueva autorizada tienen evidencias separadas, sin usar lote68 para efectos ni cerrar17.4 con un único PDF

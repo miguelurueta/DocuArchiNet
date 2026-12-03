@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11 -->
 # DOC-132 — Diseño de nombre del listado documental
 
 ## Contexto y alcance
@@ -113,6 +113,8 @@ El resultado opcional por archivo pertenece al plan y sus fragmentos; al confirm
 
 Solo cambia registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO. NombreEfectivo, salida.NombreArchivo, gabinete, índice, formato, copia y bytes conservan la función DOC130. El nombre del listado siempre parte de NombreOriginal. Origen contractual: RQ-04. Evidencia: Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb; Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.Documento.vb.
 
+La acción explícita propuesta en D-11 constituye una capacidad distinta para corregir valores de índices antes del primer almacenamiento. No cambia esta composición ni hace que Corregir nombre recalcule los segmentos del plan.
+
 ### D-05 — Intención y asignación idempotente en DA
 
 Tras acreditar retorno y relaciones se registra intención durable ligada al intento. La operación DA bloquea por IDs, reautoriza, compara exactamente anterior/objetivo y actualiza una columna con parámetros. RA y DA tienen commits separados y reconocimiento posterior por evidencia. Origen contractual: RQ-05. Evidencia: Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.ProtocoloV2.vb; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.DocumentoV2.vb.
@@ -207,3 +209,89 @@ La prueba nativa ejecuta el Catch extraído del archivo de producción con la ca
 RQ-10. Grabación120018 del2026-12-03: lote68 PENDIENTE_VERIFICACION; archivo4134 incierto, siguiente4135 PENDIENTE/NO_INICIADO; el cliente ofrece continuar pero ValidarReservaRecepcion excluye ese estado aunque exista control independiente. La guardia documental sí lo admite. Se corrige esta discrepancia reutilizando, bajo el bloqueo de lote existente, VerificarArchivoFocal y HayEscritorVivoFocal. No se infiere fin de un escritor por antigüedad; solo el retorno V2 duradero existente permite aislar una incertidumbre ajena. Se preservan reclamación/resultado del archivo incierto y se validan revisión, estado, detención y procedencia del receptor. SQL, firmas públicas y transacciones permanecen iguales.
 
 Cada rechazo de la reserva informa un motivo cerrado de identidad, revisión, estado de lote/archivo, detención, procedencia o escritor activo, manteniendo código HTTP y certeza compatibles. Un registro histórico sin puntos/incidencias no acredita retrospectivamente su causa: consultar intento/evidencia actuales exige lectura propia, nunca repetir almacenamiento ni completar la historia por inferencia. La aceptación de un único PDF no cubre este caso;17.4 necesita su ventana propia.
+
+## D-11 — Corrección explícita de índices antes del almacenamiento
+
+Origen: D-11, RQ-11; amplía D-04/RQ-04, D-06/RQ-06 y D-08/RQ-08. Propuesta técnica de la tarea18.1 sobre afb9a42a, preparada al retomar DOC-132 el2026-12-03. No está implementada ni acredita DDL, despliegue o aceptación real. El usuario había solicitado registrar la corrección como tarea y proteger el contrato actual con un test; esa caracterización16/16 conserva su alcance. Los apartados históricos que indican índices intactos/sin DDL describen la composición del nombre y las entregas anteriores; esta ampliación propone una excepción explícita únicamente para valores de índices elegibles antes del escritor. No amplía la excepción del Catch compartido.
+
+### Fronteras inspeccionadas y archivos propuestos
+
+| Estado | Área/ruta | Cambio propuesto |
+| --- | --- | --- |
+| Existente | `Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb` | Conservar CamposNombre, preimágenes y semántica de nombre; exponer helpers de transacción solo donde lo requiera el guardado conjunto |
+| Nuevo propuesto | `Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesImportacion.vb` | Corrección versionada, autorización de campos, huellas y vínculo a intento independientes |
+| Nuevo propuesto | `DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesDtos.vb` | Contratos operativos cerrados de consulta y confirmación |
+| Nuevo propuesto | `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionIndices.vb` | Reautorización, elegibilidad, retención y validación de la propuesta completa |
+| Nuevo propuesto | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionIndicesImportacion.vb` | Componer los mismos puertos de identidad, catálogo, repositorio y staging; ningún ejecutor adicional |
+| Nuevo propuesto | `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionIndices.vb` | Consulta focal, CAS, auditoría, reconocimiento y vínculo durable |
+| Nuevo propuesto | `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ProyeccionValoresAlmacenamientoImportacion.vb` | Componer una copia de valores históricos, nombre DOC130 e índices corregidos |
+| Existente | `PerfilImportacionCatalogAdapter.Documento.vb`, `ComandoAlmacenamientoCarpetas.vb`, `CoordinadorImportacionCarpetas.Documento.vb` | Validar/consumir una misma proyección confiable; nombres técnicos y objetivo DOC132 independientes |
+| Existente | Parciales `CorreccionNombre`, `Documento`, `DocumentoV2`, `RecuperacionV2`, `Reconciliacion` y `Consolidacion` del repositorio/coordinador | Reconstruir la versión ligada al intento, sin reinterpretar evidencia histórica |
+| Existente | `webservice/WebServiceImportacionCarpetas.asmx.vb`, `js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js`, `ImportacionCarpetas.js`, `ImportacionCarpetasVista.js` | Nueva acción operativa en el mismo archivo y resultado consultable por clave |
+| Nuevo propuesto | `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-correccion-indices-mysql51.sql` | Crear exclusivamente las dos tablas nuevas descritas abajo; sin reparar datos |
+| Existente | `GestionDocumental-Docuarchi.net.vbproj`, harness DOC110 y suites DOC130/132 | Registrar archivos nuevos y ampliar runners existentes |
+
+Las rutas abreviadas de parciales se resuelven en los directorios ya inventariados. Son propuestas de producto, no rutas presentes ni evidencia de pruebas ejecutadas.
+
+### Elegibilidad y campos editables
+
+Reutilizar la autoridad de VistaNombreAutorizada y reautorizar en consulta y antes del commit: usuario propietario del lote, empresa/ámbito, nivel, gabinete y permisos operativos vigentes. Otra cuenta, aun de la misma empresa, no hereda propiedad. La consulta del editor es una proyección operativa autorizada; no amplía el historial genérico ni publica índices en el diagnóstico.
+
+Exigir PDF RECIBIDO, bytes/hash/staging íntegros retenidos y comprobados, valores efectivos fijados y procedencia focal acreditada, expediente confirmado, efecto NO_INICIADO y ningún resultado ni intento activo del archivo/raíz. Reutilizar las barreras de DOC130 para lotes/raíces y escritor/incertidumbre; no ampliar aquí estados aceptados para corregir. HistorialSinInicio debe acreditar ausencia de efecto: una reserva cerrada mediante la recuperación existente SIN_INICIO puede admitirse; una reserva viva, mero vencimiento o historia incompleta no. Consulta no cierra reservas ni completa recuperaciones. Un documento ya iniciado, incierto o confirmado es de solo lectura.
+
+Primera entrega acotada: solo referencias INDICE_GABINETE unívocas del snapshot del lote con FuenteTipo=ARCHIVO, TipoValor=TEXTO, ya resueltas, sin proveedor y con una columna física de texto compatible en el catálogo autorizado actual. La regla puede usar SEGMENTO o COMPLETO; MODELO es un ejemplo, nunca un nombre/ID constante. Quedan fuera TIPOLOGIA, CAMPO_EXPEDIENTE, clasificación, identificadores internos, todos los campos automáticos de EsCampoAutomatico, NOMBRETITULAR y cualquier columna que el escritor no consuma literalmente. No conceder edición por conocer el nombre SQL, por el texto del mensaje ni por estar visible un botón. Exigir coincidencia de regla, valor, metadatos y permiso; duplicidad, renombre físico o catálogo cambiado rechazan. Otros tipos/fuentes quedan explícitamente fuera de esta primera capacidad.
+
+Validar en servidor obligatoriedad, TipoValor, LongitudMaxima del snapshot, longitud/charset físico vigente, ValorCompatible y TextoLegacy. Conservar tildes y caracteres españoles representables; no quitar comillas, recortar, normalizar, truncar ni convertir tipos automáticamente. Los límites estructurales reutilizan los máximos de reglas/solicitudes ya vigentes; motivo obligatorio de1..500 caracteres sin controles y clave ASCII de1..64 como DOC130. El cliente no elige columna SQL, actor, autoridad, hash ni versión resultante.
+
+### Contrato y confirmación conjunta
+
+Proponer dos métodos ASMX aditivos: `ConsultarCorreccionIndices` y `CorregirIndicesArchivo`, dentro de EjecutarEntradaOperativa y la envoltura RespuestaPerfilImportacion existentes. Mantener métodos/DTO de nombre y almacenamiento históricos; ninguna activación por listas de usuarios ni indicador global.
+
+Consulta por loteId/archivoId y claveOperacion opcional: devolver elegibilidad/código, revisiones de lote/archivo, versiones de índices/nombre, nombre original/efectivo, referencias y etiquetas autorizadas, tipo/límites, valor histórico y valor efectivo anterior, incidencias asociadas a campo y resultado de esa clave si existe. Los valores pertenecen solo al editor autorizado de ese archivo; el diagnóstico general conserva exclusivamente campo/causa segura. No devolver SQL, rutas, JSON privado, huellas de conexión ni valores de otros archivos. Consultar no escribe auditoría/correcciones/negocio ni reserva el escritor.
+
+Confirmación: loteId, archivoId, revisionLoteEsperada, revisionArchivoEsperada, versionIndicesEsperada, versionNombreEsperada, claveOperacion, motivo y cambios con DestinoRef/valorAnteriorEsperado/valorPropuesto. Rechazar duplicados, claves desconocidas, cambios vacíos o sin diferencia ordinal; ordenar canónicamente por referencia para la huella. Servidor carga tipo y destino. Ofrecer además nombrePropuesto opcional, introducido y confirmado por el usuario; ausencia conserva el nombre vigente y no crea versión DOC130. Si está presente debe cambiar el nombre y pasar el validador DOC130 íntegro.
+
+Esto resuelve el bloqueo circular del incidente: el nombre original y MODELO pueden contener comillas. Validar la proyección final conjunta antes de persistir permite corregir ambos explícitamente en una sola confirmación. Una edición solo de índices con nombre aún inválido informa el campo NOMBRE y no guarda parcialmente; Corregir nombre por sí solo conserva su rechazo cuando MODELO sigue inválido. El formulario muestra los cambios de nombre e índices por separado y exige motivo/confirmación del conjunto. No recalcula segmentos desde el nombre propuesto.
+
+Proyección: clonar ValoresEfectivos históricos; aplicar la proyección automática NOMBRE DOC130 sin modificar su función/preimagen; aplicar únicamente las referencias de índices autorizadas de la versión elegida. La corrección es un mapa acumulado completo respecto de la base histórica, con anterior/nuevo por cambio y huella de la base; no necesita recorrer toda la historia para almacenar. Campos omitidos conservan su corrección vigente, nunca vuelven silenciosamente al original. Toda copia JSON recompone las propiedades privadas desde evidencia durable; no aceptar como prueba el objeto recibido del cliente o una propiedad JsonIgnore en memoria.
+
+### Persistencia propuesta y dependencia de esquema
+
+Se requieren dos tablas RA nuevas compatibles con MySQL5.1, InnoDB, IDs INT UNSIGNED, hashes BINARY(32) y JSON canónico ASCII escapado en LONGTEXT. No alterar tablas de índices DA, el plan ni las tablas DOC130. Es una dependencia nueva explícita, pendiente de SQL revisado y aplicación separada autorizada; no ejecutar DDL desde aplicación ni con la cuenta SELECT.
+
+- `ra_integracion_indice_correccion`: archivo_id/version como PK; lote_id, raiz_id, clave_operacion, solicitud_hash, datos_doc, evento_id y creado_utc. Unicidad por archivo/clave y evento; índice lote/archivo/version y FK RESTRICT hacia archivo, lote, raíz y evento, siguiendo DOC130. Documento: contexto autorizado, referencias de plan/snapshot y huella histórica, mapa acumulado, cambios anterior/nuevo, motivo, actor/fecha, versiones de nombre/índices, revisiones anteriores/resultantes y resultado reproducible.
+- `ra_integracion_intento_indice`: intento_id como PK; archivo_id/version, datos_doc y huella; índice/FK hacia archivo+versión de corrección y FK al intento, RESTRICT. El documento liga contexto, archivo/raíz/lote, intento, preimagen anterior de la solicitud, versión/huella de índices, nombre DOC130, objetivo DOC132 y valores finales. Ninguna versión vigente posterior sustituye este vínculo.
+
+Bajo el bloqueo de lote vigente y una sola transacción RA: reautorizar, recargar estado/historia/catálogo, comparar revisiones/versiones/valores anteriores y retención verificada, reconocer primero una clave ya confirmada, insertar versión/evento propio CORREGIR_INDICES_ARCHIVO, y hacer CAS de revisiones de archivo/lote. Si se confirmó un nombre conjunto, insertar también su versión/evento DOC130 en esta misma transacción compartiendo los helpers, sin llamar un método que haga otro commit. Archivo y lote aumentan una sola revisión cada uno por operación conjunta; ambos registros remiten a la misma operación. Un fallo revierte todas esas escrituras; no se invoca escritor ni se cambia certeza documental. Originales, snapshot, valores históricos y datos del gabinete permanecen intactos.
+
+Misma clave y solicitud canónica/contexto exactos: consultar/reconocer el resultado original, aun si el archivo luego fue almacenado y se limpió staging; reautorizar antes de revelarlo, sin exigir otra corrección ni crear versión/evento. Misma clave con otra propuesta/motivo/versiones/contexto rechaza OPERACION_REUTILIZADA. Pérdida de acuse no acredita rollback: interfaz conserva solicitud/clave, bloquea nuevas mutaciones y ofrece consultar resultado; no reenvía automáticamente. Reenvío explícito, si corresponde tras consultar, conserva exactamente esa solicitud. Una clave de nombre y otra de índices pertenecen a operaciones tipadas diferentes.
+
+Comprobar esquema por metadatos, incluidas claves/FK/engine, antes de ofrecer edición. Sin marca de corrección de índices, la ruta histórica no depende de las tablas nuevas. Con evento/vínculo de índices existente y esquema/evidencia ausentes o incompatibles, rechazar antes de ejecutar/confirmar; nunca volver a los valores originales. El rollback de código con operaciones corregidas exige drenarlas o mantener lector compatible; retirar el editor no autoriza borrar tablas ni evidencia.
+
+### Reserva, almacenamiento y recuperación
+
+Mantener las preimágenes y vínculos DOC130/DOC132 exactos. Orden de composición: hash histórico de almacenamiento; envoltura de nombre DOC130 cuando exista; envoltura de objetivo DOC132 cuando exista; nueva envoltura INDICES_ALMACENAMIENTO_V1 únicamente si hay corrección de índices. La envoltura nueva incluye hash previo, identidad/version/huella de corrección y huella de valores finales. Sin corrección nueva no se añade propiedad ni envoltura y los fixtures históricos deben ser idénticos byte a byte. No hacer que el hash interno DOC130 vea valores MODELO corregidos ni reutilizar CamposNombre para ellos.
+
+Dentro de la misma reserva RA se vuelve a leer la corrección confiable y se inserta el vínculo por intento con su versión exacta. Reserva de otra versión o falta/duplicidad/manipulación del vínculo rechaza antes del escritor. Ajustar validadores DOC130/DOC132 para acreditar las envolturas de su intento sin reinterpretar los vínculos antiguos. Consulta del archivo antes de reservar usa la versión vigente; un intento ya reservado usa siempre la versión ligada. La proyección nueva se consume en comando, datos legacy, prueba de nombre listado y comprobador físico; no solo en la pantalla.
+
+V1 y V2 pasan los valores efectivos proyectados al mismo escritor existente, una sola vez. Mantener NombreOriginal, NombreEfectivo, título del listado desde el original, staging/hash/bytes, tipología y relaciones. Este alcance no cambia SQL/firma/cuerpo del escritor ni su validación histórica de texto. Los valores de índices llegan a DA exclusivamente en el primer almacenamiento ordinario; guardar una corrección no ejecuta UPDATE sobre gabinete/inventario.
+
+V1 durable, retorno V2, reconciliación, recuperación de reservas SIN_INICIO, nombre listado y consolidación deben reconstruir y verificar la misma versión ligada. Pérdida de acuse tras corregir/reservar/almacenar conserva las fases actuales; nunca deducir ausencia de efecto para permitir otra edición ni repetir escritor. No editar índices durante recuperación de un efecto iniciado. Si falta prueba durable, conservar incertidumbre con motivo seguro, sin reparar al consultar.
+
+### Interfaz, publicación y matriz de aceptación
+
+En el detalle del archivo recibido, acción separada Corregir índices; mostrar elegibilidad y causa incluso cuando sea solo lectura. Etiquetas desde catálogo autorizado; campo/causa explícitos cuando renombrar no basta. Históricos y propuesta visibles como texto escapado, campos automáticos/clasificación fuera del editor, motivo y confirmación de antes/después. Si el nombre necesita corrección, mostrar su entrada opcional diferenciada dentro de la confirmación conjunta. Tras éxito refrescar revisiones y cerrar borrador conservando filtros/página/foco; no almacenar ni reanudar automáticamente. Ante acuse incierto preservar borrador/clave y ofrecer consulta. Comprobar render con1021 archivos, filtros, cambio de lote, respuesta tardía y reapertura en nueva sesión autorizada. API/Vista/controlador deben publicar una misma versión de caché para evitar capacidades mezcladas.
+
+| Caso | Evidencia primaria propuesta |
+| --- | --- |
+| Nombre válido y MODELO inválido; renombrar conserva rechazo sin mutación | Ampliar la caracterización existente en `ImportacionCarpetasCorreccionNombreBehaviorTests.cs` |
+| Corregir solo MODELO con nombre válido; corregir nombre+MODELO juntos; un campo inválido revierte todo | Mismo coordinador/proyector/catálogo reales con repositorio/staging controlados; sin renombrado implícito |
+| Tildes, límites, obligatoriedad, charset y TextoLegacy; campos protegidos/proveedor/tipos excluidos | Catálogo/validador reales; ninguna sanitización silenciosa |
+| Autoridad ajena/revocada, catálogo cambiado, revisiones obsoletas, historia incompleta y efecto iniciado | Suites nativas existentes; cero mutación/escritor en cada rechazo |
+| Dos confirmaciones, clave exacta/reutilizada, commit o acuse perdido y consulta posterior | Persistencia y protocolos con dobles; resultado durable único y consulta sin escritura |
+| Orden de corrección nombre/índices, versiones posteriores y cuatro combinaciones con/sin DOC130/DOC132 | `ImportacionCarpetasNombreListadoBehaviorTests.cs`; fixtures y preimágenes históricos intactos |
+| Cortes de reserva/retorno/V1/V2 y recuperación; evidencia ausente/manipulada; esquema retirado | `ImportacionCarpetasRecuperacionV2BehaviorTests.cs` y suites de acuse existentes; una invocación total del escritor |
+| Edición, error por campo, confirmación conjunta, filtros/foco/1021 y petición incierta | Ampliar `tests/doc130-correccion-nombre.test.cjs` y navegador DOC131/120 existentes |
+| Integración de instalación y valores DA efectivos | Reutilizar E2E DOC111/130/132 con un recurso nuevo y un almacenamiento; controles SELECT, ventana propia, primer fallo inesperado detiene/sin retry |
+
+Separar implementación/pruebas locales, build, publicación y ventana real. No reutilizar lote68/4141 para provocar efectos ni cerrar17.4 con este escenario de un archivo. El número de escenarios locales no autoriza múltiples escrituras remotas. La propuesta y el plan atómico son el entregable de18.1; la edición funcional y su aceptación siguen pendientes en18.2–18.20.
