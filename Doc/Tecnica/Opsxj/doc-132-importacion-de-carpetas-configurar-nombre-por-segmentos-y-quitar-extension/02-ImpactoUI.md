@@ -16,6 +16,8 @@ Suites locales del editor y revisión segmentada ampliadas; selección cliente/C
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
+
 La interfaz usa sus componentes existentes: causas de catálogo cerrado, puntos de fase y etiquetas de campo/archivo autorizadas, tanto en aviso inmediato como en historia. Chromium comprueba causa específica y campo visibles sobre el pie con1021 archivos, foco y cero comandos al consultar. No se añaden botones, pantallas ni acciones de recuperación inferidas del diagnóstico.
 
-Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.

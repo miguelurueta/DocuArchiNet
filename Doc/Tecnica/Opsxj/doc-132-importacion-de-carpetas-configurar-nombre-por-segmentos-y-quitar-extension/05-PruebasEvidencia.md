@@ -22,8 +22,10 @@ Runner DOC111 y controles DOC117 reutilizados; verifyKnownDocument distingue tí
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
+
 Base sobre db4db700:2/2 nativas y41/41 cliente. Regresión implementada:2/2 nativas (43 grupos de diagnóstico),69/69 cliente/Chromium y41/41 protocolos E2E sin red; build .NET4.6.1 aislado sin errores y advertencias preexistentes iguales. La ejecución real16.7 sigue pendiente de ventana nueva autorizada; no hay login/SQL real ni cambios a68/4134 por esta ampliación. No se declara la build aislada como despliegue.
 
 Después de aprobar la observación del escritor: fallo funcional previo conservado,47 grupos de diagnóstico y2/2 de regresión nativa PASS; build completo aislado PASS con308 advertencias preexistentes. El Catch se extrae del producto y se ejecuta con captura real; un observador sustituido provoca sus fallos. Se prueba también la combinación con el adaptador y una invocación. El cuerpo SQL del escritor no se ejecuta. `writer-audit.json` acredita exactamente la inserción autorizada;15.3 resuelta localmente,16.7 pendiente. No se repiten cliente/Chromium sin cambios en sus fuentes.
 
-Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.

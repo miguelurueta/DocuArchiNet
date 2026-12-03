@@ -1,5 +1,7 @@
 # Revisión de errores indeterminados de importación — 2026-12-03
 
+Estado final: DIAG-IC01–26 tienen corrección y evidencia local según sus límites. La aceptación real de16.7 pasó en69/5155, sin repetir almacenamiento;92/92 tareas. [Evidencia de la ventana nueva](doc132-diagnosticos-e2e-20261203.md). Las excepciones desconocidas conservan clasificación no determinada; no se promete identificar cualquier causa interna.
+
 Petición: identificar y marcar dentro del código dónde se pierde la causa de un fallo. Base revisada:8851958b. Alcance:ImportacionCarpetas, coordinadores, adaptadores de creación/documento, repositorio de control, límite legacy, captura de diagnóstico, ASMX y transporte de interfaz. No es una auditoría de todos los módulos de la aplicación ni una ejecución sobre datos reales.
 
 Se insertan26 comentarios `TODO(DIAG-IC-NN)` y2 comentarios `DIAG-IC-RESGUARDO-NN` en18 archivos de código. Cada TODO identifica la pérdida y la información que debe conservar una implementación posterior. Son26 puntos de diagnóstico mejorable, no26 fallos nuevos reproducidos ni26 archivos del usuario dañados. Estas anotaciones no implementan las correcciones pendientes.

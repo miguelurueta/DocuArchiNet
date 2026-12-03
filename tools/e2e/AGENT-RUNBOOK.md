@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: diagnóstico y recuperación real PASS;69/5155 — 2026-12-03
+
+eff0fea4776a2bd8c20078fe18cb60da CONSUMED_PASS sobre1aafc089, DLLb79e6735 activa con PDB/ACL/cuatro respaldos verificados. Cuenta141/empresa2, perfil34/publicación55/plan123/lote69/raíz92/archivo5155. Un rechazo409/CONFLICTO_REVISION esperado con causa persistida, una corrección válida, un almacenamiento y recuperación del acuse retenido del mismo documento; historia/cursor/reapertura/negocio intacto PASS.564HTTP/109SELECT/una sesión/exit0/secretos liberados, sin retry. POSTFLIGHT y SOURCE_POSTFLIGHT COMPLETE; planes0→1/lotes0→1/expedientes42→43/documentos3226→3227.92/92 tareas. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-e2e-20261203.md).
+
+No repetir esta consola/ventana ni volver a almacenar69/5155. Conservar recursos; no iniciar más consultas o efectos por esta autorización consumida. Selector DOC111 `--listing-diagnostic` solo con productor DOC132 versión1 y concesión exacta, máximo600HTTP/160SELECT/una sesión/15min, primer fallo inesperado detiene.45 protocolos locales PASS. Las categorías internas del escritor tienen pruebas nativas; no se forzaron fallos internos de SQL/disco en IIS. Apartados inferiores históricos.
+
 ## DOC132: validación completada;67/4133 almacenados — 2026-12-02
 
 4bb3556724aee175445d2a5290f99d43 PASS de solo lectura sobref6f4845df13817211579444929d8fa3aa9894776:342HTTP/58SELECT/una sesión, exit0/secretos liberados, cero efectos. Documento19274/inventario27314, título79-CLIENTE y nombres técnicos/originales verificados; intento único CONFIRMADO, evidencia concordante, original/historial y reapertura sin cambios. Conteos3 planes/1 lote/42 expedientes/3226 documentos inalterados; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE. Cadena con cb04e7866b69 acredita un almacenamiento y reconciliación confirmados, sin segundo escritor.45/45 tareas. [Acta final](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-ventana-autorizada-20261202.md#resultado-final-revisado-pass-de-lectura-y-reapertura). No repetir ninguna ventana ni ALMACENAR67/4133; apartados inferiores históricos.

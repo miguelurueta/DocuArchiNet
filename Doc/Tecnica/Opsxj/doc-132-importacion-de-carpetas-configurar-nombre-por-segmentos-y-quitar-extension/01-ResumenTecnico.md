@@ -16,6 +16,8 @@ Configuración opcional; nombre original define el título, DOC130 define el té
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
+
 Ampliación D-09/RQ-09 solicitada después de la entrega original: DIAG-IC01–25 implementan diagnóstico por etapa/campo conservando estados, códigos y efectos. DIAG-IC26 traduce nueve códigos legacy y, tras la aprobación acotada del2026-12-03, observa el Catch compartido con captura activa y protección ante fallo del diagnóstico.15.3 queda validada localmente;16.7 sigue pendiente. La aceptación histórica45/45 no acredita esta ampliación. El candidato nuevo no está activo en IIS.
 
-Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.

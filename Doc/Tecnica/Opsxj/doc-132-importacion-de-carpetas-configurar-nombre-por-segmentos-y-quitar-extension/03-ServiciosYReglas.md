@@ -12,8 +12,10 @@ Reserva/relectura componen la huella interna DOC130 con la envoltura DOC132, con
 
 ## Ampliación de diagnóstico — 2026-12-03
 
+Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a PASS sobre lote69/archivo5155, un documento, causa/historia/cursor y recuperación del mismo intento verificados.564HTTP/109SELECT/una sesión, exit0 y secretos liberados. Detalle en doc132-diagnosticos-e2e-20261203.md. Los párrafos siguientes conservan la preparación y sus límites históricos.
+
 RegistrarMotivo observa motivos acreditados sin repetir puertos. RegistrarTecnico es independiente de captura/persistencia y contiene sus propios fallos. Reconciliación, adaptadores, recepción, originales, limpieza y repositorio conservan sus predicados/estados. La respuesta de respaldo puede permanecer INCIERTO aunque exista un estado durable confirmado, hasta poder leerlo; se preservan IDs y no se fabrica una confirmación.
 
 La aprobación acotada del2026-12-03 permite observar la excepción en el Catch de AlmacenamientoDocumentoProduccionDocumental solo si hay captura de importación. Un Try/Catch independiente contiene fallos de consulta/registro; el retorno histórico sigue intacto. Tipos conocidos conservan categoría segura; excepciones desconocidas mantienen su límite. No se interpreta Exception.Message ni cambia la certeza del efecto.
 
-Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. DOC-132 no está listo para cierre mientras sus dependencias sigan pendientes.
+Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.

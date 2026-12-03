@@ -1,5 +1,7 @@
 # DOC-132 — Implementación de diagnóstico seguro de importación
 
+Estado final: **92/92 tareas**, candidato activo en IIS local y E2E real PASS sobre69/5155, ventana eff0fea4776a. [Aceptación real y límites](doc132-diagnosticos-e2e-20261203.md). Los apartados de preparación conservan el estado de sus checkpoints anteriores; las dependencias de15.3 y16.7 ya están resueltas con la evidencia posterior explícita.
+
 ## Alcance y base
 
 Ampliación D-09/RQ-09 solicitada sobre db4db700. Se conservan las45 tareas originales y sus resultados históricos. La matriz DIAG-IC01–26 y las tareas8–16 registran el alcance nuevo, sin presentar una marca como una corrección ya ejecutada.
