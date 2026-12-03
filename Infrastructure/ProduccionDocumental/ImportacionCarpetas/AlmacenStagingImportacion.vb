@@ -30,6 +30,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         _lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(lote))
         _archivo = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(PerfilImportacionJson.Escribir(archivo))
         If archivo.NombreAlmacenamiento IsNot Nothing Then _archivo.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento))
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then _archivo.IndicesAlmacenamiento = PerfilImportacionJson.Leer(Of IndicesAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento))
         ExigirSinEnlaces(Path.GetFullPath(raizAplicacion))
     End Sub
 

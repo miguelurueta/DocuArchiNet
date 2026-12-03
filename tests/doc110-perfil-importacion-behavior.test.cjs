@@ -59,6 +59,13 @@ End Namespace\n`);
       'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionNombre.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionNombreImportacion.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb',
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesImportacion.vb',
+      'DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesDtos.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ProyeccionValoresAlmacenamientoImportacion.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.CorreccionIndices.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionIndicesImportacion.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionIndices.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionIndices.vb',
       'DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreDtos.vb',
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/ControlArchivoIndependienteImportacion.vb',
@@ -176,7 +183,7 @@ End Namespace\n`);
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
     run(compiler('csc.exe'), ['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
-      'tests/ImportacionCarpetasNombreListadoBehaviorTests.cs','tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
+      'tests/ImportacionCarpetasNombreListadoBehaviorTests.cs','tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/ImportacionCarpetasCorreccionIndicesBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',
       'tests/PerfilImportacionMigrationBehaviorTests.cs','tests/ProveedorIndicesBehaviorTests.cs','tests/ProveedorIndicesReglasBehaviorTests.cs','tests/PoliticaFuentesProveedorBehaviorTests.cs',
       'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/Doc110MigrationJson.cs',
@@ -188,6 +195,7 @@ End Namespace\n`);
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc132-compatibilidad.json'),path.join(directory,'doc132-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema.sql'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema-manual.sql'));
+    fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-correccion-indices-mysql51.sql'),path.join(directory,'doc132-indices-schema.sql'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-diagnostico-persistente-mysql51.sql'),path.join(directory,'doc131-schema.sql'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json'),path.join(directory,'doc111-esquema-instalado-mysql51.json'));
     return { exe };

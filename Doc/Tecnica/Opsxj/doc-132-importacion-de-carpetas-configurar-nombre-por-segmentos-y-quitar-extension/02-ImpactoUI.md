@@ -23,3 +23,7 @@ Estado final:92/92 tareas. Candidato activo en IIS local; E2E real eff0fea4776a 
 La interfaz usa sus componentes existentes: causas de catálogo cerrado, puntos de fase y etiquetas de campo/archivo autorizadas, tanto en aviso inmediato como en historia. Chromium comprueba causa específica y campo visibles sobre el pie con1021 archivos, foco y cero comandos al consultar. No se añaden botones, pantallas ni acciones de recuperación inferidas del diagnóstico.
 
 Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.
+
+## Continuación local de índices — 2026-12-03
+
+Editor separado Corregir índices, anterior/propuesto, nombre opcional, motivo y confirmación. Mantiene filtros/foco; acuse incierto conserva solicitud/clave y exige consulta. API/Vista/controlador usan doc132-indices-20261203-1. La capacidad depende del backend nuevo, aún no activo.

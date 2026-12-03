@@ -21,3 +21,7 @@ Excepción acotada aprobada a la protección histórica del escritor: siete lín
 No cambian firmas ASMX, DTO públicos, SQL literal, tablas ni permisos. Se amplían catálogos de causas/puntos y el Campo existente admite referencias lógicas DOCUMENTO y ARCHIVO:id autorizado. El adaptador traduce solo nueve códigos exactos ya emitidos; no interpreta texto libre. El lector E2E existente admite ventana DOC132 versión3 cerrada y el rechazo planificado exige diagnosticFaultWindow específico antes de producir efectos.
 
 Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.
+
+## Continuación local de índices — 2026-12-03
+
+Métodos operativos aditivos ConsultarCorreccionIndices/CorregirIndicesArchivo; capacidadHash/capacidadEsperada protegen metadatos actuales sin modificar DTO históricos. SQL11-correccion-indices-mysql51.sql propone dos tablas RA; sin DDL automático ni aplicación con cuenta SELECT.

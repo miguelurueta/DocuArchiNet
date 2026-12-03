@@ -8764,6 +8764,13 @@
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionDiagnosticoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\CorreccionNombreDtos.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\CorreccionIndicesDtos.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\CorreccionIndicesImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ProyeccionValoresAlmacenamientoImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionCatalogAdapter.CorreccionIndices.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionCorreccionIndicesImportacion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.CorreccionIndices.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.CorreccionIndices.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.CorreccionNombre.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ControlArchivoIndependienteImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PreparacionSegmentadaImportacion.vb" />

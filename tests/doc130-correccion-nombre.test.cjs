@@ -46,9 +46,108 @@ const save=page=>page.getByRole('button',{name:'Confirmar corrección del nombre
 const mutations=page=>page.evaluate(()=>calls.filter(c=>['CorregirNombreArchivo','AvanzarLote','ReanudarLote'].includes(c.operation)));
 const idle=page=>page.waitForFunction(()=>!document.querySelector('[data-doc111-action="consultar-nombre"]').disabled);
 
+// Extensión del mismo fixture/runner. Todo HTTP/SQL de estos casos es simulado.
+async function installIndices(page,mode='ok'){
+ await page.evaluate(mode=>{
+  document.getElementById('doc111-importacion').setAttribute('data-correccion-indices','1');
+  window.received=true;window.indicesMode=mode;window.indicesVersion=0;window.indicesNombreVersion=0;window.indicesValue="COROLLA CROSS SEG'";window.indicesName="10'.pdf";window.indicesResult=null;window.indicesRequest=null;
+  const previous=XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send=function(body){
+   const request=JSON.parse(body).solicitud,op=this.operation;
+   if(op==='ConsultarCorreccionIndices'||op==='CorregirIndicesArchivo'){
+    calls.push({operation:op,request});
+    if(op==='CorregirIndicesArchivo'){
+     window.indicesRequest=JSON.parse(JSON.stringify(request));
+     if(indicesMode==='reject'){
+      this.status=409;this.responseText=JSON.stringify({ok:false,codigo:'CONFIGURACION_INVALIDA',mensaje:'PRIVATE_SQL_SENTINEL',incidencias:[{Campo:'INDICE_GABINETE:551',Codigo:'TEXTO_LEGACY_INVALIDO',Mensaje:'PRIVATE_SQL_SENTINEL'}],datos:null});queueMicrotask(()=>this.onload());return;
+     }
+     if(indicesMode!=='not-received'||window.indicesReplayed){
+      indicesVersion=1;indicesNombreVersion=request.nombrePropuesto===null?0:1;indicesValue=request.cambios[0].valorPropuesto;indicesName=request.nombrePropuesto||indicesName;
+      indicesResult={claveOperacion:request.claveOperacion,archivoId:request.archivoId,versionIndices:1,versionNombre:indicesNombreVersion,revisionArchivo:2,revisionLote:2};
+     }
+     if(indicesMode==='lost'||indicesMode==='not-received'&&!window.indicesReplayed){queueMicrotask(()=>this.onerror());return;}
+     this.status=200;this.responseText=JSON.stringify({ok:true,codigo:'OK',mensaje:'Sintético',incidencias:[],datos:indicesMode==='malformed'?{...indicesResult,archivoId:'999'}:indicesResult});queueMicrotask(()=>this.onload());return;
+    }
+    const result=indicesResult&&request.claveOperacion===indicesResult.claveOperacion?indicesResult:null;
+    const data={loteId:request.loteId,archivoId:request.archivoId,nombreOriginal:"10'.pdf",nombreEfectivo:indicesName,revisionArchivo:1+indicesVersion,revisionLote:1+indicesVersion,versionIndices:indicesVersion,versionNombre:indicesNombreVersion,elegible:indicesMode!=='readonly',codigo:indicesMode==='readonly'?'CORRECCION_NO_PERMITIDA':'OK',campos:[{destinoRef:'551',capacidadHash:'c'.repeat(64),etiqueta:'Modelo',tipo:'TEXTO',longitudMaxima:160,obligatorio:true,charset:'latin1',valorHistorico:"COROLLA CROSS SEG'",valorEfectivo:indicesValue}],resultadoOperacion:result};
+    this.status=200;this.responseText=JSON.stringify({ok:true,codigo:'OK',mensaje:'Sintético',incidencias:[],datos:data});queueMicrotask(()=>this.onload());return;
+   }
+   if(op==='ConsultarLote'||op==='ConsultarRecursosLote'){
+    const done=this.onload;this.onload=()=>{
+     const envelope=JSON.parse(this.responseText),data=envelope.datos,rev=1+indicesVersion;
+     if(op==='ConsultarLote')Object.assign(data,{estado:'DETENIDO',revision:rev,detencionSolicitada:true,hayIntentosActivos:false,hayIncertidumbre:false,totalArchivos:1021,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA','REANUDAR_LOTE']});
+     else{data.revisionLectura=rev;if(request.tipo==='ARCHIVOS'){data.totalOriginal=1021;data.totalFiltrado=1021;data.elementos.forEach(f=>Object.assign(f,{nombre:"10'.pdf",estadoRecepcion:'RECIBIDO',estado:'NO_INICIADO',valoresEfectivosFijados:true,revision:rev}));}}
+     this.responseText=JSON.stringify(envelope);done();
+    };
+   }
+   previous.call(this,body);
+  };
+ },mode);
+ await consult(page,'29');
+}
+async function openIndices(page){await page.getByRole('button',{name:'Corregir índices 78',exact:true}).click();await page.getByLabel('Modelo · índice 551',{exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('[data-doc111-action="consultar-indices"]').disabled);}
+async function fillIndices(page){await page.getByLabel('Modelo · índice 551',{exact:true}).fill('COROLLA CROSS SEG');await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).fill('10-corregido.pdf');await page.getByLabel('Motivo de la corrección de índices',{exact:true}).fill('Corregir nombre y modelo con comilla');}
+const saveIndices=page=>page.getByRole('button',{name:'Confirmar corrección de índices',exact:true});
+const indiceWrites=page=>page.evaluate(()=>calls.filter(c=>['CorregirIndicesArchivo','CorregirNombreArchivo','AvanzarLote','ReanudarLote'].includes(c.operation)));
+
+test('DOC132 índices: confirma nombre y campo juntos una vez sin guardar ni reanudar',()=>fixture(async page=>{
+ await installIndices(page);await openIndices(page);assert.equal((await indiceWrites(page)).length,0);
+ await fillIndices(page);await saveIndices(page).evaluate(button=>{button.click();button.click();});
+ await page.waitForFunction(()=>window.calls.some(c=>c.operation==='ConsultarCorreccionIndices'&&c.request.claveOperacion));
+ await page.getByText('Corrección de índices confirmada.',{exact:false}).waitFor();
+ const mutations=await indiceWrites(page);assert.equal(mutations.length,1);assert.equal(mutations[0].operation,'CorregirIndicesArchivo');
+ assert.deepEqual(mutations[0].request.cambios,[{destinoRef:'551',capacidadEsperada:'c'.repeat(64),valorAnteriorEsperado:"COROLLA CROSS SEG'",valorPropuesto:'COROLLA CROSS SEG'}]);
+ assert.equal(mutations[0].request.nombrePropuesto,'10-corregido.pdf');assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');
+}));
+
+test('DOC132 índices: rechazo por campo mantiene borrador, foco y detalle seguro',()=>fixture(async page=>{
+ await installIndices(page,'reject');await openIndices(page);await fillIndices(page);await saveIndices(page).click();
+ await page.waitForFunction(()=>document.querySelector('[data-doc132-indice="551"]')?.getAttribute('aria-invalid')==='true');
+ assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');
+ assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).evaluate(e=>e===document.activeElement),true);
+ assert.equal((await page.locator('body').textContent()).includes('PRIVATE_SQL_SENTINEL'),false);
+ assert.equal((await indiceWrites(page)).length,1);
+}));
+
+for(const mode of ['lost','malformed'])test('DOC132 índices: '+mode+' exige consultar la misma clave sin retry',()=>fixture(async page=>{
+ await installIndices(page,mode);await openIndices(page);await fillIndices(page);await saveIndices(page).click();
+ await page.getByText('Resultado pendiente de comprobar.',{exact:false}).waitFor();
+ assert.equal((await indiceWrites(page)).length,1);assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).isDisabled(),true);
+ await page.getByRole('button',{name:'Consultar resultado de índices',exact:true}).click();
+ await page.getByText('Corrección de índices confirmada.',{exact:false}).waitFor();
+ const reads=await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarCorreccionIndices'));
+ assert.equal(reads.at(-1).request.claveOperacion,(await indiceWrites(page))[0].request.claveOperacion);assert.equal((await indiceWrites(page)).length,1);
+}));
+
+test('DOC132 índices: reenvío explícito conserva payload y borrador tras consulta sin acuse',()=>fixture(async page=>{
+ await installIndices(page,'not-received');await openIndices(page);await fillIndices(page);await saveIndices(page).click();
+ await page.getByText('Resultado pendiente de comprobar.',{exact:false}).waitFor();await page.getByRole('button',{name:'Consultar resultado de índices',exact:true}).click();
+ const resend=page.getByRole('button',{name:'Reenviar la misma corrección de índices',exact:true});await resend.waitFor();
+ assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');assert.equal((await indiceWrites(page)).length,1);
+ await page.evaluate(()=>window.indicesReplayed=true);await resend.click();await page.getByText('Corrección de índices confirmada.',{exact:false}).waitFor();
+ const writes=await indiceWrites(page);assert.equal(writes.length,2);assert.deepEqual(writes[0].request,writes[1].request);
+}));
+
+test('DOC132 índices: recurso inelegible informa el estado y no permite confirmar',()=>fixture(async page=>{
+ await installIndices(page,'readonly');await openIndices(page);assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).isDisabled(),true);
+ assert.equal(await saveIndices(page).count(),0);await page.getByRole('button',{name:'Cerrar revisión de índices',exact:true}).click();assert.equal((await indiceWrites(page)).length,0);
+}));
+
+test('DOC132 índices: con1021 archivos conserva filtros y restaura foco al confirmar',()=>fixture(async page=>{
+ await installIndices(page);
+ await page.locator('summary').filter({hasText:'Filtrar archivos'}).click();await page.getByLabel('Efecto documental',{exact:true}).selectOption('NO_INICIADO');await page.getByLabel('Recepción',{exact:true}).selectOption('RECIBIDO');
+ await page.getByRole('button',{name:'Aplicar filtros de archivos',exact:true}).click();await page.waitForFunction(()=>window.calls.some(c=>c.operation==='ConsultarRecursosLote'&&c.request.tipo==='ARCHIVOS'&&c.request.estado==='NO_INICIADO'));
+ await openIndices(page);await fillIndices(page);await saveIndices(page).click();await page.getByText('Corrección de índices confirmada.',{exact:false}).waitFor();
+ assert.equal(await page.getByLabel('Efecto documental',{exact:true}).inputValue(),'NO_INICIADO');assert.equal(await page.getByLabel('Recepción',{exact:true}).inputValue(),'RECIBIDO');
+ assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).evaluate(e=>e===document.activeElement),true);
+ const requests=await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarRecursosLote'&&c.request.tipo==='ARCHIVOS'));
+ assert.equal(requests.at(-1).request.estado,'NO_INICIADO');assert.equal(requests.at(-1).request.estadoRecepcion,'RECIBIDO');assert.equal((await indiceWrites(page)).length,1);
+}));
+
 test('DOC130: servidor anterior conserva la vista sin ofrecer una operación que no publica',()=>fixture(async page=>{
  await page.evaluate(()=>window.received=true);await consult(page,'29');
  assert.equal(await page.getByRole('button',{name:'Corregir nombre 78',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Corregir índices 78',exact:true}).count(),0);
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarCorreccionNombre').length),0);
 }));
 

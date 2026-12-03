@@ -63,6 +63,11 @@ Public Partial Class CoordinadorImportacionCarpetas
             solicitud.SolicitudNombreBaseHash = solicitud.SolicitudHash
             solicitud.SolicitudHash = NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash)
         End If
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then
+            solicitud.IndicesAlmacenamiento = archivo.IndicesAlmacenamiento
+            solicitud.SolicitudIndicesBaseHash = solicitud.SolicitudHash
+            solicitud.SolicitudHash = CorreccionIndicesImportacion.HashReclamacion(archivo, solicitud.SolicitudIndicesBaseHash)
+        End If
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
@@ -74,7 +79,7 @@ Public Partial Class CoordinadorImportacionCarpetas
             If ValidarCapacidadNombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede acreditar el destino del nombre del listado.")
             ValidarCapacidadNombreListado.Invoke(contexto, vista.Lote.Snapshot, archivo)
         End If
-        If archivo.NombreAlmacenamiento IsNot Nothing Then
+        If archivo.NombreAlmacenamiento IsNot Nothing OrElse archivo.IndicesAlmacenamiento IsNot Nothing Then
             If _validarNombreCorregido Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La validación del nombre corregido no está compuesta.")
             _validarNombreCorregido(contexto, vista.Lote.Snapshot, archivo)
         End If
@@ -164,7 +169,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim salida As New ResultadoFaseDocumentoImportacion With {.LoteId = solicitud.LoteId, .RaizId = intento.RaizId, .ArchivoId = solicitud.RecursoId, .IntentoId = intento.IntentoId, .Repeticion = repeticion, .Resultado = New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "Consulte el intento antes de repetir cualquier efecto."}}
         Dim prueba = If(intento.Resultado IsNot Nothing AndAlso {"CONFIRMADO", "INCIERTO"}.Contains(intento.Estado), intento.Resultado, If(observado, intento.Resultado))
         If prueba Is Nothing Then Return salida
-        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)) Then Return salida
+        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(ProyeccionValoresAlmacenamientoImportacion.Valores(archivo)) Then Return salida
         salida.Resultado.Expediente = PerfilImportacionJson.Leer(Of IdentidadExpedienteImportacion)(PerfilImportacionJson.Escribir(prueba.Expediente))
         salida.Resultado.OrigenGabinete = prueba.OrigenGabinete : salida.Resultado.GabineteId = prueba.GabineteId
         salida.Resultado.ValoresEfectivos = PerfilImportacionJson.Leer(Of List(Of ValorReglaPerfilImportacion))(PerfilImportacionJson.Escribir(prueba.ValoresEfectivos))

@@ -281,7 +281,7 @@ El sistema SHALL permitir confirmar desde el mismo archivo recibido una correcci
 
 #### Scenario: Versionado y CAS de la propuesta
 - **WHEN** se confirma una solicitud con motivo, anterior/nuevo por referencia, versiones de índices/nombre y revisiones esperadas
-- **THEN** se reautoriza y compara exactamente bajo bloqueo de lote, se persiste un mapa acumulado nuevo con auditoría y huellas, y un cambio concurrente, referencia duplicada/desconocida o anterior diferente rechaza sin mutación
+- **THEN** se reautoriza y compara exactamente bajo bloqueo de lote, se persiste un mapa acumulado nuevo con auditoría y huellas, y un cambio concurrente, referencia duplicada/desconocida o anterior diferente rechaza sin mutación; capacidadEsperada debe coincidir con capacidadHash recalculado de la columna física/tipo/charset/límites del snapshot y metadatos actuales, y ese sello queda ligado a la versión para rechazar cambios posteriores antes del escritor
 
 #### Scenario: Acuse de corrección perdido
 - **WHEN** se pierde la respuesta de una corrección que pudo confirmar

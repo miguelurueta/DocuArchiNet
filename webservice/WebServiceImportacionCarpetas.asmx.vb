@@ -119,6 +119,16 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarCorreccionIndices(solicitud As ConsultarCorreccionIndicesSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) ComposicionCorreccionIndicesImportacion.Crear(http).ConsultarCorreccionIndices(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function CorregirIndicesArchivo(solicitud As CorregirIndicesArchivoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) ComposicionCorreccionIndicesImportacion.Crear(http).CorregirIndicesArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function RecuperarDocumentoV2(solicitud As RecuperarDocumentoV2ImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud,
             Function(http, limites, r)

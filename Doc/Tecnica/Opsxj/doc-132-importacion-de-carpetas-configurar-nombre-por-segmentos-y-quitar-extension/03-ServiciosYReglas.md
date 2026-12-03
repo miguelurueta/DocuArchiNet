@@ -21,3 +21,7 @@ RegistrarMotivo observa motivos acreditados sin repetir puertos. RegistrarTecnic
 La aprobación acotada del2026-12-03 permite observar la excepción en el Catch de AlmacenamientoDocumentoProduccionDocumental solo si hay captura de importación. Un Try/Catch independiente contiene fallos de consulta/registro; el retorno histórico sigue intacto. Tipos conocidos conservan categoría segura; excepciones desconocidas mantienen su límite. No se interpreta Exception.Message ni cambia la certeza del efecto.
 
 Detalle y límites: `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-diagnosticos-implementacion-20261203.md`. Evidencia local excluida en `.tmp/doc132-diagnostico-20261203/`. Las dependencias15.3/16.7 están resueltas; la aceptación real y sus límites constan en doc132-diagnosticos-e2e-20261203.md.
+
+## Continuación local de índices — 2026-12-03
+
+Coordinador/catalogo operativo reautorizan propietario/destino, integridad/historia sin inicio y capacidad física sellada. Persistencia RA atómica, CAS e idempotencia propios; reserva liga la proyección y V1/V2/recuperación la conservan sin segundo escritor.

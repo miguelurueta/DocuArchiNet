@@ -8,7 +8,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     static void NombreSchemaCases(){
         foreach(var file in new[]{"doc130-schema.sql","doc130-schema-manual.sql"})NombreSchemaFileCases(file);
     }
-    static void NombreSchemaFileCases(string file){
+    static void NombreSchemaFileCases(string file,string contract="Nombre"){
         var tables=new DataTable();foreach(var c in new[]{"TABLE_NAME","ENGINE","TABLE_COLLATION"})tables.Columns.Add(c);
         var columns=new DataTable();foreach(var c in new[]{"TABLE_NAME","COLUMN_NAME","COLUMN_TYPE","IS_NULLABLE","CHARACTER_SET_NAME","COLLATION_NAME"})columns.Columns.Add(c);
         var indexes=new DataTable();foreach(var c in new[]{"TABLE_NAME","INDEX_NAME","NON_UNIQUE","SEQ_IN_INDEX","COLUMN_NAME"})indexes.Columns.Add(c);
@@ -27,13 +27,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
             }
         }
         var baseline=new[]{tables,columns,indexes,references};
-        Func<DataTable[],bool> valid=data=>(bool)RepositoryHelper("ValidarEsquemaNombre",data.Cast<object>().ToArray());
+        Func<DataTable[],bool> valid=data=>(bool)RepositoryHelper("ValidarEsquema"+contract,data.Cast<object>().ToArray());
         Check(valid(baseline),"DOC130 delivered DDL fails its capability contract");
         var mutations=new Action<DataTable[]>[]{
             x=>x[0].Rows.RemoveAt(0),x=>x[0].Rows[0]["ENGINE"]="MyISAM",
             x=>x[1].Rows[0]["COLUMN_TYPE"]="int",x=>x[1].Rows[0]["IS_NULLABLE"]="YES",
             x=>x[1].Rows.Cast<DataRow>().First(r=>(string)r["COLUMN_NAME"]=="datos_doc")["CHARACTER_SET_NAME"]="latin1",
-            x=>x[2].Rows.RemoveAt(0),x=>x[2].Rows.Cast<DataRow>().First(r=>(string)r["INDEX_NAME"]=="uq_nombre_clave")["NON_UNIQUE"]="1",
+            x=>x[2].Rows.RemoveAt(0),x=>x[2].Rows.Cast<DataRow>().First(r=>(string)r["INDEX_NAME"]==(contract=="Nombre"?"uq_nombre_clave":"uq_indice_clave"))["NON_UNIQUE"]="1",
             x=>x[3].Rows.RemoveAt(0),x=>x[3].Rows[0]["DELETE_RULE"]="CASCADE"
         };
         foreach(var mutate in mutations){var copy=baseline.Select(t=>t.Copy()).ToArray();mutate(copy);Check(!valid(copy),"DOC130 partial or incompatible schema accepted");}

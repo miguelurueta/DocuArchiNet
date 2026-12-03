@@ -147,6 +147,8 @@
         }
         function change(event) { if (event.type === "change" && event.target.getAttribute("data-doc111-profile") === "1") { action("perfil", event.target.value); }
             if(event.target.hasAttribute('data-doc130-field')){action(event.target.getAttribute('data-doc130-field')==='nombre'?'editar-nombre':'motivo-nombre',event.target.value);}
+            if(event.target.hasAttribute('data-doc132-indice')){action('editar-indice',{referencia:event.target.getAttribute('data-doc132-indice'),valor:event.target.value});}
+            if(event.target.hasAttribute('data-doc132-indices-field')){action(event.target.getAttribute('data-doc132-indices-field')==='nombre'?'nombre-indices':'motivo-indices',event.target.value);}
             if(event.type==="change" && event.target.hasAttribute("data-doc128-fecha")){action("fecha-importacion",event.target.value);}
             if (event.target.hasAttribute("data-doc111-filter")) { var group = event.target.closest("[data-doc111-filtros]"), key = group.getAttribute("data-doc111-filtros"); filterDrafts[key] = filterDrafts[key] || {}; Array.prototype.forEach.call(group.querySelectorAll("[data-doc111-filter]"), function (field) { filterDrafts[key][field.getAttribute("data-doc111-filter")] = field.value; }); }
         }
@@ -310,6 +312,28 @@
             add(actions,button('Consultar resultado de corrección','consultar-nombre',null,ocupado(model)),button(c.incierta?'Resultado por comprobar':'Cerrar revisión del nombre','cancelar-nombre',null,ocupado(model)||c.incierta));
             if(c.incierta && c.puedeReenviar){actions.appendChild(button('Reenviar la misma corrección','reenviar-nombre',null,ocupado(model)));}
             else if(!c.incierta && data.elegible){actions.appendChild(button('Confirmar corrección del nombre','guardar-nombre',null,ocupado(model)));}
+            box.appendChild(actions);content.prepend(box);
+        }
+        function renderIndices(model) {
+            var c=model.correccionIndices;if(!c||c.loteId!==model.loteId){return;}
+            var scope='doc132-indices-'+c.archivoId;
+            var data=c.datos,box=node('section',undefined,'doc130-name-editor'),title=node('h3','Corregir índices · archivo '+c.archivoId),locked=ocupado(model)||c.incierta||!data.elegible;
+            box.setAttribute('data-doc132-indices-editor','1');title.tabIndex=-1;add(box,title,node('p','Nombre original: '+data.nombreOriginal),node('p','Nombre de almacenamiento vigente: '+data.nombreEfectivo),node('p','La corrección conserva los valores históricos y el PDF. Puedes incluir un nombre corregido si ambos cambios son necesarios.'));
+            if(!data.elegible){box.appendChild(node('p','La corrección no está disponible en este estado ('+data.codigo+'). Consulta el intento o actualiza el archivo antes de modificarlo.','notice warn'));}
+            data.campos.forEach(function(f){
+                var id=scope+'-indice-'+f.destinoRef,label=node('label',f.etiqueta+' · índice '+f.destinoRef),input=node('input');label.htmlFor=id;input.id=id;input.value=c.valores[f.destinoRef];input.maxLength=f.longitudMaxima;input.disabled=locked;input.setAttribute('data-doc132-indice',f.destinoRef);
+                add(box,node('p','Valor histórico: '+f.valorHistorico),node('p','Valor vigente: '+f.valorEfectivo),label,input);
+                (c.errores||[]).filter(function(e){return e.campo==='INDICE_GABINETE:'+f.destinoRef;}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=id+'-error';error.setAttribute('role','alert');input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',error.id);box.appendChild(error);});
+            });
+            var name=node('input'),reason=node('textarea'),nameLabel=node('label','Nombre PDF corregido (opcional)'),reasonLabel=node('label','Motivo de la corrección de índices');
+            name.id=scope+'-indices-nombre';name.value=c.nombre;name.maxLength=160;name.disabled=locked;name.placeholder=data.nombreEfectivo;name.setAttribute('data-doc132-indices-field','nombre');nameLabel.htmlFor=name.id;
+            reason.id=scope+'-indices-motivo';reason.value=c.motivo;reason.maxLength=500;reason.rows=3;reason.disabled=locked;reason.setAttribute('data-doc132-indices-field','motivo');reasonLabel.htmlFor=reason.id;add(box,nameLabel,name,reasonLabel,reason);
+            (c.errores||[]).filter(function(e){return e.campo==='NOMBRE';}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=name.id+'-error';error.setAttribute('role','alert');name.setAttribute('aria-invalid','true');name.setAttribute('aria-describedby',error.id);box.appendChild(error);});
+            if(c.error){var summary=node('p',c.error,'notice warn');summary.setAttribute('role','alert');box.appendChild(summary);}
+            if(c.incierta){box.appendChild(node('p','Resultado pendiente de comprobar. Consulta esta misma operación antes de intentar otro cambio.','notice warn'));}
+            var actions=node('div',undefined,'doc130-name-actions');add(actions,button('Consultar resultado de índices','consultar-indices',null,ocupado(model)),button('Cerrar revisión de índices','cancelar-indices',null,ocupado(model)||c.incierta));
+            if(c.incierta&&c.puedeReenviar){actions.appendChild(button('Reenviar la misma corrección de índices','reenviar-indices',null,ocupado(model)));}
+            else if(!c.incierta&&data.elegible){actions.appendChild(button('Confirmar corrección de índices','guardar-indices',null,ocupado(model)));}
             box.appendChild(actions);content.prepend(box);
         }
         function renderDiagnosticos(model) {
@@ -482,6 +506,7 @@
                     var choose = button("Ver acciones","ver-accion",{tipo:raiz ? "RAICES" : "ARCHIVOS",id:resource.recursoId},ocupado(model)); choose.setAttribute("aria-label","Ver acciones de " + (raiz ? "carpeta " : "archivo ") + resource.recursoId); group.appendChild(choose);
                     if(model.puedeConsultarDiagnostico){group.appendChild(button('Ver diagnóstico '+resource.recursoId,'historial-diagnostico',{tipoRecurso:raiz?'RAIZ':'ARCHIVO',recursoId:resource.recursoId},false));}
                     if(model.puedeConsultarNombre && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir nombre ':'Ver nombre ')+resource.recursoId,'ver-nombre',resource.recursoId,ocupado(model)||!!(model.correccionNombre&&model.correccionNombre.incierta)));}
+                    if(model.puedeConsultarIndices && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir índices ':'Ver índices ')+resource.recursoId,'ver-indices',resource.recursoId,ocupado(model)||!!model.mutacionIncierta||!!model.correccionIndices));}
                     if(raiz && model.reseleccionCarpetaDisponible && (model.consulta || model.coordinacion && model.coordinacion.estado === "needs-original") && ["COMPLETADA","BLOQUEADO","CANCELADA"].indexOf(resource.estado) === -1){group.appendChild(button("Vincular carpeta de originales","vincular-carpeta",resource.recursoId,ocupado(model) || model.mutacionIncierta));}
                     if (raiz && resource.estado === "PENDIENTE" && !resource.expedienteId && !resource.tieneIntentoActivo && resource.recepcionListaParaCrear !== true) {
                         var scope = model.estado && model.estado.ambitoIntegridad === "LOTE" ? "del lote" : "de esta carpeta";
@@ -570,7 +595,7 @@
             else if (model.estado) { configValues.push(["Integridad",[model.estado.modoIntegridad,model.estado.ambitoIntegridad].filter(Boolean).join(" / ") || "Definida por el perfil confirmado"]); }
             if(model.plan){configValues.push(['Referencia de revisión','plan '+model.plan.planId]);}
             var pairs = node("dl",undefined,"kv"); configValues.forEach(function (v) { add(pairs,node("dt",v[0]),node("dd",v[1] == null ? "No disponible" : v[1])); }); add(summary,pairs,node("p","Cerrar conserva la referencia del lote confirmado. Los archivos locales pendientes pueden requerir una nueva selección.","small muted"));
-            renderDiagnosticos(model);renderNombre(model);organizeFooter(); scroll.scrollTop = oldScroll;
+            renderDiagnosticos(model);renderNombre(model);renderIndices(model);organizeFooter(); scroll.scrollTop = oldScroll;
             if (queryModal.open && queryPurpose==='reference' && model.mensaje) { var error = queryBody.querySelector("[role=alert]"); if (!error) { error = node("p",undefined,"notice warn"); error.setAttribute("role","alert"); queryBody.appendChild(error); } error.textContent = model.mensaje; }
             if (restore && !queryModal.open && !closeModal.open) {
                 var replacement = model.fechaImportacionError ? content.querySelector("[data-doc128-fecha]:not(:disabled)") : referenceFocused ? content.querySelector("[data-doc111-reference]:not(:disabled)") : focusFilter ? content.querySelector('[data-doc111-filtros="' + focusPanelKey + '"] [data-doc111-filter="' + focusFilter + '"]') : focusAction ? Array.prototype.filter.call(dialog.querySelectorAll("[data-doc111-action]"), function (b) { return b.getAttribute("data-doc111-action") === focusAction && JSON.stringify(b.doc111Value) === focusValue && !b.disabled; })[0] : content.querySelector("[data-doc111-profile]");
@@ -580,6 +605,10 @@
             if(model.correccionNombre && model.correccionNombre.focus && !ocupado(model)){
                 var editor=content.querySelector('[data-doc130-editor]'),focusName=editor&&editor.querySelector('input:not(:disabled)');
                 if(editor){(focusName || editor.querySelector('h3')).focus();model.correccionNombre.focus=false;}
+            }
+            if(model.correccionIndices&&model.correccionIndices.focus&&!ocupado(model)){
+                var indicesEditor=content.querySelector('[data-doc132-indices-editor]');
+                if(indicesEditor){(indicesEditor.querySelector('[aria-invalid="true"],input:not(:disabled)')||indicesEditor.querySelector('h3')).focus();model.correccionIndices.focus=false;}
             }
             if(model.historialDiagnostico&&model.historialDiagnostico.focus&&!queryModal.open&&!closeModal.open){
                 var historySummary=content.querySelector('.doc131-history summary');

@@ -144,6 +144,8 @@ End Class
 
 Public Class ArchivoImportacionCarpetas
     <Newtonsoft.Json.JsonIgnore>
+    Public Property IndicesAlmacenamiento As IndicesAlmacenamientoImportacion
+    <Newtonsoft.Json.JsonIgnore>
     Public Property ObjetivoNombreListado As ObjetivoNombreListadoDocumental
     'Metadato interno cargado desde historial/vínculo; no altera JSON histórico.
     <Newtonsoft.Json.JsonIgnore>
@@ -287,6 +289,10 @@ Public Class EvidenciaCreacionExpedienteImportacion
 End Class
 
 Public Class ReclamacionImportacionCarpetas
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property SolicitudIndicesBaseHash As String
+    <Newtonsoft.Json.JsonIgnore>
+    Public Property IndicesAlmacenamiento As IndicesAlmacenamientoImportacion
     <Newtonsoft.Json.JsonIgnore>
     Public Property SolicitudNombreBaseHash As String
     <Newtonsoft.Json.JsonIgnore>

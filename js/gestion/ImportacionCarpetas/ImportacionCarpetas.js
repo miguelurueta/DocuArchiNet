@@ -407,9 +407,11 @@
         }
         function refresh(session) {
             session.model.puedeConsultarNombre=host.getAttribute('data-correccion-nombre')==='1';
+            session.model.puedeConsultarIndices=host.getAttribute('data-correccion-indices')==='1';
             session.model.puedeConsultarDiagnostico=host.getAttribute('data-diagnostico-persistente')==='1';
             session.model.persistenciaDiagnostico=session.api.ultimoDiagnostico?session.api.ultimoDiagnostico():null;
             if(session.model.correccionNombre && session.model.correccionNombre.incierta){session.model.mutacionIncierta=true;}
+            if(session.model.correccionIndices && session.model.correccionIndices.incierta){session.model.mutacionIncierta=true;}
             session.model.preparacionPendienteId=host.doc120PreparacionPendiente;
             session.model.reseleccionCarpetaDisponible=!!(segmentado && ["1","2"].indexOf(host.getAttribute("data-consulta-focal"))!==-1 && session.view && session.view.reselectorCarpeta && "webkitdirectory" in session.view.reselectorCarpeta);
             if (active !== session) { return; }
@@ -764,6 +766,41 @@
                 throw error;
             });
         }
+        function validarResultadoIndices(result,request) {
+            return request && result && result.claveOperacion===request.claveOperacion && result.archivoId===request.archivoId && result.versionIndices===request.versionIndicesEsperada+1 && result.versionNombre===request.versionNombreEsperada+(request.nombrePropuesto===null?0:1) && result.revisionArchivo===request.revisionArchivoEsperada+1 && result.revisionLote===request.revisionLoteEsperada+1;
+        }
+        function consultarIndices(session,archivoId,clave) {
+            var model=session.model,lot=model.loteId,previous=model.correccionIndices;
+            return session.api.invocar('ConsultarCorreccionIndices',{loteId:lot,archivoId:archivoId,claveOperacion:clave||null}).then(function(data){
+                if(active!==session || session.model!==model || model.loteId!==lot || model.correccionIndices!==previous){return;}
+                var refs=Object.create(null),version=function(v){return Number.isInteger(v)&&v>=0&&v<=4294967293;};
+                if(!data || data.loteId!==lot || data.archivoId!==archivoId || typeof data.nombreOriginal!=='string' || typeof data.nombreEfectivo!=='string' || !revision(data.revisionArchivo) || !revision(data.revisionLote) || !version(data.versionIndices) || !version(data.versionNombre) || typeof data.elegible!=='boolean' || !Array.isArray(data.campos) || data.campos.length>128 || data.campos.some(function(f){if(!f || !validId(f.destinoRef) || !/^[a-f0-9]{64}$/.test(f.capacidadHash||'') || refs[f.destinoRef] || typeof f.etiqueta!=='string' || f.tipo!=='TEXTO' || !Number.isInteger(f.longitudMaxima) || f.longitudMaxima<1 || f.longitudMaxima>4096 || typeof f.obligatorio!=='boolean' || typeof f.valorHistorico!=='string' || typeof f.valorEfectivo!=='string'){return true;}refs[f.destinoRef]=true;return false;})){throw new Error('RESPUESTA_INVALIDA');}
+                var uncertain=!!(previous&&previous.archivoId===archivoId&&previous.incierta),result=data.resultadoOperacion;
+                if(result && (!clave || result.claveOperacion!==clave || result.archivoId!==archivoId || !revision(result.versionIndices) || !version(result.versionNombre) || !revision(result.revisionArchivo) || !revision(result.revisionLote) || uncertain&&!validarResultadoIndices(result,previous.solicitud))){throw new Error('RESPUESTA_INVALIDA');}
+                if(uncertain&&result){uncertain=false;model.mutacionIncierta=false;}
+                var values=Object.create(null);data.campos.forEach(function(f){values[f.destinoRef]=f.valorEfectivo;});
+                model.correccionIndices={loteId:lot,archivoId:archivoId,datos:data,valores:uncertain?previous.valores:values,nombre:uncertain?previous.nombre:'',motivo:uncertain?previous.motivo:'',incierta:uncertain,solicitud:uncertain?previous.solicitud:null,puedeReenviar:uncertain&&!result,focus:true};
+                model.mensaje=uncertain?'La corrección sigue sin confirmarse. Consulta nuevamente o reenvía explícitamente la misma solicitud.':result?'Corrección de índices confirmada. El archivo conserva su contenido; el guardado requiere una acción posterior.':'Índices consultados. Revisa los valores propuestos antes de confirmar.';
+            });
+        }
+        function enviarCorreccionIndices(session,request) {
+            var model=session.model,entry=model.correccionIndices,lot=model.loteId;
+            entry.solicitud=JSON.parse(JSON.stringify(request));entry.incierta=true;entry.puedeReenviar=false;entry.error=null;entry.errores=[];model.mutacionIncierta=true;
+            return session.api.invocar('CorregirIndicesArchivo',request).then(function(result){
+                if(active!==session || session.model!==model || model.loteId!==lot || model.correccionIndices!==entry){return;}
+                if(!validarResultadoIndices(result,request)){var bad=new Error('RESPUESTA_INVALIDA');bad.resultadoIncierto=true;throw bad;}
+                entry.incierta=false;entry.confirmada=true;model.mutacionIncierta=false;
+                return consultar(session,model.resultados?model.resultados.pagina:1).then(function(){return consultarIndices(session,request.archivoId,request.claveOperacion);});
+            }).catch(function(error){
+                if(active===session && session.model===model && model.correccionIndices===entry){
+                    entry.incierta=!entry.confirmada&&!!error.resultadoIncierto;model.mutacionIncierta=entry.incierta;entry.focus=true;
+                    entry.error=entry.confirmada?'La corrección quedó confirmada; consulta su resultado para actualizar la vista.':entry.incierta?'El servidor no confirmó esta corrección. Consulta su resultado antes de continuar.':message(error);
+                    entry.errores=(Array.isArray(error.incidencias)?error.incidencias:[]).slice(0,128).map(function(e){return {campo:e.Campo,texto:session.api.detalleIncidencia(e)};});
+                    if(entry.confirmada){entry.datos.elegible=false;}
+                }
+                throw error;
+            });
+        }
         function action(session, name, value) {
             var model = session.model;
             model.faseSolicitud = "CONSULTAR";
@@ -788,6 +825,47 @@
                 return false;
             }
             if (model.busy) { return false; }
+            if(name==='ver-indices'){
+                var selectedIndices=archivoConocido(session,value),transfer=model.correccionNombre;
+                if(!model.puedeConsultarIndices || !selectedIndices || selectedIndices.estadoRecepcion!=='RECIBIDO' || model.mutacionIncierta || model.correccionIndices){return;}
+                if(transfer && (transfer.nombre!==transfer.datos.nombreEfectivo || transfer.motivo.trim()) && !deps.confirm('Se trasladará tu propuesta de nombre al editor de índices del mismo archivo. Podrás confirmar los dos cambios juntos. ¿Continuar?')){return;}
+                if(transfer&&transfer.archivoId!==value){model.mensaje='Cierra la revisión del nombre antes de elegir otro archivo.';refresh(session);return;}
+                model.correccionNombre=null;
+                run(session,function(){return consultarIndices(session,value,null).then(function(){var entry=model.correccionIndices;if(entry&&transfer){entry.nombre=transfer.nombre!==transfer.datos.nombreEfectivo?transfer.nombre:'';entry.motivo=transfer.motivo;}});});return;
+            }
+            if(name==='editar-indice'||name==='nombre-indices'||name==='motivo-indices'){
+                var editIndices=model.correccionIndices;
+                if(editIndices&&editIndices.datos.elegible&&!editIndices.incierta){
+                    if(name==='editar-indice'&&value&&Object.prototype.hasOwnProperty.call(editIndices.valores,value.referencia)){editIndices.valores[value.referencia]=String(value.valor);}
+                    else if(name==='nombre-indices'){editIndices.nombre=String(value);}else if(name==='motivo-indices'){editIndices.motivo=String(value);}
+                    editIndices.error=null;editIndices.errores=[];
+                }return;
+            }
+            if(name==='cancelar-indices'){
+                if(model.correccionIndices&&!model.correccionIndices.incierta){model.correccionIndices=null;refresh(session);}return;
+            }
+            if(name==='consultar-indices'){
+                var queryIndices=model.correccionIndices;if(!queryIndices){return;}
+                run(session,function(){return consultarIndices(session,queryIndices.archivoId,queryIndices.solicitud&&queryIndices.solicitud.claveOperacion);});return;
+            }
+            if(name==='guardar-indices'||name==='reenviar-indices'){
+                var correctionIndices=model.correccionIndices;if(!correctionIndices||correctionIndices.loteId!==model.loteId){return;}
+                var requestIndices;
+                if(name==='reenviar-indices'){
+                    if(!correctionIndices.incierta||!correctionIndices.puedeReenviar||!correctionIndices.solicitud){return;}
+                    requestIndices=JSON.parse(JSON.stringify(correctionIndices.solicitud));
+                }else{
+                    if(correctionIndices.incierta||!correctionIndices.datos.elegible){return;}
+                    var changes=correctionIndices.datos.campos.filter(function(f){return correctionIndices.valores[f.destinoRef]!==f.valorEfectivo;}).map(function(f){return {destinoRef:f.destinoRef,capacidadEsperada:f.capacidadHash,valorAnteriorEsperado:f.valorEfectivo,valorPropuesto:correctionIndices.valores[f.destinoRef]};});
+                    if(!changes.length||!correctionIndices.motivo.trim()||correctionIndices.motivo.length>500||/[\u0000-\u001f\u007f]/.test(correctionIndices.motivo)){
+                        correctionIndices.error='Propón al menos un cambio de índice e indica un motivo de hasta 500 caracteres en una sola línea.';correctionIndices.focus=true;refresh(session);return;
+                    }
+                    requestIndices={loteId:model.loteId,archivoId:correctionIndices.archivoId,revisionArchivoEsperada:correctionIndices.datos.revisionArchivo,revisionLoteEsperada:correctionIndices.datos.revisionLote,versionIndicesEsperada:correctionIndices.datos.versionIndices,versionNombreEsperada:correctionIndices.datos.versionNombre,claveOperacion:key().slice(4),motivo:correctionIndices.motivo,cambios:changes,nombrePropuesto:correctionIndices.nombre===''?null:correctionIndices.nombre};
+                }
+                if(!deps.confirm('Confirma los valores propuestos'+(requestIndices.nombrePropuesto!==null?' y el nombre PDF indicado':'')+'. Se conservarán el original y los valores históricos. Esta acción no inicia el guardado. ¿Confirmar?')){return;}
+                model.faseSolicitud='CORREGIR_INDICES';run(session,function(){return enviarCorreccionIndices(session,requestIndices);});return;
+            }
+            if(model.correccionIndices && ['fase','enviar','continuar-importacion','reanudar-importacion','ver-nombre'].indexOf(name)!==-1){model.mensaje='Confirma o cierra la revisión de índices antes de continuar.';refresh(session);return;}
             if(name==='ver-nombre'){
                 var chosenNombre=archivoConocido(session,value);
                 if(!chosenNombre || chosenNombre.estadoRecepcion!=='RECIBIDO' || model.correccionNombre && model.correccionNombre.incierta){return;}
@@ -880,7 +958,7 @@
                     session.importacionGuardada = {model:model, reselected:session.reselected, origenesExcluidos:session.origenesExcluidos, consultaArchivos:session.consultaArchivos};
                     session.model = modeloInicial({loteId:reference}); session.model.consulta = true; session.model.puedeVolverImportacion = true; model = session.model;
                 }
-                model.correccionNombre=null; model.referencia = reference; model.loteId = reference; model.contexto = null; model.estado = null; model.resultados = null; model.raices = null; model.expedientesConfirmados = null; model.coordinacion = null; model.originalLocalPendiente=null; model.filtrosArchivos = {}; model.filtrosRaices = {}; model.paginaRaicesResultado = 1; model.etapa = 3; model.mutacionIncierta = false; model.ultimaOperacion = null; session.reselected = Object.create(null); session.origenesExcluidos = Object.create(null);
+                model.correccionNombre=null; model.correccionIndices=null; model.referencia = reference; model.loteId = reference; model.contexto = null; model.estado = null; model.resultados = null; model.raices = null; model.expedientesConfirmados = null; model.coordinacion = null; model.originalLocalPendiente=null; model.filtrosArchivos = {}; model.filtrosRaices = {}; model.paginaRaicesResultado = 1; model.etapa = 3; model.mutacionIncierta = false; model.ultimaOperacion = null; session.reselected = Object.create(null); session.origenesExcluidos = Object.create(null);
                 run(session, function () { return consultar(session, 1); }); return;
             }
             if (name === "verificar-referencia") { cerrar(true); verify(); return; }

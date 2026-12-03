@@ -35,6 +35,8 @@ Public Partial Class MySqlImportacionCarpetasRepository
             "SELECT EXISTS(SELECT 1 FROM ra_integracion_intento WHERE lote_id=@lote AND estado IN ('RESERVADO','EN_CURSO','INCIERTO')) OR EXISTS(SELECT 1 FROM ra_integracion_raiz WHERE lote_id=@lote AND (intento_activo_id IS NOT NULL OR estado IN ('CREANDO','INCIERTO'))) OR EXISTS(SELECT 1 FROM ra_integracion_archivo a INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE r.lote_id=@lote AND (a.intento_activo_id IS NOT NULL OR a.estado_efecto IN ('EN_CURSO','INCIERTO') OR a.estado_recepcion IN ('RECIBIENDO','INCIERTO'))) AS bloqueo", New Object() {"@lote", IdOperacion(loteId)})
         vista.HayEscritoresOIncertidumbre = bloqueo.Rows.Count <> 1 OrElse Convert.ToBoolean(bloqueo.Rows(0)("bloqueo"), CultureInfo.InvariantCulture)
         vista.HistorialSinInicio = HistorialNombreSinInicio(conexion, tx, loteId, archivoId)
+        archivo.NombreAlmacenamiento = If(vista.Vigente Is Nothing, Nothing, vista.Vigente.Nombre)
+        CompletarIndicesArchivo(conexion, tx, contexto, loteId, archivo, Nothing)
         Return vista
     End Function
 
@@ -64,14 +66,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
             Dim instante = Ahora()
             Dim registro = PrepararCorreccionNombre(contexto, esperada, actual, solicitud, camposNombre, instante)
             If actual.ResultadoOperacion IsNot Nothing Then Return registro
-            Dim documento = PerfilImportacionJson.Escribir(registro), eventoId As UInteger
-            Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_evento (lote_id,intento_id,recurso_tipo,recurso_id,accion,codigo,actor_ref,ocurrido_utc,detalle_doc) VALUES (@lote,NULL,'ARCHIVO',@archivo,@accion,'NOMBRE_CORREGIDO',@actor,@instante,@detalle)", "@lote", IdOperacion(registro.LoteId), "@archivo", IdOperacion(registro.ArchivoId), "@accion", EventoCorreccionNombre, "@actor", contexto.UsuarioRef, "@instante", instante, "@detalle", documento)
-                If _observadorConfirmacion IsNot Nothing Then _observadorConfirmacion("CONTROL_ANTES_EVENTO", conexion, tx)
-                UnaFila(cmd.ExecuteNonQuery()) : eventoId = Convert.ToUInt32(IdentidadInsertada(cmd), CultureInfo.InvariantCulture)
-            End Using
-            Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_nombre_correccion (archivo_id,version,lote_id,raiz_id,clave_operacion,solicitud_hash,datos_doc,evento_id,creado_utc) VALUES (@archivo,@version,@lote,@raiz,@clave,@hash,@doc,@evento,@instante)", "@archivo", IdOperacion(registro.ArchivoId), "@version", registro.Nombre.Version, "@lote", IdOperacion(registro.LoteId), "@raiz", IdOperacion(registro.RaizId), "@clave", registro.ClaveOperacion, "@hash", BytesHuella(registro.SolicitudHash), "@doc", documento, "@evento", eventoId, "@instante", instante)
-                UnaFila(cmd.ExecuteNonQuery())
-            End Using
+            PersistirCorreccionNombre(conexion, tx, contexto, registro, instante)
             Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_archivo SET revision=revision+1,actualizado_utc=@instante WHERE archivo_id=@archivo AND raiz_id=@raiz AND revision=@revision AND estado_recepcion='RECIBIDO' AND estado_efecto='NO_INICIADO' AND intento_activo_id IS NULL AND resultado_doc IS NULL", "@instante", instante, "@archivo", IdOperacion(registro.ArchivoId), "@raiz", IdOperacion(registro.RaizId), "@revision", registro.RevisionArchivoAnterior)
                 UnaFila(cmd.ExecuteNonQuery())
             End Using
@@ -81,6 +76,17 @@ Public Partial Class MySqlImportacionCarpetasRepository
             Return registro
         End Function)
     End Function
+
+    Private Sub PersistirCorreccionNombre(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, registro As CorreccionNombreRegistroImportacion, instante As DateTime)
+        Dim documento = PerfilImportacionJson.Escribir(registro), eventoId As UInteger
+        Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_evento (lote_id,intento_id,recurso_tipo,recurso_id,accion,codigo,actor_ref,ocurrido_utc,detalle_doc) VALUES (@lote,NULL,'ARCHIVO',@archivo,@accion,'NOMBRE_CORREGIDO',@actor,@instante,@detalle)", "@lote", IdOperacion(registro.LoteId), "@archivo", IdOperacion(registro.ArchivoId), "@accion", EventoCorreccionNombre, "@actor", contexto.UsuarioRef, "@instante", instante, "@detalle", documento)
+            If _observadorConfirmacion IsNot Nothing Then _observadorConfirmacion("CONTROL_ANTES_EVENTO", conexion, tx)
+            UnaFila(cmd.ExecuteNonQuery()) : eventoId = Convert.ToUInt32(IdentidadInsertada(cmd), CultureInfo.InvariantCulture)
+        End Using
+        Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_nombre_correccion (archivo_id,version,lote_id,raiz_id,clave_operacion,solicitud_hash,datos_doc,evento_id,creado_utc) VALUES (@archivo,@version,@lote,@raiz,@clave,@hash,@doc,@evento,@instante)", "@archivo", IdOperacion(registro.ArchivoId), "@version", registro.Nombre.Version, "@lote", IdOperacion(registro.LoteId), "@raiz", IdOperacion(registro.RaizId), "@clave", registro.ClaveOperacion, "@hash", BytesHuella(registro.SolicitudHash), "@doc", documento, "@evento", eventoId, "@instante", instante)
+            UnaFila(cmd.ExecuteNonQuery())
+        End Using
+    End Sub
 
     Friend Shared Function PrepararCorreccionNombre(contexto As ContextoImportacionCarpetas, esperada As VistaCorreccionNombreImportacion, actual As VistaCorreccionNombreImportacion, solicitud As CorregirNombreArchivoSolicitud, camposNombre As List(Of String), instante As DateTime) As CorreccionNombreRegistroImportacion
         AutorizarOperacion(contexto) : CorreccionNombreImportacion.ValidarSolicitud(solicitud)
@@ -133,6 +139,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
     'Solo se consulta el esquema nuevo para un recurso marcado en el diario.
     'Un esquema retirado no permite volver silenciosamente al nombre original.
     Private Shared Sub CompletarNombreArchivo(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, archivo As ArchivoImportacionCarpetas, Optional intentoId As String = Nothing)
+        CompletarNombreArchivoBase(conexion, tx, contexto, loteId, archivo, intentoId)
+        CompletarIndicesArchivo(conexion, tx, contexto, loteId, archivo, intentoId)
+    End Sub
+
+    Private Shared Sub CompletarNombreArchivoBase(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, archivo As ArchivoImportacionCarpetas, Optional intentoId As String = Nothing)
         archivo.NombreAlmacenamiento = Nothing
         If Not HayCorreccionNombre(conexion, tx, loteId, archivo.ArchivoId) Then Return
         If Not EsquemaNombreDisponible(conexion, tx) Then Throw CorreccionNombreImportacion.Invalida()
@@ -156,7 +167,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 Dim raiz As New RaizImportacionCarpetas With {.LoteId = loteId, .RaizId = archivo.RaizId, .ClienteRaizId = CStr(datos.Rows(0)("cliente_raiz_id"))}
                 CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
             End If
-            ValidarHashNombreVinculado(archivo, vinculo, Hexadecimal(DirectCast(datos.Rows(0)("intento_hash"), Byte())))
+            ValidarHashNombreVinculado(archivo, vinculo, HashPrevioIndices(conexion, tx, loteId, archivo, intentoId, Hexadecimal(DirectCast(datos.Rows(0)("intento_hash"), Byte()))))
             If vinculo.IntentoId <> intentoId OrElse vinculo.Huella <> Hexadecimal(DirectCast(datos.Rows(0)("huella"), Byte())) OrElse vinculo.Nombre.Version <> Convert.ToUInt32(datos.Rows(0)("version"), CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(correccion.Nombre) <> PerfilImportacionJson.Escribir(vinculo.Nombre) Then Throw CorreccionNombreImportacion.Invalida()
             archivo.NombreAlmacenamiento = vinculo.Nombre : Return
         End If
@@ -165,7 +176,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Private Shared Sub CompletarNombresConsolidacion(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, archivos As List(Of ArchivoImportacionCarpetas))
-        Dim marcados = LeerTablaConsulta(conexion, tx, "SELECT DISTINCT recurso_id FROM ra_integracion_evento WHERE lote_id=@lote AND recurso_tipo='ARCHIVO' AND accion=@accion", New Object() {"@lote", IdOperacion(loteId), "@accion", EventoCorreccionNombre})
+        Dim marcados = LeerTablaConsulta(conexion, tx, "SELECT DISTINCT recurso_id FROM ra_integracion_evento WHERE lote_id=@lote AND recurso_tipo='ARCHIVO' AND accion IN (@accion,@indices)", New Object() {"@lote", IdOperacion(loteId), "@accion", EventoCorreccionNombre, "@indices", EventoCorreccionIndices})
         Dim porId = archivos.ToDictionary(Function(a) a.ArchivoId, StringComparer.Ordinal)
         For Each fila As DataRow In marcados.Rows
             Dim id = Convert.ToString(fila("recurso_id"), CultureInfo.InvariantCulture)
@@ -175,11 +186,13 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Private Shared Sub VincularNombreReserva(conexion As MySqlConnection, tx As MySqlTransaction, archivo As ArchivoImportacionCarpetas, intentoId As String, solicitud As ReclamacionImportacionCarpetas)
-        If archivo.NombreAlmacenamiento Is Nothing Then Return
-        Dim vinculo = CrearVinculoNombreReserva(archivo, intentoId, solicitud)
-        Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento_nombre (intento_id,archivo_id,version,datos_doc,huella) VALUES (@intento,@archivo,@version,@doc,@huella)", "@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@version", vinculo.Nombre.Version, "@doc", PerfilImportacionJson.Escribir(vinculo), "@huella", BytesHuella(vinculo.Huella))
-            UnaFila(cmd.ExecuteNonQuery())
-        End Using
+        If archivo.NombreAlmacenamiento IsNot Nothing Then
+            Dim vinculo = CrearVinculoNombreReserva(archivo, intentoId, solicitud)
+            Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento_nombre (intento_id,archivo_id,version,datos_doc,huella) VALUES (@intento,@archivo,@version,@doc,@huella)", "@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@version", vinculo.Nombre.Version, "@doc", PerfilImportacionJson.Escribir(vinculo), "@huella", BytesHuella(vinculo.Huella))
+                UnaFila(cmd.ExecuteNonQuery())
+            End Using
+        End If
+        VincularIndicesReserva(conexion, tx, archivo, intentoId, solicitud)
     End Sub
 
     Friend Shared Function CrearVinculoNombreReserva(archivo As ArchivoImportacionCarpetas, intentoId As String, solicitud As ReclamacionImportacionCarpetas) As VinculoNombreIntentoImportacion
@@ -191,6 +204,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         ElseIf solicitud.ObjetivoNombreListado IsNot Nothing OrElse solicitud.SolicitudNombreBaseHash IsNot Nothing Then
             Throw ConflictoOperacion()
         End If
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then hash = CorreccionIndicesImportacion.HashReclamacion(archivo, hash)
         If hash <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
         Return vinculo
     End Function
@@ -210,7 +224,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Function
 
     Friend Shared Function ValidarEsquemaNombre(tablas As DataTable, columnas As DataTable, indices As DataTable, relaciones As DataTable) As Boolean
-        Dim historial = "ra_integracion_nombre_correccion", vinculo = "ra_integracion_intento_nombre"
+        Return ValidarEsquemaCorreccion(tablas, columnas, indices, relaciones, "nombre")
+    End Function
+
+    Private Shared Function ValidarEsquemaCorreccion(tablas As DataTable, columnas As DataTable, indices As DataTable, relaciones As DataTable, dominio As String) As Boolean
+        If Not {"nombre", "indice"}.Contains(dominio, StringComparer.Ordinal) Then Return False
+        Dim historial = "ra_integracion_" & dominio & "_correccion", vinculo = "ra_integracion_intento_" & dominio
         If tablas Is Nothing OrElse columnas Is Nothing OrElse indices Is Nothing OrElse relaciones Is Nothing OrElse tablas.Rows.Count <> 2 OrElse columnas.Rows.Count <> 14 OrElse indices.Rows.Count <> 12 OrElse relaciones.Rows.Count <> 7 Then Return False
         For Each nombre In New String() {historial, vinculo}
             Dim tabla = tablas.Rows.Cast(Of DataRow)().Where(Function(r) CStr(r("TABLE_NAME")) = nombre).ToList()
@@ -230,11 +249,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
             Next
         Next
         For Each definicion In New String() {historial & ":PRIMARY:0:archivo_id,version", historial & ":uq_nombre_clave:0:archivo_id,clave_operacion", historial & ":uq_nombre_evento:0:evento_id", historial & ":ix_nombre_lote:1:lote_id,archivo_id,version", historial & ":ix_nombre_raiz:1:raiz_id", vinculo & ":PRIMARY:0:intento_id", vinculo & ":ix_intento_nombre_version:1:archivo_id,version"}
-            Dim p = definicion.Split(":"c), filas = indices.Rows.Cast(Of DataRow)().Where(Function(r) CStr(r("TABLE_NAME")) = p(0) AndAlso CStr(r("INDEX_NAME")) = p(1)).OrderBy(Function(r) Convert.ToInt32(r("SEQ_IN_INDEX"))).ToList()
+            Dim p = definicion.Replace("_nombre", "_" & dominio).Split(":"c), filas = indices.Rows.Cast(Of DataRow)().Where(Function(r) CStr(r("TABLE_NAME")) = p(0) AndAlso CStr(r("INDEX_NAME")) = p(1)).OrderBy(Function(r) Convert.ToInt32(r("SEQ_IN_INDEX"))).ToList()
             If String.Join(",", filas.Select(Function(r) CStr(r("COLUMN_NAME")))) <> p(3) OrElse filas.Any(Function(r) Convert.ToString(r("NON_UNIQUE"), CultureInfo.InvariantCulture) <> p(2)) Then Return False
         Next
         For Each definicion In New String() {historial & ":fk_nombre_archivo:archivo_id:ra_integracion_archivo:archivo_id", historial & ":fk_nombre_lote:lote_id:ra_integracion_lote:lote_id", historial & ":fk_nombre_raiz:raiz_id:ra_integracion_raiz:raiz_id", historial & ":fk_nombre_evento:evento_id:ra_integracion_evento:evento_id", vinculo & ":fk_intento_nombre_intento:intento_id:ra_integracion_intento:intento_id", vinculo & ":fk_intento_nombre_version:archivo_id,version:" & historial & ":archivo_id,version"}
-            Dim p = definicion.Split(":"c), filas = relaciones.Rows.Cast(Of DataRow)().Where(Function(r) CStr(r("TABLE_NAME")) = p(0) AndAlso CStr(r("CONSTRAINT_NAME")) = p(1)).OrderBy(Function(r) Convert.ToInt32(r("ORDINAL_POSITION"))).ToList()
+            Dim p = definicion.Replace("_nombre", "_" & dominio).Split(":"c), filas = relaciones.Rows.Cast(Of DataRow)().Where(Function(r) CStr(r("TABLE_NAME")) = p(0) AndAlso CStr(r("CONSTRAINT_NAME")) = p(1)).OrderBy(Function(r) Convert.ToInt32(r("ORDINAL_POSITION"))).ToList()
             If String.Join(",", filas.Select(Function(r) CStr(r("COLUMN_NAME")))) <> p(2) OrElse String.Join(",", filas.Select(Function(r) CStr(r("REFERENCED_COLUMN_NAME")))) <> p(4) OrElse filas.Any(Function(r) CStr(r("REFERENCED_TABLE_NAME")) <> p(3) OrElse Not {"RESTRICT", "NO ACTION"}.Contains(CStr(r("UPDATE_RULE"))) OrElse Not {"RESTRICT", "NO ACTION"}.Contains(CStr(r("DELETE_RULE")))) Then Return False
         Next
         Return True

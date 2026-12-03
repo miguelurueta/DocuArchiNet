@@ -8,10 +8,13 @@ Imports System.Linq
 
 Public Partial Class PerfilImportacionCatalogAdapter
     Public Sub ValidarArchivoNombreCorregido(contexto As ContextoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, archivo As ArchivoImportacionCarpetas)
+        If archivo IsNot Nothing AndAlso archivo.IndicesAlmacenamiento IsNot Nothing Then
+            ValidarArchivoIndicesCorregidos(contexto, snapshot, archivo) : Return
+        End If
         If snapshot Is Nothing OrElse archivo Is Nothing OrElse archivo.NombreAlmacenamiento Is Nothing OrElse Not archivo.ValoresEfectivosFijados Then Throw Invalida()
         Dim referencias = ValidarNombreCorreccion(contexto, snapshot.Configuracion, CorreccionNombreImportacion.NombreEfectivo(archivo)).Where(Function(id) snapshot.Reglas.Any(Function(r) r.DestinoTipo = "INDICE_GABINETE" AndAlso r.DestinoRef = id)).OrderBy(Function(id) id, StringComparer.Ordinal).ToList()
         If Not referencias.SequenceEqual(archivo.NombreAlmacenamiento.CamposNombre.OrderBy(Function(id) id, StringComparer.Ordinal)) Then Throw Invalida()
-        Dim valores = CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)
+        Dim valores = ProyeccionValoresAlmacenamientoImportacion.Valores(archivo)
         CoordinadorImportacionCarpetas.ValidarCorrespondenciaValores(snapshot.Reglas.Where(Function(r) r.DestinoTipo <> "CAMPO_EXPEDIENTE").ToList(), valores, True)
         Dim errores = ValidarValoresOperativos(contexto, snapshot.Configuracion, valores)
         If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
@@ -52,6 +55,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
 
     Public Function PrepararDatosAlmacenamiento(comando As ComandoAlmacenamientoCarpetas) As DatosAlmacenamientoImportacion
         If comando Is Nothing Then Throw Invalida()
+        If comando.Archivo.IndicesAlmacenamiento IsNot Nothing Then ValidarArchivoIndicesCorregidos(comando.Contexto, comando.Snapshot, comando.Archivo)
         Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion, autoridad = ParaOperacion(contexto)
         AutorizarGabineteImportacion(contexto, c)
         Dim valores = comando.ValoresAlmacenamiento

@@ -12,7 +12,7 @@ Public NotInheritable Class ComposicionDiagnosticoImportacion
         Dim tipo = solicitud.GetType().Name
         If tipo.StartsWith("Consultar", StringComparison.Ordinal) OrElse tipo.StartsWith("Listar", StringComparison.Ordinal) OrElse tipo.StartsWith("Abrir", StringComparison.Ordinal) Then Return Nothing
         Dim admitidas = {"PrepararPlanImportacionSolicitud", "ConfirmarPlanImportacionSolicitud", "AvanzarLoteImportacionSolicitud", "DetenerLoteImportacionSolicitud", "ReanudarLoteImportacionSolicitud", "ReconciliarRecursoImportacionSolicitud", "CorregirNombreArchivoSolicitud", "RecuperarDocumentoV2ImportacionSolicitud", "RecibirArchivoImportacionSolicitud", "IniciarPreparacionPlanSolicitud", "RegistrarPartePreparacionSolicitud", "ValidarPartePreparacionSolicitud", "SellarPreparacionPlanSolicitud"}
-        If Not admitidas.Contains(tipo) Then Return Nothing
+        If Not admitidas.Contains(tipo) AndAlso tipo <> "CorregirIndicesArchivoSolicitud" Then Return Nothing
         Dim fase = If(tipo = "RecibirArchivoImportacionSolicitud", "RECEPCION", If(tipo.Contains("Preparacion") OrElse tipo = "PrepararPlanImportacionSolicitud", "PREPARACION", If(tipo = "ConfirmarPlanImportacionSolicitud", "CONFIRMACION", If(tipo = "CorregirNombreArchivoSolicitud", "CORREGIR_NOMBRE", "OPERATIVA"))))
         Select Case tipo
             Case "DetenerLoteImportacionSolicitud" : fase = "DETENCION"

@@ -5,6 +5,44 @@ const shared=require('../tools/e2e/tests/support/doc111-importacion-carpetas.cjs
 const window=()=>({version:1,issueKey:'DOC-132',windowId:'a'.repeat(32),actorRef:'141',ambitoRef:'2',dllSha256:'d'.repeat(64),sourceProfileId:'26',sourceVersionId:'40',originalName:'001-79-2026-CLIENTE.pdf',correctedName:'001-79-2026-CORREGIDO.pdf',listingName:'79-CLIENTE',motivo:'Prueba autorizada'});
 const profile=()=>({baseUrl:'https://localhost/GestionDocumental-Docuarchi.net/',module:'GESTOR',ignoreHttpsErrors:true,timeoutMilliseconds:300000,odbcDsn:'synthetic',docuarchiOdbcDsn:'synthetic',nivelRef:'7',versionId:'40',mode:'EXPEDIENTE',pdfFixture:'doc111-carga-individual.pdf',rootNames:['DOC132'+ 'a'.repeat(12)+'-20261202','UNUSED-NOT-SENT'],expectations:[0,1].map(()=>({codigo:'DOC132'+ 'a'.repeat(12),nombre:'DOC132'+ 'a'.repeat(12)+'-20261202',tipologiaId:'79',indices:[{referencia:'14',tipo:'TEXTO',valor:'CONFIRMED_EXPEDIENTE_ID'}]}))});
 const grant=()=>({environment:true,account:true,effects:true,discardable:true,select:true,tls:true,listingWindow:'a'.repeat(32)});
+
+const indicesProtocol=require('../tools/e2e/tests/support/doc132-correccion-indices.cjs');
+const indicesCommand=()=>({loteId:'70',archivoId:'4200',revisionArchivoEsperada:2,revisionLoteEsperada:3,versionIndicesEsperada:0,versionNombreEsperada:0,claveOperacion:'indices-window-1',motivo:'Corregir modelo de prueba',cambios:[{destinoRef:'551',capacidadEsperada:'c'.repeat(64),valorAnteriorEsperado:"MODELO'",valorPropuesto:'MODELO'}],nombrePropuesto:'225-correcto.pdf'});
+const indicesGrant=command=>({...grant(),indicesWindow:'e'.repeat(32),indicesCorrection:{issueKey:'DOC-132',windowId:'e'.repeat(32),loteId:command.loteId,archivoId:command.archivoId,write:true,requestSha256:indicesProtocol.digest(command)}});
+
+test('DOC132 índices E2E: permiso exacto de ventana y solicitud antes de HTTP/SELECT',async()=>{
+ const request=indicesCommand(),authorization=indicesGrant(request);let reads=0;
+ indicesProtocol.assertScope(authorization,request,true);
+ for(const changed of [{...authorization,indicesWindow:'f'.repeat(32)},{...authorization,effects:false},{...authorization,indicesCorrection:{...authorization.indicesCorrection,archivoId:'999'}}]){
+  await assert.rejects(listing.runIndicesCorrection({driver:{request:()=>assert.fail('unexpected HTTP')},controls:{snapshotIndices:()=>{reads++;}},request,authorization:changed}),/AUTHORIZATION_REQUIRED/);
+ }
+ assert.equal(reads,0);assert.throws(()=>indicesProtocol.assertScope(authorization,{...request,motivo:'Otra propuesta'},true),/WRITE_AUTHORIZATION_REQUIRED/);
+ const driver=shared.createDriver({},profile(),grant());await assert.rejects(driver.request('CorregirIndicesArchivo',request),/INDICES_AUTHORIZATION_REQUIRED/);
+});
+
+test('DOC132 índices E2E: subrecorrido reutiliza driver y control SELECT sin almacenar',async()=>{
+ const request=indicesCommand(),authorization=indicesGrant(request),calls=[];
+ const result={claveOperacion:request.claveOperacion,archivoId:request.archivoId,versionIndices:1,versionNombre:1,revisionArchivo:3,revisionLote:4};
+ let snapshot={original:{hash:'a'.repeat(64),bytes:'100',nombre:"225-original'.pdf"},detencion:false,correcciones:[],intentos:[],indicesCorrecciones:[],indicesVinculos:[]};
+ const driver={request:async(op,payload)=>{calls.push(op);if(op==='CorregirIndicesArchivo'){snapshot.correcciones.push({version:1});snapshot.indicesCorrecciones.push({datos_doc:JSON.stringify({ClaveOperacion:request.claveOperacion,Indices:{Version:1,Valores:[{DestinoRef:'551',Valor:'MODELO',CapacidadHash:'c'.repeat(64)}]}})});return result;}assert.equal(op,'ConsultarCorreccionIndices');return {loteId:request.loteId,archivoId:request.archivoId,elegible:true,campos:[],versionIndices:1,versionNombre:1,revisionArchivo:3,revisionLote:4,resultadoOperacion:result};}};
+ const controls={snapshotIndices:async(l,a)=>{calls.push('SELECT');assert.equal(l,request.loteId);assert.equal(a,request.archivoId);return structuredClone(snapshot);}};
+ assert.deepEqual(await listing.runIndicesCorrection({driver,controls,request,authorization}),{status:'PASS',corrections:1,documentWrites:0,resumeRequests:0});
+ assert.deepEqual(calls,['SELECT','CorregirIndicesArchivo','ConsultarCorreccionIndices','SELECT']);
+});
+
+test('DOC132 índices E2E: primer fallo de corrección detiene sin retry ni almacenamiento',async()=>{
+ const request=indicesCommand(),calls=[];
+ await assert.rejects(listing.runIndicesCorrection({request,authorization:indicesGrant(request),driver:{request:async op=>{calls.push(op);throw Error('EXPECTED_FAULT');}},controls:{snapshotIndices:async()=>{calls.push('SELECT');return {};}}}),/EXPECTED_FAULT/);
+ assert.deepEqual(calls,['SELECT','CorregirIndicesArchivo']);
+});
+
+test('DOC132 índices E2E: driver real conserva transporte previo y maxRetries cero',async()=>{
+ const command=indicesCommand(),authorization=indicesGrant(command),calls=[];
+ const result={claveOperacion:command.claveOperacion,archivoId:command.archivoId,versionIndices:1,versionNombre:1,revisionArchivo:3,revisionLote:4};
+ const auth={page:{locator:()=>({getAttribute:async()=>'synthetic-csrf'})},context:{request:{post:async(url,request)=>{calls.push({url,request});return {status:()=>200,json:async()=>({ok:true,codigo:'OK',datos:result})};}}}};
+ const driver=shared.createDriver(auth,{baseUrl:'https://test.invalid/app/'},authorization);await driver.refreshToken();
+ assert.deepEqual(await driver.request('CorregirIndicesArchivo',command),result);assert.equal(calls.length,1);assert.equal(calls[0].request.maxRetries,0);assert.equal(calls[0].request.maxRedirects,0);assert.deepEqual(calls[0].request.data.solicitud,command);
+});
 test('DOC132 selector diagnostico exige productor nuevo y permiso exacto antes de efectos',async()=>{
  assert.equal(runner.parseArgs(['--profile','fixture','--scenario','EXPEDIENTE','--listing-profile','window','--listing-diagnostic'])['listing-diagnostic'],true);
  assert.throws(()=>runner.parseArgs(['--profile','fixture','--scenario','EXPEDIENTE','--listing-diagnostic']));

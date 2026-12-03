@@ -77,10 +77,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           If archivo IsNot Nothing AndAlso solicitud.Fase = "ALMACENAR" Then
                               CompletarNombreArchivo(conexion, tx, contexto, lote.LoteId, archivo)
                               If Not CorreccionNombreImportacion.MismoNombre(archivo.NombreAlmacenamiento, solicitud.NombreAlmacenamiento) Then Throw ConflictoOperacion()
-                              If archivo.NombreAlmacenamiento IsNot Nothing AndAlso If(lote.Snapshot.Configuracion.NombreListadoDocumental Is Nothing, solicitud.SolicitudHash, solicitud.SolicitudNombreBaseHash) <> CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash) Then Throw ConflictoOperacion()
+                              Dim hashSinIndices = If(archivo.IndicesAlmacenamiento Is Nothing, solicitud.SolicitudHash, solicitud.SolicitudIndicesBaseHash)
+                              If archivo.NombreAlmacenamiento IsNot Nothing AndAlso If(lote.Snapshot.Configuracion.NombreListadoDocumental Is Nothing, hashSinIndices, solicitud.SolicitudNombreBaseHash) <> CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash) Then Throw ConflictoOperacion()
                               CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
                               If Not NombreListadoDocumentalImportacion.MismoObjetivo(archivo.ObjetivoNombreListado, solicitud.ObjetivoNombreListado) Then Throw ConflictoOperacion()
-                              If archivo.ObjetivoNombreListado IsNot Nothing AndAlso solicitud.SolicitudHash <> NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash) Then Throw ConflictoOperacion()
+                              If archivo.ObjetivoNombreListado IsNot Nothing AndAlso hashSinIndices <> NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash) Then Throw ConflictoOperacion()
+                              If PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento) <> PerfilImportacionJson.Escribir(solicitud.IndicesAlmacenamiento) OrElse CorreccionIndicesImportacion.HashReclamacion(archivo, hashSinIndices) <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
                           End If
                           If archivo IsNot Nothing AndAlso lote.ControlArchivos IsNot Nothing Then
                               VerificarArchivoFocal(conexion, tx, lote, raiz, archivo)

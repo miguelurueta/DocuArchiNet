@@ -216,4 +216,4 @@ function safeMarker(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[
  return {prefix:match[1],kind:'BUDGET',value:{windowId:m.windowId,http:v.http,select:v.select,sessions:v.sessions,stopped:v.stopped}};
 }
 function failureCode(e){const value=e?.message||'';if(/^DOC111_[A-Z_]{3,70}$/.test(value))return value;const known=['STORED_RESULT_CHANGED','STORED_PLAN_INVALID','STORED_EXPIRY_INVALID','STORED_MANIFEST_CHANGED','STORED_CONTEXT_INVALID','STORED_JSON_INVALID','STORED_VERSION_CHANGED','STORED_SCHEMA_INVALID'];for(const code of known)if(value==='DOC114_'+code)return 'DOC111_LISTING_'+code;if(/^DOC110_TRANSPORT_FAILED: [A-Za-z]+; resultado no confirmado\. Sin reintento automático\.$/.test(value))return 'DOC111_LISTING_TRANSPORT_NOT_CONFIRMED';return 'DOC111_LISTING_UNEXPECTED_ERROR';}
-module.exports={NAME,validateWindow,validateSource,qualify,runWindow,runDiagnosticWindow,safeResult,safeMarker,failureCode};
+module.exports={runIndicesCorrection:require('./doc132-correccion-indices.cjs').runCorrection,NAME,validateWindow,validateSource,qualify,runWindow,runDiagnosticWindow,safeResult,safeMarker,failureCode};

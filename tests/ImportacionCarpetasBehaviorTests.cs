@@ -2239,6 +2239,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public DatosAlmacenamientoImportacion Data;public AdaptadorDocumentoImportacion Adapter;public ComandoAlmacenamientoCarpetas Command;
         Func<IAlmacenStagingImportacion,AdaptadorDocumentoImportacion> reloadAdapter;
         public int Starts,Writers,Verifications,Checkpoints,Writes,Events,Authorizations;public string CopyPath;
+        public string ExpectedHistoricalIndex="0007";
         public bool StartAllowed=true,VerifyResult=true,ThrowWriter,FailCheckpoint,LoseCommitResponse,WrongName,CorruptCopy,RejectWriter,RevokeBeforeWriter,StopDuringWriter;
         public int FailSqlAt;
         public Action OnWriter;
@@ -2261,7 +2262,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 if(OnWriter!=null)OnWriter();
                 Check(System.IO.File.Exists(Stage.PathFor("30"))&&path!=Stage.PathFor("30"),"DOC111 writer receives original staging");
                 bool held=false;try{using(var exclusive=new FileStream(Stage.PathFor("30"),FileMode.Open,FileAccess.ReadWrite,FileShare.None)){} }catch(IOException){held=true;}Check(held,"DOC111 original not retained during documentary effect");
-                Check(d.Campos.Single().Valor=="0007"&&c.Archivo.ValoresEfectivos.Single(v=>v.DestinoRef=="91").Valor=="0007","DOC111 fixed index lost zeros");
+                Check(d.Campos.Single().Valor=="0007"&&c.Archivo.ValoresEfectivos.Single(v=>v.DestinoRef=="91").Valor==ExpectedHistoricalIndex,"DOC111 fixed index lost zeros or changed history");
                 outcome.DocumentoId=90;outcome.InventarioId=100;outcome.NombreArchivo=WrongName?"changed.pdf":c.NombreEfectivo;outcome.GabineteNombre=d.GabineteNombre;outcome.Respuesta=RejectWriter?"NO":"YES";
                 if(StopDuringWriter)Lot.DetencionSolicitada=true;
                 System.IO.File.Delete(path);

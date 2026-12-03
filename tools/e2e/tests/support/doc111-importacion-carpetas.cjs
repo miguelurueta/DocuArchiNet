@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -222,8 +222,9 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
+    if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)){const protocol=require('./doc132-correccion-indices.cjs'),mutation=operation==='CorregirIndicesArchivo';payload=protocol.request(payload,mutation);protocol.assertScope(authorization,payload,mutation);}
     if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
     if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
@@ -254,6 +255,7 @@ function createDriver(auth, profile, authorization, options = {}) {
       error.serverCode=codes.includes(body.codigo)?body.codigo:'NO_CLASIFICADO';
       throw error;
     }
+    if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation))return require('./doc132-correccion-indices.cjs').response(body.datos,payload,operation==='CorregirIndicesArchivo');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation))return nameCorrectionResponse(body.datos,payload,operation==='CorregirNombreArchivo');
     return operation==='RecuperarDocumentoV2'?recoveryResponse(body.datos,payload,body.codigo):body.datos;
   }
@@ -428,7 +430,14 @@ function createSelectControls(query) {
     const intentos=await rows('RA','SELECT intento_id,fase,estado,evidencia_doc FROM ra_integracion_intento WHERE lote_id=? AND archivo_id=? ORDER BY intento_id',[loteId,archivoId]);
     return {original,detencion:lot.detencion_solicitada,correcciones,intentos};
   }
-  return {snapshot, snapshotNombre, verify, assertNoDocuments, verifyKnownDocument};
+  async function snapshotIndices(loteId,archivoId){
+    check(id(loteId)&&id(archivoId),'INDICES_SCOPE_INVALID');
+    const original=await snapshotNombre(loteId,archivoId);
+    const indicesCorrecciones=await rows('RA',"SELECT version,clave_operacion,datos_doc,evento_id FROM ra_integracion_indice_correccion WHERE lote_id=? AND archivo_id=? ORDER BY version",[loteId,archivoId]);
+    const indicesVinculos=await rows('RA',"SELECT v.intento_id,v.version,v.datos_doc,HEX(v.huella) AS huella FROM ra_integracion_intento_indice v INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id WHERE i.lote_id=? AND v.archivo_id=? ORDER BY v.intento_id",[loteId,archivoId]);
+    return {...original,indicesCorrecciones,indicesVinculos};
+  }
+  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument};
 }
 
 // Recuperacion explicita de un lote existente. Nunca prepara/confirma/recibe/crea.
