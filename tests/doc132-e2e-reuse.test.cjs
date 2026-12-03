@@ -53,6 +53,23 @@ test('DOC132 fallo del almacenamiento existente detiene sin retry ni reconciliac
  const f=storageFixture();f.setStorageError();await listing.qualify(f.args.query,f.m,f.p,'synthetic');await assert.rejects(listing.runWindow(f.args),/DOC111_OPERATION_NOT_CONFIRMED/);
  assert.deepEqual(f.ops,['ConsultarCorreccionNombre','AvanzarLote']);assert.deepEqual(f.events.filter(c=>c.kind.endsWith('POSTFLIGHT')).map(c=>c.status),['COMPLETE','COMPLETE']);
 });
+function storedReadFixture(){
+ const f=storageFixture();f.m.version=4;f.view.lot.estado='COMPLETADO';f.view.roots[0].estado='COMPLETADO';
+ const result={Estado:'CONFIRMADO',DocumentoId:'19273',InventarioId:'26403'};f.view.files[0].estado_efecto='COMPLETADO';f.view.files[0].resultado_doc=result;f.view.attempts.push({fase:'ALMACENAR',archivo_id:'4133',intento_id:'151',estado:'CONFIRMADO',evidencia_doc:result});
+ const base=f.args.query;f.args.query=async(origin,sql,args)=>{
+  if(sql.includes('FROM ra_integracion_lote'))return [{estado:'COMPLETADO',plan_id:'120',version_id:'53',raiz_estado:'COMPLETADO',estado_recepcion:'RECIBIDO',estado_efecto:'COMPLETADO',intento_activo_id:null}];
+  if(sql.includes("fase='ALMACENAR' AND estado='CONFIRMADO'"))return [{total:'1'}];return base(origin,sql,args);
+ };
+ const create=f.args.factories.createDriver;f.args.factories.createDriver=(auth,p,authorization,options)=>{assert.equal(authorization.effects,false);assert.equal(authorization.discardable,false);assert.equal(options.readOnly,true);return create();};return f;
+}
+test('DOC132 lectura de documento almacenado usa modo readOnly y no almacena ni reconcilia',async()=>{
+ const f=storedReadFixture();assert.equal(listing.validateWindow(f.m,f.p).version,4);await listing.qualify(f.args.query,f.m,f.p,'synthetic');const result=await listing.runWindow(f.args);
+ assert.deepEqual(f.ops,['reopen','ConsultarLote']);assert.equal(result.documents,0);assert.equal(result.verifiedDocuments,1);assert.equal(result.readOnly,true);assert.equal(result.recovery,false);assert.equal(result.lostAck,false);assert.equal(result.documentoId,'19273');
+ const line=v=>'DOC111_LISTING_RESULT='+JSON.stringify({...result,head:'e'.repeat(40),codeSha256:'c'.repeat(64),driverSha256:'f'.repeat(64),dllSha256:f.m.dllSha256,...v});assert.ok(listing.safeResult(line({}),f.m));for(const v of [{documents:1},{readOnly:false},{recovery:true},{verifiedDocuments:0}])assert.equal(listing.safeResult(line(v),f.m),null);
+});
+test('DOC132 lectura rechaza checkpoint ajeno sin comandos de negocio',async()=>{
+ const f=storedReadFixture();await listing.qualify(f.args.query,f.m,f.p,'synthetic');f.view.files[0].resultado_doc={Estado:'CONFIRMADO',DocumentoId:'999',InventarioId:'26403'};await assert.rejects(listing.runWindow(f.args),/CHECKPOINT_NOT_CONFIRMED/);assert.deepEqual(f.ops,[]);
+});
 function continuation(){const m={...window(),version:2,windowId:'b'.repeat(32),existing:{producerWindowId:'a'.repeat(32),perfilId:'33',versionId:'53',planId:'118'}},p={...profile(),versionId:'53'},a={...grant(),listingWindow:m.windowId,nameWindow:m.windowId};return {m,p,a};}
 function continuationQuery(expired=false,lot=false){return async(origin,sql,args)=>{assert.match(sql,/^SELECT /);if(sql.includes('Login_Usuario'))return [{actor:'141',company:'2',active:'1',allowed:'1'}];if(sql.includes('DATABASE() AS db'))return [{db:'synthetic',host:'synthetic',port:'3306',instance:'1'}];if(sql.includes('information_schema'))return [{ENGINE:'InnoDB',TABLE_TYPE:'BASE TABLE',DATA_TYPE:'varchar',CHARACTER_MAXIMUM_LENGTH:160,CHARACTER_SET_NAME:'utf8'}];if(sql.includes('HEX(plan_hash)')){assert.deepEqual(args,['118','141','2','7','53']);return [{estado:'REVISABLE',plan_hash:'c'.repeat(64),expira_utc:expired?'2000-01-01T00:00:00Z':'2099-01-01T00:00:00Z'}];}if(sql.includes('FROM ra_integracion_lote'))return [{total:lot?'1':'0'}];if(sql.includes('FROM expediente_archivo'))return [{total:'0'}];assert.fail('unexpected SELECT');};}
 function source(){return {PerfilId:'26',AmbitoRef:'2',Activo:true,Version:{VersionId:'40',Estado:'PUBLICADA',Configuracion:{GabineteId:10,ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE',NombreListadoDocumental:null},Reglas:[
