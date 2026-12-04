@@ -1,5 +1,7 @@
 # DOC-132: corrección de la interacción mostrada en grabación140117
 
+Aprobación funcional del usuario registrada el2026-12-04T23:39:09Z: «aprobado el funcionamiento», después de aclarar el uso de Cambiar nombre para el nombre PDF y de Corregir índices para confirmar nombre y MODELO conjuntamente. Se registra su aprobación de esta interacción. Este registro no añade una ejecución automatizada ni acredita por sí solo el estado final completo del lote68.
+
 Estado actual: corrección activa en IIS local tras pausa explícitamente autorizada de esta aplicación. DLL97671274/PDB4df79cf9 verificados, cuatro respaldos/ACL y símbolos en disco coincidentes; mantenimiento retirado y sitio HTTP200.20.6 completada;126/126 tareas con los límites siguientes. No se ejecutó una corrección ni un almacenamiento de68/4141.
 
 La grabación del2026-12-04 dura84,90s y muestra lote68/archivo4141, con1021 archivos originales. El usuario propone corregir el nombre y recibe INDICE_GABINETE:551/TEXTO_LEGACY_INVALIDO porque MODELO conserva la comilla. Después modifica MODELO en Corregir índices sin proponer un nombre nuevo; el nombre vigente también conserva la comilla y el servidor rechaza NOMBRE con CONFIGURACION_INVALIDA. El editor presenta controles en línea, estrechos y sin separación. El PASS anterior de120 tareas no acreditaba esa interacción; se conservó como historia y se añadieron20.1–20.6 bajo D-11/RQ-11.

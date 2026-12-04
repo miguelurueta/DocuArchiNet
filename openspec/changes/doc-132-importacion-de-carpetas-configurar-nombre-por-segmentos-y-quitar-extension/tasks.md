@@ -208,6 +208,8 @@ Dependencias:18.2 precede producto;18.3 define contratos usados por18.4–18.13;
 
 ### Reapertura por grabación140117 — 2026-12-04
 
+Aprobación posterior del usuario, registrada2026-12-04T23:39:09Z: «aprobado el funcionamiento» de la interacción de corrección de nombre/índices, después de aclarar que Cambiar nombre conserva los índices y Corregir índices permite confirmar ambos juntos. Aceptación añadida al acta de grabación140117;126/126 tareas. Sin nuevas ejecuciones, consultas de control ni efectos sobre el lote68 por este registro; el estado final de todos sus archivos no se infiere de la aprobación.
+
 Los120 checks anteriores conservan sus resultados acotados; no certificaban esta interacción de68/4141. La grabación muestra corrección de nombre rechazada por MODELO551 todavía con comilla, después corrección de MODELO rechazada por NOMBRE con causa genérica y editor sin distribución de campos. D-11/RQ-11 ya exige confirmación conjunta y error legible por campo. No es otro permiso de escritura sobre68 ni autoriza repetir ventanas consumidas.
 
 - [x] 20.1 [M] Reproducir el diagnóstico perdido y el formulario amontonado antes del cambio. Área/archivos: tests/ImportacionCarpetasCorreccionIndicesBehaviorTests.cs y tests/doc130-correccion-nombre.test.cjs. Origen: D-11, RQ-11. Verificación: catálogo real con dobles distingue nombre con comilla y MODELO corregido; Chromium a1140/720px comprueba geometría de campos y foco/causa NOMBRE, sin HTTP/SQL reales.
