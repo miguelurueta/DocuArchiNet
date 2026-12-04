@@ -9,7 +9,7 @@ const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967
 const NAME={Modo:'SEGMENTOS',Separador:'-',Posiciones:[1,3],QuitarExtension:true};
 const continuations=new WeakMap();
 function validateWindow(m,p){
- if(m?.version===5)return require('./doc132-indices-window.cjs').validateWindow(m,p);
+ if([5,6].includes(m?.version))return require('./doc132-indices-window.cjs').validateWindow(m,p);
  shared.validateProfile(p);const keys=['version','issueKey','windowId','actorRef','ambitoRef','dllSha256','sourceProfileId','sourceVersionId','originalName','correctedName','listingName','motivo'];
  if([2,3,4].includes(m?.version))keys.push('existing');
  check(m&&Object.keys(m).length===keys.length&&keys.every(k=>Object.hasOwn(m,k))&&[1,2,3,4].includes(m.version)&&m.issueKey==='DOC-132','WINDOW_INVALID');
@@ -22,7 +22,7 @@ function validateWindow(m,p){
  return m;
 }
 async function qualify(query,m,p,login,now=Date.now){
- if(m?.version===5)return require('./doc132-indices-window.cjs').qualify(query,m,p,login);
+ if([5,6].includes(m?.version))return require('./doc132-indices-window.cjs').qualify(query,m,p,login);
  validateWindow(m,p);continuations.delete(m);check(typeof login==='string'&&login.length>0,'ACCOUNT_REQUIRED');
  const user=one(await query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',[m.actorRef,login]));
  check(String(user.actor)===m.actorRef&&String(user.company)===m.ambitoRef&&String(user.active)==='1'&&String(user.allowed)==='1','ACCOUNT_CHANGED');
@@ -56,7 +56,7 @@ function validateSource(source,m){
  check(deferred.FuenteTipo==='EXPEDIENTE'&&deferred.PropiedadExpediente==='ID'&&deferred.EtapaResolucion==='TRAS_EXPEDIENTE','SOURCE_RULE_CHANGED');return source;
 }
 async function runWindow({auth,profile,bytes,manifest:m,authorization,query,onReference=()=>{},onControl=()=>{},factories={}}){
- if(m?.version===5)return require('./doc132-indices-window.cjs').runWindow({auth,profile,bytes,manifest:m,authorization,query,onReference,onControl,factories});
+ if([5,6].includes(m?.version))return require('./doc132-indices-window.cjs').runWindow({auth,profile,bytes,manifest:m,authorization,query,onReference,onControl,factories});
  validateWindow(m,profile);shared.assertAuthorizations(authorization);check(authorization.listingWindow===m.windowId,'AUTHORIZATION_REQUIRED');
  if(factories.beforeCorrection!==undefined||authorization.diagnosticFaultWindow!==undefined)check(m.version===1&&typeof factories.beforeCorrection==='function'&&authorization.diagnosticFaultWindow===m.windowId,'AUTHORIZATION_REQUIRED');
  if(m.version>=3)return runExistingStorageWindow({auth,profile,bytes,manifest:m,authorization,query,onReference,onControl,factories});
@@ -206,7 +206,7 @@ async function runDiagnosticWindow(args){
 }
 function safeResult(line,m,requireDiagnostic=false){if(!m)return null;line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();const prefix='DOC111_LISTING_RESULT=';if(!line.startsWith(prefix))return null;let v;try{v=JSON.parse(line.slice(prefix.length));}catch{return null;}
  if(requireDiagnostic&&m.version!==1)return null;
- if(m.version===5)return require('./doc132-indices-window.cjs').safeResult(v,m);
+ if([5,6].includes(m.version))return require('./doc132-indices-window.cjs').safeResult(v,m);
  if(m.version>=3)return safeExistingResult(v,m);
  const flags=['listingVerified','sourceProfilePreserved','lostAck','recovery','reopenUnchanged','storageByIds','originalPreserved'];if(v.status!=='PASS'||v.windowId!==m.windowId||!['loteId','archivoId','perfilId','versionId'].every(k=>id(v[k]))||v.roots!==1||v.documents!==1||v.corrections!==1||!flags.every(k=>v[k]===true)||v.newProfiles!==(m.version===2?0:1)||!/^[a-f0-9]{40}$/.test(v.head)||!['driverSha256','codeSha256','dllSha256'].every(k=>/^[a-f0-9]{64}$/.test(v[k])))return null;
  if(m.version===2&&(v.perfilId!==m.existing.perfilId||v.versionId!==m.existing.versionId||v.existingProfileReused!==true||typeof v.existingPlanUsed!=='boolean'||v.newPlans!==(v.existingPlanUsed?0:1)))return null;
@@ -219,5 +219,13 @@ function safeMarker(line,m){if(!m)return null;line=String(line).replace(/\x1b\[[
  if(!['http','select','sessions'].every(k=>Number.isInteger(v[k])&&v[k]>=0)||v.http>600||v.select>180||v.sessions>1||typeof v.stopped!=='boolean')return null;
  return {prefix:match[1],kind:'BUDGET',value:{windowId:m.windowId,http:v.http,select:v.select,sessions:v.sessions,stopped:v.stopped}};
 }
-function failureCode(e){const value=e?.message||'';if(/^DOC111_[A-Z_]{3,70}$/.test(value))return value;const known=['STORED_RESULT_CHANGED','STORED_PLAN_INVALID','STORED_EXPIRY_INVALID','STORED_MANIFEST_CHANGED','STORED_CONTEXT_INVALID','STORED_JSON_INVALID','STORED_VERSION_CHANGED','STORED_SCHEMA_INVALID'];for(const code of known)if(value==='DOC114_'+code)return 'DOC111_LISTING_'+code;if(/^DOC110_TRANSPORT_FAILED: [A-Za-z]+; resultado no confirmado\. Sin reintento automático\.$/.test(value))return 'DOC111_LISTING_TRANSPORT_NOT_CONFIRMED';return 'DOC111_LISTING_UNEXPECTED_ERROR';}
+function failureCode(e){
+ const value=e?.message||'';if(/^DOC111_[A-Z_]{3,70}$/.test(value))return value;
+ if(/^DOC132_INDICES_[A-Z_]{3,50}$/.test(value))return value.replace('DOC132_','DOC111_');
+ const transport=/^DOC110_TRANSPORT_FAILED: (ConsultarCorreccionIndices|CorregirIndicesArchivo); resultado no confirmado\. Sin reintento automático\.$/.exec(value);
+ if(transport)return transport[1]==='ConsultarCorreccionIndices'?'DOC111_INDICES_TRANSPORT_LOOKUP':'DOC111_INDICES_TRANSPORT_CORRECTION';
+ const known=['STORED_RESULT_CHANGED','STORED_PLAN_INVALID','STORED_EXPIRY_INVALID','STORED_MANIFEST_CHANGED','STORED_CONTEXT_INVALID','STORED_JSON_INVALID','STORED_VERSION_CHANGED','STORED_SCHEMA_INVALID'];
+ for(const code of known)if(value==='DOC114_'+code)return 'DOC111_LISTING_'+code;
+ if(/^DOC110_TRANSPORT_FAILED: [A-Za-z]+; resultado no confirmado\. Sin reintento automático\.$/.test(value))return 'DOC111_LISTING_TRANSPORT_NOT_CONFIRMED';return 'DOC111_LISTING_UNEXPECTED_ERROR';
+}
 module.exports={runIndicesCorrection:require('./doc132-correccion-indices.cjs').runCorrection,NAME,validateWindow,validateSource,qualify,runWindow,runDiagnosticWindow,safeResult,safeMarker,failureCode};

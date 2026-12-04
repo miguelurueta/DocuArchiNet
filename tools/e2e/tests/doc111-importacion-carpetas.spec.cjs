@@ -38,7 +38,8 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
       if(mode!=='EXPEDIENTE'||process.env.DOC111_AUTH_LISTING!=='true'||['DIAGNOSE','VERIFY_LOT','RESUME_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE','NAME_PROFILE','HISTORY_PROFILE','EGRESOS_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]&&process.env['DOC111_E2E_'+k]!=='false'))throw Error('DOC111_LISTING_SCOPE_INVALID');
       assertAuthorizations(authorization);
       if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==listingProfile.dllSha256)throw Error('DOC111_LISTING_RUNTIME_NOT_ACTIVATED');
-      if(listingProfile.version===5){if(process.env.DOC111_AUTH_INDICES!=='true')throw Error('DOC111_INDICES_AUTHORIZATION_REQUIRED');authorization.indicesWindow=listingProfile.windowId;}
+      if([5,6].includes(listingProfile.version)){if(process.env.DOC111_AUTH_INDICES!=='true')throw Error('DOC111_INDICES_AUTHORIZATION_REQUIRED');authorization.indicesWindow=listingProfile.windowId;}
+      if(listingProfile.version===6){if(process.env.DOC111_AUTH_INDICES_EXISTING!=='true')throw Error('DOC111_INDICES_EXISTING_AUTHORIZATION_REQUIRED');authorization.indicesExistingWindow=listingProfile.windowId;}
       const store=require('../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();const lease=await store.acquire({contractId:'doc132-listing-window',scope:'local',role:'single-file',resourceKey:listingProfile.windowId,generation:listingProfile.windowId});await store.consume(lease,listingProfile.windowId);authorization.listingWindow=listingProfile.windowId;
     }
     const egresosText=process.env.DOC111_E2E_EGRESOS_PROFILE;
@@ -102,7 +103,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     auth = await openSession(budget?budget.browser:browser,profile,process.env,authorization);
     if(listingProfile){
       const listing=require('./support/doc132-nombre-listado.cjs');
-      if(listingProfile.version===5&&await auth.page.locator('#doc111-importacion').getAttribute('data-correccion-indices')!=='1')throw Error('DOC111_INDICES_RUNTIME_NOT_ACTIVATED');
+      if([5,6].includes(listingProfile.version)&&await auth.page.locator('#doc111-importacion').getAttribute('data-correccion-indices')!=='1')throw Error('DOC111_INDICES_RUNTIME_NOT_ACTIVATED');
       stage='REC';const result=await (diagnosticWindow?listing.runDiagnosticWindow:listing.runWindow)({auth,profile,bytes,manifest:listingProfile,authorization,query,onReference:r=>console.log('DOC111_LISTING_REFERENCE='+JSON.stringify({windowId:listingProfile.windowId,...r})),onControl:c=>{if(c.kind==='COUNTS')console.log('DOC111_LISTING_COUNTS='+JSON.stringify({windowId:listingProfile.windowId,baseline:c.baseline,after:c.after}));if(['POSTFLIGHT','SOURCE_POSTFLIGHT'].includes(c.kind))console.log('DOC111_LISTING_CONTROL='+JSON.stringify({windowId:listingProfile.windowId,...c}));}});
       budget.assertActive();if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==listingProfile.dllSha256)throw Error('DOC111_LISTING_RUNTIME_CHANGED');
       if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');
@@ -166,7 +167,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     console.log((verifyLot?'DOC111_COMPLETED_VERIFICATION_RESULT=':reconcileAttempt?'DOC111_RECONCILE_RESUME_RESULT=':resumeLot?'DOC111_RESUME_RESULT=':'DOC111_REC_RESULT=') + JSON.stringify({status:'PASS',...result,head:code.head,codeSha256:code.scopeSha256,driverSha256}));
   }catch(error){
     budget?.stop('UNEXPECTED_FAILURE');
-    const code = nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
+    const code = listingProfile?require('./support/doc132-nombre-listado.cjs').failureCode(error):nameProfile?require('./support/doc130-correccion-nombre.cjs').safeNameFailureCode(error):/^DOC111_[A-Z_]{3,70}$/.test(error?.message||'')?error.message:'DOC111_REC_FAILED';
     const observed=loginObservation(error?.loginObservation);
     const race=nameProfile?require('./support/doc130-name-race.cjs').safeRaceDiagnostics(error?.raceDiagnostics):null;
     const namePhase=nameProfile?require('./support/doc130-name-continuation.cjs').safeNamePhase(error?.namePhase):null;

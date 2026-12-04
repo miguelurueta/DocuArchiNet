@@ -41,7 +41,7 @@ async function proveExpectedStaleCorrection({driver,controls,correction,grant,ob
 async function runReadWindow({driver,query,manifest,profile,verifyReopen=true}){
  check(typeof verifyReopen==='boolean','REOPEN_OPTION_INVALID');
  if(manifest.version===3)validateWindow(manifest,profile);
- if(manifest.version===4)check(manifest.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(manifest.windowId||'')&&profile.rootNames[0]==='DOC132I'+manifest.windowId.slice(0,12)&&['actorRef','ambitoRef','loteId','archivoId'].every(k=>id(manifest[k])),'FIXTURE_SCOPE_INVALID');
+ if(manifest.version===4)check(manifest.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(manifest.windowId||'')&&(manifest.producerWindowId===undefined||/^[a-f0-9]{32}$/.test(manifest.producerWindowId)&&manifest.producerWindowId!==manifest.windowId)&&profile.rootNames[0]==='DOC132I'+(manifest.producerWindowId||manifest.windowId).slice(0,12)&&['actorRef','ambitoRef','loteId','archivoId'].every(k=>id(manifest[k])),'FIXTURE_SCOPE_INVALID');
  const shape={nivelRef:profile.nivelRef,loteId:manifest.loteId,tipoRecurso:'ARCHIVO',recursoId:manifest.archivoId,tamanoPagina:1};
  const snapshot=async()=>{
   const out=[];

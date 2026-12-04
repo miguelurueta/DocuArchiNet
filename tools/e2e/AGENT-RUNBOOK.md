@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: índices, ventana consumida70/5156 — 2026-12-03
+
+`1ff025d7f36241bd6c0aeddc54cbbfe2` CONSUMED_STOPPED sobre5a142011; perfil35/publicación56/plan124/lote70/raíz93/archivo5156.266HTTP/28SELECT/una sesión; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE, documentos917→917 y secretos liberados. Consulta de índices31303ms con límite cliente30000ms; IIS200/Win32=64; no se llegó a corrección/almacenamiento. No repetir productor, recepción ni consola. [Acta y continuación preparada](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-indices-ventana-detenida-20261203.md).
+
+CLI/spec DOC111 `--listing-profile` versión6 preparado sólo para70/5156: concesión nueva DOC111_AUTH_INDICES_EXISTING además de índices, cero perfiles/publicaciones/planes/lotes/expedientes/PDF/recepciones nuevos, una corrección conjunta y un almacenamiento si los controles previos prueban elegibilidad. Ambas operaciones de índices usan90s sólo en su ventana/recurso autorizado; transporte sin retry.124 protocolos locales PASS. No ejecutar sin autorización propia ni deducir éxito de estos dobles;18.19 y17.4 siguen abiertos,113/116. La fuente de producto y DLL activa4f0dae20 no cambiaron. Apartados inferiores históricos.
+
 ## DOC132: entrega reabierta por grabación120018; recepción independiente corregida — 2026-12-03
 
 95/96 tareas;17.4 pendiente. Lote68 PENDIENTE_VERIFICACION,4134 RECIBIDO/INCIERTO/intento7998 y4135 PENDIENTE/NO_INICIADO confirmados por dos SELECT. Reserva de recepción excluía el estado que el cliente independiente permite continuar.73edcedd corrige con procedencia focal, comprobador existente de escritor vivo y diez motivos cerrados.51 grupos/2nativas/72cliente PASS; DLL3a05e6f0 activa, PDB/ACL/cuatro respaldos verificados, entrada HTTP200. Referencias API/Vista actualizadas para evitar catálogo antiguo en caché. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-video120018-recepcion-independiente-20261203.md).
