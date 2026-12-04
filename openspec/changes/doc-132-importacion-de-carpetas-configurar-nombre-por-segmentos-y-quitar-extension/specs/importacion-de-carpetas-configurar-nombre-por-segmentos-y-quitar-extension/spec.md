@@ -279,6 +279,10 @@ El sistema SHALL permitir confirmar desde el mismo archivo recibido una correcci
 - **WHEN** tanto el nombre técnico como un índice elegible son incompatibles y el usuario confirma propuestas explícitas válidas para ambos
 - **THEN** se valida la proyección final completa y se guardan las dos correcciones en una transacción RA con una revisión nueva de archivo/lote; un campo inválido impide todas las escrituras y no se invoca el escritor
 
+#### Scenario: Nombre pendiente y formulario conjunto legible
+- **WHEN** se propone corregir un índice pero el nombre PDF sigue siendo incompatible, o se propone un nombre inválido dentro del mismo editor
+- **THEN** se identifica NOMBRE con la causa cerrada concreta, se explica corregir también el nombre PDF en la misma confirmación y se enfoca su entrada conservando los valores propuestos; índice, nombre y motivo se presentan en bloques separados en escritorio y ancho reducido, sin confundir el nombre vigente mostrado como referencia con una propuesta escrita ni reanudar/almacenar automáticamente
+
 #### Scenario: Validación de valor sin normalización
 - **WHEN** el usuario propone texto con tildes, comillas, vacíos o longitudes límite
 - **THEN** se comprueban obligatoriedad, tipo y longitud del snapshot, capacidad/charset físicos vigentes, ValorCompatible y TextoLegacy, conservando español representable y rechazando incompatibles con campo explícito sin quitar caracteres, truncar o normalizar

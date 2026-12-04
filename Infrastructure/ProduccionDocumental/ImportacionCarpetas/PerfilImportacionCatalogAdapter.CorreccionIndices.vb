@@ -36,7 +36,9 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Try
             ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
         Catch ex As PerfilImportacionException
-            Throw New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("NOMBRE", ex.Codigo, "Corrige también el nombre de almacenamiento para confirmar todos los cambios.")})
+            Dim causa = ex.Codigo, detalle = TryCast(ex, ConfiguracionPerfilImportacionException)
+            If detalle IsNot Nothing AndAlso detalle.Incidencias IsNot Nothing AndAlso detalle.Incidencias.Count = 1 AndAlso {"TEXTO_LEGACY_INVALIDO", "NOMBRE_ARCHIVO_INVALIDO"}.Contains(detalle.Incidencias(0).Codigo, StringComparer.Ordinal) Then causa = detalle.Incidencias(0).Codigo
+            Throw New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("NOMBRE", causa, "Corrige también el nombre de almacenamiento para confirmar todos los cambios.")})
         End Try
         If archivo.NombreAlmacenamiento IsNot Nothing Then
             Dim referencias = ValidarNombreCorreccion(contexto, snapshot.Configuracion, CorreccionNombreImportacion.NombreEfectivo(archivo)).Where(Function(id) snapshot.Reglas.Any(Function(r) r.DestinoTipo = "INDICE_GABINETE" AndAlso r.DestinoRef = id)).OrderBy(Function(id) id, StringComparer.Ordinal).ToList()

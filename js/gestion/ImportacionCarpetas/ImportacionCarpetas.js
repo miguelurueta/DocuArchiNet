@@ -796,6 +796,7 @@
                     entry.incierta=!entry.confirmada&&!!error.resultadoIncierto;model.mutacionIncierta=entry.incierta;entry.focus=true;
                     entry.error=entry.confirmada?'La corrección quedó confirmada; consulta su resultado para actualizar la vista.':entry.incierta?'El servidor no confirmó esta corrección. Consulta su resultado antes de continuar.':message(error);
                     entry.errores=(Array.isArray(error.incidencias)?error.incidencias:[]).slice(0,128).map(function(e){return {campo:e.Campo,texto:session.api.detalleIncidencia(e)};});
+                    if(!entry.errores.length&&error.codigo==='NOMBRE_ARCHIVO_INVALIDO'){entry.errores=[{campo:'NOMBRE',texto:session.api.detalleIncidencia({Campo:'NOMBRE',Codigo:error.codigo})}];}
                     if(entry.confirmada){entry.datos.elegible=false;}
                 }
                 throw error;
@@ -832,6 +833,9 @@
                 if(transfer&&transfer.archivoId!==value){model.mensaje='Cierra la revisión del nombre antes de elegir otro archivo.';refresh(session);return;}
                 model.correccionNombre=null;
                 run(session,function(){return consultarIndices(session,value,null).then(function(){var entry=model.correccionIndices;if(entry&&transfer){entry.nombre=transfer.nombre!==transfer.datos.nombreEfectivo?transfer.nombre:'';entry.motivo=transfer.motivo;}});});return;
+            }
+            if(name==='copiar-nombre-indices'){
+                var copyIndices=model.correccionIndices;if(copyIndices&&!model.busy&&!copyIndices.incierta&&copyIndices.datos.elegible){copyIndices.nombre=copyIndices.datos.nombreEfectivo;copyIndices.error=null;copyIndices.errores=[];copyIndices.focus='nombre';refresh(session);}return;
             }
             if(name==='editar-indice'||name==='nombre-indices'||name==='motivo-indices'){
                 var editIndices=model.correccionIndices;

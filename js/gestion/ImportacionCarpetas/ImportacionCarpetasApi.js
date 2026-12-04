@@ -249,6 +249,9 @@
         var text = diagnosticos[item.Codigo], supplied = typeof item.Mensaje === "string" ? item.Mensaje : "", tail = supplied.indexOf(text) === 0 ? supplied.slice(text.length) : "";
         if (/^(?: Longitud observada: [0-9]{1,10}\. Máximo permitido: [0-9]{1,10}\.)?(?: Segmento requerido: [0-9]{1,3} \(desde 1\)\.)?(?: Formato requerido: (?:yyyy-MM-dd|yyyyMMdd|dd-MM-yyyy|dd_MM_yyyy|dd\/MM\/yyyy H:mm:ss)\.)?$/.test(tail)) { text += tail; }
         var field = typeof item.Campo === "string" && /^(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL)$/.test(item.Campo) ? item.Campo : "";
+        if(field==='NOMBRE'&&['TEXTO_LEGACY_INVALIDO','NOMBRE_ARCHIVO_INVALIDO','FORMATO_NO_SOPORTADO'].indexOf(item.Codigo)!==-1){
+            return 'Nombre PDF: '+(item.Codigo==='TEXTO_LEGACY_INVALIDO'?'El nombre contiene una comilla simple, una barra invertida u otro carácter que el destino no admite.':text)+' Completa «Nombre PDF corregido (opcional)» con un nombre válido terminado en .pdf y confirma el nombre y los índices en esta misma corrección.';
+        }
         return (field ? field + ": " : "") + text;
     }
     function describirError(error, context) {
@@ -260,6 +263,9 @@
         if (["ACCESO_DENEGADO","SESION_REQUERIDA","SOLICITUD_NO_VERIFICADA"].indexOf(code) !== -1) { return text; }
         var selection = Number.isSafeInteger(error.cantidadArchivos) && error.cantidadArchivos > 0 && error.cantidadArchivos <= 262144 ? " de " + error.cantidadArchivos.toLocaleString("es-CO") + " PDF" : "";
         if (error.lecturaPosterior) { text = "La operación quedó confirmada, pero no se pudo actualizar su vista. Consulta el mismo lote; no repitas la operación."; if (phase === "RECEPCION" && Number.isSafeInteger(error.totalRecibidos) && error.totalRecibidos >= 0) { text += " Recepciones confirmadas de esta cola: " + error.totalRecibidos + "."; } }
+        else if(phase==='CorregirIndicesArchivo'&&!error.resultadoIncierto&&Array.isArray(error.incidencias)&&error.incidencias.some(function(e){return e&&e.Campo==='NOMBRE'&&['TEXTO_LEGACY_INVALIDO','NOMBRE_ARCHIVO_INVALIDO','FORMATO_NO_SOPORTADO'].indexOf(e.Codigo)!==-1;})){
+            text='No se confirmó la corrección de índices: el nombre PDF también requiere corrección.';
+        }
         else if (phase === "PrepararPlan" && code === "REVISION_TAMANO_EXCEDIDO") {
             text = "La revisión" + selection + " supera el tamaño de datos que admite esta importación.";
             if(Number.isSafeInteger(error.caracteresSolicitud) && Number.isSafeInteger(error.limiteCaracteres) && error.limiteCaracteres > 0 && error.limiteCaracteres <= 262144 && error.caracteresSolicitud > error.limiteCaracteres){text += " Datos de revisión: " + error.caracteresSolicitud.toLocaleString("es-CO") + " caracteres. Máximo permitido: " + error.limiteCaracteres.toLocaleString("es-CO") + ".";}

@@ -142,6 +142,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 });
                 Func<List<CampoCorreccionIndiceImportacion>> read=()=>catalog.ConsultarCamposCorreccionIndices(f.Lot.Contexto,f.Lot.Snapshot,file);
                 var fields=read();Check(fields.Count==1&&fields[0].etiqueta=="Modelo"&&CorreccionIndicesImportacion.HashValido(fields[0].capacidadHash),"authorized text field missing capacity seal");
+                // Grabación140117: MODELO válido todavía requiere un nombre PDF válido.
+                var originalName=file.NombreOriginal;var historicalBefore=PerfilImportacionJson.Escribir(file.ValoresEfectivos);
+                file.IndicesAlmacenamiento=CorreccionIndicesImportacion.Crear(file,1,new List<ValorIndiceCorregidoImportacion>{new ValorIndiceCorregidoImportacion{DestinoRef="551",CapacidadHash=fields[0].capacidadHash,Valor="COROLLA CROSS SEG"}});
+                foreach(var invalid in new[]{"225-COROLLA CROSS SEG'.pdf","225-COROLLA|CROSS.pdf"}){
+                    file.NombreOriginal=invalid;ConfiguracionPerfilImportacionException rejected=null;
+                    try{catalog.ValidarArchivoIndicesCorregidos(f.Lot.Contexto,f.Lot.Snapshot,file);}catch(ConfiguracionPerfilImportacionException e){rejected=e;}
+                    string expected=invalid.Contains("'")?"TEXTO_LEGACY_INVALIDO":"NOMBRE_ARCHIVO_INVALIDO";
+                    Check(rejected!=null&&rejected.Incidencias.Count==1&&rejected.Incidencias[0].Campo=="NOMBRE"&&rejected.Incidencias[0].Codigo==expected,"name cause lost behind generic configuration code: "+expected);
+                    Check(f.Writers==0&&f.Checkpoints==0&&PerfilImportacionJson.Escribir(file.ValoresEfectivos)==historicalBefore,"invalid joint proposal changed history or wrote a document");
+                }
+                file.NombreOriginal=originalName;file.IndicesAlmacenamiento=null;
                 var request=IndicesRequest();request.cambios[0].valorAnteriorEsperado="COROLLA CROSS SEG'";request.cambios[0].capacidadEsperada=fields[0].capacidadHash;
                 limit=159;Rejected("CONFLICTO_REVISION",()=>IndicesProposal(file,request,read()));limit=160;
                 physical="OTRO_CAMPO";Rejected("CONFLICTO_REVISION",()=>IndicesProposal(file,request,read()));

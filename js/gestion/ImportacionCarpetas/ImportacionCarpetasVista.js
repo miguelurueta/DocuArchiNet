@@ -317,18 +317,21 @@
         function renderIndices(model) {
             var c=model.correccionIndices;if(!c||c.loteId!==model.loteId){return;}
             var scope='doc132-indices-'+c.archivoId;
-            var data=c.datos,box=node('section',undefined,'doc130-name-editor'),title=node('h3','Corregir índices · archivo '+c.archivoId),locked=ocupado(model)||c.incierta||!data.elegible;
+            var data=c.datos,box=node('section',undefined,'doc130-name'),title=node('h3','Corregir índices · archivo '+c.archivoId),locked=ocupado(model)||c.incierta||!data.elegible;
             box.setAttribute('data-doc132-indices-editor','1');title.tabIndex=-1;add(box,title,node('p','Nombre original: '+data.nombreOriginal),node('p','Nombre de almacenamiento vigente: '+data.nombreEfectivo),node('p','La corrección conserva los valores históricos y el PDF. Puedes incluir un nombre corregido si ambos cambios son necesarios.'));
             if(!data.elegible){box.appendChild(node('p','La corrección no está disponible en este estado ('+data.codigo+'). Consulta el intento o actualiza el archivo antes de modificarlo.','notice warn'));}
             data.campos.forEach(function(f){
                 var id=scope+'-indice-'+f.destinoRef,label=node('label',f.etiqueta+' · índice '+f.destinoRef),input=node('input');label.htmlFor=id;input.id=id;input.value=c.valores[f.destinoRef];input.maxLength=f.longitudMaxima;input.disabled=locked;input.setAttribute('data-doc132-indice',f.destinoRef);
-                add(box,node('p','Valor histórico: '+f.valorHistorico),node('p','Valor vigente: '+f.valorEfectivo),label,input);
-                (c.errores||[]).filter(function(e){return e.campo==='INDICE_GABINETE:'+f.destinoRef;}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=id+'-error';error.setAttribute('role','alert');input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',error.id);box.appendChild(error);});
+                var fields=node('div',undefined,'doc130-name-fields');add(fields,label,node('p','Valor histórico: '+f.valorHistorico),node('p','Valor vigente: '+f.valorEfectivo),input);box.appendChild(fields);
+                (c.errores||[]).filter(function(e){return e.campo==='INDICE_GABINETE:'+f.destinoRef;}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=id+'-error';error.setAttribute('role','alert');input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',error.id);fields.appendChild(error);});
             });
             var name=node('input'),reason=node('textarea'),nameLabel=node('label','Nombre PDF corregido (opcional)'),reasonLabel=node('label','Motivo de la corrección de índices');
-            name.id=scope+'-indices-nombre';name.value=c.nombre;name.maxLength=160;name.disabled=locked;name.placeholder=data.nombreEfectivo;name.setAttribute('data-doc132-indices-field','nombre');nameLabel.htmlFor=name.id;
-            reason.id=scope+'-indices-motivo';reason.value=c.motivo;reason.maxLength=500;reason.rows=3;reason.disabled=locked;reason.setAttribute('data-doc132-indices-field','motivo');reasonLabel.htmlFor=reason.id;add(box,nameLabel,name,reasonLabel,reason);
-            (c.errores||[]).filter(function(e){return e.campo==='NOMBRE';}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=name.id+'-error';error.setAttribute('role','alert');name.setAttribute('aria-invalid','true');name.setAttribute('aria-describedby',error.id);box.appendChild(error);});
+            name.id=scope+'-indices-nombre';name.value=c.nombre;name.maxLength=160;name.disabled=locked;name.placeholder='Escribe el nombre completo terminado en .pdf';name.setAttribute('data-doc132-indices-field','nombre');nameLabel.htmlFor=name.id;
+            var nameFields=node('div',undefined,'doc130-name-fields'),help=node('p','Déjalo vacío para conservar un nombre vigente válido. Si el nombre vigente también es incompatible, corrígelo aquí junto con los índices antes de confirmar.');help.id=name.id+'-help';name.setAttribute('aria-describedby',help.id);
+            add(nameFields,nameLabel,help,button('Copiar nombre vigente para editar','copiar-nombre-indices',null,locked),name);box.appendChild(nameFields);
+            reason.id=scope+'-indices-motivo';reason.value=c.motivo;reason.maxLength=500;reason.rows=3;reason.disabled=locked;reason.setAttribute('data-doc132-indices-field','motivo');reasonLabel.htmlFor=reason.id;
+            add(box,add(node('div',undefined,'doc130-name-fields'),reasonLabel,reason));
+            (c.errores||[]).filter(function(e){return e.campo==='NOMBRE';}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=name.id+'-error';error.setAttribute('role','alert');name.setAttribute('aria-invalid','true');name.setAttribute('aria-describedby',help.id+' '+error.id);nameFields.appendChild(error);});
             if(c.error){var summary=node('p',c.error,'notice warn');summary.setAttribute('role','alert');box.appendChild(summary);}
             if(c.incierta){box.appendChild(node('p','Resultado pendiente de comprobar. Consulta esta misma operación antes de intentar otro cambio.','notice warn'));}
             var actions=node('div',undefined,'doc130-name-actions');add(actions,button('Consultar resultado de índices','consultar-indices',null,ocupado(model)),button('Cerrar revisión de índices','cancelar-indices',null,ocupado(model)||c.incierta));
@@ -608,7 +611,7 @@
             }
             if(model.correccionIndices&&model.correccionIndices.focus&&!ocupado(model)){
                 var indicesEditor=content.querySelector('[data-doc132-indices-editor]');
-                if(indicesEditor){(indicesEditor.querySelector('[aria-invalid="true"],input:not(:disabled)')||indicesEditor.querySelector('h3')).focus();model.correccionIndices.focus=false;}
+                if(indicesEditor){var indicesTarget=indicesEditor.querySelector(model.correccionIndices.focus==='nombre'?'[data-doc132-indices-field="nombre"]':'[aria-invalid="true"]')||indicesEditor.querySelector('input:not(:disabled)')||indicesEditor.querySelector('h3');indicesTarget.focus();indicesTarget.scrollIntoView({block:'center',inline:'nearest'});model.correccionIndices.focus=false;}
             }
             if(model.historialDiagnostico&&model.historialDiagnostico.focus&&!queryModal.open&&!closeModal.open){
                 var historySummary=content.querySelector('.doc131-history summary');

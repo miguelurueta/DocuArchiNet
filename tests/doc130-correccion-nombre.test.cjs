@@ -58,6 +58,9 @@ async function installIndices(page,mode='ok'){
     calls.push({operation:op,request});
     if(op==='CorregirIndicesArchivo'){
      window.indicesRequest=JSON.parse(JSON.stringify(request));
+     if(indicesMode==='video-name'&&request.nombrePropuesto===null||indicesMode==='bad-name'){
+      const invalid=indicesMode==='bad-name';this.status=409;this.responseText=JSON.stringify({ok:false,codigo:invalid?'NOMBRE_ARCHIVO_INVALIDO':'CONFIGURACION_INVALIDA',mensaje:'PRIVATE_NAME_DETAIL',incidencias:invalid?[]:[{Campo:'NOMBRE',Codigo:'TEXTO_LEGACY_INVALIDO',Mensaje:'PRIVATE_NAME_DETAIL'}],datos:null});queueMicrotask(()=>this.onload());return;
+     }
      if(indicesMode==='reject'){
       this.status=409;this.responseText=JSON.stringify({ok:false,codigo:'CONFIGURACION_INVALIDA',mensaje:'PRIVATE_SQL_SENTINEL',incidencias:[{Campo:'INDICE_GABINETE:551',Codigo:'TEXTO_LEGACY_INVALIDO',Mensaje:'PRIVATE_SQL_SENTINEL'}],datos:null});queueMicrotask(()=>this.onload());return;
      }
@@ -143,6 +146,40 @@ test('DOC132 índices: con1021 archivos conserva filtros y restaura foco al conf
  const requests=await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarRecursosLote'&&c.request.tipo==='ARCHIVOS'));
  assert.equal(requests.at(-1).request.estado,'NO_INICIADO');assert.equal(requests.at(-1).request.estadoRecepcion,'RECIBIDO');assert.equal((await indiceWrites(page)).length,1);
 }));
+
+test('DOC132 grabación140117: índice, nombre PDF y motivo son bloques legibles a1140 y720px',()=>fixture(async page=>{
+ await installIndices(page);await openIndices(page);
+ for(const width of [1140,720]){
+  await page.setViewportSize({width,height:870});
+  const model=await page.getByLabel('Modelo · índice 551',{exact:true}).boundingBox(),name=await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).boundingBox(),reason=await page.getByLabel('Motivo de la corrección de índices',{exact:true}).boundingBox();
+  assert.ok(name.y>=model.y+model.height+8,'PDF name shares the index row');assert.ok(reason.y>=name.y+name.height+8,'reason shares the PDF name row');assert.ok(name.width>300&&reason.width>300,'name/reason inputs remain cramped');
+  assert.equal(await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).inputValue(),'');assert.notEqual(await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).getAttribute('placeholder'),"10'.pdf");
+  await page.screenshot({path:path.join(out,'doc132-correccion-conjunta-'+width+'.png')});
+ }
+}));
+
+test('DOC132 grabación140117: MODELO corregido y nombre pendiente enfoca NOMBRE y permite confirmar ambos',()=>fixture(async page=>{
+ await installIndices(page,'video-name');await openIndices(page);await page.getByLabel('Modelo · índice 551',{exact:true}).fill('COROLLA CROSS SEG');await page.getByLabel('Motivo de la corrección de índices',{exact:true}).fill('Corregir modelo y nombre');await saveIndices(page).click();
+ const name=page.getByLabel('Nombre PDF corregido (opcional)',{exact:true});await page.waitForFunction(()=>document.querySelector('[data-doc132-indices-field="nombre"]')?.getAttribute('aria-invalid')==='true');
+ assert.equal(await name.evaluate(e=>e===document.activeElement),true);assert.match(await page.locator('[data-doc132-indices-editor]').textContent(),/comilla simple/i);assert.match(await page.locator('[data-doc132-indices-editor]').textContent(),/misma corrección/i);assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');assert.equal((await indiceWrites(page)).length,1);assert.equal(await page.evaluate(()=>indicesVersion),0);
+ assert.match(await page.locator('.doc111-dialog [role="alert"]').first().textContent(),/^No se confirmó la corrección de índices: el nombre PDF también requiere corrección\./);
+ await page.screenshot({path:path.join(out,'doc132-nombre-pendiente.png')});
+ await name.fill('10-corregido.pdf');await saveIndices(page).click();await page.getByText('Corrección de índices confirmada.',{exact:false}).waitFor();const writes=await indiceWrites(page);assert.equal(writes.length,2);assert.equal(writes[0].request.nombrePropuesto,null);assert.equal(writes[1].request.nombrePropuesto,'10-corregido.pdf');assert.ok(writes.every(c=>c.operation==='CorregirIndicesArchivo'));assert.equal((await page.locator('body').textContent()).includes('PRIVATE_NAME_DETAIL'),false);
+}));
+
+test('DOC132 grabación140117: nombre propuesto inválido sin incidencias enfoca el nombre y conserva borrador',()=>fixture(async page=>{
+ await installIndices(page,'bad-name');await openIndices(page);await fillIndices(page);await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).fill("10'.pdf");await saveIndices(page).click();
+ await page.waitForFunction(()=>document.querySelector('[data-doc132-indices-field="nombre"]')?.getAttribute('aria-invalid')==='true');assert.equal(await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).evaluate(e=>e===document.activeElement),true);assert.equal(await page.getByLabel('Nombre PDF corregido (opcional)',{exact:true}).inputValue(),"10'.pdf");assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');assert.equal((await indiceWrites(page)).length,1);assert.equal((await page.locator('body').textContent()).includes('PRIVATE_NAME_DETAIL'),false);
+}));
+
+test('DOC132 grabación140117: copiar nombre vigente es explícito y no guarda ni altera índices',()=>fixture(async page=>{
+ await installIndices(page);await openIndices(page);await page.getByLabel('Modelo · índice 551',{exact:true}).fill('COROLLA CROSS SEG');await page.getByRole('button',{name:'Copiar nombre vigente para editar',exact:true}).click();
+ const name=page.getByLabel('Nombre PDF corregido (opcional)',{exact:true});assert.equal(await name.inputValue(),"10'.pdf");assert.equal(await name.evaluate(e=>e===document.activeElement),true);assert.equal(await page.getByLabel('Modelo · índice 551',{exact:true}).inputValue(),'COROLLA CROSS SEG');assert.equal((await indiceWrites(page)).length,0);
+}));
+
+test('DOC132 grabación140117: CSS y tres componentes cliente comparten una revisión de caché',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'../Gestion/WebFormProducionDocumental.aspx'),'utf8'),versions=['ImportacionCarpetas.css','ImportacionCarpetasApi.js','ImportacionCarpetasVista.js','ImportacionCarpetas.js'].map(asset=>{const line=page.split(/\r?\n/).find(line=>line.includes('/'+asset+'?v='));assert.ok(line,'asset reference missing');return /\?v=([^"']+)/.exec(line)[1];});assert.equal(new Set(versions).size,1);assert.notEqual(versions[0],'doc132-indices-20261203-1');
+});
 
 test('DOC130: servidor anterior conserva la vista sin ofrecer una operación que no publica',()=>fixture(async page=>{
  await page.evaluate(()=>window.received=true);await consult(page,'29');
