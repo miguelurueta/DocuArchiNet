@@ -2,7 +2,8 @@
 // Subrecorrido del runner DOC111: usa su driver, planes y controles SELECT.
 const crypto=require('node:crypto'),shared=require('./doc111-importacion-carpetas.cjs');
 const {validateScope}=require('../../scripts/support/doc132-reception-candidate.cjs');
-const check=(v,c)=>{if(!v)throw Error('DOC132_RECEPTION_'+c);},one=r=>{check(Array.isArray(r)&&r.length===1,'NOT_UNIQUE');return r[0];},parse=v=>typeof v==='string'?JSON.parse(v):v,equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),key=()=>crypto.randomBytes(16).toString('hex');
+const {equalProfileData:equal}=require('./doc111-partial-profile.cjs');
+const check=(v,c)=>{if(!v)throw Error('DOC132_RECEPTION_'+c);},one=r=>{check(Array.isArray(r)&&r.length===1,'NOT_UNIQUE');return r[0];},parse=v=>typeof v==='string'?JSON.parse(v):v,key=()=>crypto.randomBytes(16).toString('hex');
 function validate(scope,profile,bytes,authorization){
  validateScope(scope);shared.validateProfile(profile);shared.assertAuthorizations(authorization);
  check(authorization.receptionWindow===scope.windowId&&authorization.runtimeActivation===true,'AUTHORIZATION_REQUIRED');
@@ -22,7 +23,8 @@ async function runWindow({scope,profile,bytes,authorization,driver,controls,plan
  const baseline=await plans.snapshot(),publication=await plans.publication();
  await driver.refreshToken();check((await driver.request('AbrirImportacion',{nivelRef:'7'})).nivelRef==='7','DESTINATION_CHANGED');
  const request={nivelRef:'7',versionId:'56',raices:[{seleccionId:'s1',idCliente:'r1',nombre:scope.rootName,fechaInicialImportacion:profile.fechaInicialImportacion}],archivos:scope.fileNames.map((nombre,i)=>({idCliente:'a'+(i+1),raizIdCliente:'r1',nombre,rutaRelativa:scope.rootName+'/'+nombre,bytes:scope.bytes,ultimaModificacionLocal:'0'}))};
- const plan=await driver.request('PrepararPlan',request);onReference({planId:plan.planId});
+ const plan=scope.existing?await plans.readReusable():await driver.request('PrepararPlan',request);onReference({planId:plan.planId});
+ if(scope.existing)check(plan.planId===scope.existing.planId,'EXISTING_PLAN_CHANGED');
  check(plan.resultado?.PuedeConfirmar===true&&plan.resultado.UnidadesElegibles?.length===1&&plan.snapshot?.PerfilId==='35'&&plan.snapshot.VersionId==='56'&&plan.snapshot.Configuracion?.GabineteId===43&&plan.snapshot.Reglas?.length===6&&plan.snapshot.Reglas.every(r=>r.Proveedor==null&&r.FuenteTipo!=='PROVEEDOR'),'PLAN_NOT_ELIGIBLE');
  const config=plan.snapshot.Configuracion;check(config.ModoIntegridad==='COMPLETO_OBLIGATORIO'&&config.AmbitoIntegridad==='EXPEDIENTE'&&equal(config.NombreListadoDocumental,{Modo:'SEGMENTOS',Posiciones:[2],QuitarExtension:true,Separador:'-'}),'PLAN_CONFIGURATION_CHANGED');
  for(let i=0;i<2;i++){const element=one(plan.resultado.Elementos.filter(e=>e.Ambito==='ARCHIVO'&&e.ArchivoIdCliente==='a'+(i+1)));shared.assertEffective(element.Valores,profile.expectations[i]);check(element.NombreListadoDocumental==='700000000'+(i+1),'PLAN_LISTING_CHANGED');}
@@ -54,8 +56,13 @@ async function runWindow({scope,profile,bytes,authorization,driver,controls,plan
  check(one(after.files.filter(f=>String(f.archivo_id)===b)).estado_recepcion==='RECIBIDO'&&equal(retained,preserved)&&equal(original,await controls.snapshotNombre(loteId,a)),'RECEPTION_CHANGED_UNCERTAIN_FILE');
  check(!after.events.some(e=>String(e.intento_id)===marker.intentoId&&/RECUPER|RECONCIL|RESULTADO_DOCUMENTO/.test(e.accion)),'UNEXPECTED_RECOVERY');
  check(await plans.publication()===publication,'PUBLICATION_CHANGED');const final=await plans.snapshot();
- for(const k of ['plans','lots','roots','documents'])check(BigInt(final[k])-BigInt(baseline[k])===1n,'COUNTS_CHANGED');
+ for(const k of ['plans','lots','roots','documents'])check(BigInt(final[k])-BigInt(baseline[k])===(k==='plans'&&scope.existing?0n:1n),'COUNTS_CHANGED');
  check(storageCalls===1,'SECOND_WRITER_FOUND');
- return{status:'PASS',windowId:scope.windowId,loteId,archivoA:a,archivoB:b,intentoId:marker.intentoId,documentoId:physicalResult.DocumentoId,inventarioId:physicalResult.InventarioId,plans:1,lots:1,roots:1,documents:1,receipts:2,storageCalls:1,corrections:0,recoveries:0,secondReceived:true,uncertainPreserved:true,durableReturnVerified:true,internalAckLossVerified:true,physicalDocumentVerified:true,publicationUnchanged:true,laboratoryVariant:true};
+ return{status:'PASS',windowId:scope.windowId,loteId,archivoA:a,archivoB:b,intentoId:marker.intentoId,documentoId:physicalResult.DocumentoId,inventarioId:physicalResult.InventarioId,plans:scope.existing?0:1,lots:1,roots:1,documents:1,receipts:2,storageCalls:1,corrections:0,recoveries:0,secondReceived:true,uncertainPreserved:true,durableReturnVerified:true,internalAckLossVerified:true,physicalDocumentVerified:true,publicationUnchanged:true,laboratoryVariant:true};
 }
-module.exports={validate,requireUncertain,runWindow};
+async function readReusablePlan({scope,query,plans,now=Date.now}){
+ validateScope(scope);check(scope.existing,'EXISTING_PLAN_REQUIRED');
+ const h=one(await query('RA',"SELECT p.estado,HEX(p.plan_hash) AS huella,DATE_FORMAT(p.expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc,(SELECT COUNT(*) FROM ra_integracion_lote l WHERE l.plan_id=p.plan_id) AS lots FROM ra_integracion_plan p WHERE p.plan_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? LIMIT 2",[scope.existing.planId,'141','2','7','56']));
+ check(h.estado==='REVISABLE'&&String(h.lots)==='0'&&/^[a-f0-9]{64}$/i.test(h.huella||'')&&Date.parse(h.expira_utc)-now()>900000,'EXISTING_PLAN_NOT_REUSABLE');return plans.readExisting(scope.existing.planId,h.huella.toLowerCase());
+}
+module.exports={validate,requireUncertain,runWindow,readReusablePlan};

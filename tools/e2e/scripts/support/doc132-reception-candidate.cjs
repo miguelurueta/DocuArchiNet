@@ -6,8 +6,10 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const check=(v,c)=>{if(!v)throw Error('DOC132_RECEPTION_'+c);};
 function validateScope(s){
  const fields=['issueKey','scenario','windowId','rootName','fileNames','contentSha256','bytes','expiresUtc'];
+ if(s?.existing!==undefined)fields.push('existing');
  check(s&&Object.keys(s).length===fields.length&&fields.every(f=>Object.hasOwn(s,f))&&s.issueKey==='DOC-132'&&s.scenario==='RECEPTION-INDEPENDENT'&&/^[a-f0-9]{32}$/.test(s.windowId||''),'SCOPE_INVALID');
- check(s.rootName==='DOC132R'+s.windowId.slice(0,12)&&JSON.stringify(s.fileNames)===JSON.stringify(['225-DOC132-7000000001-MODELOPRUEBA.pdf','225-DOC132-7000000002-MODELOPRUEBA.pdf'])&&/^[a-f0-9]{64}$/.test(s.contentSha256||'')&&/^[1-9][0-9]{0,7}$/.test(s.bytes||'')&&typeof s.expiresUtc==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{7}Z$/.test(s.expiresUtc)&&Number.isFinite(Date.parse(s.expiresUtc)),'FIXTURE_INVALID');return s;
+ if(s.existing!==undefined)check(s.existing&&Object.keys(s.existing).sort().join()==='planId,producerWindowId'&&s.existing.planId==='125'&&s.existing.producerWindowId==='74c088c25f897d7cf131713b05c07c20'&&s.windowId!==s.existing.producerWindowId,'EXISTING_PLAN_SCOPE_CHANGED');
+ check(s.rootName==='DOC132R'+(s.existing?s.existing.producerWindowId:s.windowId).slice(0,12)&&JSON.stringify(s.fileNames)===JSON.stringify(['225-DOC132-7000000001-MODELOPRUEBA.pdf','225-DOC132-7000000002-MODELOPRUEBA.pdf'])&&/^[a-f0-9]{64}$/.test(s.contentSha256||'')&&/^[1-9][0-9]{0,7}$/.test(s.bytes||'')&&typeof s.expiresUtc==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{7}Z$/.test(s.expiresUtc)&&Number.isFinite(Date.parse(s.expiresUtc)),'FIXTURE_INVALID');return s;
 }
 const once=(source,from,to)=>{check(source.split(from).length===2,'BINDING_CHANGED');return source.replace(from,()=>to);};
 function overlay(source){

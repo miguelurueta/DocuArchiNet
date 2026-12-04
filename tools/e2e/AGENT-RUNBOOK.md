@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: recepción detenida en comprobador/plan125; continuación propia preparada — 2026-12-04
+
+Ventana74c088c25f897d7cf131713b05c07c20 CONSUMED_STOPPED sobre89242e44:246HTTP/10SELECT/una sesión; referencia plan125, fallo local DOC132_RECEPTION_PLAN_CONFIGURATION_CHANGED antes de ConfirmarPlan. No recepción/expediente/almacenamiento/corrección/recuperación en el recorrido. DLL1ecb1c7e restaurada, secretos liberados. **No repetir consola/concesión.** Defecto por comparación sensible al orden de propiedades reproducido y corregido con equalProfileData existente; diferencias de valores siguen rechazando. La configuración real completa125 no quedó capturada: exige nueva lectura antes de inferir reutilización.
+
+Continuación c46b1c0785e1245759894063666d7a0b preparada SIN EJECUTAR/AUTORIZAR: reutilizar exclusivamente125/35/56 y raíz original, cero nuevos planes/perfiles/publicaciones. SELECT previo a activar debe demostrar plan propio REVISABLE, hash/vigencia>15min y ningún lote; readExisting/verifyPlan conservan todas las comprobaciones. Si no cumple, parar sin sustituto. Máximo un lote/expediente/documento, dos recepciones/un escritor, cero correcciones/recuperaciones; primer fallo inesperado detiene/sin retry. Candidato temporal ce2124bd compilado/ensayado sólo en .tmp; requiere concesión nueva.17.4 y18.20 abiertas,118/120. [Resultado, corrección y continuación](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-recepcion-ventana-detenida-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: preparación de recepción independiente17.4 — 2026-12-04
 
 Ventana74c088c25f897d7cf131713b05c07c20 preparada, todavía sin ejecución/autorización propia. IIS local/cuenta141/empresa2, perfil35/56 existente; un plan/lote/expediente/documento, dos recepciones, cero correcciones/recuperaciones. Sólo A se almacena una vez; corte interno OBSERVAR mediante decorador DOC118 después del acuse válido del commit. Exigir SQL RETORNO_OBSERVADO/IDs físicos, marker cerrado/no ocupado y ausencia de otro escritor antes de recibir B; A queda incierto y B RECIBIDO/NO_INICIADO. No confundir pérdida al cliente con este caso.
