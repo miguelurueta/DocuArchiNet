@@ -186,7 +186,7 @@ test('DOC132 indices: CLI de continuación transmite concesión adicional sin pr
  }finally{const resolved=path.resolve(folder);assert.equal(path.dirname(resolved).toLowerCase(),path.resolve(os.tmpdir()).toLowerCase());assert.ok(path.basename(resolved).startsWith('doc132-indices-cli-'));fs.rmSync(resolved,{recursive:true,force:true});}
 });
 
-async function storedSelectFixture({unconfirmed=false,badOriginal=false,missingHistory=false,businessChanged=false,writeGrant=false}={}){
+async function storedSelectFixture({unconfirmed=false,badOriginal=false,missingHistory=false,businessChanged=false,writeGrant=false,badCheckpoint=false}={}){
  const {m,p}=existingIndices(),e=m.existing,source=indicesSource(),wanted=indicesWindow.derive(source,m),bytes=Buffer.from('%PDF-select-only'),actions=[];
  const stored={Estado:'CONFIRMADO',DocumentoId:'20001',InventarioId:'30001'},indices={Version:1,Valores:[{DestinoRef:'551',Valor:'MODELOPRUEBA',CapacidadHash:'c'.repeat(64)}]},name={ClaveOperacion:'INDICES_'+'f'.repeat(56),NombreOriginal:m.originalName,Nombre:{Version:1,Nombre:m.correctedName}};
  const correction={LoteId:e.loteId,ArchivoId:e.archivoId,RaizId:e.raizId,PlanId:e.planId,Contexto:{UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7'},Indices:indices,VersionNombre:1,Nombre:name,SolicitudHash:'f'.repeat(64),Cambios:[{destinoRef:'551',valorAnteriorEsperado:"MODELO'PRUEBA",valorPropuesto:'MODELOPRUEBA'}]};
@@ -199,13 +199,13 @@ async function storedSelectFixture({unconfirmed=false,badOriginal=false,missingH
   if(sql.includes('ra_integracion_perfil_version')){assert.deepEqual(args,[versionId,perfilId]);return [{version_id:versionId,perfil_id:perfilId,estado:'PUBLICADA',configuracion_doc:JSON.stringify(configuration)}];}
   assert.match(sql,/ra_integracion_perfil_regla/);assert.deepEqual(args,[versionId]);return rules.map(r=>({regla_doc:JSON.stringify(r)}));
  };
- let result,error;try{result=await indicesWindow.verifyStoredSelect({manifest:m,profile:p,bytes,sourceBlueprint:source,authorization:{environment:true,account:true,select:true,effects:writeGrant,discardable:false,indicesReadWindow:m.windowId,indicesReadResource:{loteId:e.loteId,archivoId:e.archivoId}},query,factories:{createSelectControls:()=>controls}});}catch(e){error=e;}return {result,error,actions};
+ let result,error;try{result=await indicesWindow.verifyStoredSelect({manifest:m,profile:p,bytes,sourceBlueprint:source,authorization:{environment:true,account:true,select:true,effects:writeGrant,discardable:false,indicesReadWindow:m.windowId,indicesReadResource:{loteId:e.loteId,archivoId:e.archivoId},indicesReadCheckpoint:{documentoId:badCheckpoint?'999':'20001',inventarioId:'30001',intentoId:'180'}},query,factories:{createSelectControls:()=>controls}});}catch(e){error=e;}return {result,error,actions};
 }
 
 test('DOC132 indices: verificación SELECT reutiliza control físico e identifica el documento sin sesión ni efectos',async()=>{
  const f=await storedSelectFixture();assert.ifError(f.error);assert.equal(f.result.newEffects,0);assert.equal(f.result.documentoId,'20001');assert.equal(f.result.inventarioId,'30001');for(const flag of ['checkpointVerified','singleWriter','jointCorrection','physicalIndicesVerified','originalMetadataPreserved','historyPersisted','publicationsVerified','businessUnchanged'])assert.equal(f.result[flag],true,flag);assert.equal(f.result.applicationSession,false);assert.equal(f.result.apiHistoryRead,false);assert.equal(f.result.reopen,false);assert.equal(f.actions.filter(a=>a==='PHYSICAL_SELECT').length,1);
 });
-for(const scenario of [{unconfirmed:true},{badOriginal:true},{missingHistory:true},{businessChanged:true},{writeGrant:true}])test('DOC132 indices: verificación SELECT rechaza '+JSON.stringify(scenario),async()=>{
+for(const scenario of [{unconfirmed:true},{badOriginal:true},{missingHistory:true},{businessChanged:true},{writeGrant:true},{badCheckpoint:true}])test('DOC132 indices: verificación SELECT rechaza '+JSON.stringify(scenario),async()=>{
  const f=await storedSelectFixture(scenario);assert.ok(f.error);assert.equal(f.result,undefined);if(scenario.writeGrant)assert.deepEqual(f.actions,[]);if(scenario.unconfirmed||scenario.badOriginal)assert.equal(f.actions.includes('PHYSICAL_SELECT'),false);
 });
 

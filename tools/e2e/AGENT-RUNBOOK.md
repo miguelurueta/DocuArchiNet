@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: checkpoint8017 confirmado;5920/27323 — 2026-12-04
+
+Control exclusivamente SELECT3bf07bcd92762fd26f65ed2d4eee1e7f CONSUMED_STOPPED sobre052a3806:19 SELECT, cero HTTP/sesión de aplicación/efectos y secretos liberados. Confirmó lote70/archivo5156 COMPLETADO, intento único8017 CONFIRMADO, documento5920/inventario27323, corrección conjunta/vínculo y metadatos del original. Se detuvo en el SELECT físico del gabinete; códigoDOC111_SELECT_FAILED, sin causa de columna preservada. No declarar PASS DA/historia/publicaciones ni volver a almacenar/corregir/recibir.
+
+Comprobador físico actualizado con preflight de columnas obligatorias de sus tres tablas y NOMBRE opcional conforme a visibilidad/existencia; conserva rechazo de nombres ocultos incorrectos y campos ausentes obligatorios.145 protocolos locales PASS. La nueva lectura fija5920/27323/8017 y registra catálogo físico/fase SQL, sólo bajo su aprobación propia;90SELECT/10min/cero efectos. El catálogo real todavía no se ha leído con este ajuste. [Acta actual](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-indices-almacenamiento-acuse-pendiente-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: documento añadido70/5156; no repetir escritor — 2026-12-04
 
 `36b19e9241cd52be74e08bfa99aa1b32` CONSUMED_STOPPED sobre983332be: una corrección conjunta confirmada y consultada en RA, documentos917→918, cero nuevos planes/lotes/expedientes/recepciones.250HTTP/54SELECT/una sesión; POSTFLIGHT COMPLETE/SOURCE_POSTFLIGHT FAILED, secretos liberados. Una solicitud ALMACENAR terminó331605ms/IIS200/Win32=64 tras límite cliente180000ms. La lectura de perfil posterior también perdió su entrega. No hay PASS global ni IDs documentales/checkpoint/valor DA final acreditados todavía.

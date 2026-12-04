@@ -314,7 +314,7 @@ function assertEffective(values, expected) {
     check(value.TipoValor === wanted.tipo && value.Valor === wanted.valor && !value.Diferido, 'EFFECTIVE_VALUES_INVALID');
   }
 }
-function createSelectControls(query) {
+function createSelectControls(query, options = {}) {
   async function rows(origin, sql, args) {
     check(['RA', 'DA'].includes(origin) && /^SELECT\b/.test(sql) && !/;|\b(?:FOR UPDATE|INTO OUTFILE|INTO DUMPFILE)\b/i.test(sql), 'SELECT_REQUIRED');
     try { return await query(origin, sql, args); } catch { fail('SELECT_FAILED'); }
@@ -329,17 +329,24 @@ function createSelectControls(query) {
     return {lot, roots, files, attempts, events};
   }
   async function readKnownDocumentBody(c,ctx,identity,expected,fileName,result,cabinet,documentClass,extension,listingName=fileName) {
+      const schema=await rows('DA',"SELECT TABLE_NAME,COLUMN_NAME,DATA_TYPE,COLUMN_TYPE,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,'registro_producion_documental','ra_cert_indice_expediente') ORDER BY TABLE_NAME,ORDINAL_POSITION",[cabinet.NOMBRE]);
+      check(Array.isArray(schema)&&schema.length>0&&schema.length<=1024,'PHYSICAL_SCHEMA_INVALID');
+      options.onPhysicalSchema?.({cabinet:cabinet.NOMBRE,columns:schema});
+      const columns=table=>new Set(schema.filter(r=>String(r.TABLE_NAME).toLowerCase()===table.toLowerCase()).map(r=>String(r.COLUMN_NAME).toLowerCase()));
+      const cabinetColumns=columns(cabinet.NOMBRE),inventoryColumns=columns('registro_producion_documental'),indexColumns=columns('ra_cert_indice_expediente');
+      for(const [available,required,code] of [[cabinetColumns,['ID','ID_EXPEDIENTE','ID_USUARIO_GESTION','ID_INVENTARIO_DOCUMENTAL','DBT'],'CABINET_SCHEMA_INCOMPATIBLE'],[inventoryColumns,['ID_REGISTRO_PRODUCION_DOCUMENTAL','ID_DOCUMENTO_DOCUARCHI_ALMACEN','EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE','NOMBRE_GABINETE','ID_CLASE_DOCUMENTO','ID_TIPO_DOCUMENTO','ID_EMPRESA_DOCUMENTO','ID_USUARIO_GESTION','SEGUNDO_NOMBRE_DOCUMENTO','FORMATO'],'INVENTORY_SCHEMA_INCOMPATIBLE'],[indexColumns,['registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL','segundo_nombre','formato','expediente_archivo_ID_EXPEDIENTE'],'INDEX_SCHEMA_INCOMPATIBLE']])check(required.every(name=>available.has(name.toLowerCase())),code);
+      const nameConfig=await rows('DA',"SELECT VISIBLE FROM detalle_gabienete WHERE GABINETE=? AND UPPER(CAMPO)='NOMBRE' LIMIT 2",[cabinet.NOMBRE]);
+      check(nameConfig.length<=1&&nameConfig.every(r=>['0','1'].includes(String(r.VISIBLE))),'NAME_METADATA_INVALID');
+      const visible=nameConfig.length===1&&String(nameConfig[0].VISIBLE)==='1',hasName=cabinetColumns.has('nombre');
+      check(!visible||hasName,'NAME_METADATA_INVALID');
       const selected = [], physicalNames = new Set();
       for (let i = 0; i < expected.indices.length; i++) {
         const wanted = expected.indices[i];
         const field = one(await rows('DA', 'SELECT CAMPO FROM detalle_gabienete WHERE id_gabinete=? AND id_detalle_gabinete=? AND VISIBLE=1', [c.GabineteId, wanted.referencia]), 'FIELD_AMBIGUOUS');
-        check(typeof field.CAMPO === 'string' && !physicalNames.has(field.CAMPO.toLowerCase()), 'FIELD_AMBIGUOUS'); physicalNames.add(field.CAMPO.toLowerCase());
+        check(typeof field.CAMPO === 'string' && cabinetColumns.has(field.CAMPO.toLowerCase()) && !physicalNames.has(field.CAMPO.toLowerCase()), 'FIELD_AMBIGUOUS'); physicalNames.add(field.CAMPO.toLowerCase());
         selected.push('CAST(g.' + identifier(field.CAMPO) + ' AS CHAR) AS value_' + i);
       }
-      const document = one(await rows('DA', 'SELECT g.ID,g.ID_EXPEDIENTE,g.ID_USUARIO_GESTION,g.NOMBRE,g.DBT,r.ID_CLASE_DOCUMENTO,r.ID_TIPO_DOCUMENTO,r.ID_EMPRESA_DOCUMENTO,r.ID_USUARIO_GESTION AS inventory_user,r.SEGUNDO_NOMBRE_DOCUMENTO,r.FORMATO AS inventory_format,i.segundo_nombre,i.formato AS index_format,i.expediente_archivo_ID_EXPEDIENTE AS indexed_expedition' + (selected.length ? ',' + selected.join(',') : '') + ' FROM ' + identifier(cabinet.NOMBRE) + ' g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE AND r.NOMBRE_GABINETE=? INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=? AND g.ID_INVENTARIO_DOCUMENTAL=?', [cabinet.NOMBRE, result.DocumentoId, result.InventarioId]), 'DOCUMENT_RELATION_INVALID');
-      const nameConfig=await rows('DA',"SELECT VISIBLE FROM detalle_gabienete WHERE GABINETE=? AND UPPER(CAMPO)='NOMBRE' LIMIT 2",[cabinet.NOMBRE]);
-      check(nameConfig.length<=1&&nameConfig.every(r=>['0','1'].includes(String(r.VISIBLE))),'NAME_METADATA_INVALID');
-      const visible=nameConfig.length===1&&String(nameConfig[0].VISIBLE)==='1';
+      const document = one(await rows('DA', 'SELECT g.ID,g.ID_EXPEDIENTE,g.ID_USUARIO_GESTION,'+(hasName?'g.NOMBRE':'NULL AS NOMBRE')+',g.DBT,r.ID_CLASE_DOCUMENTO,r.ID_TIPO_DOCUMENTO,r.ID_EMPRESA_DOCUMENTO,r.ID_USUARIO_GESTION AS inventory_user,r.SEGUNDO_NOMBRE_DOCUMENTO,r.FORMATO AS inventory_format,i.segundo_nombre,i.formato AS index_format,i.expediente_archivo_ID_EXPEDIENTE AS indexed_expedition' + (selected.length ? ',' + selected.join(',') : '') + ' FROM ' + identifier(cabinet.NOMBRE) + ' g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE AND r.NOMBRE_GABINETE=? INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=? AND g.ID_INVENTARIO_DOCUMENTAL=?', [cabinet.NOMBRE, result.DocumentoId, result.InventarioId]), 'DOCUMENT_RELATION_INVALID');
       const cabinetNameMatches=document.NOMBRE===fileName||(!visible&&(document.NOMBRE===null||document.NOMBRE===''));
       check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && document.SEGUNDO_NOMBRE_DOCUMENTO===listingName && document.segundo_nombre===fileName && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
       expected.indices.forEach((v,i) => check(same(document['value_' + i], v.valor, v.tipo), 'PHYSICAL_INDEX_INVALID'));
