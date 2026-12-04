@@ -56,7 +56,7 @@ function safeFailure(line, mode) {
   if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&race)result.race=race;
   const namePhase=require('../tests/support/doc130-name-continuation.cjs').safeNamePhase(r.namePhase);
   if(r.stage==='REC'&&r.code.startsWith('DOC111_NAME_')&&namePhase)result.namePhase=namePhase;
-  const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso','ConsultarCorreccionNombre','CorregirNombreArchivo'];
+  const operations=['AbrirImportacion','ListarPerfilesImportacion','PrepararPlan','ConfirmarPlan','ConsultarLote','ConsultarRecursosLote','AvanzarLote','CerrarReservaSinInicio','ReconciliarRecurso','ConsultarCorreccionNombre','CorregirNombreArchivo','ConsultarCorreccionIndices','CorregirIndicesArchivo'];
   const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','NO_CLASIFICADO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
   if(r.code==='DOC111_OPERATION_NOT_CONFIRMED'&&operations.includes(r.operation)&&Number.isInteger(r.httpStatus)&&r.httpStatus>=100&&r.httpStatus<=599&&codes.includes(r.serverCode))Object.assign(result,{operation:r.operation,httpStatus:r.httpStatus,serverCode:r.serverCode});
   return result;
@@ -107,6 +107,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
     if(listingProfile){confirmations.find(([k])=>k==='effects')[1]='Autoriza un perfil/publicación DOC132 nuevos, un plan/lote/PDF/expediente/documento, una corrección técnica y recuperación del acuse retenido sin repetir almacenamiento';confirmations.find(([k])=>k==='discardable')[1]='Confirma los recursos DOC132 nuevos de esta ventana; se conservarán sin limpieza';}
     if(options['listing-diagnostic'])confirmations.find(([k])=>k==='effects')[1]+='; un rechazo409 esperado por revisión antigua e historia de causa/cursor/reapertura; máximo600HTTP/160SELECT/una sesión, primer fallo inesperado detiene sin retry';
     if(listingProfile?.version===2){confirmations.find(([k])=>k==='effects')[1]='Autoriza continuar con el perfil/publicación existente: reutilizar el plan si conserva vigencia suficiente o preparar uno solo si no tiene vigencia suficiente; un lote/PDF/documento, una corrección y reconciliación. Cero perfiles/publicaciones nuevos.';}
+    if(listingProfile?.version===5){confirmations.find(([k])=>k==='environment')[1]='Autoriza DOC132 índices en '+profile.baseUrl;confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta141/empresa2, nivel7/gabinete43';confirmations.find(([k])=>k==='effects')[1]='Autoriza un perfil/publicación descartable derivado del29/54 sin proveedores, un plan/lote/expediente/PDF/documento nuevo; una corrección conjunta MODELO/nombre, un almacenamiento y lectura de historial. IIS local, cuenta141/empresa2; máximo600HTTP/180SELECT/una sesión/15min; primer fallo inesperado detiene, sin retry';}
     for(const [key,label] of confirmations)await confirm(authorization,key,label);
     if(profile.ignoreHttpsErrors)await confirm(authorization,'tls','Autoriza el certificado de pruebas de este ambiente');
     await collect(secrets,'user','Cuenta autorizada (visible solo en esta consola)',{secret:false});
@@ -124,6 +125,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
       DOC111_E2E_EGRESOS_PROFILE:egresosProfile?JSON.stringify(egresosProfile):'',
       DOC111_E2E_LISTING_PROFILE:listingProfile?JSON.stringify(listingProfile):'',
       DOC111_AUTH_LISTING:String(!!listingProfile&&authorization.effects==='true'),
+      DOC111_AUTH_INDICES:String(listingProfile?.version===5&&authorization.effects==='true'),
       DOC111_LISTING_DIAGNOSTIC_WINDOW:options['listing-diagnostic']?listingProfile.windowId:'',
       DOC111_LISTING_STARTED:String(Date.now()),
       DOC111_AUTH_EGRESOS:String(!!egresosProfile&&authorization.effects==='true'),

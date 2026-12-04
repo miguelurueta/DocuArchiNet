@@ -15,6 +15,7 @@ function scopeSha() {
   files.push('js/gestion/WebFormProducionDocumental.js','webservice/WebServiceImportacionCarpetas.asmx.vb','webservice/WebServiceImportacionCarpetas.Composicion.vb','generic_control/ImportacionCarpetasUpload.ashx.vb','tools/e2e/tests/support/doc111-partial-profile.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/doc111-importacion-carpetas.spec.cjs','tools/e2e/scripts/run-doc111-importacion-carpetas.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1');
   files.push('tools/e2e/tests/support/doc131-diagnostico.cjs','tools/e2e/tests/support/doc131-egresos.cjs','tools/e2e/tests/support/doc131-egresos-continuation.cjs');
   files.push('tools/e2e/tests/support/doc132-nombre-listado.cjs');
+  files.push('tools/e2e/tests/support/doc132-correccion-indices.cjs','tools/e2e/tests/support/doc132-indices-window.cjs');
   files.push('tools/e2e/tests/support/doc130-correccion-nombre.cjs','tools/e2e/tests/support/doc130-name-continuation.cjs','tools/e2e/tests/support/doc130-name-race.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/doc117-almacenamiento.cjs','tools/e2e/tests/support/doc114-plan-importacion.cjs','tools/e2e/scripts/support/e2e-test-resource-lifecycle.cjs');
   return crypto.createHash('sha256').update(JSON.stringify(files.sort().map(file=>({file,sha:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')})))).digest('hex');
 }
@@ -37,6 +38,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
       if(mode!=='EXPEDIENTE'||process.env.DOC111_AUTH_LISTING!=='true'||['DIAGNOSE','VERIFY_LOT','RESUME_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE','NAME_PROFILE','HISTORY_PROFILE','EGRESOS_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]&&process.env['DOC111_E2E_'+k]!=='false'))throw Error('DOC111_LISTING_SCOPE_INVALID');
       assertAuthorizations(authorization);
       if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==listingProfile.dllSha256)throw Error('DOC111_LISTING_RUNTIME_NOT_ACTIVATED');
+      if(listingProfile.version===5){if(process.env.DOC111_AUTH_INDICES!=='true')throw Error('DOC111_INDICES_AUTHORIZATION_REQUIRED');authorization.indicesWindow=listingProfile.windowId;}
       const store=require('../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();const lease=await store.acquire({contractId:'doc132-listing-window',scope:'local',role:'single-file',resourceKey:listingProfile.windowId,generation:listingProfile.windowId});await store.consume(lease,listingProfile.windowId);authorization.listingWindow=listingProfile.windowId;
     }
     const egresosText=process.env.DOC111_E2E_EGRESOS_PROFILE;
@@ -100,6 +102,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
     auth = await openSession(budget?budget.browser:browser,profile,process.env,authorization);
     if(listingProfile){
       const listing=require('./support/doc132-nombre-listado.cjs');
+      if(listingProfile.version===5&&await auth.page.locator('#doc111-importacion').getAttribute('data-correccion-indices')!=='1')throw Error('DOC111_INDICES_RUNTIME_NOT_ACTIVATED');
       stage='REC';const result=await (diagnosticWindow?listing.runDiagnosticWindow:listing.runWindow)({auth,profile,bytes,manifest:listingProfile,authorization,query,onReference:r=>console.log('DOC111_LISTING_REFERENCE='+JSON.stringify({windowId:listingProfile.windowId,...r})),onControl:c=>{if(c.kind==='COUNTS')console.log('DOC111_LISTING_COUNTS='+JSON.stringify({windowId:listingProfile.windowId,baseline:c.baseline,after:c.after}));if(['POSTFLIGHT','SOURCE_POSTFLIGHT'].includes(c.kind))console.log('DOC111_LISTING_CONTROL='+JSON.stringify({windowId:listingProfile.windowId,...c}));}});
       budget.assertActive();if(crypto.createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll'))).digest('hex')!==listingProfile.dllSha256)throw Error('DOC111_LISTING_RUNTIME_CHANGED');
       if(captureCodeEvidence().scopeSha256!==code.scopeSha256||scopeSha()!==driverSha256)throw Error('DOC111_CODE_CHANGED');

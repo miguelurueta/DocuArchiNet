@@ -239,7 +239,7 @@ function createDriver(auth, profile, authorization, options = {}) {
     const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'||listingWait&&operation==='CorregirIndicesArchivo'?90000:existingStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});
@@ -275,7 +275,9 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function receive(loteId, file, bytes, originalName = FILE_NAME) {
     check(!options.readOnly,'READONLY_OPERATION_REQUIRED');
-    check(originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
+    const indicesUpload=authorization.indicesUpload;
+    const scopedIndicesUpload=indicesUpload&&/^[a-f0-9]{32}$/.test(indicesUpload.windowId||'')&&authorization.indicesWindow===indicesUpload.windowId&&authorization.listingWindow===indicesUpload.windowId&&indicesUpload.loteId===loteId&&indicesUpload.archivoId===file.recursoId&&indicesUpload.nombre===originalName&&originalName===require('./doc132-indices-window.cjs').ORIGINAL&&indicesUpload.sha256===crypto.createHash('sha256').update(bytes).digest('hex');
+    check(scopedIndicesUpload||originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
     const response = await safePost(auth.context.request, new URL('generic_control/ImportacionCarpetasUpload.ashx', profile.baseUrl).href,
       {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, multipart: {
         loteId, archivoId: file.recursoId, claveIntento: crypto.randomBytes(16).toString('hex'), file: {name: originalName, mimeType: 'application/pdf', buffer: bytes}}}, 'RecibirArchivo');

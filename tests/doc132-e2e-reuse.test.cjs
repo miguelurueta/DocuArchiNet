@@ -10,6 +10,119 @@ const indicesProtocol=require('../tools/e2e/tests/support/doc132-correccion-indi
 const indicesCommand=()=>({loteId:'70',archivoId:'4200',revisionArchivoEsperada:2,revisionLoteEsperada:3,versionIndicesEsperada:0,versionNombreEsperada:0,claveOperacion:'indices-window-1',motivo:'Corregir modelo de prueba',cambios:[{destinoRef:'551',capacidadEsperada:'c'.repeat(64),valorAnteriorEsperado:"MODELO'",valorPropuesto:'MODELO'}],nombrePropuesto:'225-correcto.pdf'});
 const indicesGrant=command=>({...grant(),indicesWindow:'e'.repeat(32),indicesCorrection:{issueKey:'DOC-132',windowId:'e'.repeat(32),loteId:command.loteId,archivoId:command.archivoId,write:true,requestSha256:indicesProtocol.digest(command)}});
 
+const indicesWindow=require('../tools/e2e/tests/support/doc132-indices-window.cjs');
+const indicesManifest=()=>({...window(),version:5,sourceProfileId:'29',sourceVersionId:'54',originalName:indicesWindow.ORIGINAL,correctedName:indicesWindow.CORRECTED,listingName:'7000000000'});
+const indicesProfile=()=>({...profile(),versionId:'54',fechaInicialImportacion:'2026-12-03',rootNames:['DOC132I'+'a'.repeat(12),'UNUSED-NOT-SENT'],expectations:[0,1].map(()=>({codigo:'DOC132I'+'a'.repeat(12),nombre:'DOC132I'+'a'.repeat(12),tipologiaId:'225',indices:[{referencia:'547',tipo:'TEXTO',valor:'7000000000'},{referencia:'551',tipo:'TEXTO',valor:'MODELOPRUEBA'}]}))});
+function indicesSource(){
+ const rule=(DestinoTipo,DestinoRef,FuenteTipo,extra={})=>({ReglaId:DestinoRef,DestinoTipo,DestinoRef,FuenteTipo,Extraccion:'COMPLETO',TipoValor:'TEXTO',EtapaResolucion:'PREFLIGHT',Proveedor:null,...extra});
+ return {PerfilId:'29',AmbitoRef:'2',Activo:true,Version:{PerfilId:'29',VersionId:'54',Estado:'PUBLICADA',Configuracion:{GabineteId:43,ModoIntegridad:'COMPLETO_OBLIGATORIO',AmbitoIntegridad:'EXPEDIENTE',NombreListadoDocumental:{Modo:'SEGMENTOS',Posiciones:[2],QuitarExtension:true,Separador:'-'}},Reglas:[rule('CAMPO_EXPEDIENTE','CODIGO','CARPETA'),rule('CAMPO_EXPEDIENTE','NOMBRE','CARPETA'),rule('CAMPO_EXPEDIENTE','FECHA_INICIAL','IMPORTACION'),rule('TIPOLOGIA','TIPO_DOCUMENTAL','ARCHIVO',{Extraccion:'SEGMENTO',Separador:'-',Posicion:0}),...['547','551'].map(ref=>rule('INDICE_GABINETE',ref,'ARCHIVO',{Extraccion:'SEGMENTO',Separador:'-',Posicion:ref==='547'?2:3,QuitarExtension:ref==='551'})),...['545','546','548','549','550','552'].map(ref=>rule('INDICE_GABINETE',ref,'PROVEEDOR',{Proveedor:{ProveedorId:'15'}}))]}};
+}
+
+test('DOC132 indices: selector completo separa escenario nuevo y conserva fuente con proveedores',()=>{
+ const m=indicesManifest(),p=indicesProfile(),s=indicesSource(),before=JSON.stringify(s);
+ assert.equal(listing.validateWindow(m,p),m);const derived=indicesWindow.derive(s,m);
+ assert.equal(derived.rules.length,6);assert.ok(derived.rules.every(r=>r.ReglaId===null&&r.Proveedor==null&&r.FuenteTipo!=='PROVEEDOR'));assert.equal(JSON.stringify(s),before);
+ for(const changed of [{...m,sourceVersionId:'40'},{...m,originalName:'otro.pdf'},{...m,extra:true}])assert.throws(()=>listing.validateWindow(changed,p),/DOC111_INDICES_/);
+ assert.throws(()=>listing.validateWindow(m,{...p,expectations:profile().expectations}),/EXPECTATION_CHANGED/);
+ assert.throws(()=>indicesWindow.derive({...s,Activo:false},m),/SOURCE_CHANGED/);
+});
+
+test('DOC132 indices: preflight SELECT exige cuenta, origen y columnas opcionales antes de efectos',async()=>{
+ let required=false;const calls=[];
+ const query=async(origin,sql,args)=>{calls.push(sql);assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/FOR UPDATE|INSERT|UPDATE |DELETE/);
+  if(sql.includes('Login_Usuario'))return [{actor:141,company:2,active:1,allowed:1}];
+  if(sql.includes('DATABASE() AS db'))return [{db:'synthetic',host:'synthetic',port:'3306',instance:'1'}];
+  if(sql.includes('information_schema.COLUMNS'))return [...[['547','NUMEROORDEN',40],['551','MODELO',60]].map(([ref,name,length])=>({id_detalle_gabinete:ref,CAMPO:name,DATA_TYPE:'varchar',CHARACTER_MAXIMUM_LENGTH:length,CHARACTER_SET_NAME:'latin1',IS_REQUIRED_BACKEND:'0',IS_NULLABLE:'YES',COLUMN_DEFAULT:null})),{id_detalle_gabinete:'545',CAMPO:'CLIENTE',IS_REQUIRED_BACKEND:required?'1':'0',IS_NULLABLE:'YES',COLUMN_DEFAULT:null}];
+  assert.deepEqual(args,[indicesProfile().rootNames[0],'141','2']);return [{total:'0'}];
+ };
+ await indicesWindow.qualify(query,indicesManifest(),indicesProfile(),'synthetic');assert.equal(calls.length,5);
+ required=true;calls.length=0;await assert.rejects(indicesWindow.qualify(query,indicesManifest(),indicesProfile(),'synthetic'),/OMITTED_FIELD_REQUIRED/);assert.equal(calls.length,4);
+});
+
+async function completeIndicesFixture(failAt){
+ const m=indicesManifest(),p=indicesProfile(),bytes=Buffer.from('%PDF-discardable'),actions=[],adminOps=[],controlsEvents=[],source=indicesSource(),sourceBefore=JSON.stringify(source),history=require('../tools/e2e/tests/support/doc131-diagnostico.cjs');
+ const counts={plans:'0',lots:'0',roots:'0',documents:'0'};let published,correction,received=false;
+ const retained={original:{bytes_previstos:String(bytes.length),bytes_recibidos:String(bytes.length),contenido_hash:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),plan_valores_doc:JSON.stringify({MODELO:"MODELO'PRUEBA"}),nombre:m.originalName},detencion:0,correcciones:[],intentos:[],indicesCorrecciones:[],indicesVinculos:[]};
+ const view={lot:{revision:7},roots:[{raiz_id:'91'}],attempts:[]};
+ const controls={snapshotNombre:async()=>structuredClone({original:retained.original,detencion:retained.detencion,correcciones:retained.correcciones,intentos:retained.intentos}),snapshotIndices:async()=>structuredClone(retained),snapshot:async()=>structuredClone(view),verifyKnownDocument:async(v,r,ids,expected,technical,listingName)=>{actions.push('PHYSICAL_SELECT');assert.equal(r,'91');assert.equal(ids.DocumentoId,'20001');assert.equal(ids.InventarioId,'30001');assert.deepEqual(expected,p.expectations[0]);assert.equal(technical,m.correctedName);assert.equal(listingName,m.listingName);return {knownIdsVerified:true};}};
+ const admin={call:async(op,r)=>{adminOps.push(op);if(op==='ObtenerPerfil')return structuredClone(source);if(op==='ListarPerfiles')return {Total:0,Elementos:[]};if(op==='CrearPerfil')published={PerfilId:'35',AmbitoRef:'2',Revision:1,Activo:false,Version:{PerfilId:'35',VersionId:'57',Revision:1,Estado:'BORRADOR'}};
+  if(op==='GuardarBorrador'){published.Version.Configuracion=r.configuracion;published.Version.Reglas=r.reglas;published.Version.Revision++;}
+  if(op==='PublicarVersion')published.Version.Estado='PUBLICADA';if(op==='CambiarDisponibilidad')published.Activo=true;return structuredClone(published);
+ }};
+ const createDriver=(auth,live,scope,options={})=>({refreshToken:async()=>{},reopen:async()=>actions.push('REOPEN'),receive:async()=>{actions.push('RECEIVE');received=true;},pages:async(lot,type)=>type==='RAICES'?[{idCliente:'r1',recursoId:'91',revision:2}]:[{idCliente:'a1',recursoId:'4201',revision:5}],request:async(op,r)=>{
+  actions.push(op+(op==='AvanzarLote'?':'+r.fase:''));if(op===failAt||op==='AvanzarLote'&&r.fase===failAt)throw Error('DOC111_PLANNED_TEST_FAILURE');
+  options.onObservation?.({operation:op,httpStatus:200,ok:true,persistence:'REGISTRADO',operationId:op==='CorregirIndicesArchivo'?'1'.repeat(32):op==='AvanzarLote'&&r.fase==='ALMACENAR'?'2'.repeat(32):'3'.repeat(32)});
+  if(op==='AbrirImportacion')return {nivelRef:live.nivelRef};
+  if(op==='PrepararPlan'){counts.plans='1';assert.equal(r.archivos[0].nombre,m.originalName);return {planId:'122',revision:1,planHash:'b'.repeat(64),snapshot:{PerfilId:published.PerfilId,VersionId:live.versionId,Configuracion:published.Version.Configuracion,Reglas:published.Version.Reglas},resultado:{PuedeConfirmar:true,UnidadesElegibles:['r1'],Elementos:[{Ambito:'ARCHIVO',ArchivoIdCliente:'a1',NombreListadoDocumental:m.listingName}]}};}
+  if(op==='ConfirmarPlan'){counts.lots='1';return {loteId:'72'};}
+  if(op==='AvanzarLote'&&r.fase==='CREAR_EXPEDIENTE'){assert.ok(received);counts.roots='1';return {estado:'CONFIRMADO',expedienteId:'710',relacionNivelId:'810'};}
+  if(op==='AvanzarLote'&&r.fase==='MATERIALIZAR_VALORES')return {estado:'CONFIRMADO'};
+  if(op==='ConsultarCorreccionIndices'){indicesProtocol.assertScope(scope,r);return {loteId:'72',archivoId:'4201',nombreOriginal:m.originalName,nombreEfectivo:correction?m.correctedName:m.originalName,revisionArchivo:correction?6:5,revisionLote:correction?8:7,versionIndices:correction?1:0,versionNombre:correction?1:0,elegible:true,campos:[{destinoRef:'551',tipo:'TEXTO',valorHistorico:"MODELO'PRUEBA",valorEfectivo:correction?'MODELOPRUEBA':"MODELO'PRUEBA",longitudMaxima:60,capacidadHash:'c'.repeat(64)}],resultadoOperacion:correction};}
+  if(op==='CorregirIndicesArchivo'){
+   indicesProtocol.assertScope(scope,r,true);assert.equal(r.nombrePropuesto,m.correctedName);assert.equal(r.cambios[0].valorAnteriorEsperado,"MODELO'PRUEBA");
+   const name={LoteId:'72',ArchivoId:'4201',UsuarioRef:'141',AmbitoRef:'2',ClaveOperacion:'INDICES_'+'f'.repeat(56),Nombre:{Nombre:m.correctedName,Version:1,CamposNombre:[]}};
+   const overlay={Version:1,Valores:[{DestinoRef:'551',Valor:'MODELOPRUEBA',CapacidadHash:'c'.repeat(64)}]};
+   retained.correcciones.push({datos_doc:JSON.stringify(name)});retained.indicesCorrecciones.push({datos_doc:JSON.stringify({ClaveOperacion:r.claveOperacion,SolicitudHash:'f'.repeat(64),Indices:overlay,Nombre:name})});
+   correction={claveOperacion:r.claveOperacion,archivoId:'4201',versionIndices:1,versionNombre:1,revisionArchivo:6,revisionLote:8};return correction;
+  }
+  if(op==='AvanzarLote'&&r.fase==='ALMACENAR'){
+   assert.ok(correction);counts.documents='1';const attempt={intento_id:'180',archivo_id:'4201',fase:'ALMACENAR',estado:'CONFIRMADO'};view.attempts.push(attempt);retained.intentos.push(attempt);
+   retained.indicesVinculos.push({intento_id:'180',version:1,datos_doc:JSON.stringify({Indices:{Valores:[{DestinoRef:'551',Valor:'MODELOPRUEBA'}]}})});
+   return {loteId:'72',archivoId:'4201',estado:'CONFIRMADO',documentoId:'20001',inventarioId:'30001'};
+  }
+  if(op==='ConsultarDiagnosticosImportacion'){
+   history.assertScope(scope,r);if(r.antesDeId)return {disponible:true,elementos:[],siguienteCursor:null};
+   return {disponible:true,elementos:[{operacionId:r.operacionId,loteId:'72',archivoId:'4201',diagnosticoId:r.operacionId==='1'.repeat(32)?'901':'902',fase:r.operacionId==='1'.repeat(32)?'OPERATIVA':'ALMACENAMIENTO',certezaObservada:'CONFIRMADO'}],siguienteCursor:null,hastaId:'902'};
+  }
+  assert.fail('Unexpected operation '+op);
+ }});
+ const query=async(origin,sql,args)=>{assert.equal(origin,'RA');assert.match(sql,/^SELECT /);assert.deepEqual(args,['72']);return sql.includes('FROM ra_integracion_lote ')?[{solicitante_ref:'141',ambito_ref:'2',nivel_ref:'7'}]:[];};
+ const authorization={...grant(),indicesWindow:m.windowId};
+ const execute=()=>listing.runWindow({auth:{},profile:p,bytes,manifest:m,authorization,query,onControl:c=>controlsEvents.push(c),factories:{admin,createDriver,createSelectControls:()=>controls,createPlanControls:()=>({snapshot:async()=>({...counts}),verifyPlan:async(plan,request)=>{assert.equal(request.archivos.length,1);assert.equal(plan.snapshot.Reglas.length,6);assert.equal(plan.resultado.Elementos[0].NombreListadoDocumental,m.listingName);}})}});
+ let result,error;try{result=await execute();}catch(e){error=e;}assert.equal(JSON.stringify(source),sourceBefore);
+ return {result,error,actions,adminOps,controlsEvents,retained};
+}
+
+test('DOC132 indices: recorrido completo reutiliza recepción, corrección conjunta, guardado, historia y control físico',async()=>{
+ const f=await completeIndicesFixture();assert.ifError(f.error);const r=f.result;
+ for(const k of ['indicesCorrected','jointCorrection','singleWriter','historyRead','cursorVerified','reopenUnchanged','businessUnchanged','storageByIds','originalPreserved','sourceProfilePreserved'])assert.equal(r[k],true,k);
+ assert.equal(f.actions.filter(x=>x==='RECEIVE').length,1);assert.equal(f.actions.filter(x=>x==='CorregirIndicesArchivo').length,1);assert.equal(f.actions.filter(x=>x==='AvanzarLote:ALMACENAR').length,1);assert.equal(f.actions.filter(x=>x==='PHYSICAL_SELECT').length,1);assert.equal(f.actions.filter(x=>x==='ConsultarDiagnosticosImportacion').length,4);assert.equal(f.actions.includes('CorregirNombreArchivo'),false);assert.equal(f.actions.includes('ReconciliarRecurso'),false);
+ assert.deepEqual(f.controlsEvents.filter(c=>c.kind.endsWith('POSTFLIGHT')).map(c=>c.status),['COMPLETE','COMPLETE']);
+ const line=extra=>'DOC111_LISTING_RESULT='+JSON.stringify({...r,head:'e'.repeat(40),driverSha256:'c'.repeat(64),codeSha256:'b'.repeat(64),dllSha256:indicesManifest().dllSha256,budget:{http:200,select:130,sessions:1,stopped:false},...extra});assert.ok(listing.safeResult(line({}),indicesManifest()));for(const extra of [{indicesCorrected:false},{documents:2},{historyRead:false},{dllSha256:'0'.repeat(64)},{budget:null},{budget:{http:601,select:130,sessions:1,stopped:false}}])assert.equal(listing.safeResult(line(extra),indicesManifest()),null);
+});
+
+for(const step of ['CorregirIndicesArchivo','ALMACENAR'])test('DOC132 indices: primer fallo en '+step+' detiene sin retry ni historia',async()=>{
+ const f=await completeIndicesFixture(step);assert.equal(f.error?.message,'DOC111_PLANNED_TEST_FAILURE');assert.equal(f.result,undefined);assert.equal(f.actions.filter(x=>x===(step==='ALMACENAR'?'AvanzarLote:ALMACENAR':step)).length,1);assert.equal(f.actions.includes('ConsultarDiagnosticosImportacion'),false);assert.equal(f.actions.includes('ReconciliarRecurso'),false);if(step==='CorregirIndicesArchivo')assert.equal(f.actions.includes('AvanzarLote:ALMACENAR'),false);
+});
+
+test('DOC132 indices: falta de autorización exacta detiene antes de crear un perfil',async()=>{
+ await assert.rejects(listing.runWindow({auth:{},profile:indicesProfile(),bytes:Buffer.from('fixture'),manifest:indicesManifest(),authorization:grant(),query:()=>assert.fail('Unexpected SQL'),factories:{admin:{call:()=>assert.fail('Unexpected administration')}}}),/INDICES_AUTHORIZATION_REQUIRED/);
+});
+
+test('DOC132 indices: upload real admite comilla sólo en archivo, ventana y bytes autorizados',async()=>{
+ const requests=[],bytes=Buffer.from('%PDF-synthetic'),m=indicesManifest(),authorization={...grant(),indicesWindow:m.windowId,indicesUpload:{windowId:m.windowId,loteId:'72',archivoId:'4201',nombre:m.originalName,sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')}};
+ const auth={page:{locator:()=>({getAttribute:async()=>'synthetic'})},context:{request:{post:async(url,r)=>{requests.push(r);return {status:()=>200,json:async()=>({ok:true,datos:{loteId:'72',archivoId:'4201',estadoRecepcion:'RECIBIDO'}})};}}}};
+ const d=shared.createDriver(auth,indicesProfile(),authorization);await d.refreshToken();await d.receive('72',{recursoId:'4201'},bytes,m.originalName);assert.equal(requests.length,1);assert.equal(requests[0].multipart.file.name,m.originalName);assert.equal(requests[0].maxRetries,0);
+ for(const [lot,file,body] of [['73','4201',bytes],['72','4202',bytes],['72','4201',Buffer.from('OTHER')]])await assert.rejects(d.receive(lot,{recursoId:file},body,m.originalName),/UPLOAD_NAME_INVALID/);
+ delete authorization.indicesWindow;await assert.rejects(d.receive('72',{recursoId:'4201'},bytes,m.originalName),/UPLOAD_NAME_INVALID/);assert.equal(requests.length,1);
+});
+
+test('DOC132 indices: CLI existente valida sin consola y transmite permisos exactos al único hijo',async()=>{
+ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),folder=fs.mkdtempSync(path.join(os.tmpdir(),'doc132-indices-cli-'));
+ try{
+  const m=indicesManifest(),p=indicesProfile(),mFile=path.join(folder,'window.json'),pFile=path.join(folder,'profile.json');fs.writeFileSync(mFile,JSON.stringify(m));fs.writeFileSync(pFile,JSON.stringify(p));
+  const args=['--profile',pFile,'--scenario','EXPEDIENTE','--listing-profile',mFile];
+  await runner.main(['--check',...args],{requireInteractiveConsole:()=>assert.fail('Unexpected console')});
+  const fixture=await completeIndicesFixture();assert.ifError(fixture.error);let calls=0,childEnvironment,secretBag;
+  await runner.main(args,{requireInteractiveConsole:()=>{},collectConfirmation:async(bag,k,label)=>{bag[k]='true';if(k==='effects')assert.match(label,/corrección conjunta MODELO\/nombre/);},collectValue:async(bag,k)=>{secretBag=bag;bag[k]='SYNTHETIC_PRIVATE_SENTINEL';},runChild:async(exe,childArgs,cwd,env,options)=>{
+   calls++;childEnvironment=env;assert.equal(env.DOC111_AUTH_INDICES,'true');assert.equal(env.DOC111_AUTH_LISTING,'true');assert.equal(JSON.parse(env.DOC111_E2E_LISTING_PROFILE).version,5);assert.ok(childArgs.includes('--max-failures=1'));assert.ok(childArgs.includes('--retries=0'));
+   const result={...fixture.result,head:'f'.repeat(40),driverSha256:'e'.repeat(64),codeSha256:'c'.repeat(64),dllSha256:m.dllSha256,budget:{http:200,select:130,sessions:1,stopped:false}};
+   const output=options.redactOutput(['DOC111_LISTING_RESULT='+JSON.stringify(result),...['POSTFLIGHT','SOURCE_POSTFLIGHT'].map(kind=>'DOC111_LISTING_CONTROL='+JSON.stringify({windowId:m.windowId,kind,status:'COMPLETE'})),'SYNTHETIC_PRIVATE_SENTINEL'].join('\n'));assert.doesNotMatch(output,/SYNTHETIC_PRIVATE_SENTINEL/);return {code:0};
+  }});
+  assert.equal(calls,1);assert.equal(Object.keys(secretBag).length,0);assert.equal(Object.keys(childEnvironment).some(k=>k.startsWith('DOC111_')),false);
+ }finally{const resolved=path.resolve(folder);assert.equal(path.dirname(resolved).toLowerCase(),path.resolve(os.tmpdir()).toLowerCase());assert.ok(path.basename(resolved).startsWith('doc132-indices-cli-'));fs.rmSync(resolved,{recursive:true,force:true});}
+});
+
 test('DOC132 índices E2E: permiso exacto de ventana y solicitud antes de HTTP/SELECT',async()=>{
  const request=indicesCommand(),authorization=indicesGrant(request);let reads=0;
  indicesProtocol.assertScope(authorization,request,true);

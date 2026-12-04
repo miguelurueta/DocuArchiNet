@@ -17,9 +17,11 @@ function validateWindow(m,profile){
 }
 function assertScope(grant,request){
  const m=grant?.diagnosticWindow;
- const issueAuthorized=m?.issueKey==='DOC-131'||m?.issueKey==='DOC-132'&&m.version===3&&grant.listingWindow===m.windowId;
+ const issueAuthorized=m?.issueKey==='DOC-131'||m?.issueKey==='DOC-132'&&[3,4].includes(m.version)&&grant.listingWindow===m.windowId;
  check(grant?.environment===true&&grant.account===true&&grant.select===true&&grant.effects!==true&&grant.discardable!==true&&issueAuthorized&&/^[a-f0-9]{32}$/.test(m.windowId||''),'AUTHORIZATION_REQUIRED');
- check(request&&Object.keys(request).every(k=>['nivelRef','loteId','tipoRecurso','recursoId','operacionId','antesDeId','hastaId','tamanoPagina'].includes(k))&&request.nivelRef===m.nivelRef&&request.loteId===m.loteId&&request.tipoRecurso==='ARCHIVO'&&request.recursoId===m.archivoId&&[m.rechazoOperacionId,m.confirmacionOperacionId].includes(request.operacionId)&&request.tamanoPagina===1,'SCOPE_REQUIRED');
+ const operations=[m.version===4?m.correccionOperacionId:m.rechazoOperacionId,m.confirmacionOperacionId];
+ if(m.version===4)check(operations.every(v=>/^[a-f0-9]{32}$/.test(v||''))&&operations[0]!==operations[1],'SCOPE_REQUIRED');
+ check(request&&Object.keys(request).every(k=>['nivelRef','loteId','tipoRecurso','recursoId','operacionId','antesDeId','hastaId','tamanoPagina'].includes(k))&&request.nivelRef===m.nivelRef&&request.loteId===m.loteId&&request.tipoRecurso==='ARCHIVO'&&request.recursoId===m.archivoId&&operations.includes(request.operacionId)&&request.tamanoPagina===1,'SCOPE_REQUIRED');
  for(const key of ['antesDeId','hastaId'])if(request[key]!==undefined)check(id(request[key]),'CURSOR_INVALID');
  if(request.antesDeId!==undefined)check(request.hastaId!==undefined&&BigInt(request.antesDeId)<=BigInt(request.hastaId),'CURSOR_INVALID');
 }
@@ -39,6 +41,7 @@ async function proveExpectedStaleCorrection({driver,controls,correction,grant,ob
 async function runReadWindow({driver,query,manifest,profile,verifyReopen=true}){
  check(typeof verifyReopen==='boolean','REOPEN_OPTION_INVALID');
  if(manifest.version===3)validateWindow(manifest,profile);
+ if(manifest.version===4)check(manifest.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(manifest.windowId||'')&&profile.rootNames[0]==='DOC132I'+manifest.windowId.slice(0,12)&&['actorRef','ambitoRef','loteId','archivoId'].every(k=>id(manifest[k])),'FIXTURE_SCOPE_INVALID');
  const shape={nivelRef:profile.nivelRef,loteId:manifest.loteId,tipoRecurso:'ARCHIVO',recursoId:manifest.archivoId,tamanoPagina:1};
  const snapshot=async()=>{
   const out=[];
@@ -61,11 +64,13 @@ async function runReadWindow({driver,query,manifest,profile,verifyReopen=true}){
   const row=page.elementos[0];
   check(row.operacionId===operation&&row.loteId===manifest.loteId&&row.archivoId===manifest.archivoId&&id(row.diagnosticoId),'CORRELATION_INVALID');return {page,row};
  };
- const rejected=await read(manifest.rechazoOperacionId);
- check(rejected.row.clasificacion==='RECHAZO_CONOCIDO'&&rejected.row.certezaObservada===(manifest.version>=2?manifest.rechazoCerteza:'NO_INICIADO')&&(manifest.version<2||rejected.row.codigo===manifest.rechazoCodigo),'REJECTION_NOT_PROVEN');
+ const firstOperation=manifest.version===4?manifest.correccionOperacionId:manifest.rechazoOperacionId;
+ const rejected=await read(firstOperation);
+ if(manifest.version===4)check(rejected.row.fase==='OPERATIVA','CORRECTION_NOT_PROVEN');
+ else check(rejected.row.clasificacion==='RECHAZO_CONOCIDO'&&rejected.row.certezaObservada===(manifest.version>=2?manifest.rechazoCerteza:'NO_INICIADO')&&(manifest.version<2||rejected.row.codigo===manifest.rechazoCodigo),'REJECTION_NOT_PROVEN');
  if(manifest.version===3)check(rejected.row.codigo===manifest.expectedCause||rejected.row.incidencias?.some(i=>i.Codigo===manifest.expectedCause),'EXPECTED_CAUSE_NOT_PROVEN');
  if(verifyReopen){await driver.reopen(manifest.loteId);
- const reopened=await read(manifest.rechazoOperacionId);
+ const reopened=await read(firstOperation);
  check(JSON.stringify(rejected)===JSON.stringify(reopened),'REOPEN_CHANGED');}
  const confirmed=await read(manifest.confirmacionOperacionId);
  check(confirmed.row.fase==='ALMACENAMIENTO'&&confirmed.row.certezaObservada==='CONFIRMADO','CONFIRMATION_NOT_PROVEN');
