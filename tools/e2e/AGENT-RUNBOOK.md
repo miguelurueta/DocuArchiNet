@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: continuación125 detenida sin HTTP; nueva ventana requiere un plan — 2026-12-04
+
+c46b1c0785e1245759894063666d7a0b autorizada expresamente, CONSUMED_STOPPED sobree8ac7a6f:3SELECT/cero HTTP/sesiones de aplicación/efectos, secretos liberados; DOC132_RECEPTION_EXISTING_PLAN_NOT_REUSABLE antes de activar DLL/crear lote/recibir/almacenar. Definitivo1ecb1c7e intacto. **No repetir consola/concesión; no volver a ofrecer125 para esta prueba.** Header no capturado: no inventar subcausa retrospectiva. Configuración local sessionState.timeout10 y DuracionPlan derivada hacen inviable exigir15min remanentes. No modificar timeout ni vigencia para la E2E.
+
+Nuevo recorrido dcf1f5de1a76b9915122b327b95ff490 preparado SIN AUTORIZAR/EJECUTAR: perfil35/56 y dos PDFs existentes como fixture, raíz nueva, un plan nuevo preparado/confirmado en la misma ejecución, máximo un lote/expediente/documento y dos recepciones/un almacenamiento; cero correcciones/recuperaciones, A incierto preservado/B recibido. La concesión anterior era cero planes nuevos: se necesita autorización explícita para uno. Candidato temporal e04b66c6 compilado/ensayado sólo en .tmp; restauración600s/dos respaldos/ACL.179 pruebas locales PASS; guardia de reutilización distingue motivos cerrados futuros.17.4/18.20 abiertas,118/120. [Acta actualizada](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-recepcion-ventana-detenida-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: recepción detenida en comprobador/plan125; continuación propia preparada — 2026-12-04
 
 Ventana74c088c25f897d7cf131713b05c07c20 CONSUMED_STOPPED sobre89242e44:246HTTP/10SELECT/una sesión; referencia plan125, fallo local DOC132_RECEPTION_PLAN_CONFIGURATION_CHANGED antes de ConfirmarPlan. No recepción/expediente/almacenamiento/corrección/recuperación en el recorrido. DLL1ecb1c7e restaurada, secretos liberados. **No repetir consola/concesión.** Defecto por comparación sensible al orden de propiedades reproducido y corregido con equalProfileData existente; diferencias de valores siguen rechazando. La configuración real completa125 no quedó capturada: exige nueva lectura antes de inferir reutilización.

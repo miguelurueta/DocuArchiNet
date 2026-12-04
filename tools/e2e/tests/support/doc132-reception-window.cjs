@@ -63,6 +63,10 @@ async function runWindow({scope,profile,bytes,authorization,driver,controls,plan
 async function readReusablePlan({scope,query,plans,now=Date.now}){
  validateScope(scope);check(scope.existing,'EXISTING_PLAN_REQUIRED');
  const h=one(await query('RA',"SELECT p.estado,HEX(p.plan_hash) AS huella,DATE_FORMAT(p.expira_utc,'%Y-%m-%dT%H:%i:%sZ') AS expira_utc,(SELECT COUNT(*) FROM ra_integracion_lote l WHERE l.plan_id=p.plan_id) AS lots FROM ra_integracion_plan p WHERE p.plan_id=? AND p.usuario_ref=? AND p.ambito_ref=? AND p.nivel_ref=? AND p.version_id=? LIMIT 2",[scope.existing.planId,'141','2','7','56']));
- check(h.estado==='REVISABLE'&&String(h.lots)==='0'&&/^[a-f0-9]{64}$/i.test(h.huella||'')&&Date.parse(h.expira_utc)-now()>900000,'EXISTING_PLAN_NOT_REUSABLE');return plans.readExisting(scope.existing.planId,h.huella.toLowerCase());
+ check(h.estado==='REVISABLE','EXISTING_PLAN_NOT_REUSABLE_STATE');
+ check(String(h.lots)==='0','EXISTING_PLAN_NOT_REUSABLE_HAS_LOT');
+ check(/^[a-f0-9]{64}$/i.test(h.huella||''),'EXISTING_PLAN_NOT_REUSABLE_HASH');
+ const remaining=Date.parse(h.expira_utc)-now();check(Number.isFinite(remaining),'EXISTING_PLAN_NOT_REUSABLE_EXPIRY');check(remaining>0,'EXISTING_PLAN_NOT_REUSABLE_EXPIRED');check(remaining>900000,'EXISTING_PLAN_NOT_REUSABLE_SHORT_WINDOW');
+ return plans.readExisting(scope.existing.planId,h.huella.toLowerCase());
 }
 module.exports={validate,requireUncertain,runWindow,readReusablePlan};
