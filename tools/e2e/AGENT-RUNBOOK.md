@@ -2,6 +2,8 @@
 
 ## DOC132: reapertura por grabación140117, corrección conjunta — 2026-12-04
 
+Estado posterior: fuente7eb41ae1 guardada; contenido servido CSS/API/Vista/controlador comprobado por cuatro GET sin autenticación, HTTP200/hash idéntico. Activación DLL detenida antes de claim/respaldo/copia: list requests falla con hresult80004001; pool Started/un worker, no inferir ausencia de solicitudes. DLL526fa9d1/PDB972a3e39 intactos, candidato97671274/PDB4df79cf9 pendiente. Se solicitó autorización para pausa breve sólo de esta aplicación después de pausar importaciones; esperar respuesta, no detener pool completo ni repetir concesiones/efectos.125/126,20.6 abierta.
+
 Grabación de68/4141: nombre corregido rechazado por MODELO551; después MODELO corregido rechazado por NOMBRE sin causa legible y formulario amontonado. Reapertura20.1–20.6 bajo D-11/RQ-11. Causa interna cerrada del nombre preservada; editor en bloques, copia explícita de nombre vigente, foco correcto, ayuda/diagnóstico para confirmar ambos y caché CSS/API/Vista/controlador coherente. Base15Chromium/19nativos PASS; reproducción antes falla por causa/geometría/foco; después20Chromium/19nativos/base completa2/2/55regresiones cliente PASS. Build97671274/PDB4df79cf9 cero errores/mismas308 advertencias; DLL encontrada526fa9d1 intacta durante build.125/126,20.6 activación pendiente. No se ejecutó otra E2E real ni se mutó68/4141; no reusar70/71 ni las ventanas consumidas. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-grabacion140117-correccion-conjunta-20261204.md). Apartados inferiores históricos.
 
 ## DOC132: aceptación real17.4 PASS; no repetir lote71 — 2026-12-04
