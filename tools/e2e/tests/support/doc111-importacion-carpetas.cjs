@@ -239,9 +239,11 @@ function createDriver(auth, profile, authorization, options = {}) {
     const indicesScope=authorization.indicesCorrection;
     const indicesWait=['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)&&indicesScope?.issueKey==='DOC-132'&&authorization.indicesWindow===indicesScope.windowId&&authorization.listingWindow===indicesScope.windowId&&payload.loteId===indicesScope.loteId&&payload.archivoId===indicesScope.archivoId;
     const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    const receptionScope=authorization.receptionStorage;
+    const receptionStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&receptionScope?.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(receptionScope.windowId||'')&&authorization.receptionWindow===receptionScope.windowId&&payload.loteId===receptionScope.loteId&&payload.recursoId===receptionScope.archivoId;
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});

@@ -26,6 +26,10 @@ test.describe.configure({mode:'serial',retries:0,timeout:900000});
 for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) => {
   test.skip(process.env.DOC111_E2E_AUTHORIZED !== 'true' || process.env.DOC111_E2E_SCENARIO !== mode,
     'NO_EJECUTADO: requiere autorizacion DOC-111 especifica de ambiente, cuenta, efectos, descartables y SELECT.');
+  if(process.env.DOC132_RECEPTION_MANIFEST){
+    if(mode!=='EXPEDIENTE')throw Error('DOC132_RECEPTION_MODE_INVALID');
+    await require('./support/doc132-reception-host.cjs').runConfigured({browser});return;
+  }
   const authorization = Object.fromEntries(['environment','account','effects','discardable','select'].map(k => [k,process.env['DOC111_AUTH_' + k.toUpperCase()] === 'true']));
   let auth,peerAuth,stage='PRECHECK',nameProfile,budget,listingProfile;
   const historyText=process.env.DOC111_E2E_HISTORY_PROFILE;

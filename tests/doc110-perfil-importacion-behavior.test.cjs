@@ -12,7 +12,7 @@ function run(command, args, cwd = root) {
 function compiler(name) {
   return run('powershell.exe', ['-NoProfile','-Command',`(Get-Command ${name} -ErrorAction Stop).Source`]).trim();
 }
-function compileBehaviorHarness(directory) {
+function compileBehaviorHarness(directory, laboratory = {}) {
     const dll = path.join(directory, 'PerfilImportacion.dll');
     const exe = path.join(directory, 'PerfilImportacionTests.exe');
     const json = path.join(root, 'packages/Newtonsoft.Json.13.0.2/lib/net45/Newtonsoft.Json.dll');
@@ -177,11 +177,11 @@ End Namespace\n`);
     ];
     run(compiler('vbc.exe'), ['/nologo','/target:library','/optioncompare:Text',`/out:${dll}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Data.dll','/reference:System.Data.DataSetExtensions.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Web.Extensions.dll','/reference:System.Configuration.dll',
-      `/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${json}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`, ...source]);
+      `/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${json}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`, ...source, ...(laboratory.librarySources || [])]);
     fs.copyFileSync(json, path.join(directory, 'Newtonsoft.Json.dll'));
     fs.copyFileSync(path.join(root,'bin/MySql.Data.dll'), path.join(directory,'MySql.Data.dll'));
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
-    run(compiler('csc.exe'), ['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
+    run(compiler('csc.exe'), ['/nologo','/target:exe',...(laboratory.mainType ? ['/main:'+laboratory.mainType] : []),...(laboratory.testSources || []),`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
       'tests/ImportacionCarpetasNombreListadoBehaviorTests.cs','tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/ImportacionCarpetasCorreccionIndicesBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',
