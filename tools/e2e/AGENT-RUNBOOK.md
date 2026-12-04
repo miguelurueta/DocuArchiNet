@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: índices físicos y checkpoint PASS70/5156 — 2026-12-04
+
+Control SELECT `a091b5452646401f44eca2ae562452df` PASS sobre8c035318:41 SELECT/cero HTTP/sesión/efectos y secretos liberados. Documento5920/inventario27323/intento8017 único CONFIRMADO, lote/archivo COMPLETADO; corrección conjunta MODELO/nombre, valores físicos/relaciones por IDs, metadatos originales, historia SQL, publicaciones y estado sin cambios verificados. Catálogo real confirmó NOMBRE físico ausente; comprobador alineado con el contrato opcional del producto, sin DDL/actualización de datos.145 protocolos locales PASS; DLL4f0dae20 intacta.
+
+18.19 completada por cadena de ventanas con efecto único y prueba SELECT, sin reescribir los STOPPED anteriores. **No repetir corrección, ALMACENAR ni productor70/5156.** No atribuir a este control historia por API/cursor/reapertura ni comparación completa de objetos mutables de perfiles; latencia331,6s sigue pendiente.114/116;17.4 y18.20 abiertas, sin cierre/archivo. [Acta final y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-indices-validacion-final-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: checkpoint8017 confirmado;5920/27323 — 2026-12-04
 
 Control exclusivamente SELECT3bf07bcd92762fd26f65ed2d4eee1e7f CONSUMED_STOPPED sobre052a3806:19 SELECT, cero HTTP/sesión de aplicación/efectos y secretos liberados. Confirmó lote70/archivo5156 COMPLETADO, intento único8017 CONFIRMADO, documento5920/inventario27323, corrección conjunta/vínculo y metadatos del original. Se detuvo en el SELECT físico del gabinete; códigoDOC111_SELECT_FAILED, sin causa de columna preservada. No declarar PASS DA/historia/publicaciones ni volver a almacenar/corregir/recibir.
