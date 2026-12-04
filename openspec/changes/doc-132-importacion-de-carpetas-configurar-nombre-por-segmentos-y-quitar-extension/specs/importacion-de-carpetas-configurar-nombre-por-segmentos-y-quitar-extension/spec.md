@@ -255,6 +255,10 @@ El sistema SHALL admitir recibir un archivo pendiente de un lote independiente P
 
 El sistema SHALL permitir confirmar desde el mismo archivo recibido una corrección explícita, auditada y versionada de índices elegibles antes del primer efecto documental. Esta ampliación propuesta distingue la acción de Corregir nombre, preserva los valores históricos y liga la proyección efectiva a cada intento. Origen: D-11, RQ-11. No declara implementada esta capacidad ni autoriza aplicar su DDL o ejecutar E2E real.
 
+#### Scenario: Revalidación de esquema compatible con MySQL5.1 sin caché
+- **WHEN** se cargan las relaciones de control de nombre o índices para comprobar capacidad
+- **THEN** las lecturas de claves y reglas están acotadas al esquema/tablas, su composición conserva identidad/ordinales/referencias y el mismo validador completo; metadatos ausentes, incompatibles o duplicados no se aceptan, sin cachear ni retirar comprobaciones antes de reservar/confirmar/almacenar
+
 #### Scenario: Elegibilidad acreditada y consulta sin efectos
 - **WHEN** el propietario autorizado consulta un PDF íntegro RECIBIDO con valores fijados, expediente confirmado, efecto NO_INICIADO e historial sin inicio acreditado
 - **THEN** se presentan campos autorizados, valores históricos/efectivos, revisiones, versiones y causa de inelegibilidad sin escribir negocio, auditoría de corrección, reservas ni recuperaciones

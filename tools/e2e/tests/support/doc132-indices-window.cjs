@@ -179,4 +179,15 @@ async function verifyStoredSelect({manifest:m,profile,bytes,sourceBlueprint,auth
  check(equal(await controls.snapshot(e.loteId),view)&&equal(await controls.snapshotIndices(e.loteId,e.archivoId),retained),'READ_CHANGED_BUSINESS');
  return {status:'PASS',windowId:m.windowId,loteId:e.loteId,archivoId:e.archivoId,raizId:e.raizId,documentoId:stored.DocumentoId,inventarioId:stored.InventarioId,newEffects:0,checkpointVerified:true,singleWriter:true,jointCorrection:true,physicalIndicesVerified:true,originalMetadataPreserved:true,historyPersisted:true,publicationsVerified:true,businessUnchanged:true,applicationSession:false,apiHistoryRead:false,reopen:false};
 }
-module.exports={validateWindow,derive,qualify,correct,runWindow,safeResult,verifyStoredSelect,ORIGINAL,CORRECTED};
+async function measureStoredIndicesRead({manifest:m,profile,authorization,driver,controls,now=()=>require('node:perf_hooks').performance.now()}){
+ validateWindow(m,profile);const e=m.existing,request={loteId:e.loteId,archivoId:e.archivoId,claveOperacion:null};
+ check(m.version===6&&authorization?.effects===false&&authorization.discardable===false&&authorization.indicesCorrection?.write===false,'READ_AUTHORIZATION_REQUIRED');protocol.assertScope(authorization,request);
+ const before=await controls.snapshotIndices(e.loteId,e.archivoId),start=now();
+ const response=protocol.response(await driver.request('ConsultarCorreccionIndices',request),request),milliseconds=now()-start;
+ check(Number.isFinite(milliseconds)&&milliseconds>=0&&response.elegible===false&&response.versionIndices===1&&response.versionNombre===1&&response.nombreOriginal===m.originalName&&response.nombreEfectivo===m.correctedName,'READ_PERFORMANCE_RESULT_CHANGED');
+ const field=one(response.campos.filter(c=>c.destinoRef==='551')),record=JSON.parse(one(before.indicesCorrecciones).datos_doc),value=one(record.Indices.Valores.filter(v=>v.DestinoRef==='551'));
+ check(field.valorHistorico==="MODELO'PRUEBA"&&field.valorEfectivo==='MODELOPRUEBA'&&field.capacidadHash===value.CapacidadHash&&field.tipo==='TEXTO','READ_PERFORMANCE_CAPACITY_CHANGED');
+ check(equal(before,await controls.snapshotIndices(e.loteId,e.archivoId)),'READ_CHANGED_BUSINESS');
+ return {status:'PASS',windowId:m.windowId,loteId:e.loteId,archivoId:e.archivoId,milliseconds,requests:1,newEffects:0,versionIndices:1,versionNombre:1,correctedValueVerified:true,capacityVerified:true,businessUnchanged:true};
+}
+module.exports={validateWindow,derive,qualify,correct,runWindow,safeResult,verifyStoredSelect,measureStoredIndicesRead,ORIGINAL,CORRECTED};

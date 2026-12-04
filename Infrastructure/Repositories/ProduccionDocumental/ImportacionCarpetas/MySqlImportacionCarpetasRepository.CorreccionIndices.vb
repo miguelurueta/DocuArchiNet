@@ -131,7 +131,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim tablas = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasIndices & ")", New Object() {})
         Dim columnas = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasIndices & ")", New Object() {})
         Dim indices = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasIndices & ")", New Object() {})
-        Dim relaciones = LeerTablaConsulta(conexion, tx, "SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,k.ORDINAL_POSITION,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME IN (" & TablasIndices & ") AND k.REFERENCED_TABLE_NAME IS NOT NULL", New Object() {})
+        Dim relaciones = LeerRelacionesCorreccion(conexion, tx, TablasIndices)
         Return ValidarEsquemaIndices(tablas, columnas, indices, relaciones)
     End Function
 

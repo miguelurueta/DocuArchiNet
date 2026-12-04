@@ -219,8 +219,44 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim tablas = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasNombre & ")", New Object() {})
         Dim columnas = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasNombre & ")", New Object() {})
         Dim indices = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & TablasNombre & ")", New Object() {})
-        Dim relaciones = LeerTablaConsulta(conexion, tx, "SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.COLUMN_NAME,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,k.ORDINAL_POSITION,r.UPDATE_RULE,r.DELETE_RULE FROM information_schema.KEY_COLUMN_USAGE k INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME IN (" & TablasNombre & ") AND k.REFERENCED_TABLE_NAME IS NOT NULL", New Object() {})
+        Dim relaciones = LeerRelacionesCorreccion(conexion, tx, TablasNombre)
         Return ValidarEsquemaNombre(tablas, columnas, indices, relaciones)
+    End Function
+
+    Private Shared Function LeerRelacionesCorreccion(conexion As MySqlConnection, tx As MySqlTransaction, tablas As String) As DataTable
+        If tablas <> TablasNombre AndAlso tablas <> TablasIndices Then Throw New InvalidOperationException()
+        'MySQL5.1: mismo patrón acotado de LeerMetadatos; no cachear capacidad.
+        Dim claves = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,CONSTRAINT_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME,ORDINAL_POSITION,CONSTRAINT_SCHEMA FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (" & tablas & ") AND REFERENCED_TABLE_NAME IS NOT NULL", New Object() {})
+        Dim reglas = LeerTablaConsulta(conexion, tx, "SELECT TABLE_NAME,CONSTRAINT_NAME,CONSTRAINT_SCHEMA,UPDATE_RULE,DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME IN (" & tablas & ")", New Object() {})
+        Return ComponerRelacionesCorreccion(claves, reglas)
+    End Function
+
+    Friend Shared Function ComponerRelacionesCorreccion(claves As DataTable, reglas As DataTable) As DataTable
+        Dim identidad = New String() {"CONSTRAINT_SCHEMA", "TABLE_NAME", "CONSTRAINT_NAME"}
+        Dim camposClave = New String() {"TABLE_NAME", "CONSTRAINT_NAME", "COLUMN_NAME", "REFERENCED_TABLE_NAME", "REFERENCED_COLUMN_NAME", "ORDINAL_POSITION"}
+        Dim camposRegla = New String() {"UPDATE_RULE", "DELETE_RULE"}
+        If claves Is Nothing OrElse reglas Is Nothing OrElse Not camposClave.Concat(identidad).All(Function(n) claves.Columns.Contains(n)) OrElse Not camposRegla.Concat(identidad).All(Function(n) reglas.Columns.Contains(n)) Then Return Nothing
+        Dim resultado As New DataTable()
+        For Each campo In camposClave
+            resultado.Columns.Add(campo, claves.Columns(campo).DataType)
+        Next
+        For Each campo In camposRegla
+            resultado.Columns.Add(campo, reglas.Columns(campo).DataType)
+        Next
+        For Each clave As DataRow In claves.Rows
+            For Each regla As DataRow In reglas.Rows
+                If Not identidad.All(Function(n) Not clave.IsNull(n) AndAlso Not regla.IsNull(n) AndAlso String.Equals(Convert.ToString(clave(n), CultureInfo.InvariantCulture), Convert.ToString(regla(n), CultureInfo.InvariantCulture), StringComparison.Ordinal)) Then Continue For
+                Dim fila = resultado.NewRow()
+                For Each campo In camposClave
+                    fila(campo) = clave(campo)
+                Next
+                For Each campo In camposRegla
+                    fila(campo) = regla(campo)
+                Next
+                resultado.Rows.Add(fila)
+            Next
+        Next
+        Return resultado
     End Function
 
     Friend Shared Function ValidarEsquemaNombre(tablas As DataTable, columnas As DataTable, indices As DataTable, relaciones As DataTable) As Boolean
