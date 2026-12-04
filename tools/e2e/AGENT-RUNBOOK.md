@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: consulta real de índices680ms y catálogo optimizado — 2026-12-04
+
+Ventana ac2a7447f9eea7f3155e1f531edf41ba PASS sobre c92ebd09: una consulta de índices70/5156 en680,1664ms,244HTTP/13SELECT/una sesión, cero efectos nuevos y secretos liberados. Versiones1/1, MODELO corregido/capacidad/nombres y proyecciones SELECT antes/después sin cambios verificados. DLL1ecb1c7e activa con cuatro respaldos/ACL. Composición acotada de relaciones mantiene validadores/revalidaciones sin caché; medición previa13SELECT mostró mismos siete elementos y JOIN11,1/9,9s frente a lecturas separadas9,2/7,3ms.146 protocolos locales y base nativa/build PASS, mismas308 advertencias.
+
+**No repetir esta ventana ni corrección/ALMACENAR/productor70/5156.** No es benchmark de un nuevo almacenamiento ni aceptación17.4.118/120 tareas;17.4 requiere dos archivos/puerto real de pérdida de acuse interno todavía no preparado;18.20 sigue abierta. No usar pérdida al cliente como sustituto de INCIERTO duradero. [Acta, hashes y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-rendimiento-metadatos-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: índices físicos y checkpoint PASS70/5156 — 2026-12-04
 
 Control SELECT `a091b5452646401f44eca2ae562452df` PASS sobre8c035318:41 SELECT/cero HTTP/sesión/efectos y secretos liberados. Documento5920/inventario27323/intento8017 único CONFIRMADO, lote/archivo COMPLETADO; corrección conjunta MODELO/nombre, valores físicos/relaciones por IDs, metadatos originales, historia SQL, publicaciones y estado sin cambios verificados. Catálogo real confirmó NOMBRE físico ausente; comprobador alineado con el contrato opcional del producto, sin DDL/actualización de datos.145 protocolos locales PASS; DLL4f0dae20 intacta.
