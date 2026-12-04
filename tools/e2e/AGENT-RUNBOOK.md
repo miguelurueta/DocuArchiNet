@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: reserva corregida activa; continuación71 preparada sin autorización — 2026-12-04
+
+DLL definitiva9c265b51/PDB912a1a3d activos desde16:57:49Z sobreccff000b, cuatro respaldos/ACL y comprobación de IIS/pruebas/fuente limpia PASS; sin E2E/SQL/efectos durante activación. [Causa y activación](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-reserva-sin-correccion-20261204.md).
+
+Ventana4241d47b9bb5f9028b0f9345ce17d008 PREPARED_NOT_AUTHORIZED para71/94/5157/5158 existentes,35/56/cuenta141/empresa2. Cero planes/lotes/expedientes/recepción A/correcciones/recuperaciones nuevos; un ALMACENAR de A/un documento y una recepción B. Nuevo overlay retiene confirmación del verificador físico original, permite checkpoint V2 normal y prueba INCIERTO persistido más retorno duradero por evento antes de B. No reutilizar pérdida OBSERVAR/ventanas consumidas ni modificar guarda de escritor vivo.94 pruebas locales/build temporal a3553224/ensayo de restauración PASS sin IIS/SQL/negocio real; definitivo9c265b51 intacto. Necesita autorización propia de esa ejecución, primer fallo detiene/sin retry, máximos600HTTP/180SELECT/una sesión/15min y restauración600s.17.4/18.20 abiertas,118/120. [Alcance, guardas y evidencia](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-continuacion71-preparada-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: causa de reserva sin corrección reproducida y corregida localmente — 2026-12-04
 
 ReservarIntentoDocumental serializaba ambos IndicesAlmacenamiento aunque fueran Nothing; JToken.FromObject lanzó ArgumentNullException(o), reproducida nativamente antes del cambio. Comparación ahora explícita: ambos ausentes equivalentes, unilateral conflicto, presentes mismo JSON/huella. Misma validación al vincular; sin cambiar serializador global/SQL/tx/escritor.19 casos nativos de índices/base completa2/2/180 protocolos PASS; candidato9c265b51 compila aislado sin errores/mismas308 advertencias. DLL1ecb1c7e intacta durante build; activación separada de aceptación real.

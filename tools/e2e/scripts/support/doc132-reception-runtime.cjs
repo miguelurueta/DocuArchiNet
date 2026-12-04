@@ -6,7 +6,7 @@ const check=(v,c)=>{if(!v)throw Error('DOC132_RECEPTION_RUNTIME_'+c);},json=p=>J
 function load(file){
  const m=json(file);validateScope(m.scope);
  check(m.issueKey==='DOC-132'&&m.authorization===true&&m.runtimeActivationAuthorized===true&&m.effectsAuthorized===true&&m.maximumRuntimeSeconds===600&&m.runtimeRoot===ROOT,'AUTHORIZATION_REQUIRED');
- check(m.originalSha256==='1ecb1c7ea8eeeb80386474c9868befd846979cefc9fa78452d317694897b7969'&&/^[a-f0-9]{64}$/.test(m.candidateSha256)&&m.originalSha256!==m.candidateSha256,'BINARY_SCOPE_CHANGED');
+ check(m.originalSha256===(m.scope.continuation?'9c265b51a2dc2b5dd9d1ec929904b147eafffe07c59932568f434fddcb872bb9':'1ecb1c7ea8eeeb80386474c9868befd846979cefc9fa78452d317694897b7969')&&/^[a-f0-9]{64}$/.test(m.candidateSha256)&&m.originalSha256!==m.candidateSha256,'BINARY_SCOPE_CHANGED');
  for(const field of ['candidatePath','backupPath','reserveBackupPath','leaseJournal','buildResult','profilePath']){check(typeof m[field]==='string'&&path.isAbsolute(m[field]),'PATH_INVALID');const rel=path.relative(path.join(ROOT,'.tmp'),m[field]);check(rel&&!rel.startsWith('..')&&!path.isAbsolute(rel),'PATH_INVALID');}
  check(/^[a-f0-9]{40}$/.test(m.head||''),'SOURCE_CHANGED');
  check(new Set([m.candidatePath,m.backupPath,m.reserveBackupPath,m.leaseJournal]).size===4&&m.markerDirectory===path.join(ROOT,'App_Data','DOC132-RECEPTION-'+m.scope.windowId),'PATH_INVALID');

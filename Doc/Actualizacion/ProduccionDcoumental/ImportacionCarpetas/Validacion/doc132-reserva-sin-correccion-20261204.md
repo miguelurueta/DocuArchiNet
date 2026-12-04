@@ -29,6 +29,8 @@ Build completo aislado: cero errores, mismas308 advertencias por código/conteo.
 | DLL activa durante build |`1ecb1c7ea8eeeb80386474c9868befd846979cefc9fa78452d317694897b7969` |
 | Escritor protegido |`54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb` |
 
+Activación local completada el2026-12-04T16:57:49.030Z sobre commit ccff000b2e6c458bebd8b44e09938ca705776f26: DLL9c265b51/PDB912a1a3d, cuatro respaldos comprobados y ACL conservadas. Preflight de ubicación IIS, ausencia de solicitudes activas, fuente limpia, hashes y pruebas PASS. Diario excluido `.tmp/doc132-null-indices-20261204/activation-null-indices/deployment.json`, stage ACTIVE. No hubo HTTP autenticado, consultas SQL ni operaciones de negocio durante la activación; no acredita todavía17.4.
+
 ## Caracterización del fallo controlado de17.4
 
 La prueba nativa adicional ejecuta el protocolo V2 real con SQL/escritor dobles y distingue dos estados. Perder el acuse interno OBSERVAR devuelve INCIERTO al cliente pero deja lote/archivo/intento EN_CURSO; no genera la persistencia PENDIENTE_VERIFICACION que exige RQ-10. En cambio, el verificador existente devolviendo false después del retorno duradero permite registrar normalmente resultado INCIERTO: lote PENDIENTE_VERIFICACION, archivo/intento INCIERTO y un solo escritor, con OBSERVAR_RETORNO_DOCUMENTAL conservado.
