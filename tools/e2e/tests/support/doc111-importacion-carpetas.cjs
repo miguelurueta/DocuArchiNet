@@ -257,6 +257,9 @@ function createDriver(auth, profile, authorization, options = {}) {
       error.operation=operation;error.httpStatus=response.status();
       const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
       error.serverCode=codes.includes(body.codigo)?body.codigo:'NO_CLASIFICADO';
+      const operationId=body.diagnostico?.operacionId||body.operacionId;
+      if(/^[a-f0-9]{32}$/.test(operationId||''))error.operationId=operationId;
+      if(['REGISTRADO','NO_CONFIRMADO','NO_DISPONIBLE','NO_VINCULABLE'].includes(body.diagnostico?.estadoPersistencia))error.diagnosticPersistence=body.diagnostico.estadoPersistencia;
       throw error;
     }
     if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation))return require('./doc132-correccion-indices.cjs').response(body.datos,payload,operation==='CorregirIndicesArchivo');

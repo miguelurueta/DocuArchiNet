@@ -43,3 +43,8 @@ test('DOC132 recepción: plan existente requiere SELECT propio, hash, vigencia y
  assert.equal((await scenario.readReusablePlan({scope:f.scope,query,plans})).planId,'125');assert.equal(reads,1);
  for(const [change,reason]of [[{estado:'CONFIRMADO'},'STATE'],[{lots:'1'},'HAS_LOT'],[{huella:'bad'},'HASH'],[{expira_utc:'2020-01-01T00:00:00Z'},'EXPIRED'],[{expira_utc:'invalid'},'EXPIRY'],[{expira_utc:new Date(Date.now()+600000).toISOString()},'SHORT_WINDOW']]){const altered={...header,...change};await assert.rejects(scenario.readReusablePlan({scope:f.scope,query:async()=>[altered],plans}),new RegExp('EXISTING_PLAN_NOT_REUSABLE_'+reason+'$'));}assert.equal(reads,1);
 });
+test('DOC132 recepción: fallo del driver conserva referencia pública sin cuerpo, cookies o mensajes privados',async()=>{
+ const f=input(),privateSentinel='PRIVATE_TEST_PAYLOAD',auth={page:{locator:()=>({getAttribute:async()=>'synthetic'})},context:{request:{post:async()=>({status:()=>503,json:async()=>({ok:false,codigo:'CAPACIDAD_NO_DISPONIBLE',mensaje:privateSentinel,cookies:privateSentinel,diagnostico:{operacionId:'f'.repeat(32),estadoPersistencia:'REGISTRADO',private:privateSentinel}})})}}};
+ const driver=shared.createDriver(auth,f.profile,f.authorization);await driver.refreshToken();let error;try{await driver.request('AvanzarLote',{loteId:'71',recursoId:'5157',fase:'ALMACENAR',revisionEsperada:4,claveOperacion:'trace'});}catch(e){error=e;}
+ assert.equal(error.operation,'AvanzarLote');assert.equal(error.operationId,'f'.repeat(32));assert.equal(error.diagnosticPersistence,'REGISTRADO');assert.equal(error.serverCode,'CAPACIDAD_NO_DISPONIBLE');assert.doesNotMatch(JSON.stringify(error),new RegExp(privateSentinel));
+});

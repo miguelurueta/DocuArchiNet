@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: lote71 detenido antes de reserva; no repetir almacenamiento — 2026-12-04
+
+dcf1f5de1a76b9915122b327b95ff490 autorizada, CONSUMED_STOPPED sobre7bea54bd: plan126/lote71/raíz94/A5157/B5158;261HTTP/20SELECT/una sesión, ALMACENAR503/CAPACIDAD_NO_DISPONIBLE en632ms según IIS, sin retry. Recepción A/expediente/materialización200 y controles previos pasaron; B no se recibió. DLL definitiva1ecb1c7e restaurada/secretos liberados. No se ejecutó el corte deliberado del acuse ni existe claim del decorador.
+
+Lectura independiente6351d4785a91af7f2c0b50b409122709 PASS:8SELECT/cero HTTP/sesión/efectos, secretos liberados.71 EN_CURSO;5157 RECIBIDO/NO_INICIADO revisión4,5158 PENDIENTE/NO_INICIADO revisión1, ambos sin intento activo y cero ALMACENAR; sólo recepción8018 confirmada. Diagnóstico f1f4f8e42e21451684f8f865399e991a:CAPACIDAD_NO_DISPONIBLE/RECHAZO_CONOCIDO/NO_INICIADO/OPERACION_CONTROL_FALLIDA. Datos antes/después iguales, columna del listado varchar255/latin1/InnoDB compatible. **No repetir consola, crear otro lote, almacenar, recibir B ni recuperar71 para investigar.** No inferir la subcausa exacta: requiere aislar el control fallido antes de otra mutación.
+
+Host/driver E2E conservan ahora operación/fase/referencia pública/persistencia sin cuerpos o secretos;180 pruebas locales PASS. No cambia producto/SQL/DLL ni se reescriben resultados.17.4/18.20 abiertas,118/120. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-recepcion-lote71-control-previo-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: continuación125 detenida sin HTTP; nueva ventana requiere un plan — 2026-12-04
 
 c46b1c0785e1245759894063666d7a0b autorizada expresamente, CONSUMED_STOPPED sobree8ac7a6f:3SELECT/cero HTTP/sesiones de aplicación/efectos, secretos liberados; DOC132_RECEPTION_EXISTING_PLAN_NOT_REUSABLE antes de activar DLL/crear lote/recibir/almacenar. Definitivo1ecb1c7e intacto. **No repetir consola/concesión; no volver a ofrecer125 para esta prueba.** Header no capturado: no inventar subcausa retrospectiva. Configuración local sessionState.timeout10 y DuracionPlan derivada hacen inviable exigir15min remanentes. No modificar timeout ni vigencia para la E2E.
