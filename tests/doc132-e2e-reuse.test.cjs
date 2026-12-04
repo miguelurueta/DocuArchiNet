@@ -186,6 +186,29 @@ test('DOC132 indices: CLI de continuación transmite concesión adicional sin pr
  }finally{const resolved=path.resolve(folder);assert.equal(path.dirname(resolved).toLowerCase(),path.resolve(os.tmpdir()).toLowerCase());assert.ok(path.basename(resolved).startsWith('doc132-indices-cli-'));fs.rmSync(resolved,{recursive:true,force:true});}
 });
 
+async function storedSelectFixture({unconfirmed=false,badOriginal=false,missingHistory=false,businessChanged=false,writeGrant=false}={}){
+ const {m,p}=existingIndices(),e=m.existing,source=indicesSource(),wanted=indicesWindow.derive(source,m),bytes=Buffer.from('%PDF-select-only'),actions=[];
+ const stored={Estado:'CONFIRMADO',DocumentoId:'20001',InventarioId:'30001'},indices={Version:1,Valores:[{DestinoRef:'551',Valor:'MODELOPRUEBA',CapacidadHash:'c'.repeat(64)}]},name={ClaveOperacion:'INDICES_'+'f'.repeat(56),NombreOriginal:m.originalName,Nombre:{Version:1,Nombre:m.correctedName}};
+ const correction={LoteId:e.loteId,ArchivoId:e.archivoId,RaizId:e.raizId,PlanId:e.planId,Contexto:{UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7'},Indices:indices,VersionNombre:1,Nombre:name,SolicitudHash:'f'.repeat(64),Cambios:[{destinoRef:'551',valorAnteriorEsperado:"MODELO'PRUEBA",valorPropuesto:'MODELOPRUEBA'}]};
+ const retained={original:{contenido_hash:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),bytes_previstos:String(bytes.length),bytes_recibidos:String(bytes.length)},correcciones:[{datos_doc:JSON.stringify(name)}],indicesCorrecciones:[{datos_doc:JSON.stringify(correction)}],indicesVinculos:[{intento_id:'180',version:1,datos_doc:JSON.stringify({Indices:indices})}]};if(badOriginal)retained.original.contenido_hash='0'.repeat(64);
+ const view={lot:{plan_id:e.planId,estado:unconfirmed?'EN_CURSO':'COMPLETADO',detencion_solicitada:0,contexto_doc:JSON.stringify({UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7'}),config_doc:JSON.stringify({PerfilId:e.perfilId,VersionId:e.versionId,Configuracion:wanted.configuration,Reglas:wanted.rules})},roots:[{raiz_id:e.raizId,intento_activo_id:null,identidad_expediente_doc:JSON.stringify({ExpedienteId:'710'})}],files:[{archivo_id:e.archivoId,raiz_id:e.raizId,estado_recepcion:'RECIBIDO',estado_efecto:'COMPLETADO',intento_activo_id:null,resultado_doc:JSON.stringify(stored)}],attempts:[{intento_id:'180',archivo_id:e.archivoId,fase:'ALMACENAR',estado:'CONFIRMADO',fin_utc:'2026-12-04T11:55:33Z',evidencia_doc:JSON.stringify(stored)}]};let snapshots=0;
+ const controls={snapshot:async()=>{actions.push('SNAPSHOT');const value=structuredClone(view);if(businessChanged&&snapshots++)value.lot.detencion_solicitada=1;return value;},snapshotIndices:async()=>{actions.push('INDICES');return structuredClone(retained);},verifyKnownDocument:async(v,root,ids,expected,technical,listingName)=>{actions.push('PHYSICAL_SELECT');assert.equal(root,e.raizId);assert.equal(ids.DocumentoId,'20001');assert.deepEqual(expected,p.expectations[0]);assert.equal(technical,m.correctedName);assert.equal(listingName,m.listingName);return {knownIdsVerified:true};}};
+ const query=async(origin,sql,args)=>{actions.push('SELECT');assert.equal(origin,'RA');assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/INSERT|DELETE|UPDATE|FOR UPDATE|;/);
+  if(sql.includes('ra_integracion_diagnostico')){assert.deepEqual(args,['70','5156','141','2','7']);return missingHistory?[]:[{operacion_ref:'1'.repeat(32),fase:'OPERATIVA',certeza:'NO_INICIADO'},{operacion_ref:'2'.repeat(32),fase:'ALMACENAMIENTO',certeza:'CONFIRMADO'}];}
+  const original=args[0]==='54',versionId=original?'54':'56',perfilId=original?'29':'35',configuration=original?source.Version.Configuracion:wanted.configuration,rules=original?source.Version.Reglas:wanted.rules;
+  if(sql.includes('ra_integracion_perfil_version')){assert.deepEqual(args,[versionId,perfilId]);return [{version_id:versionId,perfil_id:perfilId,estado:'PUBLICADA',configuracion_doc:JSON.stringify(configuration)}];}
+  assert.match(sql,/ra_integracion_perfil_regla/);assert.deepEqual(args,[versionId]);return rules.map(r=>({regla_doc:JSON.stringify(r)}));
+ };
+ let result,error;try{result=await indicesWindow.verifyStoredSelect({manifest:m,profile:p,bytes,sourceBlueprint:source,authorization:{environment:true,account:true,select:true,effects:writeGrant,discardable:false,indicesReadWindow:m.windowId,indicesReadResource:{loteId:e.loteId,archivoId:e.archivoId}},query,factories:{createSelectControls:()=>controls}});}catch(e){error=e;}return {result,error,actions};
+}
+
+test('DOC132 indices: verificación SELECT reutiliza control físico e identifica el documento sin sesión ni efectos',async()=>{
+ const f=await storedSelectFixture();assert.ifError(f.error);assert.equal(f.result.newEffects,0);assert.equal(f.result.documentoId,'20001');assert.equal(f.result.inventarioId,'30001');for(const flag of ['checkpointVerified','singleWriter','jointCorrection','physicalIndicesVerified','originalMetadataPreserved','historyPersisted','publicationsVerified','businessUnchanged'])assert.equal(f.result[flag],true,flag);assert.equal(f.result.applicationSession,false);assert.equal(f.result.apiHistoryRead,false);assert.equal(f.result.reopen,false);assert.equal(f.actions.filter(a=>a==='PHYSICAL_SELECT').length,1);
+});
+for(const scenario of [{unconfirmed:true},{badOriginal:true},{missingHistory:true},{businessChanged:true},{writeGrant:true}])test('DOC132 indices: verificación SELECT rechaza '+JSON.stringify(scenario),async()=>{
+ const f=await storedSelectFixture(scenario);assert.ok(f.error);assert.equal(f.result,undefined);if(scenario.writeGrant)assert.deepEqual(f.actions,[]);if(scenario.unconfirmed||scenario.badOriginal)assert.equal(f.actions.includes('PHYSICAL_SELECT'),false);
+});
+
 test('DOC132 índices E2E: permiso exacto de ventana y solicitud antes de HTTP/SELECT',async()=>{
  const request=indicesCommand(),authorization=indicesGrant(request);let reads=0;
  indicesProtocol.assertScope(authorization,request,true);

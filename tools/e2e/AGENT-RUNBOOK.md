@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: documento añadido70/5156; no repetir escritor — 2026-12-04
+
+`36b19e9241cd52be74e08bfa99aa1b32` CONSUMED_STOPPED sobre983332be: una corrección conjunta confirmada y consultada en RA, documentos917→918, cero nuevos planes/lotes/expedientes/recepciones.250HTTP/54SELECT/una sesión; POSTFLIGHT COMPLETE/SOURCE_POSTFLIGHT FAILED, secretos liberados. Una solicitud ALMACENAR terminó331605ms/IIS200/Win32=64 tras límite cliente180000ms. La lectura de perfil posterior también perdió su entrega. No hay PASS global ni IDs documentales/checkpoint/valor DA final acreditados todavía.
+
+**No repetir ALMACENAR, corrección, productor ni consola sobre70/5156.** Se prepara exclusivamente un control SELECT90/10min, cero HTTP/sesiones de aplicación/efectos, con autorización y credenciales de lectura propias. Reutiliza controles DOC111/DOC117 para identificar documento/intento por IDs, comprobar índices/originales/historia/publicaciones y estado sin cambio; si el checkpoint no está confirmado, detener sin recuperación automática.130 protocolos locales PASS;113/116,18.19 y17.4 abiertas. [Acta y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-indices-almacenamiento-acuse-pendiente-20261204.md). La latencia de almacenamiento sigue pendiente de caracterización; no ampliar otra vez la espera ni fabricar aceptación. Apartados inferiores históricos.
+
 ## DOC132: índices, ventana consumida70/5156 — 2026-12-03
 
 `1ff025d7f36241bd6c0aeddc54cbbfe2` CONSUMED_STOPPED sobre5a142011; perfil35/publicación56/plan124/lote70/raíz93/archivo5156.266HTTP/28SELECT/una sesión; POSTFLIGHT/SOURCE_POSTFLIGHT COMPLETE, documentos917→917 y secretos liberados. Consulta de índices31303ms con límite cliente30000ms; IIS200/Win32=64; no se llegó a corrección/almacenamiento. No repetir productor, recepción ni consola. [Acta y continuación preparada](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-indices-ventana-detenida-20261203.md).
