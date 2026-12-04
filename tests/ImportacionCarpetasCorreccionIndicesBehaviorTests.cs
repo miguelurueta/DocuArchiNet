@@ -65,6 +65,43 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 Check(PerfilImportacionJson.Escribir(original)==PerfilImportacionJson.Escribir(ProyeccionValoresAlmacenamientoImportacion.Valores(file)),"historical projection changed");
             }
         });
+        run("reservation_without_correction_keeps_hash_and_never_serializes_null",()=>{
+            using(var f=new DocumentAdapterFixture()){
+                var file=IndicesFile(f);var hash=new string('b',64);var before=PerfilImportacionJson.Escribir(file);
+                var request=new ReclamacionImportacionCarpetas{SolicitudHash=hash};
+                RepositoryHelper("ValidarIndicesReserva",file,request,hash);
+                RepositoryHelper("VincularIndicesReserva",null,null,file,"50",request);
+                Check(before==PerfilImportacionJson.Escribir(file)&&f.Writers==0&&f.Checkpoints==0,"historical reservation mutated state or invoked writer");
+                Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("ValidarIndicesReserva",file,new ReclamacionImportacionCarpetas{SolicitudHash=new string('c',64)},hash));
+            }
+        });
+        run("reservation_rejects_one_sided_or_changed_correction_before_sql",()=>{
+            using(var f=new DocumentAdapterFixture()){
+                var file=IndicesFile(f);var indices=IndicesCreate(file,"MODELOPRUEBA");var hash=new string('b',64);
+                Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("ValidarIndicesReserva",file,new ReclamacionImportacionCarpetas{IndicesAlmacenamiento=indices,SolicitudHash=hash},hash));
+                file.IndicesAlmacenamiento=indices;var request=new ReclamacionImportacionCarpetas{SolicitudHash=CorreccionIndicesImportacion.HashReclamacion(file,hash)};
+                Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("ValidarIndicesReserva",file,request,hash));
+                Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("VincularIndicesReserva",null,null,file,"50",request));
+                request.IndicesAlmacenamiento=PerfilImportacionJson.Leer<IndicesAlmacenamientoImportacion>(PerfilImportacionJson.Escribir(indices));
+                RepositoryHelper("ValidarIndicesReserva",file,request,hash);
+                request.IndicesAlmacenamiento.Version++;
+                Rejected("CONFLICTO_REVISION",()=>RepositoryHelper("ValidarIndicesReserva",file,request,hash));
+                Check(f.Writers==0&&f.Checkpoints==0,"mismatched correction reached a writer/checkpoint");
+            }
+        });
+        run("reception_fixture_requires_persisted_uncertainty_after_observed_return",()=>{
+            using(var f=new SqlV2Fixture()){
+                f.LostResponseStep="OBSERVAR";
+                var result=RunBinding(f,StorageV2Binding(f.Flow.Adapter,f.Protocol,(ctx,id)=>ReceiptClone(f.State.Lot)));
+                Check(result.Estado=="INCIERTO"&&f.Flow.Writers==1&&f.State.Lot.Estado=="EN_CURSO"&&f.State.File.EstadoEfecto=="EN_CURSO"&&f.State.Attempt.Estado=="EN_CURSO","lost internal observation ack fabricated persisted uncertainty");
+            }
+            using(var f=new SqlV2Fixture()){
+                f.Flow.Mode="verify_false";
+                var result=RunBinding(f,StorageV2Binding(f.Flow.Adapter,f.Protocol,(ctx,id)=>ReceiptClone(f.State.Lot)));
+                Check(result.Estado=="INCIERTO"&&f.Flow.Writers==1&&f.State.Lot.Estado=="PENDIENTE_VERIFICACION"&&f.State.File.EstadoEfecto=="INCIERTO"&&f.State.Attempt.Estado=="INCIERTO","withheld confirmation did not persist the reception fixture state");
+                Check(f.State.Journal.Rows.Cast<DataRow>().Count(r=>(string)r["accion"]=="OBSERVAR_RETORNO_DOCUMENTAL")==1,"persisted uncertainty lost durable return evidence");
+            }
+        });
         run("canonical_request_hash_orders_changes_but_keeps_values",()=>{
             var request=IndicesRequest();var context=new ContextoImportacionCarpetas{UsuarioRef="1",AmbitoRef="2",NivelRef="3",SelloDestino="destino"};
             request.cambios.Add(new CambioIndiceImportacion{capacidadEsperada=new string('c',64),destinoRef="99",valorAnteriorEsperado="previo",valorPropuesto="Órdenes"});

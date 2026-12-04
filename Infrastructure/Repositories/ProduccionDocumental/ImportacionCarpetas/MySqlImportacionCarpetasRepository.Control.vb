@@ -82,7 +82,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                               CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
                               If Not NombreListadoDocumentalImportacion.MismoObjetivo(archivo.ObjetivoNombreListado, solicitud.ObjetivoNombreListado) Then Throw ConflictoOperacion()
                               If archivo.ObjetivoNombreListado IsNot Nothing AndAlso hashSinIndices <> NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash) Then Throw ConflictoOperacion()
-                              If PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento) <> PerfilImportacionJson.Escribir(solicitud.IndicesAlmacenamiento) OrElse CorreccionIndicesImportacion.HashReclamacion(archivo, hashSinIndices) <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
+                              ValidarIndicesReserva(archivo, solicitud, hashSinIndices)
                           End If
                           If archivo IsNot Nothing AndAlso lote.ControlArchivos IsNot Nothing Then
                               VerificarArchivoFocal(conexion, tx, lote, raiz, archivo)

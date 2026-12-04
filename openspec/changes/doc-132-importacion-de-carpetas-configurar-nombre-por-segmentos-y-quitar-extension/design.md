@@ -214,6 +214,8 @@ Preparación de17.4 del2026-12-04: reutilizar el decorador nativo de prueba `Doc
 
 ## D-11 — Corrección explícita de índices antes del almacenamiento
 
+Revisión posterior del2026-12-04, D-10/RQ-10 y D-11/RQ-11: reproducida la reserva sin corrección que intentaba serializar Nothing. La comparación debe tratar explícitamente ausencia de ambos, rechazar presencia unilateral y mantener JSON/huella exactos para correcciones presentes, sin modificar el serializador global. La caracterización nativa también demuestra que pérdida del acuse OBSERVAR mantiene EN_CURSO persistido;17.4 exige una incertidumbre persistida y deberá utilizar el verificador existente sin confirmación, conservando el retorno y dejando registrar el resultado INCIERTO. El binding de laboratorio de esa variante todavía no está implementado ni autorizado. No modificar la guarda de escritor vivo para acomodar el escenario anterior. Evidencia doc132-reserva-sin-correccion-20261204.md.
+
 Origen: D-11, RQ-11; amplía D-04/RQ-04, D-06/RQ-06 y D-08/RQ-08. Propuesta técnica de la tarea18.1 sobre afb9a42a, preparada al retomar DOC-132 el2026-12-03. No está implementada ni acredita DDL, despliegue o aceptación real. El usuario había solicitado registrar la corrección como tarea y proteger el contrato actual con un test; esa caracterización16/16 conserva su alcance. Los apartados históricos que indican índices intactos/sin DDL describen la composición del nombre y las entregas anteriores; esta ampliación propone una excepción explícita únicamente para valores de índices elegibles antes del escritor. No amplía la excepción del Catch compartido.
 
 ### Fronteras inspeccionadas y archivos propuestos

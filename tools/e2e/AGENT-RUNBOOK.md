@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: causa de reserva sin corrección reproducida y corregida localmente — 2026-12-04
+
+ReservarIntentoDocumental serializaba ambos IndicesAlmacenamiento aunque fueran Nothing; JToken.FromObject lanzó ArgumentNullException(o), reproducida nativamente antes del cambio. Comparación ahora explícita: ambos ausentes equivalentes, unilateral conflicto, presentes mismo JSON/huella. Misma validación al vincular; sin cambiar serializador global/SQL/tx/escritor.19 casos nativos de índices/base completa2/2/180 protocolos PASS; candidato9c265b51 compila aislado sin errores/mismas308 advertencias. DLL1ecb1c7e intacta durante build; activación separada de aceptación real.
+
+Caracterización adicional: perder el acuse interno OBSERVAR deja lote/archivo/intento EN_CURSO; no produce el PENDIENTE_VERIFICACION de17.4. Verificador existente sin confirmación sí persiste ese estado con un escritor y retorno duradero. **No relanzar el guion anterior ni modificar la guarda de escritor vivo para adaptarla.** Falta preparar binding temporal de confirmación retenida y concesión propia de continuidad71/5157/5158; cero nuevos lotes/planes/expedientes/recepción A/correcciones/recuperaciones.17.4/18.20 siguen abiertas,118/120. [Causa, corrección y pruebas](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-reserva-sin-correccion-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: lote71 detenido antes de reserva; no repetir almacenamiento — 2026-12-04
 
 dcf1f5de1a76b9915122b327b95ff490 autorizada, CONSUMED_STOPPED sobre7bea54bd: plan126/lote71/raíz94/A5157/B5158;261HTTP/20SELECT/una sesión, ALMACENAR503/CAPACIDAD_NO_DISPONIBLE en632ms según IIS, sin retry. Recepción A/expediente/materialización200 y controles previos pasaron; B no se recibió. DLL definitiva1ecb1c7e restaurada/secretos liberados. No se ejecutó el corte deliberado del acuse ni existe claim del decorador.

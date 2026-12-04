@@ -186,12 +186,22 @@ Public Partial Class MySqlImportacionCarpetasRepository
         CorreccionIndicesImportacion.ValidarVinculo(archivo, v)
     End Sub
 
+    Friend Shared Sub ValidarIndicesReserva(archivo As ArchivoImportacionCarpetas, solicitud As ReclamacionImportacionCarpetas, hashSinIndices As String)
+        If Not MismosIndicesReserva(archivo.IndicesAlmacenamiento, solicitud.IndicesAlmacenamiento) OrElse CorreccionIndicesImportacion.HashReclamacion(archivo, hashSinIndices) <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
+    End Sub
+
+    Private Shared Function MismosIndicesReserva(archivo As IndicesAlmacenamientoImportacion, solicitud As IndicesAlmacenamientoImportacion) As Boolean
+        'La ausencia de corrección es histórica; Escribir exige un objeto no nulo.
+        If archivo Is Nothing OrElse solicitud Is Nothing Then Return archivo Is Nothing AndAlso solicitud Is Nothing
+        Return String.Equals(PerfilImportacionJson.Escribir(archivo), PerfilImportacionJson.Escribir(solicitud), StringComparison.Ordinal)
+    End Function
+
     Private Shared Sub VincularIndicesReserva(conexion As MySqlConnection, tx As MySqlTransaction, archivo As ArchivoImportacionCarpetas, intentoId As String, solicitud As ReclamacionImportacionCarpetas)
         If archivo.IndicesAlmacenamiento Is Nothing Then
             If solicitud.IndicesAlmacenamiento IsNot Nothing OrElse solicitud.SolicitudIndicesBaseHash IsNot Nothing Then Throw ConflictoOperacion()
             Return
         End If
-        If PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento) <> PerfilImportacionJson.Escribir(solicitud.IndicesAlmacenamiento) Then Throw ConflictoOperacion()
+        If Not MismosIndicesReserva(archivo.IndicesAlmacenamiento, solicitud.IndicesAlmacenamiento) Then Throw ConflictoOperacion()
         Dim vinculo = CorreccionIndicesImportacion.CrearVinculo(archivo, intentoId, solicitud.SolicitudIndicesBaseHash)
         If vinculo.SolicitudHash <> solicitud.SolicitudHash Then Throw ConflictoOperacion()
         Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento_indice (intento_id,archivo_id,version,datos_doc,huella) VALUES (@intento,@archivo,@version,@doc,@huella)", "@intento", IdOperacion(intentoId), "@archivo", IdOperacion(archivo.ArchivoId), "@version", vinculo.Indices.Version, "@doc", PerfilImportacionJson.Escribir(vinculo), "@huella", BytesHuella(vinculo.Huella))
