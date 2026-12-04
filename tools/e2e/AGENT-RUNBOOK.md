@@ -1,5 +1,9 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC132: aceptación real17.4 PASS; no repetir lote71 — 2026-12-04
+
+4241d47b9bb5f9028b0f9345ce17d008 CONSUMED_PASS sobre78730b7f: IIS local/cuenta141/empresa2, lote71/A5157/B5158 existentes. Un almacenamiento de A/documento5921/inventario27324/intento8020, una recepción B; cero nuevos planes/lotes/expedientes/recepción A/correcciones/recuperaciones. A quedó INCIERTO y lote PENDIENTE_VERIFICACION por confirmación retenida tras verificador real true; retorno duradero/documento físico comprobados antes de B y A/raíz/índices/historia intactos después. B RECIBIDO/NO_INICIADO sin escritor.252HTTP/119SELECT/una sesión, ningún fallo inesperado/retry, secretos liberados; definitivo9c265b51 restaurado, PDB/escritor intactos y dos respaldos comprobados. **No relanzar consola/concesión ni almacenar/recibir/recuperar71/5157 para repetir la prueba.** La incertidumbre es el estado deliberado del ensayo, no una solicitud de recuperación.17.4 y18.20 completadas,120/120; OpenSpec estricto/refinement15/15 PASS, sin archivo ni cierre Jira automático. [Aceptación, matriz RQ-11 y límites](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-aceptacion-final-20261204.md). Apartados inferiores históricos.
+
 ## DOC132: reserva corregida activa; continuación71 preparada sin autorización — 2026-12-04
 
 DLL definitiva9c265b51/PDB912a1a3d activos desde16:57:49Z sobreccff000b, cuatro respaldos/ACL y comprobación de IIS/pruebas/fuente limpia PASS; sin E2E/SQL/efectos durante activación. [Causa y activación](../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/doc132-reserva-sin-correccion-20261204.md).
