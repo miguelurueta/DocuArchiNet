@@ -92,6 +92,7 @@ Public NotInheritable Class CorreccionNombreImportacion
         If archivo Is Nothing Then Return Nothing
         Dim copia = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(PerfilImportacionJson.Escribir(archivo))
         If archivo.NombreAlmacenamiento IsNot Nothing Then copia.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento))
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then copia.IndicesAlmacenamiento = PerfilImportacionJson.Leer(Of IndicesAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento))
         Return copia
     End Function
 

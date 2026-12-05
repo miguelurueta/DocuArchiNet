@@ -95,6 +95,16 @@ Public Class ServicioPreparacionImportacion
                 Dim salida = resultadosArchivo(archivo.RaizIdCliente & ":" & archivo.IdCliente)
                 Dim documento As New ValoresElementoImportacion With {.Ambito = "ARCHIVO", .RaizIdCliente = raiz.IdCliente, .ArchivoIdCliente = archivo.IdCliente, .Valores = salida.Valores}
                 resultado.Elementos.Add(documento)
+                If snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                    Try
+                        documento.NombreListadoDocumental = ResolvedorNombreListadoDocumental.Resolver(archivo.Nombre, snapshot.Configuracion.NombreListadoDocumental)
+                        Dim capacidad = TryCast(_catalogos, ICapacidadNombreListadoOperativa)
+                        If capacidad Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede comprobar el destino del nombre del listado documental.")
+                        AgregarIncidencias(resultado, documento, capacidad.ValidarNombreListadoOperativo(contexto, snapshot.Configuracion, documento.NombreListadoDocumental))
+                    Catch ex As PerfilImportacionException
+                        AgregarIncidencias(resultado, documento, New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("NombreListadoDocumental", ex.Codigo, ex.Message)})
+                    End Try
+                End If
                 AgregarIncidencias(resultado, documento, salida.Incidencias)
                 AgregarIncidencias(resultado, documento, _catalogos.ValidarValoresOperativos(contexto, snapshot.Configuracion, documento.Valores))
                 Dim extension = IO.Path.GetExtension(archivo.Nombre).TrimStart("."c).ToLowerInvariant()

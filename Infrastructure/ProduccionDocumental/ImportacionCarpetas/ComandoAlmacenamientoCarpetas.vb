@@ -10,7 +10,9 @@ Imports System.Text.RegularExpressions
 'Comando inmutable del archivo reclamado; no resuelve fuentes ni usa Session.
 Public NotInheritable Class ComandoAlmacenamientoCarpetas
     Private ReadOnly _contexto As String, _raiz As String, _archivo As String, _snapshot As String, _intento As String
+    Private ReadOnly _indicesAlmacenamiento As String
     Private ReadOnly _nombreAlmacenamiento As String
+    Private ReadOnly _objetivoNombreListado As String
     Public Const ClaseDocumentoNombre As String = "DOCUMENTO ELECTRONICO"
     Public ReadOnly Property EsVerificacion As Boolean
     Public ReadOnly Property Contexto As ContextoImportacionCarpetas
@@ -27,6 +29,8 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         Get
             Dim copia = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(_archivo)
             If _nombreAlmacenamiento IsNot Nothing Then copia.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(_nombreAlmacenamiento)
+            If _objetivoNombreListado IsNot Nothing Then copia.ObjetivoNombreListado = PerfilImportacionJson.Leer(Of ObjetivoNombreListadoDocumental)(_objetivoNombreListado)
+            If _indicesAlmacenamiento IsNot Nothing Then copia.IndicesAlmacenamiento = PerfilImportacionJson.Leer(Of IndicesAlmacenamientoImportacion)(_indicesAlmacenamiento)
             Return copia
         End Get
     End Property
@@ -40,9 +44,14 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
             Return CorreccionNombreImportacion.NombreEfectivo(Archivo)
         End Get
     End Property
+    Public ReadOnly Property NombreListadoDocumental As String
+        Get
+            Return If(_objetivoNombreListado Is Nothing, Nothing, Archivo.ObjetivoNombreListado.Valor)
+        End Get
+    End Property
     Public ReadOnly Property ValoresAlmacenamiento As List(Of ValorReglaPerfilImportacion)
         Get
-            Return CorreccionNombreImportacion.ValoresAlmacenamiento(Archivo)
+            Return ProyeccionValoresAlmacenamientoImportacion.Valores(Archivo)
         End Get
     End Property
     Public ReadOnly Property Intento As IntentoImportacionCarpetas
@@ -59,7 +68,13 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         EsVerificacion = verificacion
         _contexto = PerfilImportacionJson.Escribir(contexto) : _raiz = PerfilImportacionJson.Escribir(raiz)
         _archivo = PerfilImportacionJson.Escribir(archivo) : _snapshot = PerfilImportacionJson.Escribir(snapshot) : _intento = PerfilImportacionJson.Escribir(intento)
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then
+            CorreccionIndicesImportacion.Validar(archivo, archivo.IndicesAlmacenamiento)
+            _indicesAlmacenamiento = PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento)
+        End If
         If archivo.NombreAlmacenamiento IsNot Nothing Then _nombreAlmacenamiento = PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento)
+        NombreListadoDocumentalImportacion.ValidarVinculo(archivo.ObjetivoNombreListado, contexto, snapshot, raiz, archivo)
+        If archivo.ObjetivoNombreListado IsNot Nothing Then _objetivoNombreListado = PerfilImportacionJson.Escribir(archivo.ObjetivoNombreListado)
     End Sub
     Public Shared Function Preparar(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas) As ComandoAlmacenamientoCarpetas
         Return Componer(contexto, raiz, archivo, snapshot, intento, False)
@@ -75,7 +90,11 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If intento Is Nothing OrElse archivo Is Nothing OrElse prueba.Inicio.IntentoId <> intento.IntentoId OrElse prueba.Inicio.LoteId <> intento.LoteId OrElse prueba.Inicio.RaizId <> intento.RaizId OrElse prueba.Inicio.ArchivoId <> archivo.ArchivoId Then Throw Fallo()
         Return Componer(contexto, raiz, archivo, snapshot, intento, True, False, True)
     End Function
-    Private Shared Function Componer(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, verificacion As Boolean, Optional final As Boolean = False, Optional recuperacionV2 As Boolean = False) As ComandoAlmacenamientoCarpetas
+    Friend Shared Function PrepararNombreListadoConfirmado(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas) As ComandoAlmacenamientoCarpetas
+        If archivo Is Nothing OrElse archivo.ObjetivoNombreListado Is Nothing Then Throw Fallo()
+        Return Componer(contexto, raiz, archivo, snapshot, intento, True, True, False, True)
+    End Function
+    Private Shared Function Componer(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, verificacion As Boolean, Optional final As Boolean = False, Optional recuperacionV2 As Boolean = False, Optional pendienteConsolidacion As Boolean = False) As ComandoAlmacenamientoCarpetas
         If contexto Is Nothing OrElse Not contexto.PuedeImportar OrElse raiz Is Nothing OrElse archivo Is Nothing OrElse snapshot Is Nothing OrElse intento Is Nothing Then Throw Fallo()
         For Each referencia In New String() {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, raiz.LoteId, raiz.RaizId, archivo.ArchivoId, intento.IntentoId}
             ComandoCreacionExpedienteImportacion.EnteroLegacy(referencia)
@@ -87,7 +106,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         ComandoCreacionExpedienteImportacion.EnteroLegacy(identidad.RelacionNivelId)
         If intento.Fase <> "ALMACENAR" OrElse intento.LoteId <> raiz.LoteId OrElse intento.RaizId <> raiz.RaizId OrElse intento.ArchivoId <> archivo.ArchivoId OrElse archivo.RaizId <> raiz.RaizId OrElse archivo.EstadoRecepcion <> "RECIBIDO" OrElse archivo.Revision = 0 OrElse archivo.Revision >= UInteger.MaxValue - 1UI Then Throw Fallo()
         If final Then
-            If Not verificacion OrElse raiz.Estado <> "COMPLETADA" OrElse archivo.EstadoEfecto <> "COMPLETADO" OrElse archivo.IntentoActivoId IsNot Nothing OrElse intento.Estado <> "CONFIRMADO" OrElse String.IsNullOrEmpty(intento.FinUtc) OrElse intento.EsNuevaReserva OrElse intento.Resultado Is Nothing OrElse intento.Resultado.Estado <> "CONFIRMADO" OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.InventarioId) OrElse PerfilImportacionJson.Escribir(archivo.Resultado) <> PerfilImportacionJson.Escribir(intento.Resultado) Then Throw Fallo()
+            If Not verificacion OrElse (raiz.Estado <> "COMPLETADA" AndAlso Not (pendienteConsolidacion AndAlso {"EXPEDIENTE_CONFIRMADO", "PARCIAL", "INCIERTO"}.Contains(raiz.Estado))) OrElse archivo.EstadoEfecto <> "COMPLETADO" OrElse archivo.IntentoActivoId IsNot Nothing OrElse intento.Estado <> "CONFIRMADO" OrElse String.IsNullOrEmpty(intento.FinUtc) OrElse intento.EsNuevaReserva OrElse intento.Resultado Is Nothing OrElse intento.Resultado.Estado <> "CONFIRMADO" OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.InventarioId) OrElse PerfilImportacionJson.Escribir(archivo.Resultado) <> PerfilImportacionJson.Escribir(intento.Resultado) Then Throw Fallo()
         ElseIf intento.FinUtc IsNot Nothing OrElse archivo.IntentoActivoId <> intento.IntentoId Then
             Throw Fallo()
         ElseIf recuperacionV2 Then
@@ -110,7 +129,7 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If Not archivo.ValoresEfectivosFijados Then Throw Fallo("INDICES_PENDIENTES")
         CoordinadorImportacionCarpetas.ValidarCorrespondenciaValores(snapshot.Reglas.Where(Function(r) r.DestinoTipo <> "CAMPO_EXPEDIENTE").ToList(), archivo.ValoresEfectivos, True)
         If archivo.ValoresEfectivos.Where(Function(v) v.DestinoTipo = "TIPOLOGIA").Count() <> 1 Then Throw Fallo("TIPOLOGIA_INCOMPATIBLE")
-        For Each valor In CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)
+        For Each valor In ProyeccionValoresAlmacenamientoImportacion.Valores(archivo)
             ComandoCreacionExpedienteImportacion.TextoLegacy(valor.Valor, valor.DestinoTipo = "TIPOLOGIA")
         Next
         Dim comando As New ComandoAlmacenamientoCarpetas(contexto, raiz, archivo, snapshot, intento, verificacion)

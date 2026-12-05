@@ -9,6 +9,7 @@ Imports System.Text
 Imports System.Text.RegularExpressions
 
 Public Partial Class CoordinadorImportacionCarpetas
+    Friend Property ValidarCapacidadNombreListado As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
     Private ReadOnly _almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion)
     Private ReadOnly _validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
 
@@ -56,6 +57,17 @@ Public Partial Class CoordinadorImportacionCarpetas
             solicitud.SolicitudBaseHash = solicitud.SolicitudHash
             solicitud.SolicitudHash = CorreccionNombreImportacion.HashReclamacion(archivo, solicitud.SolicitudBaseHash)
         End If
+        NombreListadoDocumentalImportacion.ValidarObjetivo(archivo.ObjetivoNombreListado, vista.Lote, vista.Raiz, archivo)
+        If archivo.ObjetivoNombreListado IsNot Nothing Then
+            solicitud.ObjetivoNombreListado = archivo.ObjetivoNombreListado
+            solicitud.SolicitudNombreBaseHash = solicitud.SolicitudHash
+            solicitud.SolicitudHash = NombreListadoDocumentalImportacion.HashReclamacion(archivo, solicitud.SolicitudNombreBaseHash)
+        End If
+        If archivo.IndicesAlmacenamiento IsNot Nothing Then
+            solicitud.IndicesAlmacenamiento = archivo.IndicesAlmacenamiento
+            solicitud.SolicitudIndicesBaseHash = solicitud.SolicitudHash
+            solicitud.SolicitudHash = CorreccionIndicesImportacion.HashReclamacion(archivo, solicitud.SolicitudIndicesBaseHash)
+        End If
         Dim previo = _historicoDocumental(contexto, solicitud)
         If previo IsNot Nothing Then Return ProyectarDocumento(vista, archivo, solicitud, previo, Nothing, True)
         If archivo.Revision <> revisionEsperada OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo) Then Throw NoPermitida()
@@ -63,7 +75,11 @@ Public Partial Class CoordinadorImportacionCarpetas
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
         ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
-        If archivo.NombreAlmacenamiento IsNot Nothing Then
+        If vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+            If ValidarCapacidadNombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede acreditar el destino del nombre del listado.")
+            ValidarCapacidadNombreListado.Invoke(contexto, vista.Lote.Snapshot, archivo)
+        End If
+        If archivo.NombreAlmacenamiento IsNot Nothing OrElse archivo.IndicesAlmacenamiento IsNot Nothing Then
             If _validarNombreCorregido Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La validación del nombre corregido no está compuesta.")
             _validarNombreCorregido(contexto, vista.Lote.Snapshot, archivo)
         End If
@@ -129,7 +145,9 @@ Public Partial Class CoordinadorImportacionCarpetas
             Dim guardado = _historicoDocumental(contexto, solicitud)
             salida = ProyectarDocumento(ultima, ultimoArchivo, solicitud, If(guardado, reserva), observado, False)
         Catch ex As Exception
+            DiagnosticoOperacionImportacion.RegistrarMotivo("LECTURA_POSTERIOR_DOCUMENTO_FALLIDA", "ALMACENAMIENTO", "LECTURA_FINAL_DOCUMENTO", ex:=ex)
             salida = ProyectarDocumento(vista, archivo, solicitud, reserva, observado, False)
+            'DIAG-IC-04: la lectura fallida no sustituye el resultado observado.
         End Try
         If retenciones IsNot Nothing Then
             salida.ArchivosVerificados = New List(Of String)(retenciones.Resultado.ArchivosVerificados)
@@ -151,7 +169,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Dim salida As New ResultadoFaseDocumentoImportacion With {.LoteId = solicitud.LoteId, .RaizId = intento.RaizId, .ArchivoId = solicitud.RecursoId, .IntentoId = intento.IntentoId, .Repeticion = repeticion, .Resultado = New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "Consulte el intento antes de repetir cualquier efecto."}}
         Dim prueba = If(intento.Resultado IsNot Nothing AndAlso {"CONFIRMADO", "INCIERTO"}.Contains(intento.Estado), intento.Resultado, If(observado, intento.Resultado))
         If prueba Is Nothing Then Return salida
-        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(CorreccionNombreImportacion.ValoresAlmacenamiento(archivo)) Then Return salida
+        If vista.Raiz.IdentidadExpediente Is Nothing OrElse PerfilImportacionJson.Escribir(prueba.Expediente) <> PerfilImportacionJson.Escribir(vista.Raiz.IdentidadExpediente) OrElse prueba.OrigenGabinete <> vista.Lote.Snapshot.Configuracion.OrigenGabinete OrElse prueba.GabineteId <> vista.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(prueba.ValoresEfectivos) <> PerfilImportacionJson.Escribir(ProyeccionValoresAlmacenamientoImportacion.Valores(archivo)) Then Return salida
         salida.Resultado.Expediente = PerfilImportacionJson.Leer(Of IdentidadExpedienteImportacion)(PerfilImportacionJson.Escribir(prueba.Expediente))
         salida.Resultado.OrigenGabinete = prueba.OrigenGabinete : salida.Resultado.GabineteId = prueba.GabineteId
         salida.Resultado.ValoresEfectivos = PerfilImportacionJson.Leer(Of List(Of ValorReglaPerfilImportacion))(PerfilImportacionJson.Escribir(prueba.ValoresEfectivos))

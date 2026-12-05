@@ -147,6 +147,8 @@
         }
         function change(event) { if (event.type === "change" && event.target.getAttribute("data-doc111-profile") === "1") { action("perfil", event.target.value); }
             if(event.target.hasAttribute('data-doc130-field')){action(event.target.getAttribute('data-doc130-field')==='nombre'?'editar-nombre':'motivo-nombre',event.target.value);}
+            if(event.target.hasAttribute('data-doc132-indice')){action('editar-indice',{referencia:event.target.getAttribute('data-doc132-indice'),valor:event.target.value});}
+            if(event.target.hasAttribute('data-doc132-indices-field')){action(event.target.getAttribute('data-doc132-indices-field')==='nombre'?'nombre-indices':'motivo-indices',event.target.value);}
             if(event.type==="change" && event.target.hasAttribute("data-doc128-fecha")){action("fecha-importacion",event.target.value);}
             if (event.target.hasAttribute("data-doc111-filter")) { var group = event.target.closest("[data-doc111-filtros]"), key = group.getAttribute("data-doc111-filtros"); filterDrafts[key] = filterDrafts[key] || {}; Array.prototype.forEach.call(group.querySelectorAll("[data-doc111-filter]"), function (field) { filterDrafts[key][field.getAttribute("data-doc111-filter")] = field.value; }); }
         }
@@ -312,6 +314,31 @@
             else if(!c.incierta && data.elegible){actions.appendChild(button('Confirmar corrección del nombre','guardar-nombre',null,ocupado(model)));}
             box.appendChild(actions);content.prepend(box);
         }
+        function renderIndices(model) {
+            var c=model.correccionIndices;if(!c||c.loteId!==model.loteId){return;}
+            var scope='doc132-indices-'+c.archivoId;
+            var data=c.datos,box=node('section',undefined,'doc130-name'),title=node('h3','Corregir índices · archivo '+c.archivoId),locked=ocupado(model)||c.incierta||!data.elegible;
+            box.setAttribute('data-doc132-indices-editor','1');title.tabIndex=-1;add(box,title,node('p','Nombre original: '+data.nombreOriginal),node('p','Nombre de almacenamiento vigente: '+data.nombreEfectivo),node('p','La corrección conserva los valores históricos y el PDF. Puedes incluir un nombre corregido si ambos cambios son necesarios.'));
+            if(!data.elegible){box.appendChild(node('p','La corrección no está disponible en este estado ('+data.codigo+'). Consulta el intento o actualiza el archivo antes de modificarlo.','notice warn'));}
+            data.campos.forEach(function(f){
+                var id=scope+'-indice-'+f.destinoRef,label=node('label',f.etiqueta+' · índice '+f.destinoRef),input=node('input');label.htmlFor=id;input.id=id;input.value=c.valores[f.destinoRef];input.maxLength=f.longitudMaxima;input.disabled=locked;input.setAttribute('data-doc132-indice',f.destinoRef);
+                var fields=node('div',undefined,'doc130-name-fields');add(fields,label,node('p','Valor histórico: '+f.valorHistorico),node('p','Valor vigente: '+f.valorEfectivo),input);box.appendChild(fields);
+                (c.errores||[]).filter(function(e){return e.campo==='INDICE_GABINETE:'+f.destinoRef;}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=id+'-error';error.setAttribute('role','alert');input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',error.id);fields.appendChild(error);});
+            });
+            var name=node('input'),reason=node('textarea'),nameLabel=node('label','Nombre PDF corregido (opcional)'),reasonLabel=node('label','Motivo de la corrección de índices');
+            name.id=scope+'-indices-nombre';name.value=c.nombre;name.maxLength=160;name.disabled=locked;name.placeholder='Escribe el nombre completo terminado en .pdf';name.setAttribute('data-doc132-indices-field','nombre');nameLabel.htmlFor=name.id;
+            var nameFields=node('div',undefined,'doc130-name-fields'),help=node('p','Déjalo vacío para conservar un nombre vigente válido. Si el nombre vigente también es incompatible, corrígelo aquí junto con los índices antes de confirmar.');help.id=name.id+'-help';name.setAttribute('aria-describedby',help.id);
+            add(nameFields,nameLabel,help,button('Copiar nombre vigente para editar','copiar-nombre-indices',null,locked),name);box.appendChild(nameFields);
+            reason.id=scope+'-indices-motivo';reason.value=c.motivo;reason.maxLength=500;reason.rows=3;reason.disabled=locked;reason.setAttribute('data-doc132-indices-field','motivo');reasonLabel.htmlFor=reason.id;
+            add(box,add(node('div',undefined,'doc130-name-fields'),reasonLabel,reason));
+            (c.errores||[]).filter(function(e){return e.campo==='NOMBRE';}).forEach(function(e){var error=node('p',e.texto,'notice warn');error.id=name.id+'-error';error.setAttribute('role','alert');name.setAttribute('aria-invalid','true');name.setAttribute('aria-describedby',help.id+' '+error.id);nameFields.appendChild(error);});
+            if(c.error){var summary=node('p',c.error,'notice warn');summary.setAttribute('role','alert');box.appendChild(summary);}
+            if(c.incierta){box.appendChild(node('p','Resultado pendiente de comprobar. Consulta esta misma operación antes de intentar otro cambio.','notice warn'));}
+            var actions=node('div',undefined,'doc130-name-actions');add(actions,button('Consultar resultado de índices','consultar-indices',null,ocupado(model)),button('Cerrar revisión de índices','cancelar-indices',null,ocupado(model)||c.incierta));
+            if(c.incierta&&c.puedeReenviar){actions.appendChild(button('Reenviar la misma corrección de índices','reenviar-indices',null,ocupado(model)));}
+            else if(!c.incierta&&data.elegible){actions.appendChild(button('Confirmar corrección de índices','guardar-indices',null,ocupado(model)));}
+            box.appendChild(actions);content.prepend(box);
+        }
         function renderDiagnosticos(model) {
             if(!model.puedeConsultarDiagnostico||!model.contexto){return;}
             var panel=disclosure(content,'historial-diagnostico','Historial de diagnóstico',false),h=model.historialDiagnostico;
@@ -331,6 +358,8 @@
             h.pagina.elementos.forEach(function(item){
                 var entry=node('article',undefined,'doc131-entry'),title=node('h4',(item.clasificacion==='ERROR_NO_CLASIFICADO'?'Error no clasificado':item.clasificacion==='RESULTADO_OBSERVADO'?'Resultado observado':'Diagnóstico de operación')+' · '+phases[item.fase]);
                 add(entry,title,node('p',item.ocurridoUtc+' · operación '+item.operacionId,'small muted'),node('p',item.causa),node('p','Certeza observada en esa fase: '+certainty[item.certezaObservada]),node('p','Código: '+item.codigo+(item.archivoId?' · archivo '+item.archivoId:item.raizId?' · carpeta '+item.raizId:'')+(item.intentoId?' · intento '+item.intentoId:'')));
+                if(item.puntos&&item.puntos.length){entry.appendChild(node('p','Punto de la fase: '+item.puntos.map(function(p){return p.descripcion;}).join(' · '),'small muted'));}
+                if(item.certezaObservada==='INCIERTO'){entry.appendChild(node('p','En ese momento el servidor no confirmó todos los pasos de la fase. Una referencia de documento no confirma por sí sola el guardado completo. Consulta las acciones actuales del archivo.','doc131-note'));}
                 item.incidencias.forEach(function(incident){entry.appendChild(node('p',incident.Codigo+' · '+incident.Mensaje));});
                 if(item.detalleLimitado){entry.appendChild(node('p','El detalle se limitó al máximo admitido.'));}panel.appendChild(entry);
             });
@@ -365,6 +394,11 @@
             notice.setAttribute("role",(model.mutacionIncierta || model.tipoMensaje === "ERROR") && model.mensaje ? "alert" : "status");
             notice.setAttribute("aria-label","Detalle de la última operación");
             if (model.avisoArbol && !ocupado(model)) { notice.textContent += (notice.textContent ? " " : "") + model.avisoArbol; notice.hidden = false; notice.className += " warn"; notice.setAttribute("role","alert"); }
+            if(model.loteId&&model.estado&&(model.estado.hayIncertidumbre||model.estado.estado==='PENDIENTE_VERIFICACION')){
+                var uncertainResource=model.bloqueoFlujo&&model.bloqueoFlujo.recurso,uncertainReference='Lote '+model.loteId+(uncertainResource?' · '+(model.bloqueoFlujo.tipo==='RAICES'?'carpeta ':'archivo ')+uncertainResource.recursoId+(uncertainResource.intentoActivoId?' · intento '+uncertainResource.intentoActivoId:''):'');
+                notice.textContent=uncertainReference+': resultado pendiente de verificación. Revisa Ver acciones'+(model.puedeConsultarDiagnostico?' y Ver diagnóstico':'')+' del archivo antes de repetir la importación.'+(model.mensaje?' '+model.mensaje:'');
+                notice.hidden=false;notice.setAttribute('role','alert');
+            }
             notice.tabIndex = notice.hidden ? -1 : 0;
             Array.prototype.forEach.call(steps.children, function (step, index) { var current = model.etapa < 2 ? 0 : model.etapa - 1, inner = step.firstChild; inner.className = "step" + (index < current ? " done" : ""); inner.firstChild.textContent = index < current ? "✓" : index + 1; if (index === current) { step.setAttribute("aria-current", "step"); inner.setAttribute("aria-current","step"); } else { step.removeAttribute("aria-current"); inner.removeAttribute("aria-current"); } });
             content.textContent = ""; summary.textContent = ""; footer.textContent = ""; feedback.textContent = model.ultimaConsulta ? "Estado actualizado " + new Date(model.ultimaConsulta).toLocaleTimeString() + " · consulta " + model.consultasCompletadas : "";
@@ -441,7 +475,9 @@
                     var incidents = result.Incidencias || [];
                     if (incidents.length) { var issues = disclosure(content,"incidencias","Incidencias de revisión (" + incidents.length + ")",true); issues.appendChild(table(["Raíz / archivo", "Campo", "Incidencia"], incidents.slice((model.paginaIncidencias - 1) * 20, model.paginaIncidencias * 20).map(function (i) { return [identity(i.RaizIdCliente, i.ArchivoIdCliente), i.Codigo === "CODIGO_EXPEDIENTE_EXISTENTE" ? "Código del expediente" : /^[A-Za-z0-9_:]{1,96}$/.test(i.Campo || "") ? i.Campo : "selección", revisionIncident(i,result)]; }),true)); pager(issues, model.paginaIncidencias, incidents.length, 20, "pagina-incidencias", ocupado(model)); }
                     var values = result.Elementos || [], anticipated = disclosure(content,"valores","Ver datos previstos de los expedientes",false);
-                    anticipated.appendChild(table(["Raíz / archivo", "Valores resueltos o diferidos"], values.slice((model.paginaValores - 1) * 10, model.paginaValores * 10).map(function (item) { return [identity(item.RaizIdCliente, item.ArchivoIdCliente), item.Valores.map(function (v) { return v.DestinoRef + ": " + (v.Diferido ? "Pendiente: " + v.PropiedadPendiente : v.Valor); }).join(" · ")]; })));
+                    var listNames=values.some(function(item){return typeof item.NombreListadoDocumental==='string';}),valueHeaders=["Raíz / archivo", "Valores resueltos o diferidos"];
+                    if(listNames){valueHeaders.push('Nombre del listado documental');}
+                    anticipated.appendChild(table(valueHeaders, values.slice((model.paginaValores - 1) * 10, model.paginaValores * 10).map(function (item) { var row=[identity(item.RaizIdCliente, item.ArchivoIdCliente), item.Valores.map(function (v) { return v.DestinoRef + ": " + (v.Diferido ? "Pendiente: " + v.PropiedadPendiente : v.Valor); }).join(" · ")];if(listNames){row.push(typeof item.NombreListadoDocumental==='string'?item.NombreListadoDocumental:'No aplica');}return row; })));
                     pager(anticipated, model.paginaValores, values.length, 10, "pagina-valores", ocupado(model));
                 }
                 footer.appendChild(node("p", "Al confirmar autorizas enviar los PDF, crear sus expedientes, preparar los datos y guardar los documentos. Puedes pausar entre operaciones.")); footer.appendChild(button("Cambiar selección", "etapa", 1, ocupado(model) || model.confirmacionIncierta));
@@ -473,6 +509,7 @@
                     var choose = button("Ver acciones","ver-accion",{tipo:raiz ? "RAICES" : "ARCHIVOS",id:resource.recursoId},ocupado(model)); choose.setAttribute("aria-label","Ver acciones de " + (raiz ? "carpeta " : "archivo ") + resource.recursoId); group.appendChild(choose);
                     if(model.puedeConsultarDiagnostico){group.appendChild(button('Ver diagnóstico '+resource.recursoId,'historial-diagnostico',{tipoRecurso:raiz?'RAIZ':'ARCHIVO',recursoId:resource.recursoId},false));}
                     if(model.puedeConsultarNombre && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir nombre ':'Ver nombre ')+resource.recursoId,'ver-nombre',resource.recursoId,ocupado(model)||!!(model.correccionNombre&&model.correccionNombre.incierta)));}
+                    if(model.puedeConsultarIndices && !raiz && resource.estadoRecepcion==='RECIBIDO'){group.appendChild(button((resource.estado==='NO_INICIADO'?'Corregir índices ':'Ver índices ')+resource.recursoId,'ver-indices',resource.recursoId,ocupado(model)||!!model.mutacionIncierta||!!model.correccionIndices));}
                     if(raiz && model.reseleccionCarpetaDisponible && (model.consulta || model.coordinacion && model.coordinacion.estado === "needs-original") && ["COMPLETADA","BLOQUEADO","CANCELADA"].indexOf(resource.estado) === -1){group.appendChild(button("Vincular carpeta de originales","vincular-carpeta",resource.recursoId,ocupado(model) || model.mutacionIncierta));}
                     if (raiz && resource.estado === "PENDIENTE" && !resource.expedienteId && !resource.tieneIntentoActivo && resource.recepcionListaParaCrear !== true) {
                         var scope = model.estado && model.estado.ambitoIntegridad === "LOTE" ? "del lote" : "de esta carpeta";
@@ -561,7 +598,7 @@
             else if (model.estado) { configValues.push(["Integridad",[model.estado.modoIntegridad,model.estado.ambitoIntegridad].filter(Boolean).join(" / ") || "Definida por el perfil confirmado"]); }
             if(model.plan){configValues.push(['Referencia de revisión','plan '+model.plan.planId]);}
             var pairs = node("dl",undefined,"kv"); configValues.forEach(function (v) { add(pairs,node("dt",v[0]),node("dd",v[1] == null ? "No disponible" : v[1])); }); add(summary,pairs,node("p","Cerrar conserva la referencia del lote confirmado. Los archivos locales pendientes pueden requerir una nueva selección.","small muted"));
-            renderDiagnosticos(model);renderNombre(model);organizeFooter(); scroll.scrollTop = oldScroll;
+            renderDiagnosticos(model);renderNombre(model);renderIndices(model);organizeFooter(); scroll.scrollTop = oldScroll;
             if (queryModal.open && queryPurpose==='reference' && model.mensaje) { var error = queryBody.querySelector("[role=alert]"); if (!error) { error = node("p",undefined,"notice warn"); error.setAttribute("role","alert"); queryBody.appendChild(error); } error.textContent = model.mensaje; }
             if (restore && !queryModal.open && !closeModal.open) {
                 var replacement = model.fechaImportacionError ? content.querySelector("[data-doc128-fecha]:not(:disabled)") : referenceFocused ? content.querySelector("[data-doc111-reference]:not(:disabled)") : focusFilter ? content.querySelector('[data-doc111-filtros="' + focusPanelKey + '"] [data-doc111-filter="' + focusFilter + '"]') : focusAction ? Array.prototype.filter.call(dialog.querySelectorAll("[data-doc111-action]"), function (b) { return b.getAttribute("data-doc111-action") === focusAction && JSON.stringify(b.doc111Value) === focusValue && !b.disabled; })[0] : content.querySelector("[data-doc111-profile]");
@@ -572,9 +609,18 @@
                 var editor=content.querySelector('[data-doc130-editor]'),focusName=editor&&editor.querySelector('input:not(:disabled)');
                 if(editor){(focusName || editor.querySelector('h3')).focus();model.correccionNombre.focus=false;}
             }
+            if(model.correccionIndices&&model.correccionIndices.focus&&!ocupado(model)){
+                var indicesEditor=content.querySelector('[data-doc132-indices-editor]');
+                if(indicesEditor){var indicesTarget=indicesEditor.querySelector(model.correccionIndices.focus==='nombre'?'[data-doc132-indices-field="nombre"]':'[aria-invalid="true"]')||indicesEditor.querySelector('input:not(:disabled)')||indicesEditor.querySelector('h3');indicesTarget.focus();indicesTarget.scrollIntoView({block:'center',inline:'nearest'});model.correccionIndices.focus=false;}
+            }
             if(model.historialDiagnostico&&model.historialDiagnostico.focus&&!queryModal.open&&!closeModal.open){
                 var historySummary=content.querySelector('.doc131-history summary');
-                if(historySummary){historySummary.focus();historySummary.scrollIntoView({block:'center'});model.historialDiagnostico.focus=false;}
+                if(historySummary){
+                    var historyPending=model.historialDiagnostico.cargando,historyTarget=historyPending?historySummary:content.querySelector('.doc131-history .doc131-entry, .doc131-history [role="alert"]')||historySummary;
+                    if(historyTarget!==historySummary){historyTarget.tabIndex=-1;}
+                    historyTarget.focus({preventScroll:true});historyTarget.scrollIntoView({block:historyPending?'center':'start'});
+                    if(!historyPending){model.historialDiagnostico.focus=false;}
+                }
             }
         }
         return {render:render, confirmarCierre:confirmarCierre, picker:picker, reselector:reselector, reselectorCarpeta:reselectorCarpeta, enfocar:function () { dialog.focus(); }, destruir:function () { resolverCierre(false,true); dialog.removeEventListener("click", click); dialog.removeEventListener("change", change); dialog.removeEventListener("input", change); dialog.removeEventListener("keydown", key); if (queryModal.open) { queryModal.close(); } if(decisionModal.open){decisionModal.close();} overlay.remove(); doc.body.style.overflow = previousOverflow; if (previousFocus && previousFocus.isConnected) { previousFocus.focus(); } }};

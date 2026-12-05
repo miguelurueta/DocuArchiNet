@@ -34,16 +34,20 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Public Sub VerificarEsquema()
+        'DIAG-IC-18: observar la causa antes de conservar la traduccion publica.
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
                 ValidarMetadatos(LeerMetadatos(conexion))
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, "ESQUEMA_CONTROL_NO_DISPONIBLE", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Sub
@@ -151,10 +155,13 @@ Public Partial Class MySqlImportacionCarpetasRepository
                     End Function)
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, "CONSULTA_CONTROL_FALLIDA", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function
@@ -342,6 +349,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, False)
                           If lote.ControlArchivos IsNot Nothing Then VerificarArchivoFocal(conexion, tx, lote, CargarRaizControl(conexion, tx, loteId, archivo.RaizId), archivo)
                           CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo)
+                          If lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing AndAlso archivo.ObjetivoNombreListado Is Nothing Then CompletarObjetivoNombreListado(conexion, tx, lote, CargarRaizControl(conexion, tx, loteId, archivo.RaizId), archivo)
                           Return archivo
                       End Function)
     End Function
@@ -370,6 +378,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, solicitud.LoteId, solicitud.RecursoId, True)
                           Dim repeticion = CargarIntentoRecepcion(conexion, tx, contexto, solicitud.LoteId, solicitud.RecursoId, Nothing, solicitud.SolicitudHash)
                           If repeticion IsNot Nothing Then Return repeticion
+                          If lote.ControlArchivos IsNot Nothing Then
+                              VerificarArchivoFocal(conexion, tx, lote, CargarRaizControl(conexion, tx, lote.LoteId, archivo.RaizId), archivo)
+                              ExigirSinEscritorRecepcion(HayEscritorVivoFocal(conexion, tx, lote.LoteId))
+                          End If
                           ValidarReservaRecepcion(lote, archivo, solicitud)
                           Dim instante = Ahora(), intentoId As String
                           Using cmd = ComandoOperacion(conexion, tx, "INSERT INTO ra_integracion_intento (lote_id,raiz_id,archivo_id,fase,estado,ejecutor_ref,token_reclamacion,solicitud_hash,inicio_utc,ultimo_contacto_utc) VALUES (@lote,@raiz,@archivo,'RECEPCION','EN_CURSO',@ejecutor,@token,@hash,@ahora,@ahora)",
@@ -446,12 +458,28 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Friend Shared Sub ValidarReservaRecepcion(lote As LoteImportacionCarpetas, archivo As ArchivoImportacionCarpetas, solicitud As ReclamacionImportacionCarpetas)
         ValidarSolicitudRecepcion(solicitud)
-        If lote Is Nothing OrElse archivo Is Nothing OrElse lote.LoteId <> solicitud.LoteId OrElse archivo.ArchivoId <> solicitud.RecursoId OrElse archivo.Revision <> solicitud.RevisionEsperada Then Throw ConflictoOperacion()
-        If lote.DetencionSolicitada OrElse Not {"RECIBIENDO", "LISTO", "EN_CURSO", "PARCIAL"}.Contains(lote.Estado) Then Throw ConflictoOperacion()
-        If Not String.IsNullOrEmpty(archivo.IntentoActivoId) OrElse {"RECIBIENDO", "INCIERTO"}.Contains(archivo.EstadoRecepcion) Then Throw New PerfilImportacionException("OPERACION_EN_CURSO", "El archivo tiene un intento pendiente de verificación.")
-        If Not {"PENDIENTE", "RECHAZADO"}.Contains(archivo.EstadoRecepcion) OrElse archivo.EstadoEfecto <> "NO_INICIADO" Then Throw ConflictoOperacion()
+        If lote Is Nothing OrElse archivo Is Nothing OrElse lote.LoteId <> solicitud.LoteId OrElse archivo.ArchivoId <> solicitud.RecursoId Then Throw RechazoReservaRecepcion("RECEPCION_IDENTIDAD_ARCHIVO_NO_COINCIDE")
+        If archivo.Revision <> solicitud.RevisionEsperada Then Throw RechazoReservaRecepcion("RECEPCION_REVISION_ARCHIVO_CAMBIADA")
+        If lote.DetencionSolicitada Then Throw RechazoReservaRecepcion("RECEPCION_LOTE_DETENIDO")
+        If lote.Estado = "PENDIENTE_VERIFICACION" Then
+            If lote.ControlArchivos Is Nothing Then Throw RechazoReservaRecepcion("RECEPCION_LOTE_PENDIENTE_VERIFICACION")
+            If Not archivo.ProcedenciaVerificada Then Throw RechazoReservaRecepcion("RECEPCION_PROCEDENCIA_NO_ACREDITADA")
+        ElseIf Not {"RECIBIENDO", "LISTO", "EN_CURSO", "PARCIAL"}.Contains(lote.Estado) Then
+            Throw RechazoReservaRecepcion("RECEPCION_ESTADO_LOTE_NO_PERMITIDO")
+        End If
+        If Not String.IsNullOrEmpty(archivo.IntentoActivoId) OrElse {"RECIBIENDO", "INCIERTO"}.Contains(archivo.EstadoRecepcion) Then Throw RechazoReservaRecepcion("RECEPCION_INTENTO_ARCHIVO_ACTIVO", "OPERACION_EN_CURSO")
+        If Not {"PENDIENTE", "RECHAZADO"}.Contains(archivo.EstadoRecepcion) Then Throw RechazoReservaRecepcion("RECEPCION_ESTADO_ARCHIVO_NO_PERMITIDO")
+        If archivo.EstadoEfecto <> "NO_INICIADO" Then Throw RechazoReservaRecepcion("RECEPCION_EFECTO_ARCHIVO_PENDIENTE")
         CoordinadorImportacionCarpetas.ValidarTransicion("RECEPCION", archivo.EstadoRecepcion, "RECIBIENDO")
     End Sub
+
+    Friend Shared Sub ExigirSinEscritorRecepcion(hayEscritorVivo As Boolean)
+        If hayEscritorVivo Then Throw RechazoReservaRecepcion("RECEPCION_ESCRITOR_ACTIVO", "OPERACION_EN_CURSO")
+    End Sub
+
+    Private Shared Function RechazoReservaRecepcion(motivo As String, Optional codigo As String = "CONFLICTO_REVISION") As PerfilImportacionException
+        Return DiagnosticoOperacionImportacion.Fallo(codigo, "recepcion", motivo)
+    End Function
 
     Friend Shared Sub ValidarConfirmacionRecepcion(archivo As ArchivoImportacionCarpetas, intento As IntentoImportacionCarpetas, loteId As String, token As String, recepcion As RecepcionVerificadaImportacion)
         ValidarIntentoRecepcion(archivo, intento, loteId, token)
@@ -598,6 +626,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Function
 
     Private Shared Sub InsertarInventario(conexion As MySqlConnection, tx As MySqlTransaction, plan As PlanImportacionCarpetas, loteId As String, instante As DateTime)
+        Dim objetivos As Dictionary(Of String, ValoresElementoImportacion) = Nothing
+        If plan.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+            ExigirIndiceControlFocal(conexion, tx)
+            If plan.Huella <> Hexadecimal(HuellaPlanPersistido(plan)) Then Throw ConflictoOperacion()
+            objetivos = plan.Resultado.Elementos.Where(Function(e) e.Ambito = "ARCHIVO").ToDictionary(Function(e) e.RaizIdCliente & ChrW(0) & e.ArchivoIdCliente, StringComparer.Ordinal)
+        End If
         For Each raiz In plan.Manifiesto.Raices
             Dim datos As New DocumentoRaizPersistida With {.SeleccionId = raiz.SeleccionId, .IdCliente = raiz.IdCliente, .NombreOriginal = raiz.Nombre, .ValoresPlan = ValoresPlan(plan, raiz.IdCliente, Nothing)}
             Dim raizId As String
@@ -621,6 +655,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
                     "@recepcion", If(ArchivoElegible(plan, archivo), "PENDIENTE", "RECHAZADO"), "@efecto", If(ArchivoElegible(plan, archivo), "NO_INICIADO", "RECHAZADO"),
                     "@valores", PerfilImportacionJson.Escribir(ValoresPlan(plan, raiz.IdCliente, archivo.IdCliente)), "@instante", instante)
                     UnaFila(cmd.ExecuteNonQuery())
+                    If objetivos IsNot Nothing AndAlso ArchivoElegible(plan, archivo) Then
+                        Dim claveObjetivo = archivo.RaizIdCliente & ChrW(0) & archivo.IdCliente
+                        If Not objetivos.ContainsKey(claveObjetivo) Then Throw ConflictoOperacion()
+                        Dim raizObjetivo As New RaizImportacionCarpetas With {.LoteId = loteId, .RaizId = raizId, .ClienteRaizId = raiz.IdCliente}
+                        InsertarObjetivoNombreListado(conexion, tx, plan.Contexto, CrearObjetivoArchivoInventario(plan, loteId, raizObjetivo, IdentidadInsertada(cmd), archivo, objetivos(claveObjetivo)), instante)
+                    End If
                 End Using
             Next
         Next
@@ -779,25 +819,45 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Sub
 
     Private Function Operar(Of T)(operacion As Func(Of MySqlConnection, MySqlTransaction, T), Optional aislamiento As IsolationLevel = IsolationLevel.ReadCommitted) As T
+        'DIAG-IC-19: etapa observada, sin cambiar tx ni deducir rollback.
+        Dim etapaControl = "APERTURA_CONTROL_FALLIDA"
         Try
             Using conexion As New MySqlConnection(_conexion)
                 conexion.Open()
                 ValidarMetadatos(LeerMetadatos(conexion))
+                etapaControl = "OPERACION_CONTROL_FALLIDA"
                 Using tx = conexion.BeginTransaction(aislamiento)
                     Dim resultado = operacion(conexion, tx)
+                    etapaControl = "COMMIT_CONTROL_NO_CONFIRMADO"
                     tx.Commit()
                     Return resultado
                 End Using
             End Using
         Catch ex As MySqlException
+            ObservarFalloControl(ex, etapaControl, If({1062, 1205, 1213}.Contains(ex.Number), "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE"))
             If {1062, 1205, 1213}.Contains(ex.Number) Then Throw ConflictoOperacion()
             Throw NoDisponible()
         Catch ex As ArgumentException
+            ObservarFalloControl(ex, etapaControl, "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         Catch ex As InvalidOperationException
+            ObservarFalloControl(ex, etapaControl, "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function
+
+    Private Shared Sub ObservarFalloControl(ex As Exception, motivo As String, codigo As String)
+        Dim punto As String
+        Select Case motivo
+            Case "ESQUEMA_CONTROL_NO_DISPONIBLE" : punto = "ESQUEMA_CONTROL"
+            Case "APERTURA_CONTROL_FALLIDA" : punto = "APERTURA_CONTROL"
+            Case "OPERACION_CONTROL_FALLIDA" : punto = "OPERACION_CONTROL"
+            Case "COMMIT_CONTROL_NO_CONFIRMADO" : punto = "COMMIT_CONTROL"
+            Case "CONTRATO_PERSISTIDO_INVALIDO" : punto = "LECTURA_PERSISTIDA"
+            Case Else : punto = "CONSULTA_CONTROL"
+        End Select
+        DiagnosticoOperacionImportacion.RegistrarMotivo(motivo, If(motivo = "CONSULTA_CONTROL_FALLIDA", "PREPARACION", "OPERATIVA"), punto, codigo:=codigo, ex:=ex)
+    End Sub
 
     Private Shared Function CategoriaLecturaControl(sql As String) As String
         If sql.IndexOf("information_schema.", StringComparison.OrdinalIgnoreCase) >= 0 Then Return "sql_esquema"
@@ -888,10 +948,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Return New PerfilImportacionException("ACCESO_DENEGADO", "El recurso no está disponible para este contexto.")
     End Function
     Private Shared Function LeerPersistido(Of T)(texto As String) As T
+        'DIAG-IC-20: formato invalido conserva rechazo sin publicar el JSON.
         Try
             MedicionAlmacenamientoImportacion.Contar("json_chars", CULng(If(texto, "").Length))
             Return MedicionAlmacenamientoImportacion.MedirParte("json_control", Function() PerfilImportacionJson.Leer(Of T)(texto))
         Catch ex As PerfilImportacionException
+            ObservarFalloControl(ex, "CONTRATO_PERSISTIDO_INVALIDO", "CAPACIDAD_NO_DISPONIBLE")
             Throw NoDisponible()
         End Try
     End Function

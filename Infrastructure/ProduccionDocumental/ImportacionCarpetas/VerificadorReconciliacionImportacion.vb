@@ -17,18 +17,23 @@ Public NotInheritable Class VerificadorReconciliacionImportacion
         _datosCreacion = datosCreacion : _verificarCreacion = verificarCreacion : _datosDocumento = datosDocumento : _verificarDocumento = verificarDocumento
     End Sub
     Public Function Verificar(vista As VistaReconciliacionImportacion) As ResultadoEfectoImportacion
-        If Not CoordinadorImportacionCarpetas.PuedeReconciliar(vista) Then Return Nothing
+        'DIAG-IC-12: Nothing conserva su contrato; el motivo viaja por la captura.
+        If Not CoordinadorImportacionCarpetas.PuedeReconciliar(vista) Then Return SinPrueba("RECONCILIACION_NO_ELEGIBLE", "ALMACENAMIENTO")
         Dim resultado = MySqlImportacionCarpetasRepository.ResultadoConfirmadoReconciliacion(vista)
         If vista.Intento.Fase = "CREAR_EXPEDIENTE" Then
             Dim comando = ComandoCreacionExpedienteImportacion.PrepararVerificacion(vista.Lote.Contexto, vista.Lote, vista.Raiz, vista.Intento)
             Dim datos = _datosCreacion(comando)
-            If datos Is Nothing OrElse Not datos.ContainsKey("CICLO_ARCHIVO_ID") OrElse datos("CICLO_ARCHIVO_ID") <> vista.Intento.Resultado.Creacion.CicloArchivoId Then Return Nothing
-            If Not _verificarCreacion(comando, vista.Intento.Resultado.Expediente, datos) Then Return Nothing
+            If datos Is Nothing OrElse Not datos.ContainsKey("CICLO_ARCHIVO_ID") OrElse datos("CICLO_ARCHIVO_ID") <> vista.Intento.Resultado.Creacion.CicloArchivoId Then Return SinPrueba("RECONCILIACION_CICLO_NO_COINCIDE", "CREACION")
+            If Not _verificarCreacion(comando, vista.Intento.Resultado.Expediente, datos) Then Return SinPrueba("COMPROBACION_CREACION_NO_COINCIDE", "CREACION")
         Else
             Dim comando = ComandoAlmacenamientoCarpetas.PrepararVerificacion(vista.Lote.Contexto, vista.Raiz, vista.Archivo, vista.Lote.Snapshot, vista.Intento)
             Dim datos = _datosDocumento(comando)
-            If Not _verificarDocumento(comando, datos, vista.Intento.Resultado) Then Return Nothing
+            If Not _verificarDocumento(comando, datos, vista.Intento.Resultado) Then Return SinPrueba("COMPROBACION_DOCUMENTO_NO_COINCIDE", "ALMACENAMIENTO")
         End If
         Return resultado
+    End Function
+    Private Shared Function SinPrueba(motivo As String, fase As String) As ResultadoEfectoImportacion
+        DiagnosticoOperacionImportacion.RegistrarMotivo(motivo, fase, "VERIFICACION_RECONCILIACION")
+        Return Nothing
     End Function
 End Class

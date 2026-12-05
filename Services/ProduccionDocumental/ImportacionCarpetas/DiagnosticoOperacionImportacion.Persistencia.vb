@@ -48,15 +48,18 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         End Sub
 
         Public Sub Observar(ex As Exception, fase As String, punto As String)
+            'DIAG-IC-21: clasificar solo por tipo conocido, nunca por texto de la excepcion.
             If _terminada OrElse ex Is Nothing Then Return
             Dim o = Registro.Observacion
             Dim rechazo = TryCast(ex, PerfilImportacionException)
             If rechazo IsNot Nothing AndAlso {"ACCESO_DENEGADO", "SESION_REQUERIDA", "SOLICITUD_NO_VERIFICADA"}.Contains(rechazo.Codigo) Then Return
             Dim publica As New RespuestaPerfilImportacion()
             If rechazo IsNot Nothing Then Publicar(publica, rechazo)
+            Dim tecnico = MotivoTecnico(ex)
+            If rechazo Is Nothing AndAlso tecnico IsNot Nothing Then publica.incidencias.Add(Incidencia("seleccion", tecnico))
             If Not _fallo Then
                 o.codigo = CodigoSeguro(If(rechazo Is Nothing, "ERROR_INTERNO", publica.codigo))
-                o.clasificacion = If(rechazo Is Nothing, If(TypeOf ex Is IO.IOException, "FALLO_TECNICO", "ERROR_NO_CLASIFICADO"), If(publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
+                o.clasificacion = If(rechazo Is Nothing, If(tecnico IsNot Nothing, "FALLO_TECNICO", "ERROR_NO_CLASIFICADO"), If(publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
                 If fase <> "OPERATIVA" Then o.fase = FaseSegura(fase)
             End If
             _fallo = True
@@ -123,17 +126,22 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
                 LimitarDocumento(o)
                 meta.estadoPersistencia = If(_guardar Is Nothing, "NO_DISPONIBLE", _guardar(Registro))
                 If Not {"REGISTRADO", "NO_DISPONIBLE", "NO_CONFIRMADO", "NO_VINCULABLE"}.Contains(meta.estadoPersistencia) Then meta.estadoPersistencia = "NO_CONFIRMADO"
-            Catch
+            Catch ex As Exception
+                'DIAG-IC-22: la traza no vuelve a esta captura terminada ni repite guardar.
                 meta.estadoPersistencia = "NO_CONFIRMADO"
+                RegistrarTecnico(ex, Registro.Observacion.fase, Registro.Observacion.operacionId, "PERSISTENCIA_DIAGNOSTICO")
             End Try
             Return meta
         End Function
     End Class
 
-    Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO"}
+    Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO", "VERIFICACION_RECONCILIACION", "CHECKPOINT_RECONCILIACION", "LECTURA_FINAL_DOCUMENTO", "LECTURA_FINAL_CREACION", "CONFIRMACION_RECEPCION", "REGISTRO_FALLO_RECEPCION", "VERIFICACION_ORIGINAL", "LIMPIEZA_ORIGINAL", "ESQUEMA_CONTROL", "CONSULTA_CONTROL", "APERTURA_CONTROL", "OPERACION_CONTROL", "COMMIT_CONTROL", "LECTURA_PERSISTIDA", "PERSISTENCIA_DIAGNOSTICO", "CAPTURA_DIAGNOSTICO", "ENTRADA_ADMINISTRACION"}
 
     Public Shared Function FaseSegura(fase As String) As String
         Return If({"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "MATERIALIZAR_VALORES", "CORREGIR_NOMBRE", "RECUPERACION", "DETENCION", "REANUDACION", "OPERATIVA"}.Contains(fase), fase, "OPERATIVA")
+    End Function
+    Public Shared Function PuntoSeguro(punto As String) As String
+        Return If(PuntosDiagnostico.Contains(punto), punto, "ENTRADA")
     End Function
     Public Shared Function CodigoSeguro(codigo As String) As String
         Return If(codigo = "OK" OrElse (Texto(codigo) <> Texto(Nothing) AndAlso Regex.IsMatch(If(codigo, ""), "\A[A-Z][A-Z0-9_]{0,63}\z")), codigo, "ERROR_INTERNO")

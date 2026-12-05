@@ -54,17 +54,17 @@ Public NotInheritable Class PlanSegmentadoImportacionJson
         If vista.Plan.EsquemaDoc <> 2US Then Return Clonar(vista)
         Return New VistaBarreraCreacionImportacion With {.Plan = ClonarPlan(vista.Plan), .Lote = Clonar(vista.Lote), .Raiz = Clonar(vista.Raiz),
             .Raices = If(vista.Raices Is Nothing, Nothing, vista.Raices.Select(Function(r) Clonar(r)).ToList()),
-            .Archivos = If(vista.Archivos Is Nothing, Nothing, vista.Archivos.Select(Function(a) Clonar(a)).ToList())}
+            .Archivos = If(vista.Archivos Is Nothing, Nothing, vista.Archivos.Select(Function(a) NombreListadoDocumentalImportacion.ClonarArchivo(a)).ToList())}
     End Function
 
     Public Shared Function ClonarReconciliacion(vista As VistaReconciliacionImportacion) As VistaReconciliacionImportacion
         If vista Is Nothing OrElse vista.Plan Is Nothing Then Throw Invalido()
         If vista.Plan.EsquemaDoc <> 2US Then
             Dim copia = Clonar(vista)
-            copia.Archivo = CorreccionNombreImportacion.ClonarArchivo(vista.Archivo)
+            copia.Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(vista.Archivo)
             Return copia
         End If
-        Return New VistaReconciliacionImportacion With {.Plan = ClonarPlan(vista.Plan), .Lote = Clonar(vista.Lote), .Raiz = Clonar(vista.Raiz), .Archivo = CorreccionNombreImportacion.ClonarArchivo(vista.Archivo), .Intento = Clonar(vista.Intento)}
+        Return New VistaReconciliacionImportacion With {.Plan = ClonarPlan(vista.Plan), .Lote = Clonar(vista.Lote), .Raiz = Clonar(vista.Raiz), .Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(vista.Archivo), .Intento = Clonar(vista.Intento)}
     End Function
 
     Public Shared Function DocumentoReconciliacion(vista As VistaReconciliacionImportacion) As String

@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -40,7 +40,7 @@ function nameCorrectionRequest(value, mutation=false) {
 }
 function assertNameCorrectionAuthorization(authorization,request,mutation=false){
   const scope=authorization?.nameCorrection;
-  const issueAuthorized=scope?.issueKey==='DOC-130'||scope?.issueKey==='DOC-131'&&authorization.egresosWindow===scope.windowId;
+  const issueAuthorized=scope?.issueKey==='DOC-130'||scope?.issueKey==='DOC-131'&&authorization.egresosWindow===scope.windowId||scope?.issueKey==='DOC-132'&&authorization.listingWindow===scope.windowId;
   check(authorization?.environment===true&&authorization.account===true&&authorization.select===true&&issueAuthorized&&/^[a-f0-9]{32}$/.test(scope.windowId||'')&&scope.loteId===request.loteId&&scope.archivoId===request.archivoId,'NAME_AUTHORIZATION_REQUIRED');
   if(mutation)check(authorization.effects===true&&authorization.discardable===true&&scope.write===true&&Array.isArray(scope.names)&&scope.names.includes(request.nombrePropuesto),'NAME_WRITE_AUTHORIZATION_REQUIRED');
 }
@@ -222,8 +222,9 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
+    if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)){const protocol=require('./doc132-correccion-indices.cjs'),mutation=operation==='CorregirIndicesArchivo';payload=protocol.request(payload,mutation);protocol.assertScope(authorization,payload,mutation);}
     if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
     if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
     if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
@@ -234,10 +235,15 @@ function createDriver(auth, profile, authorization, options = {}) {
     const matchingNameWindow=/^[a-f0-9]{32}$/.test(nameWindow||'')&&authorization.nameExtendedWindow===nameWindow&&authorization.nameWindow===nameWindow;
     const extendedNameWait=operation==='CorregirNombreArchivo'&&matchingNameWindow;
     const egresosWait=authorization.egresosWindow===authorization.nameCorrection?.windowId&&authorization.nameCorrection?.issueKey==='DOC-131'&&payload?.loteId===authorization.nameCorrection.loteId;
-    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    const listingWait=authorization.listingWindow===authorization.nameCorrection?.windowId&&authorization.nameCorrection?.issueKey==='DOC-132'&&payload?.loteId===authorization.nameCorrection.loteId;
+    const indicesScope=authorization.indicesCorrection;
+    const indicesWait=['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)&&indicesScope?.issueKey==='DOC-132'&&authorization.indicesWindow===indicesScope.windowId&&authorization.listingWindow===indicesScope.windowId&&payload.loteId===indicesScope.loteId&&payload.archivoId===indicesScope.archivoId;
+    const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
+    const receptionScope=authorization.receptionStorage;
+    const receptionStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&receptionScope?.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(receptionScope.windowId||'')&&authorization.receptionWindow===receptionScope.windowId&&payload.loteId===receptionScope.loteId&&payload.recursoId===receptionScope.archivoId;
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,extendedNameWait||egresosWait&&operation==='CorregirNombreArchivo'?90000:existingStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});
@@ -251,8 +257,12 @@ function createDriver(auth, profile, authorization, options = {}) {
       error.operation=operation;error.httpStatus=response.status();
       const codes=['CAPACIDAD_NO_DISPONIBLE','ACCESO_DENEGADO','SOLICITUD_INVALIDA','SESION_REQUERIDA','SOLICITUD_NO_VERIFICADA','CSRF_INVALIDO','ORIGEN_INVALIDO','ERROR_INTERNO','CONFIGURACION_INVALIDA','OPERACION_EN_CURSO','CONFLICTO_REVISION','ARCHIVO_RECHAZADO','RESULTADO_INCIERTO','CORRECCION_NO_PERMITIDA','OPERACION_REUTILIZADA','ESQUEMA_NO_DISPONIBLE','NOMBRE_ARCHIVO_INVALIDO','ORIGINAL_NO_COMPROBADO'];
       error.serverCode=codes.includes(body.codigo)?body.codigo:'NO_CLASIFICADO';
+      const operationId=body.diagnostico?.operacionId||body.operacionId;
+      if(/^[a-f0-9]{32}$/.test(operationId||''))error.operationId=operationId;
+      if(['REGISTRADO','NO_CONFIRMADO','NO_DISPONIBLE','NO_VINCULABLE'].includes(body.diagnostico?.estadoPersistencia))error.diagnosticPersistence=body.diagnostico.estadoPersistencia;
       throw error;
     }
+    if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation))return require('./doc132-correccion-indices.cjs').response(body.datos,payload,operation==='CorregirIndicesArchivo');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation))return nameCorrectionResponse(body.datos,payload,operation==='CorregirNombreArchivo');
     return operation==='RecuperarDocumentoV2'?recoveryResponse(body.datos,payload,body.codigo):body.datos;
   }
@@ -272,7 +282,9 @@ function createDriver(auth, profile, authorization, options = {}) {
   }
   async function receive(loteId, file, bytes, originalName = FILE_NAME) {
     check(!options.readOnly,'READONLY_OPERATION_REQUIRED');
-    check(originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
+    const indicesUpload=authorization.indicesUpload;
+    const scopedIndicesUpload=indicesUpload&&/^[a-f0-9]{32}$/.test(indicesUpload.windowId||'')&&authorization.indicesWindow===indicesUpload.windowId&&authorization.listingWindow===indicesUpload.windowId&&indicesUpload.loteId===loteId&&indicesUpload.archivoId===file.recursoId&&indicesUpload.nombre===originalName&&originalName===require('./doc132-indices-window.cjs').ORIGINAL&&indicesUpload.sha256===crypto.createHash('sha256').update(bytes).digest('hex');
+    check(scopedIndicesUpload||originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
     const response = await safePost(auth.context.request, new URL('generic_control/ImportacionCarpetasUpload.ashx', profile.baseUrl).href,
       {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, multipart: {
         loteId, archivoId: file.recursoId, claveIntento: crypto.randomBytes(16).toString('hex'), file: {name: originalName, mimeType: 'application/pdf', buffer: bytes}}}, 'RecibirArchivo');
@@ -307,34 +319,41 @@ function assertEffective(values, expected) {
     check(value.TipoValor === wanted.tipo && value.Valor === wanted.valor && !value.Diferido, 'EFFECTIVE_VALUES_INVALID');
   }
 }
-function createSelectControls(query) {
+function createSelectControls(query, options = {}) {
   async function rows(origin, sql, args) {
     check(['RA', 'DA'].includes(origin) && /^SELECT\b/.test(sql) && !/;|\b(?:FOR UPDATE|INTO OUTFILE|INTO DUMPFILE)\b/i.test(sql), 'SELECT_REQUIRED');
     try { return await query(origin, sql, args); } catch { fail('SELECT_FAILED'); }
   }
   async function snapshot(loteId) {
     check(id(loteId), 'LOT_INVALID');
-    const lot = one(await rows('RA', 'SELECT lote_id,config_doc,contexto_doc,estado,revision,detencion_solicitada,total_raices,total_archivos,total_bytes FROM ra_integracion_lote WHERE lote_id=?', [loteId]), 'LOT_NOT_FOUND');
+    const lot = one(await rows('RA', 'SELECT lote_id,plan_id,config_doc,contexto_doc,estado,revision,detencion_solicitada,total_raices,total_archivos,total_bytes FROM ra_integracion_lote WHERE lote_id=?', [loteId]), 'LOT_NOT_FOUND');
     const roots = await rows('RA', 'SELECT raiz_id,cliente_raiz_id,datos_doc,estado,identidad_expediente_doc,intento_activo_id,revision FROM ra_integracion_raiz WHERE lote_id=? ORDER BY raiz_id', [loteId]);
     const files = await rows('RA', 'SELECT f.archivo_id,f.raiz_id,f.cliente_archivo_id,f.bytes_previstos,f.estado_recepcion,f.estado_efecto,f.valores_efectivos_doc,f.resultado_doc,f.intento_activo_id,f.revision FROM ra_integracion_archivo f INNER JOIN ra_integracion_raiz r ON r.raiz_id=f.raiz_id WHERE r.lote_id=? ORDER BY f.archivo_id', [loteId]);
     const attempts = await rows('RA', 'SELECT intento_id,raiz_id,archivo_id,fase,estado,evidencia_doc,fin_utc FROM ra_integracion_intento WHERE lote_id=? ORDER BY intento_id', [loteId]);
     const events = await rows('RA', 'SELECT evento_id,intento_id,recurso_tipo,recurso_id,accion,codigo FROM ra_integracion_evento WHERE lote_id=? ORDER BY evento_id', [loteId]);
     return {lot, roots, files, attempts, events};
   }
-  async function readKnownDocumentBody(c,ctx,identity,expected,fileName,result,cabinet,documentClass,extension) {
+  async function readKnownDocumentBody(c,ctx,identity,expected,fileName,result,cabinet,documentClass,extension,listingName=fileName) {
+      const schema=await rows('DA',"SELECT TABLE_NAME,COLUMN_NAME,DATA_TYPE,COLUMN_TYPE,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,'registro_producion_documental','ra_cert_indice_expediente') ORDER BY TABLE_NAME,ORDINAL_POSITION",[cabinet.NOMBRE]);
+      check(Array.isArray(schema)&&schema.length>0&&schema.length<=1024,'PHYSICAL_SCHEMA_INVALID');
+      options.onPhysicalSchema?.({cabinet:cabinet.NOMBRE,columns:schema});
+      const columns=table=>new Set(schema.filter(r=>String(r.TABLE_NAME).toLowerCase()===table.toLowerCase()).map(r=>String(r.COLUMN_NAME).toLowerCase()));
+      const cabinetColumns=columns(cabinet.NOMBRE),inventoryColumns=columns('registro_producion_documental'),indexColumns=columns('ra_cert_indice_expediente');
+      for(const [available,required,code] of [[cabinetColumns,['ID','ID_EXPEDIENTE','ID_USUARIO_GESTION','ID_INVENTARIO_DOCUMENTAL','DBT'],'CABINET_SCHEMA_INCOMPATIBLE'],[inventoryColumns,['ID_REGISTRO_PRODUCION_DOCUMENTAL','ID_DOCUMENTO_DOCUARCHI_ALMACEN','EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE','NOMBRE_GABINETE','ID_CLASE_DOCUMENTO','ID_TIPO_DOCUMENTO','ID_EMPRESA_DOCUMENTO','ID_USUARIO_GESTION','SEGUNDO_NOMBRE_DOCUMENTO','FORMATO'],'INVENTORY_SCHEMA_INCOMPATIBLE'],[indexColumns,['registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL','segundo_nombre','formato','expediente_archivo_ID_EXPEDIENTE'],'INDEX_SCHEMA_INCOMPATIBLE']])check(required.every(name=>available.has(name.toLowerCase())),code);
+      const nameConfig=await rows('DA',"SELECT VISIBLE FROM detalle_gabienete WHERE GABINETE=? AND UPPER(CAMPO)='NOMBRE' LIMIT 2",[cabinet.NOMBRE]);
+      check(nameConfig.length<=1&&nameConfig.every(r=>['0','1'].includes(String(r.VISIBLE))),'NAME_METADATA_INVALID');
+      const visible=nameConfig.length===1&&String(nameConfig[0].VISIBLE)==='1',hasName=cabinetColumns.has('nombre');
+      check(!visible||hasName,'NAME_METADATA_INVALID');
       const selected = [], physicalNames = new Set();
       for (let i = 0; i < expected.indices.length; i++) {
         const wanted = expected.indices[i];
         const field = one(await rows('DA', 'SELECT CAMPO FROM detalle_gabienete WHERE id_gabinete=? AND id_detalle_gabinete=? AND VISIBLE=1', [c.GabineteId, wanted.referencia]), 'FIELD_AMBIGUOUS');
-        check(typeof field.CAMPO === 'string' && !physicalNames.has(field.CAMPO.toLowerCase()), 'FIELD_AMBIGUOUS'); physicalNames.add(field.CAMPO.toLowerCase());
+        check(typeof field.CAMPO === 'string' && cabinetColumns.has(field.CAMPO.toLowerCase()) && !physicalNames.has(field.CAMPO.toLowerCase()), 'FIELD_AMBIGUOUS'); physicalNames.add(field.CAMPO.toLowerCase());
         selected.push('CAST(g.' + identifier(field.CAMPO) + ' AS CHAR) AS value_' + i);
       }
-      const document = one(await rows('DA', 'SELECT g.ID,g.ID_EXPEDIENTE,g.ID_USUARIO_GESTION,g.NOMBRE,g.DBT,r.ID_CLASE_DOCUMENTO,r.ID_TIPO_DOCUMENTO,r.ID_EMPRESA_DOCUMENTO,r.ID_USUARIO_GESTION AS inventory_user,r.SEGUNDO_NOMBRE_DOCUMENTO,r.FORMATO AS inventory_format,i.segundo_nombre,i.formato AS index_format,i.expediente_archivo_ID_EXPEDIENTE AS indexed_expedition' + (selected.length ? ',' + selected.join(',') : '') + ' FROM ' + identifier(cabinet.NOMBRE) + ' g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE AND r.NOMBRE_GABINETE=? INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=? AND g.ID_INVENTARIO_DOCUMENTAL=?', [cabinet.NOMBRE, result.DocumentoId, result.InventarioId]), 'DOCUMENT_RELATION_INVALID');
-      const nameConfig=await rows('DA',"SELECT VISIBLE FROM detalle_gabienete WHERE GABINETE=? AND UPPER(CAMPO)='NOMBRE' LIMIT 2",[cabinet.NOMBRE]);
-      check(nameConfig.length<=1&&nameConfig.every(r=>['0','1'].includes(String(r.VISIBLE))),'NAME_METADATA_INVALID');
-      const visible=nameConfig.length===1&&String(nameConfig[0].VISIBLE)==='1';
+      const document = one(await rows('DA', 'SELECT g.ID,g.ID_EXPEDIENTE,g.ID_USUARIO_GESTION,'+(hasName?'g.NOMBRE':'NULL AS NOMBRE')+',g.DBT,r.ID_CLASE_DOCUMENTO,r.ID_TIPO_DOCUMENTO,r.ID_EMPRESA_DOCUMENTO,r.ID_USUARIO_GESTION AS inventory_user,r.SEGUNDO_NOMBRE_DOCUMENTO,r.FORMATO AS inventory_format,i.segundo_nombre,i.formato AS index_format,i.expediente_archivo_ID_EXPEDIENTE AS indexed_expedition' + (selected.length ? ',' + selected.join(',') : '') + ' FROM ' + identifier(cabinet.NOMBRE) + ' g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE AND r.NOMBRE_GABINETE=? INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=? AND g.ID_INVENTARIO_DOCUMENTAL=?', [cabinet.NOMBRE, result.DocumentoId, result.InventarioId]), 'DOCUMENT_RELATION_INVALID');
       const cabinetNameMatches=document.NOMBRE===fileName||(!visible&&(document.NOMBRE===null||document.NOMBRE===''));
-      check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && [document.SEGUNDO_NOMBRE_DOCUMENTO,document.segundo_nombre].every(n => n === fileName) && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
+      check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && document.SEGUNDO_NOMBRE_DOCUMENTO===listingName && document.segundo_nombre===fileName && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
       expected.indices.forEach((v,i) => check(same(document['value_' + i], v.valor, v.tipo), 'PHYSICAL_INDEX_INVALID'));
     return document;
   }
@@ -368,7 +387,7 @@ function createSelectControls(query) {
       const creation = json(proof.evidencia_doc);
       check(creation?.Estado === 'CONFIRMADO' && creation.Creacion?.CicloArchivoId === String(cycle.id) && creation.Creacion.IntentoId === String(proof.intento_id) && creation.Expediente?.ExpedienteId === identity.ExpedienteId && creation.Expediente?.RelacionNivelId === identity.RelacionNivelId, 'CYCLE_CHANGED');
       const exp = one(await rows('RA', 'SELECT e.*'+(options.expectedDates?',CAST(e.FECHA_EXTREMA_INICIAL AS CHAR) AS doc117_fecha_inicial':'')+',r.ra_pro_niveles_id_nivel AS nivel FROM expediente_archivo e INNER JOIN ra_pro_niveles_has_expediente_archivo r ON r.expediente_archivo_ID_EXPEDIENTE=e.ID_EXPEDIENTE WHERE e.ID_EXPEDIENTE=? AND r.id_registro=?', [identity.ExpedienteId, identity.RelacionNivelId]), 'DESTINATION_NOT_VERIFIED');
-      check(String(exp.nivel) === profile.nivelRef && String(exp.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(exp.ID_EMPRESA_EXPEDIENTE) === ctx.AmbitoRef && exp.CODIGO_UNICO === expected.codigo && exp.ALEAS_EXPEDIENTE === expected.nombre && exp.TEMA_EXPEDIENTE === expected.nombre && String(exp.Id_tipos_ciclo_archivo) === String(cycle.id) && exp.NOMBRE_CICLO_ARCHIVO === 'Archivo Gestión', 'EXPEDITION_VALUES_INVALID');
+      check(String(exp.nivel) === profile.nivelRef && String(exp.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(exp.ID_EMPRESA_EXPEDIENTE) === ctx.AmbitoRef && exp.CODIGO_UNICO === expected.codigo && exp.ALEAS_EXPEDIENTE === expected.codigo && exp.TEMA_EXPEDIENTE === expected.nombre && String(exp.Id_tipos_ciclo_archivo) === String(cycle.id) && exp.NOMBRE_CICLO_ARCHIVO === 'Archivo Gestión', 'EXPEDITION_VALUES_INVALID');
       if(options.expectedDates)check(exp.doc117_fecha_inicial===options.expectedDates[index],'EXPEDITION_DATE_INVALID');
       for (const [column, key] of [['ID_FONDO','FondoRef'],['id_instrumento','InstrumentoRef'],['CODIGO_AREA_TRD','AreaRef'],['CODIGO_SERIE_TRD','SerieRef'],['CODIGO_SUB_SERIE_TRD','SubserieRef'],['RA_TIP_EXPE_ID_TIPO_EXPEDIENTE','TipoExpedienteRef'],['ID_TIPO_UNIDAD_DOCUMENTAL','UnidadDocumentalRef']]) check((exp[column] == null ? null : String(exp[column])) === (c[key] ?? null), 'CLASSIFICATION_INVALID');
       const file = one(view.files.filter(f => String(f.raiz_id) === String(root.raiz_id) && f.cliente_archivo_id === 'a' + (index + 1)), 'FILE_CORRELATION_INVALID'), result = json(file.resultado_doc), values = json(file.valores_efectivos_doc);
@@ -383,8 +402,9 @@ function createSelectControls(query) {
     return {fingerprint: crypto.createHash('sha256').update(JSON.stringify({view,physical})).digest('hex'), roots: rootCount, documents: rootCount};
   }
   // Physical check by known IDs. Does not project a final operational state.
-  async function verifyKnownDocument(view,rootId,result,expected,fileName) {
+  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName) {
     check(view?.lot&&id(String(rootId))&&id(result?.DocumentoId)&&id(result?.InventarioId)&&typeof fileName==='string'&&fileName.length>0&&!/[\\/\x00-\x1f]/.test(fileName),'CONTROL_SCOPE_INVALID');
+    check(listingName===undefined||typeof listingName==='string'&&listingName.trim().length>0&&!/[\x00-\x1f]/.test(listingName),'CONTROL_SCOPE_INVALID');
     const config=json(view.lot.config_doc).Configuracion,ctx=json(view.lot.contexto_doc),root=one(view.roots.filter(r=>String(r.raiz_id)===String(rootId)),'ROOT_CORRELATION_INVALID'),identity=json(root.identidad_expediente_doc);
     check(id(identity?.ExpedienteId)&&id(identity?.RelacionNivelId)&&identity.OrigenLogico==='RA'&&identity.NivelRef===ctx.NivelRef,'ROOT_IDENTITY_INVALID');
     const cabinet=one(await rows('DA','SELECT NOMBRE FROM system1 WHERE id_gabinete=?',[config.GabineteId]),'CABINET_AMBIGUOUS');
@@ -392,11 +412,16 @@ function createSelectControls(query) {
     const creation=json(one(view.attempts.filter(a=>String(a.raiz_id)===String(rootId)&&a.fase==='CREAR_EXPEDIENTE'&&a.estado==='CONFIRMADO'&&a.fin_utc),'CREATION_PROOF_INVALID').evidencia_doc);
     check(cycle.nombre==='Archivo Gestión'&&creation?.Creacion?.CicloArchivoId===String(cycle.id)&&creation.Expediente?.ExpedienteId===identity.ExpedienteId&&creation.Expediente.RelacionNivelId===identity.RelacionNivelId,'CREATION_PROOF_INVALID');
     const exp=one(await rows('RA','SELECT e.*,r.ra_pro_niveles_id_nivel AS nivel FROM expediente_archivo e INNER JOIN ra_pro_niveles_has_expediente_archivo r ON r.expediente_archivo_ID_EXPEDIENTE=e.ID_EXPEDIENTE WHERE e.ID_EXPEDIENTE=? AND r.id_registro=?',[identity.ExpedienteId,identity.RelacionNivelId]),'DESTINATION_NOT_VERIFIED');
-    check(String(exp.nivel)===ctx.NivelRef&&String(exp.ID_USUARIO_GESTION)===ctx.UsuarioRef&&String(exp.ID_EMPRESA_EXPEDIENTE)===ctx.AmbitoRef&&exp.CODIGO_UNICO===expected.codigo&&exp.ALEAS_EXPEDIENTE===expected.nombre&&exp.TEMA_EXPEDIENTE===expected.nombre&&String(exp.Id_tipos_ciclo_archivo)===String(cycle.id)&&exp.NOMBRE_CICLO_ARCHIVO==='Archivo Gestión','EXPEDITION_VALUES_INVALID');
+    check(String(exp.nivel)===ctx.NivelRef&&String(exp.ID_USUARIO_GESTION)===ctx.UsuarioRef&&String(exp.ID_EMPRESA_EXPEDIENTE)===ctx.AmbitoRef&&exp.CODIGO_UNICO===expected.codigo&&exp.ALEAS_EXPEDIENTE===expected.codigo&&exp.TEMA_EXPEDIENTE===expected.nombre&&String(exp.Id_tipos_ciclo_archivo)===String(cycle.id)&&exp.NOMBRE_CICLO_ARCHIVO==='Archivo Gestión','EXPEDITION_VALUES_INVALID');
     for(const [column,key]of [['ID_FONDO','FondoRef'],['id_instrumento','InstrumentoRef'],['CODIGO_AREA_TRD','AreaRef'],['CODIGO_SERIE_TRD','SerieRef'],['CODIGO_SUB_SERIE_TRD','SubserieRef'],['RA_TIP_EXPE_ID_TIPO_EXPEDIENTE','TipoExpedienteRef'],['ID_TIPO_UNIDAD_DOCUMENTAL','UnidadDocumentalRef']])check((exp[column]==null?null:String(exp[column]))===(config[key]??null),'CLASSIFICATION_INVALID');
     const documentClass=one(await rows('RA','SELECT ID_TIPO_DOCUMENTO AS id FROM ra_tipo_documento WHERE DOCUMENTO=?',['DOCUMENTO ELECTRONICO']),'CLASS_AMBIGUOUS');
     const extension=one(await rows('DA','SELECT ESTADO_NORMAL AS id FROM DA_EXTENSION WHERE ESTENSION=?',['.PDF']),'FORMAT_AMBIGUOUS');
-    const document=await readKnownDocumentBody(config,ctx,identity,expected,fileName,result,cabinet,documentClass,extension);
+    check(listingName===undefined||config.NombreListadoDocumental!=null,'LISTING_CONFIGURATION_REQUIRED');
+    const document=await readKnownDocumentBody(config,ctx,identity,expected,fileName,result,cabinet,documentClass,extension,listingName);
+    if(listingName!==undefined){
+      const listed=one(await rows('RA','SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=? AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=? AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=? AND ID_EMPRESA_DOCUMENTO=? AND ID_USUARIO_GESTION=? LIMIT 2',[result.InventarioId,result.DocumentoId,identity.ExpedienteId,ctx.AmbitoRef,ctx.UsuarioRef]),'LISTING_RELATION_INVALID');
+      check(listed.SEGUNDO_NOMBRE_DOCUMENTO===listingName,'LISTING_NAME_INVALID');
+    }
     for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
     return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),documents:1,knownIdsVerified:true};
   }
@@ -421,7 +446,14 @@ function createSelectControls(query) {
     const intentos=await rows('RA','SELECT intento_id,fase,estado,evidencia_doc FROM ra_integracion_intento WHERE lote_id=? AND archivo_id=? ORDER BY intento_id',[loteId,archivoId]);
     return {original,detencion:lot.detencion_solicitada,correcciones,intentos};
   }
-  return {snapshot, snapshotNombre, verify, assertNoDocuments, verifyKnownDocument};
+  async function snapshotIndices(loteId,archivoId){
+    check(id(loteId)&&id(archivoId),'INDICES_SCOPE_INVALID');
+    const original=await snapshotNombre(loteId,archivoId);
+    const indicesCorrecciones=await rows('RA',"SELECT version,clave_operacion,datos_doc,evento_id FROM ra_integracion_indice_correccion WHERE lote_id=? AND archivo_id=? ORDER BY version",[loteId,archivoId]);
+    const indicesVinculos=await rows('RA',"SELECT v.intento_id,v.version,v.datos_doc,HEX(v.huella) AS huella FROM ra_integracion_intento_indice v INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id WHERE i.lote_id=? AND v.archivo_id=? ORDER BY v.intento_id",[loteId,archivoId]);
+    return {...original,indicesCorrecciones,indicesVinculos};
+  }
+  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument};
 }
 
 // Recuperacion explicita de un lote existente. Nunca prepara/confirma/recibe/crea.

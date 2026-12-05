@@ -3,6 +3,17 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture,click,out,openFixture}=require('./support/doc120-coordinacion-browser.cjs');
 const {install,selectFiles}=require('./support/doc120-segmentada-browser.cjs');
 
+test('DOC132: revisión segmentada muestra objetivo por archivo escapado sin almacenar',()=>fixture(async page=>{
+ await install(page);
+ await page.evaluate(()=>{const original=window.doc120ExtraReply;window.doc120ExtraReply=(op,request)=>{const result=original(op,request);if(op==='ConsultarRevisionPlan'&&request.tipo==='VALORES'){result.valores.forEach(e=>{if(e.Ambito==='ARCHIVO')e.NombreListadoDocumental='<b>FACTURA-CLIENTE</b>';});}return result;};});
+ await selectFiles(page,127);await click(page,'preparar');await page.getByRole('button',{name:'Confirmar e importar',exact:true}).waitFor();
+ await page.locator('[data-doc111-panel="valores"] > summary').click();
+ assert.equal(await page.getByRole('columnheader',{name:'Nombre del listado documental',exact:true}).count(),1);
+ assert.ok((await page.textContent('body')).includes('<b>FACTURA-CLIENTE</b>'));
+ assert.equal(await page.getByText('FACTURA-CLIENTE',{exact:true}).count(),0);
+ assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='ConfirmarPlan'||c.operation==='AvanzarLote').length),0);
+},{segmented:true}));
+
 test('DOC128: respuesta retenida conserva barrera de edición y cambio posterior invalida confirmación',()=>fixture(async page=>{
  const {createFixtures,createUiControls,runDateUi,inspectPendingDateUi}=require('../tools/e2e/tests/support/doc113-ventana-importacion.cjs');
  const profile={...structuredClone(require('../tools/e2e/profiles/doc111-importacion-carpetas.profile.example.json')),versionId:'43',fechaInicialImportacion:'2024-02-29'};

@@ -61,9 +61,20 @@ Public Partial Class CoordinadorImportacionCarpetas
             If PerfilImportacionJson.Escribir(guardia.Original) <> PerfilImportacionJson.Escribir(documento.Inicio.Original) Then Throw NoPermitida()
             ReautorizarFase(contexto, operacion.Lote.Snapshot.Configuracion)
             If documento.Fase = "PREPARADO" Then
-                If Not puerto.Ausencia(comando) Then Throw NoPermitida()
-            ElseIf Not puerto.Comprobar(comando, PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))) Then
-                Throw NoPermitida()
+                'DIAG-IC-13: motivos distintos sin modificar el rechazo ni liberar la reserva.
+                If Not puerto.Ausencia(comando) Then
+                    DiagnosticoOperacionImportacion.RegistrarMotivo("AUSENCIA_DOCUMENTAL_NO_ACREDITADA", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION", codigo:="CONFLICTO_REVISION")
+                    Throw NoPermitida()
+                End If
+            Else
+                If comando.NombreListadoDocumental IsNot Nothing Then
+                    If puerto.CompletarNombreListado Is Nothing Then Throw NoPermitida()
+                    puerto.CompletarNombreListado.Invoke(comando, resultado)
+                End If
+                If Not puerto.Comprobar(comando, PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))) Then
+                    DiagnosticoOperacionImportacion.RegistrarMotivo("RECUPERACION_COMPROBACION_FALLIDA", "ALMACENAMIENTO", "VERIFICACION_RECONCILIACION", codigo:="CONFLICTO_REVISION")
+                    Throw NoPermitida()
+                End If
             End If
             guardia.Validar()
             ReautorizarFase(contexto, operacion.Lote.Snapshot.Configuracion)
@@ -82,7 +93,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         If vista Is Nothing OrElse vista.Operacion Is Nothing OrElse vista.Operacion.Diario Is Nothing Then Throw Denegado()
         Dim o = vista.Operacion
         Return New VistaRecuperacionDocumentoV2Importacion With {.Plan = PlanSegmentadoImportacionJson.ClonarCompatible(vista.Plan), .Operacion = New VistaPersistenciaDocumentoV2Importacion With {
-            .Lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Lote)), .Raiz = PerfilImportacionJson.Leer(Of RaizImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Raiz)), .Archivo = CorreccionNombreImportacion.ClonarArchivo(o.Archivo), .Intento = PerfilImportacionJson.Leer(Of IntentoImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Intento)), .Evidencia = o.Evidencia, .Diario = o.Diario.Copy()}}
+            .Lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Lote)), .Raiz = PerfilImportacionJson.Leer(Of RaizImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Raiz)), .Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(o.Archivo), .Intento = PerfilImportacionJson.Leer(Of IntentoImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Intento)), .Evidencia = o.Evidencia, .Diario = o.Diario.Copy()}}
     End Function
     Friend Shared Function HuellaVistaRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion) As String
         Dim o = vista.Operacion
@@ -102,7 +113,7 @@ Public Partial Class CoordinadorImportacionCarpetas
     End Function
     Friend Shared Function ResultadoRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion, documento As DocumentoAlmacenamientoV2Importacion) As ResultadoEfectoImportacion
         Dim o = vista.Operacion, negativo = documento.Fase = "PREPARADO"
-        Return New ResultadoEfectoImportacion With {.Estado = If(negativo, "RECHAZADO", "CONFIRMADO"), .Codigo = If(negativo, "EJECUCION_CERRADA_SIN_INVOCACION", "DOCUMENTO_CONFIRMADO"), .Mensaje = If(negativo, "Ejecución V2 cerrada sin invocación; no confirma un documento.", "Documento, gabinete e incorporacion comprobados en el expediente confirmado."), .Expediente = o.Raiz.IdentidadExpediente, .OrigenGabinete = o.Lote.Snapshot.Configuracion.OrigenGabinete, .GabineteId = o.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .DocumentoId = If(negativo, Nothing, documento.Retorno.DocumentoId), .InventarioId = If(negativo, Nothing, documento.Retorno.InventarioId), .ValoresEfectivos = CorreccionNombreImportacion.ValoresAlmacenamiento(o.Archivo)}
+        Return New ResultadoEfectoImportacion With {.Estado = If(negativo, "RECHAZADO", "CONFIRMADO"), .Codigo = If(negativo, "EJECUCION_CERRADA_SIN_INVOCACION", "DOCUMENTO_CONFIRMADO"), .Mensaje = If(negativo, "Ejecución V2 cerrada sin invocación; no confirma un documento.", "Documento, gabinete e incorporacion comprobados en el expediente confirmado."), .Expediente = o.Raiz.IdentidadExpediente, .OrigenGabinete = o.Lote.Snapshot.Configuracion.OrigenGabinete, .GabineteId = o.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .DocumentoId = If(negativo, Nothing, documento.Retorno.DocumentoId), .InventarioId = If(negativo, Nothing, documento.Retorno.InventarioId), .ValoresEfectivos = ProyeccionValoresAlmacenamientoImportacion.Valores(o.Archivo)}
     End Function
     Private Shared Function ProyectarRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion, resultado As ResultadoEfectoImportacion, repeticion As Boolean) As ResultadoReconciliacionImportacion
         Return New ResultadoReconciliacionImportacion With {.LoteId = vista.Operacion.Lote.LoteId, .IntentoId = vista.Operacion.Intento.IntentoId, .Fase = "ALMACENAR", .Resuelta = True, .Repeticion = repeticion, .Resultado = PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(PerfilImportacionJson.Escribir(resultado))}

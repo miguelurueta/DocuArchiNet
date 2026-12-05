@@ -9138,6 +9138,13 @@ Public Class ClassAlmacenamiento
             AlmacenamientoDocumentoProduccionDocumental = "YES"
             Exit Function
         Catch ex As Exception
+            Try
+                If DiagnosticoOperacionImportacion.CapturaActual() IsNot Nothing Then
+                    DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="ESCRITOR_DOCUMENTO")
+                End If
+            Catch
+                'Un fallo del diagnostico conserva la respuesta original del escritor.
+            End Try
             AlmacenamientoDocumentoProduccionDocumental = "PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO"
         End Try
     End Function

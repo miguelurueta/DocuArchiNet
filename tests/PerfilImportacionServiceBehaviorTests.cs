@@ -159,7 +159,8 @@ public static class PerfilImportacionServiceBehaviorTests {
         return new ReglaPerfilImportacion {DestinoTipo=type,DestinoRef=field,FuenteTipo="CONSTANTE",TipoValor=valueType,ValorConstante=value,FormatoFecha="yyyy-MM-dd"};
     }
     // Dobles explícitos: prueban orquestación, no transacciones ni aislamiento MySQL.
-    internal class CatalogDouble : IPerfilImportacionCatalogos, IClasificacionEnsayoPerfil {
+    internal class CatalogDouble : IPerfilImportacionCatalogos, IClasificacionEnsayoPerfil, ICapacidadNombreListadoPerfil {
+        public List<IncidenciaPerfilImportacion> ValidarNombreListadoPerfil(ContextoPerfilImportacion c,ConfiguracionPerfilImportacion p,string value){return new List<IncidenciaPerfilImportacion>();}
         public Dictionary<string,string> ClasificacionPropuesta(ContextoPerfilImportacion c,ConfiguracionPerfilImportacion p){return new Dictionary<string,string>{{"SERIE_CODIGO","0007"}};}
         public bool Reject;
         public int ValueChecks;

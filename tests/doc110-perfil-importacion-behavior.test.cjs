@@ -12,11 +12,36 @@ function run(command, args, cwd = root) {
 function compiler(name) {
   return run('powershell.exe', ['-NoProfile','-Command',`(Get-Command ${name} -ErrorAction Stop).Source`]).trim();
 }
-function compileBehaviorHarness(directory) {
+function compileBehaviorHarness(directory, laboratory = {}) {
     const dll = path.join(directory, 'PerfilImportacion.dll');
     const exe = path.join(directory, 'PerfilImportacionTests.exe');
     const json = path.join(root, 'packages/Newtonsoft.Json.13.0.2/lib/net45/Newtonsoft.Json.dll');
+    // Execute the production exception boundary without running the writer's SQL/body.
+    // The second namespace injects observer failures against the same extracted code.
+    const writer = fs.readFileSync(path.join(root, 'workflow/ClassAlmacenamiento.vb'), 'utf8');
+    const method = writer.match(/^    Function AlmacenamientoDocumentoProduccionDocumental\b[\s\S]*?^    End Function/m);
+    assert.ok(method, 'shared writer method must be found');
+    const boundary = method[0].match(/        Catch ex As Exception\r?\n(?:(?!        Catch ex As Exception)[\s\S])*?        End Try\r?\n    End Function$/);
+    assert.ok(boundary, 'shared writer final exception boundary must be found');
+    const probe = `Public Class SharedWriterCatchProbe\nPublic Shared Function AlmacenamientoDocumentoProduccionDocumental(failure As Exception) As String\nTry\nThrow failure\n${boundary[0]}\nEnd Class\n`;
+    const probeFile = path.join(directory, 'SharedWriterCatchProbe.vb');
+    fs.writeFileSync(probeFile, `Imports System\n${probe}\nNamespace WriterDiagnosticFailureProbe\n${probe}
+Public Class DiagnosticoOperacionImportacion
+Public Shared FailLookup As Boolean
+Public Shared Calls As Integer
+Public Shared Function CapturaActual() As Object
+Calls += 1
+If FailLookup Then Throw New Exception("PRIVATE_DIAGNOSTIC_LOOKUP")
+Return New Object()
+End Function
+Public Shared Sub Registrar(ex As Exception, fase As String, Optional operacionId As String = Nothing, Optional punto As String = "ENTRADA")
+Calls += 1
+Throw New Exception("PRIVATE_DIAGNOSTIC_OBSERVER")
+End Sub
+End Class
+End Namespace\n`);
     const source = [
+      probeFile,
       'Modelo/ProduccionDocumental/ImportacionCarpetas/DiagnosticoPersistenteImportacion.vb',
       'DTOs/ProduccionDocumental/ImportacionCarpetas/DiagnosticoImportacionDtos.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb',
@@ -25,10 +50,22 @@ function compileBehaviorHarness(directory) {
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDiagnosticoImportacion.vb',
 
       'Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb',
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/NombreListadoDocumentalImportacion.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.NombreListado.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.NombreListado.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AsignacionNombreListadoImportacion.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/ResolvedorNombreListadoDocumental.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionNombre.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionNombreImportacion.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb',
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesImportacion.vb',
+      'DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionIndicesDtos.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ProyeccionValoresAlmacenamientoImportacion.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.CorreccionIndices.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCorreccionIndicesImportacion.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionIndices.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.CorreccionIndices.vb',
       'DTOs/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreDtos.vb',
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CorreccionNombre.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/ControlArchivoIndependienteImportacion.vb',
@@ -140,13 +177,13 @@ function compileBehaviorHarness(directory) {
     ];
     run(compiler('vbc.exe'), ['/nologo','/target:library','/optioncompare:Text',`/out:${dll}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Data.dll','/reference:System.Data.DataSetExtensions.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Web.Extensions.dll','/reference:System.Configuration.dll',
-      `/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${json}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`, ...source]);
+      `/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${json}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`, ...source, ...(laboratory.librarySources || [])]);
     fs.copyFileSync(json, path.join(directory, 'Newtonsoft.Json.dll'));
     fs.copyFileSync(path.join(root,'bin/MySql.Data.dll'), path.join(directory,'MySql.Data.dll'));
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
-    run(compiler('csc.exe'), ['/nologo','/target:exe',`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
+    run(compiler('csc.exe'), ['/nologo','/target:exe',...(laboratory.mainType ? ['/main:'+laboratory.mainType] : []),...(laboratory.testSources || []),`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
-      'tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
+      'tests/ImportacionCarpetasNombreListadoBehaviorTests.cs','tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/ImportacionCarpetasCorreccionIndicesBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',
       'tests/PerfilImportacionMigrationBehaviorTests.cs','tests/ProveedorIndicesBehaviorTests.cs','tests/ProveedorIndicesReglasBehaviorTests.cs','tests/PoliticaFuentesProveedorBehaviorTests.cs',
       'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/Doc110MigrationJson.cs',
@@ -155,8 +192,10 @@ function compileBehaviorHarness(directory) {
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc110-perfil-antes-proveedor.json'),path.join(directory,'doc110-perfil-antes-proveedor.json'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc128-compatibilidad.json'),path.join(directory,'doc128-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc130-compatibilidad.json'),path.join(directory,'doc130-compatibilidad.json'));
+    fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/ImportacionCarpetas/doc132-compatibilidad.json'),path.join(directory,'doc132-compatibilidad.json'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema.sql'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/10-instalar-correccion-nombre-mysql51.sql'),path.join(directory,'doc130-schema-manual.sql'));
+    fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-correccion-indices-mysql51.sql'),path.join(directory,'doc132-indices-schema.sql'));
     fs.copyFileSync(path.join(root,'Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Sql/11-diagnostico-persistente-mysql51.sql'),path.join(directory,'doc131-schema.sql'));
     fs.copyFileSync(path.join(root,'tests/Fixtures/ProduccionDocumental/doc111-esquema-instalado-mysql51.json'),path.join(directory,'doc111-esquema-instalado-mysql51.json'));
     return { exe };

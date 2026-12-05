@@ -18,11 +18,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
         return type.GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single().Invoke(new[]{document});
     }
     sealed class AdapterV2Fixture:IDisposable {
-        public readonly StagingV2Fixture Disk=new StagingV2Fixture();
+        public readonly StagingV2Fixture Disk;
         public readonly AdaptadorDocumentoImportacion Adapter;public readonly object Protocol;
         public int Starts,Gates,Observations,Saves,Writers,Verifications,LegacyStarts,LegacySaves;
         public object Prepared,Authorized,Observed;public string DurableResult;public string Mode="ok";public Action<string> OnPhase;
-        public AdapterV2Fixture(){
+        public AdapterV2Fixture(Action<DocumentAdapterFixture> configure=null){
+            Disk=new StagingV2Fixture(configure);
             var constructor=typeof(AdaptadorDocumentoImportacion).GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single(c=>c.GetParameters().Length==7);
             Action<ComandoAlmacenamientoCarpetas> authorize=c=>Phase("authorize");
             Func<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion> data=c=>{Phase("data");return ReceiptClone(Disk.Source.Data);};
@@ -30,7 +31,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Action<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,string,SalidaAlmacenamientoLegacy> writer=(c,d,path,output)=>{
                 Writers++;Phase("writer");
                 output.DocumentoId=90;output.InventarioId=Mode=="partial"?0:100;output.Respuesta=Mode=="no"?"NO":"YES";
-                output.NombreArchivo=c.Archivo.NombreOriginal;output.GabineteNombre=d.GabineteNombre;
+                output.NombreArchivo=c.NombreEfectivo;output.GabineteNombre=d.GabineteNombre;
                 File.Delete(path);
                 if(Mode=="writer_fail"||Mode=="partial")throw new IOException("V2_PRIVATE_WRITER_SENTINEL");
                 if(Mode=="cancel")throw new OperationCanceledException("V2_PRIVATE_CANCEL_SENTINEL");

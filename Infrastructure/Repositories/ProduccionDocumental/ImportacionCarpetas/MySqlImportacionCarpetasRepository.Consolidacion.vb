@@ -67,6 +67,19 @@ Public Partial Class MySqlImportacionCarpetasRepository
         End Using
         If vista.Intentos.Count > maximo Then Throw NoDisponible()
         CompletarNombresConsolidacion(conexion, tx, contexto, loteId, vista.Archivos)
+        If lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+            Dim raices = vista.Raices.ToDictionary(Function(r) r.RaizId, StringComparer.Ordinal)
+            For Each archivo In vista.Archivos
+                Dim raiz = raices(archivo.RaizId)
+                CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
+                If archivo.EstadoEfecto = "COMPLETADO" Then
+                    Dim pruebas = vista.Intentos.Where(Function(i) i.ArchivoId = archivo.ArchivoId AndAlso i.Fase = "ALMACENAR" AndAlso i.Estado = "CONFIRMADO").ToList()
+                    If pruebas.Count <> 1 Then Throw ConflictoOperacion()
+                    Dim comando = ComandoAlmacenamientoCarpetas.PrepararNombreListadoConfirmado(contexto, raiz, archivo, lote.Snapshot, pruebas(0))
+                    ExigirResultadoNombreListado(conexion, tx, comando, archivo.Resultado)
+                End If
+            Next
+        End If
         Return vista
     End Function
 

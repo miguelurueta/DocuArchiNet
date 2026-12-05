@@ -112,10 +112,13 @@ Public Class ServicioRecepcionImportacion
             Dim confirmado = _recepciones.ConfirmarRecepcion(recurso.Contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, recepcion)
             Return ResultadoRecepcion(confirmado, solicitud.loteId, recepcion)
         Catch ex As PerfilImportacionException
+            'DIAG-IC-14: observar antes de reemplazar la respuesta por incertidumbre.
+            DiagnosticoOperacionImportacion.RegistrarMotivo(If(completoCreado, "RECEPCION_CONFIRMACION_FALLIDA", "ORIGINAL_COMPROBACION_FALLIDA"), "RECEPCION", "CONFIRMACION_RECEPCION", "ARCHIVO:" & solicitud.archivoId, ex:=ex)
             If propio Then RegistrarFallo(recurso.Contexto, solicitud, intento, If(completoCreado, "RESULTADO_INCIERTO", ex.Codigo))
             If completoCreado AndAlso ex.Codigo <> "ACCESO_DENEGADO" Then Throw Incierto()
             Throw
         Catch ex As Exception
+            DiagnosticoOperacionImportacion.RegistrarMotivo(If(completoCreado, "RECEPCION_CONFIRMACION_FALLIDA", "ORIGINAL_COMPROBACION_FALLIDA"), "RECEPCION", "CONFIRMACION_RECEPCION", "ARCHIVO:" & solicitud.archivoId, ex:=ex)
             If propio Then RegistrarFallo(recurso.Contexto, solicitud, intento, "RESULTADO_INCIERTO")
             Throw Incierto()
         End Try
@@ -155,7 +158,7 @@ Public Class ServicioRecepcionImportacion
         Dim archivo = _recepciones.ObtenerArchivo(contexto, solicitud.loteId, solicitud.archivoId)
         If archivo Is Nothing OrElse archivo.ArchivoId <> solicitud.archivoId OrElse Not ValidadorPerfilImportacion.ReferenciaValida(archivo.RaizId) OrElse archivo.Revision = 0 OrElse Not EstadosImportacionCarpetas.EsRecepcion(archivo.EstadoRecepcion) OrElse archivo.EstadoRecepcion = "CANCELADO" OrElse archivo.EstadoEfecto = "RECHAZADO" OrElse archivo.EstadoEfecto = "CANCELADO" Then Throw Denegado()
         DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, lote.LoteId, archivo.RaizId, archivo.ArchivoId, planId:=lote.PlanId)
-        If archivo.EstadoRecepcion <> "RECIBIDO" AndAlso archivo.EstadoEfecto <> "NO_INICIADO" Then Throw Conflicto()
+        If archivo.EstadoRecepcion <> "RECIBIDO" AndAlso archivo.EstadoEfecto <> "NO_INICIADO" Then Throw Conflicto("RECEPCION_EFECTO_ARCHIVO_PENDIENTE")
         Dim bytes As ULong
         If Not ULong.TryParse(archivo.BytesPrevistos, NumberStyles.None, CultureInfo.InvariantCulture, bytes) OrElse bytes = 0UL OrElse bytes > _limites.MaximoBytesArchivo Then Throw New PerfilImportacionException("LIMITE_EXCEDIDO", "El archivo no está dentro de los límites vigentes.")
         Return New RecursoRecepcion With {.Contexto = contexto, .Lote = lote, .Archivo = archivo}
@@ -181,6 +184,8 @@ Public Class ServicioRecepcionImportacion
             Dim permitido = {"ARCHIVO_RECHAZADO", "LIMITE_EXCEDIDO", "FORMATO_NO_SOPORTADO", "SOLICITUD_INVALIDA", "RECEPCION_OCUPADA", "RESULTADO_INCIERTO", "CAPACIDAD_NO_DISPONIBLE", "ERROR_INTERNO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "OPERACION_EN_CURSO"}.Contains(codigo)
             _recepciones.RegistrarFalloRecepcion(contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, If(permitido, codigo, "RESULTADO_INCIERTO"))
         Catch ex As Exception
+            'DIAG-IC-15: canal independiente; no vuelve a registrar el fallo en la BD.
+            DiagnosticoOperacionImportacion.RegistrarTecnico(ex, "RECEPCION", punto:="REGISTRO_FALLO_RECEPCION")
             'Si la BD no esta disponible, conservar disco y la reclamacion. No
             'disfrazar el fallo como rechazo sin efectos ni iniciar otro intento.
         End Try

@@ -22,6 +22,7 @@ Public Partial Class AdaptadorDocumentoImportacion
                          If Not repositorio.ComprobarClasificacionExpedienteConocido(comando.Contexto, comando.Raiz.IdentidadExpediente, comando.Snapshot.Configuracion) Then Throw New PerfilImportacionException("ACCESO_DENEGADO", "La relacion del expediente ha cambiado.")
                      End Sub
         _datos = Function(comando) MedicionAlmacenamientoImportacion.Medir("DATOS_DOCUMENTALES", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() catalogos.PrepararDatosAlmacenamiento(comando))
+        _nombreListado = AsignacionNombreListadoImportacion.Crear(repositorio, catalogos, _autorizar)
         _iniciar = AddressOf repositorio.IniciarAlmacenamientoDocumento
         _invocar = Sub(comando, datos, copia, salida)
                        MedicionAlmacenamientoImportacion.Medir("ESCRITOR_LEGACY", comando.Intento.LoteId, comando.Archivo.ArchivoId,
@@ -38,6 +39,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         comando.ValidarDatos(datos)
         Dim campos = datos.Campos.Where(Function(c) Not ComandoAlmacenamientoCarpetas.EsCampoAutomatico(c.Nombre)).Select(Function(c) New CDcamposAsignaAlmacenamiento With {.NombreCampoGabinete = c.Nombre, .ValorCampoGabinete = c.Valor}).ToList()
         Dim documentoId As Integer = 0, estructura As stru_datos_image_lista = Nothing
+        'DIAG-IC-26: codigos literales traducidos; el Catch autorizado observa la excepcion con captura activa.
         Try
             salida.Respuesta = New ClassAlmacenamiento().AlmacenamientoDocumentoProduccionDocumental(
                 NombreGabinete:=datos.GabineteNombre, RutaArchivoAlmacenar:=copia, NombreDocumento:=comando.NombreEfectivo,
@@ -50,4 +52,5 @@ Public Partial Class AdaptadorDocumentoImportacion
             salida.NombreArchivo = estructura.nombre_archivo : salida.GabineteNombre = estructura.nombre_gabinete
         End Try
     End Sub
+
 End Class

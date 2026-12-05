@@ -48,6 +48,42 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 Rejected("CORRECCION_NO_PERMITIDA",()=>CorreccionNombreImportacion.ValoresAlmacenamiento(f.FileRecord));
             }
         });
+        run("model_index_551_with_apostrophe_rejects_rename_without_mutation",()=>{
+            using(var f=new DocumentPhaseFixture()){
+                var file=f.Source.FileRecord;
+                file.NombreOriginal="225-ORDENES-0001-COROLLA CROSS SEG'.pdf";
+                file.ValoresEfectivos.Add(new ValorReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="92",Valor=file.NombreOriginal,TipoValor="TEXTO",FuenteTipo="ARCHIVO"});
+                file.ValoresEfectivos.Add(new ValorReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="551",Valor="COROLLA CROSS SEG'",TipoValor="TEXTO",FuenteTipo="ARCHIVO"});
+                f.Source.Lot.Snapshot.Reglas.Add(new ReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="92",FuenteTipo="ARCHIVO",Extraccion="COMPLETO",TipoValor="TEXTO",LongitudMaxima=160});
+                f.Source.Lot.Snapshot.Reglas.Add(new ReglaPerfilImportacion{DestinoTipo="INDICE_GABINETE",DestinoRef="551",FuenteTipo="ARCHIVO",Extraccion="SEGMENTO",Separador="-",Posicion=3,QuitarExtension=true,TipoValor="TEXTO",LongitudMaxima=160});
+                f.Source.Lot.Snapshot.Huella=BitConverter.ToString(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=f.Source.Lot.Snapshot.Configuracion,Reglas=f.Source.Lot.Snapshot.Reglas})).Replace("-","").ToLowerInvariant();
+                var repository=new NombreMemoryRepository{View=NombreView(f)};
+                var before=PerfilImportacionJson.Escribir(repository.View);
+                var pdf=File.ReadAllBytes(f.Source.Stage.PathFor("30"));
+                int projectionChecks=0,originalOpens=0;
+                var coordinator=new CoordinadorImportacionCarpetas(()=>f.Source.Lot.Contexto,f,n=>f.Source.Lot.Contexto,(c,s)=>{},repository,
+                    (c,s,n)=>new List<string>{"92"},
+                    (c,s,projected)=>{
+                        projectionChecks++;
+                        Check(CorreccionNombreImportacion.NombreEfectivo(projected)=="corregido.pdf","DOC132 proposed name was not projected");
+                        var values=CorreccionNombreImportacion.ValoresAlmacenamiento(projected);
+                        Check(values.Single(v=>v.DestinoRef=="92").Valor=="corregido.pdf","DOC132 automatic NOMBRE no longer follows corrected name");
+                        var model=values.Single(v=>v.DestinoRef=="551");
+                        Check(model.Valor=="COROLLA CROSS SEG'"&&model.TipoValor=="TEXTO","DOC132 rename silently changed MODELO");
+                        // Catalog I/O is doubled; execute its real legacy text guard.
+                        var guard=typeof(ComandoCreacionExpedienteImportacion).GetMethod("TextoLegacy",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+                        try{guard.Invoke(null,new object[]{model.Valor,false});}
+                        catch(System.Reflection.TargetInvocationException error){throw error.InnerException;}
+                    },
+                    (l,a)=>{originalOpens++;throw new Exception("DOC132 invalid index reached retained original");});
+                var request=NombreRequest(repository.View);
+                CorreccionNombreImportacion.ValidarPropuesto(request.nombrePropuesto);
+                MessageFailure(()=>coordinator.CorregirNombreArchivo(request),"CONFIGURACION_INVALIDA","TEXTO_LEGACY_INVALIDO");
+                Check(projectionChecks==1&&repository.Writes==0&&repository.View.Vigente==null&&repository.View.ResultadoOperacion==null&&repository.View.Archivo.NombreAlmacenamiento==null&&file.NombreAlmacenamiento==null,"DOC132 rejected MODELO correction persisted a name");
+                Check(PerfilImportacionJson.Escribir(repository.View)==before&&originalOpens==0&&File.ReadAllBytes(f.Source.Stage.PathFor("30")).SequenceEqual(pdf),"DOC132 rejected MODELO correction changed original/history/bytes");
+                Check(f.Reservations==0&&f.Stops==0&&f.Source.Starts==0&&f.Source.Writers==0&&f.Source.Checkpoints==0,"DOC132 rejected MODELO correction started documentary effects");
+            }
+        });
         run("reconciliation_clone_keeps_private_binding",()=>{
             using(var f=new DocumentPhaseFixture()){
                 f.Source.FileRecord.NombreAlmacenamiento=CorreccionNombreImportacion.CrearNombre("30",1,"corregido.pdf",new List<string>());

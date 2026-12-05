@@ -50,12 +50,23 @@ Public NotInheritable Class ComposicionReconciliacionImportacion
         Dim repositorio As New MySqlImportacionCarpetasRepository(ra)
         Dim catalogos As New PerfilImportacionCatalogAdapter(ra, da)
         Dim verificador As New VerificadorReconciliacionImportacion(catalogos, repositorio)
-        Return New CoordinadorImportacionCarpetas(Function() autoridad.Resolver(http), repositorio,
+        Dim coordinador = New CoordinadorImportacionCarpetas(Function() autoridad.Resolver(http), repositorio,
             Function(nivel) autoridad.ResolverDestino(http, nivel, "RECONCILIAR"),
             Sub(contexto, configuracion)
                 If Not Object.ReferenceEquals(http, HttpContext.Current) OrElse ra <> ModuleSessionConnectionStringResolver.Resolve(http, "RA_") OrElse da <> ModuleSessionConnectionStringResolver.Resolve(http, "DA_") Then Throw New PerfilImportacionException("ACCESO_DENEGADO", "El origen documental ha cambiado.")
                 autoridad.AutorizarRecursos(http, contexto, configuracion, "RECONCILIAR")
             End Sub,
             AddressOf repositorio.ObtenerVistaReconciliacion, AddressOf verificador.Verificar, AddressOf repositorio.GuardarReconciliacion, AddressOf repositorio.CerrarReservaAlmacenamientoSinInicio)
+        Dim nombres = AsignacionNombreListadoImportacion.Crear(repositorio, catalogos,
+            Sub(c)
+                GuardiaOrigenRecuperacionV2(http, ra, da)()
+                autoridad.AutorizarRecursos(http, c.Contexto, c.Snapshot.Configuracion, "RECONCILIAR")
+            End Sub)
+        coordinador.CompletarNombreListado =
+            Sub(vista)
+                Dim comando = ComandoAlmacenamientoCarpetas.PrepararVerificacion(vista.Lote.Contexto, vista.Raiz, vista.Archivo, vista.Lote.Snapshot, vista.Intento)
+                nombres.Completar(comando, catalogos.PrepararDatosAlmacenamiento(comando), vista.Intento.Resultado)
+            End Sub
+        Return coordinador
     End Function
 End Class

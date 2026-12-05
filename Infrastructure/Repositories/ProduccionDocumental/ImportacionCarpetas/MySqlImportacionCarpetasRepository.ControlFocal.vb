@@ -65,6 +65,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
     End Function
 
     Private Shared Sub VerificarArchivoFocal(conexion As MySqlConnection, tx As MySqlTransaction, lote As LoteImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas)
+        CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
         If lote.ControlArchivos Is Nothing Then Return
         Dim datos = LeerTablaConsulta(conexion, tx, "SELECT detalle_doc FROM ra_integracion_evento WHERE lote_id=@lote AND recurso_tipo='ARCHIVO' AND recurso_id=@archivo AND accion=@accion AND actor_ref=@actor AND intento_id IS NULL ORDER BY evento_id LIMIT 2", New Object() {"@lote", IdOperacion(lote.LoteId), "@archivo", IdOperacion(archivo.ArchivoId), "@accion", ControlArchivoIndependienteImportacion.AccionPrueba, "@actor", IdOperacion(lote.Contexto.UsuarioRef)})
         If datos.Rows.Count <> 1 Then Throw ConflictoOperacion()

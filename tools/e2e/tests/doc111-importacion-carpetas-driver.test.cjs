@@ -409,7 +409,12 @@ test('DOC114: controles SELECT rechazan alteracion persistida y efectos sin guar
   assert.deepEqual(await controls.verifyPlan(f.data,f.request),{verified:true});
   assert.ok(queries.some(q=>q.sql.includes('solicitante_ref=?')));assert.ok(queries.at(-1).sql.includes('usuario_ref=? AND ambito_ref=?'));assert.deepEqual(queries.at(-1).args,['100','1','2',f.p.nivelRef,f.p.versionId]);
   stored={...stored,resultado_doc:JSON.stringify({...f.data.resultado,PuedeConfirmar:false})};await assert.rejects(controls.verifyPlan(f.data,f.request),/STORED_RESULT_CHANGED/);
-  stored={...stored,resultado_doc:JSON.stringify(f.data.resultado),expira_utc:'2030-01-02T00:01:00Z'};await assert.rejects(controls.verifyPlan(f.data,f.request),/STORED_EXPIRY_INVALID/);
+  const response=structuredClone(f.data),persistedResult=structuredClone(f.data.resultado);response.snapshot.Configuracion={...(response.snapshot.Configuracion||{}),NombreListadoDocumental:null};
+  for(const e of response.resultado.Elementos)e.NombreListadoDocumental=e.Ambito==='ARCHIVO'?'79-CLIENTE':null;
+  for(const e of persistedResult.Elementos)if(e.Ambito==='ARCHIVO')e.NombreListadoDocumental='79-CLIENTE';
+  stored={...stored,config_doc:JSON.stringify({...f.data.snapshot,Configuracion:{...(f.data.snapshot.Configuracion||{})}}),resultado_doc:JSON.stringify(persistedResult)};assert.deepEqual(await controls.verifyPlan(response,f.request),{verified:true});
+  const changed=structuredClone(response);changed.resultado.Elementos.find(e=>e.Ambito==='ARCHIVO').NombreListadoDocumental='OTHER';await assert.rejects(controls.verifyPlan(changed,f.request),/STORED_RESULT_CHANGED/);
+  stored={...stored,config_doc:JSON.stringify(f.data.snapshot),resultado_doc:JSON.stringify(f.data.resultado),expira_utc:'2030-01-02T00:01:00Z'};await assert.rejects(controls.verifyPlan(f.data,f.request),/STORED_EXPIRY_INVALID/);
 });
 
 test('DOC113: selector y alcance UI mantienen cerrado el perfil y las mutaciones',()=>{

@@ -9,6 +9,7 @@ using System.Text.RegularExpressions;
 using System.Web;
 
 public static partial class ImportacionCarpetasBehaviorTests {
+    sealed class DiagnosticBadSessionValue {public override string ToString(){throw new IOException("PRIVATE_SESSION_VALUE");}}
     public static void RunDiagnosticoPersistente(){DiagnosticCases();}
     sealed partial class QueryRepository : IDiagnosticoImportacionRepository {
         public List<DiagnosticoPublicoImportacion> Diagnostics=new List<DiagnosticoPublicoImportacion>();
@@ -36,8 +37,250 @@ public static partial class ImportacionCarpetasBehaviorTests {
         return new ServicioConsultaImportacion(identity??(()=>ReceiptClone(r.Lot.Contexto)),r,id=>ReceiptClone(r.Lot.Contexto),authorize??((c,config)=>{}),100);
     }
     static ConfiguracionPerfilImportacionException DiagnosticFailure(){return DiagnosticoOperacionImportacion.Fallo("CAPACIDAD_NO_DISPONIBLE","almacenamiento","NOMBRE_ARCHIVO_INVALIDO") as ConfiguracionPerfilImportacionException;}
+    static DiagnosticoPublicoImportacion CapturarDiagnostico(ContextoImportacionCarpetas context,Func<RespuestaPerfilImportacion> action){
+        var previous=HttpContext.Current;var rows=new List<DiagnosticoPublicoImportacion>();
+        try{var http=new HttpContext(new HttpRequest("","http://localhost/synthetic",""),new HttpResponse(new StringWriter()));HttpContext.Current=http;
+            var operation=Guid.NewGuid().ToString("N");http.Items["DOC120_OPERACION"]=operation;var capture=new DiagnosticoOperacionImportacion.Captura(operation,"ALMACENAMIENTO",r=>{rows.Add(DiagnosticoOperacionImportacion.ProyectarDiagnostico(r.Observacion));return "REGISTRADO";});capture.Vincular(context);DiagnosticoOperacionImportacion.InstalarCaptura(http,capture);capture.Finalizar(action());return rows.Single();
+        }finally{HttpContext.Current=previous;}
+    }
+    static bool TieneMotivo(DiagnosticoPublicoImportacion row,string cause){Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 diagnostic leaked private details");return row.incidencias.Any(i=>i.Codigo==cause);}
     static void DiagnosticCases(){
         int cases=0;Action<string,Action> run=(name,action)=>{action();cases++;Console.WriteLine("DOC131 native PASS "+name);};
+        run("doc132_video120018_receipt_after_isolated_uncertainty_keeps_lot_state",()=>{
+            using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";f.Repository.Lot.ControlArchivos=new CabeceraControlArchivosImportacion{LoteId="20"};f.Repository.File.ProcedenciaVerificada=true;
+                using(var input=new StagingStream(f.Pdf)){var result=f.Service.Recibir(f.Request,input);Check(result.estadoRecepcion=="RECIBIDO"&&input.BytesRead==f.Pdf.Length,"DOC132 independent second receipt rejected");}
+                Check(f.Repository.Lot.Estado=="PENDIENTE_VERIFICACION"&&f.Repository.Reservations==1&&f.Repository.Commits==1,"DOC132 receipt erased unrelated uncertainty or replayed");
+            }
+        });
+        run("doc132_video120018_receipt_rejections_retain_specific_cause_and_no_effect",()=>{
+            foreach(var mode in new[]{"legacy","provenance","stopped","revision","effect","active"})using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";
+                if(mode!="legacy")f.Repository.Lot.ControlArchivos=new CabeceraControlArchivosImportacion{LoteId="20"};
+                f.Repository.File.ProcedenciaVerificada=mode!="provenance";
+                if(mode=="stopped")f.Repository.Lot.DetencionSolicitada=true;
+                if(mode=="effect")f.Repository.File.EstadoEfecto="INCIERTO";
+                if(mode=="active")f.Repository.File.IntentoActivoId="99";
+                var request=new ReclamacionImportacionCarpetas{LoteId="20",RecursoTipo="ARCHIVO",RecursoId="30",Fase="RECEPCION",RevisionEsperada=f.Repository.File.Revision+(mode=="revision"?1U:0U),EjecutorRef="fixture",TokenReclamacion=new string('a',32),SolicitudHash=new string('b',64)};
+                var cause=mode=="legacy"?"RECEPCION_LOTE_PENDIENTE_VERIFICACION":mode=="provenance"?"RECEPCION_PROCEDENCIA_NO_ACREDITADA":mode=="stopped"?"RECEPCION_LOTE_DETENIDO":mode=="revision"?"RECEPCION_REVISION_ARCHIVO_CAMBIADA":mode=="effect"?"RECEPCION_EFECTO_ARCHIVO_PENDIENTE":"RECEPCION_INTENTO_ARCHIVO_ACTIVO";
+                var before=PerfilImportacionJson.Escribir(new{f.Repository.Lot,f.Repository.File});
+                MessageFailure(()=>RepositoryHelper("ValidarReservaRecepcion",f.Repository.Lot,f.Repository.File,request),mode=="active"?"OPERACION_EN_CURSO":"CONFLICTO_REVISION",cause);
+                Check(PerfilImportacionJson.Escribir(new{f.Repository.Lot,f.Repository.File})==before&&f.Repository.Reservations==0&&f.StageFactories==0,"DOC132 receipt rejection mutated business");
+            }
+        });
+        run("doc132_video120018_live_writer_blocks_receipt_without_expiry_inference",()=>{
+            RepositoryHelper("ExigirSinEscritorRecepcion",false);
+            MessageFailure(()=>RepositoryHelper("ExigirSinEscritorRecepcion",true),"OPERACION_EN_CURSO","RECEPCION_ESCRITOR_ACTIVO");
+        });
+        run("doc132_video120018_upload_publishes_and_persists_actual_guard_reason",()=>{
+            var previous=HttpContext.Current;
+            try{foreach(var mode in new[]{"legacy","stopped","effect"})using(var f=new ReceiptFixture()){
+                f.Repository.Lot.Estado="PENDIENTE_VERIFICACION";
+                if(mode=="stopped")f.Repository.Lot.DetencionSolicitada=true;
+                if(mode=="effect")f.Repository.File.EstadoEfecto="INCIERTO";
+                DiagnosticoPublicoImportacion saved=null;int writes=0;
+                Func<HttpContext,string,object,DiagnosticoOperacionImportacion.Captura> factory=(http,op,input)=>new DiagnosticoOperacionImportacion.Captura(op,"RECEPCION",record=>{saved=record.Observacion;writes++;return "REGISTRADO";});
+                var constructor=typeof(ImportacionCarpetasUpload).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single(c=>c.GetParameters().Length==4);
+                Func<HttpContext,ImportacionCarpetasContextAdapter,LimitesImportacionCarpetas,ServicioRecepcionImportacion> service=(h,a,l)=>f.Service;
+                var handler=(ImportacionCarpetasUpload)constructor.Invoke(new object[]{f.Resources.Adapter,(Func<LimitesImportacionCarpetas>)(()=>f.Limits),service,factory});
+                var worker=new ImportRequest{Body=ReceiptMultipart(f.Pdf),Mime="multipart/form-data; boundary=doc111-receipt"};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
+                handler.ProcessRequest(http);http.Response.Flush();
+                var output=Newtonsoft.Json.Linq.JObject.Parse(worker.ResponseText);
+                var cause=mode=="legacy"?"RECEPCION_LOTE_PENDIENTE_VERIFICACION":mode=="stopped"?"RECEPCION_LOTE_DETENIDO":"RECEPCION_EFECTO_ARCHIVO_PENDIENTE";
+                Check(http.Response.StatusCode==409&&(string)output["codigo"]=="CONFLICTO_REVISION"&&output["incidencias"].Any(i=>(string)i["Codigo"]==cause),"DOC132 upload hides actual rejection behind generic revision");
+                Check(writes==1&&TieneMotivo(saved,cause)&&f.Repository.Reservations==0&&f.StageFactories==0,"DOC132 rejection lost history or started staging");
+            }}finally{HttpContext.Current=previous;}
+        });
+        run("doc132_shared_writer_original_exception_reaches_capture_without_changing_return",()=>{
+            foreach(var failure in new Exception[]{new TimeoutException("PRIVATE_TIMEOUT"),new UnauthorizedAccessException("PRIVATE_PERMISSION"),new IOException("PRIVATE_IO"),new Exception("PRIVATE_UNKNOWN")}){
+                var row=CapturarDiagnostico(new QueryRepository().Lot.Contexto,()=>{
+                    var result=SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(failure);
+                    Check(result=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO","DOC132 shared writer return changed");
+                    return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};
+                });
+                Check(row.puntos.Contains("ESCRITOR_DOCUMENTO")&&row.certezaObservada=="INCIERTO","DOC132 shared writer lost boundary or fabricated certainty");
+                var cause=failure is TimeoutException?"FALLO_TIEMPO_ESPERA":failure is UnauthorizedAccessException?"FALLO_PERMISO_ARCHIVO":failure is IOException?"FALLO_ENTRADA_SALIDA":null;
+                Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 shared writer leaked raw exception");
+                if(cause!=null)Check(TieneMotivo(row,cause),"DOC132 shared writer swallowed original typed cause");
+                else Check(row.clasificacion=="ERROR_NO_CLASIFICADO","DOC132 shared writer invented unknown cause");
+            }
+        });
+        run("doc132_shared_writer_without_import_capture_preserves_return_and_emits_no_trace",()=>{
+            var previous=HttpContext.Current;var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);
+            try{System.Diagnostics.Trace.Listeners.Add(listener);
+                foreach(var http in new HttpContext[]{null,new HttpContext(new HttpRequest("","http://localhost/synthetic",""),new HttpResponse(new StringWriter()))}){
+                    HttpContext.Current=http;if(http!=null)http.Items["DOC120_OPERACION"]=new string('a',32);
+                    Check(SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new IOException("PRIVATE_NO_CAPTURE"))=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO","DOC132 writer without capture changed return");
+                }
+                listener.Flush();Check(log.ToString()=="","DOC132 writer outside import emitted diagnostic");
+            }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();HttpContext.Current=previous;}
+        });
+        run("doc132_shared_writer_cause_survives_legacy_adapter_with_one_invocation",()=>{
+            using(var f=new DocumentAdapterFixture()){
+                typeof(AdaptadorDocumentoImportacion).GetField("_invocar",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(f.Adapter,new Action<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,string,SalidaAlmacenamientoLegacy>((c,d,p,o)=>{
+                    f.Writers++;o.Respuesta=SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new TimeoutException("PRIVATE_WRITER_TIMEOUT"));File.Delete(p);
+                }));
+                var row=CapturarDiagnostico(f.Lot.Contexto,()=>{Check(f.Run().Estado=="INCIERTO","DOC132 legacy rejection became confirmation");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(row.codigo=="ERROR_INTERNO"&&TieneMotivo(row,"FALLO_TIEMPO_ESPERA")&&TieneMotivo(row,"LEGACY_ALMACENAMIENTO_RECHAZADO")&&f.Writers==1,"DOC132 original writer cause overwritten or writer replayed");
+            }
+        });
+        run("doc132_shared_writer_failed_lookup_or_observer_preserves_original_rejection",()=>{
+            foreach(var lookup in new[]{true,false}){
+                WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.FailLookup=lookup;WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.Calls=0;
+                var result=WriterDiagnosticFailureProbe.SharedWriterCatchProbe.AlmacenamientoDocumentoProduccionDocumental(new IOException("PRIVATE_ORIGINAL"));
+                Check(result=="PRODUCCION_CARGA_ALMACENAMIENTO_RECHAZADO"&&WriterDiagnosticFailureProbe.DiagnosticoOperacionImportacion.Calls==(lookup?1:2),"DOC132 shared writer diagnostic failure escaped or original return changed");
+            }
+        });
+        run("doc132_legacy_unstructured_rejection_explicitly_limits_internal_cause_without_replay",()=>{
+            using(var f=new DocumentAdapterFixture()){
+                f.RejectWriter=true;ResultadoEfectoImportacion result=null;
+                var row=CapturarDiagnostico(f.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(TieneMotivo(row,"RETORNO_DOCUMENTAL_NO_CONFIRMADO")&&TieneMotivo(row,"LIMITE_LEGACY_NO_DETALLADO")&&result.Estado=="INCIERTO"&&f.Writers==1,"DOC132 legacy unknown cause was hidden/invented or replayed");
+            }
+        });
+        run("doc132_legacy_exact_rejection_codes_are_translated_without_parsing_free_text",()=>{
+            foreach(var suffix in new[]{"ARCHIVO_NO_DISPONIBLE","EXPEDIENTE_INVALIDO","CONTEXTO_INVALIDO","CLASE_DOCUMENTAL_INVALIDA","FECHA_INVALIDA","INDICE_GABINETE_INVALIDO","EXTENSION_INVALIDA","PERSISTENCIA_RECHAZADA","ALMACENAMIENTO_RECHAZADO"})using(var f=new DocumentAdapterFixture()){
+                typeof(AdaptadorDocumentoImportacion).GetField("_invocar",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(f.Adapter,new Action<ComandoAlmacenamientoCarpetas,DatosAlmacenamientoImportacion,string,SalidaAlmacenamientoLegacy>((c,d,p,o)=>{f.Writers++;o.Respuesta="PRODUCCION_CARGA_"+suffix;File.Delete(p);}));
+                var row=CapturarDiagnostico(f.Lot.Contexto,()=>{Check(f.Run().Estado=="INCIERTO","DOC132 legacy rejection confirmed");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(TieneMotivo(row,"LEGACY_"+suffix)&&f.Writers==1,"DOC132 known legacy rejection lost safe reason or replayed");
+            }
+        });
+        run("doc132_asmx_failed_capture_installation_preserves_business_and_independent_trace",()=>{
+            var previous=HttpContext.Current;var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);
+            try{System.Diagnostics.Trace.Listeners.Add(listener);var resources=new ResourceFixture();int calls=0;
+                Func<HttpContext,string,object,DiagnosticoOperacionImportacion.Captura> factory=(http,op,input)=>{throw new IOException("PRIVATE_CAPTURE_FACTORY");};
+                var constructor=typeof(WebServiceImportacionCarpetas).GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single(c=>c.GetParameters().Length==7);
+                var endpoint=(WebServiceImportacionCarpetas)constructor.Invoke(new object[]{resources.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits()),null,null,null,null,factory});
+                var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes("{\"solicitud\":{\"nivelRef\":\"7\"}}")};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());HttpContext.Current=http;
+                Func<HttpContext,LimitesImportacionCarpetas,AbrirImportacionSolicitud,object> operation=(h,l,r)=>{calls++;return new AvanceLoteImportacionResultado{loteId="20",estado="CONFIRMADO"};};
+                var method=typeof(WebServiceImportacionCarpetas).GetMethod("EjecutarEntradaOperativa",BindingFlags.Instance|BindingFlags.NonPublic).MakeGenericMethod(typeof(AbrirImportacionSolicitud));var output=(RespuestaPerfilImportacion)method.Invoke(endpoint,new object[]{new AbrirImportacionSolicitud{nivelRef="7"},operation});listener.Flush();
+                Check(output.ok&&calls==1&&output.diagnostico.estadoPersistencia=="NO_DISPONIBLE"&&log.ToString().Contains("punto=CAPTURA_DIAGNOSTICO")&&!log.ToString().Contains("PRIVATE_"),"DOC132 ASMX missing capture failure trace or changed business");
+            }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();HttpContext.Current=previous;}
+        });
+        run("doc132_administration_unexpected_exception_is_traced_before_any_database_access",()=>{
+            var previous=HttpContext.Current;var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);
+            try{System.Diagnostics.Trace.Listeners.Add(listener);var http=SessionFixture();http.Session["GA_IDUSUARIOGESTION"]=new DiagnosticBadSessionValue();HttpContext.Current=http;
+                var endpoint=new WebServiceImportacionCarpetas();var method=typeof(WebServiceImportacionCarpetas).GetMethod("Ejecutar",BindingFlags.Instance|BindingFlags.NonPublic).MakeGenericMethod(typeof(AbrirImportacionSolicitud));
+                Func<ContextoPerfilImportacion,ServicioPerfilImportacion,PerfilImportacionCatalogAdapter,AbrirImportacionSolicitud,object> operation=(c,s,a,r)=>{throw new Exception("DOC132 unexpected admin business execution");};
+                var output=(RespuestaPerfilImportacion)method.Invoke(endpoint,new object[]{new AbrirImportacionSolicitud{nivelRef="7"},operation});listener.Flush();
+                Check(!output.ok&&output.codigo=="ERROR_INTERNO"&&log.ToString().Contains("punto=ENTRADA_ADMINISTRACION")&&log.ToString().Contains("operacion="+output.operacionId)&&!log.ToString().Contains("PRIVATE_"),"DOC132 admin boundary lost safe trace or changed response");
+            }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();HttpContext.Current=previous;}
+        });
+        run("doc132_repository_translation_preserves_public_code_and_safe_phase_without_network",()=>{
+            var context=new QueryRepository().Lot.Contexto;
+            foreach(var mode in new[]{"schema","query","open","json"}){
+                // Cadena invalida sintacticamente: falla antes de abrir conexion; nunca SQL real.
+                var repo=new MySqlImportacionCarpetasRepository("PRIVATE_INVALID_CONNECTION_STRING");
+                var row=CapturarDiagnostico(context,()=>{
+                    Rejected("CAPACIDAD_NO_DISPONIBLE",()=>{
+                        if(mode=="schema")repo.VerificarEsquema();
+                        else if(mode=="query")repo.ComprobarCoincidencias(context,null,null,null);
+                        else if(mode=="open")repo.SolicitarDetencion(context,"20",1);
+                        else {var method=typeof(MySqlImportacionCarpetasRepository).GetMethod("LeerPersistido",BindingFlags.Static|BindingFlags.NonPublic).MakeGenericMethod(typeof(LoteImportacionCarpetas));try{method.Invoke(null,new object[]{"PRIVATE_INVALID_JSON"});}catch(TargetInvocationException e){throw e.InnerException;}}
+                    });return new RespuestaPerfilImportacion{codigo="CAPACIDAD_NO_DISPONIBLE"};
+                });
+                var cause=mode=="schema"?"ESQUEMA_CONTROL_NO_DISPONIBLE":mode=="query"?"CONSULTA_CONTROL_FALLIDA":mode=="open"?"APERTURA_CONTROL_FALLIDA":"CONTRATO_PERSISTIDO_INVALIDO";
+                Check(row.codigo=="CAPACIDAD_NO_DISPONIBLE"&&TieneMotivo(row,cause),"DOC132 repository lost phase/original public translation");
+            }
+            foreach(var stage in new[]{"OPERACION_CONTROL_FALLIDA","COMMIT_CONTROL_NO_CONFIRMADO"}){
+                var row=CapturarDiagnostico(context,()=>{RepositoryHelper("ObservarFalloControl",new InvalidOperationException("PRIVATE_TRANSACTION"),stage,"CAPACIDAD_NO_DISPONIBLE");return new RespuestaPerfilImportacion{codigo="CAPACIDAD_NO_DISPONIBLE"};});
+                Check(TieneMotivo(row,stage)&&row.certezaObservada=="INCIERTO","DOC132 transaction phase lost or inferred rollback");
+            }
+        });
+        run("doc132_post_write_read_failure_preserves_confirmed_effect_with_specific_reason",()=>{
+            var field=typeof(CoordinadorImportacionCarpetas).GetField("_vistaDocumental",BindingFlags.Instance|BindingFlags.NonPublic);
+            using(var f=new DocumentPhaseFixture()){
+                var original=(Func<ContextoImportacionCarpetas,string,string,VistaBarreraCreacionImportacion>)field.GetValue(f.Coordinator);field.SetValue(f.Coordinator,new Func<ContextoImportacionCarpetas,string,string,VistaBarreraCreacionImportacion>((c,l,r)=>{if(f.Source.Writers>0)throw new IOException("PRIVATE_FINAL_READ");return original(c,l,r);}));
+                ResultadoFaseDocumentoImportacion result=null;var row=CapturarDiagnostico(f.Source.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(result.Resultado.DocumentoId=="90"&&f.Source.Attempt.Estado=="CONFIRMADO"&&f.Source.Writers==1&&TieneMotivo(row,"LECTURA_POSTERIOR_DOCUMENTO_FALLIDA"),"DOC132 document refresh hides reason or invalidates durable effect");
+                Check(result.Resultado.Estado=="INCIERTO"&&row.certezaObservada=="INCIERTO","DOC132 failed refresh fabricated authoritative final read");
+            }
+            using(var f=new CreationPhaseFixture()){
+                var original=(Func<ContextoImportacionCarpetas,string,string,VistaBarreraCreacionImportacion>)field.GetValue(f.Coordinator);field.SetValue(f.Coordinator,new Func<ContextoImportacionCarpetas,string,string,VistaBarreraCreacionImportacion>((c,l,r)=>{if(f.Writers>0)throw new IOException("PRIVATE_FINAL_READ");return original(c,l,r);}));
+                ResultadoFaseCreacionImportacion result=null;var row=CapturarDiagnostico(f.Stage.View.Lote.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(result.Resultado.Expediente.ExpedienteId=="60"&&f.Attempt.Estado=="CONFIRMADO"&&f.Writers==1&&TieneMotivo(row,"LECTURA_POSTERIOR_CREACION_FALLIDA"),"DOC132 creation refresh hides reason or invalidates durable effect");
+            }
+        });
+        run("doc132_receipt_failure_retains_cause_and_failed_failure_log_uses_independent_trace",()=>{
+            foreach(var loggerFails in new[]{false,true})using(var f=new ReceiptFixture()){
+                f.Repository.FailBeforeCommit=true;f.Repository.FailFailure=loggerFails;var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);
+                try{System.Diagnostics.Trace.Listeners.Add(listener);var row=CapturarDiagnostico(f.Repository.Lot.Contexto,()=>{using(var input=new StagingStream(f.Pdf))Rejected("RESULTADO_INCIERTO",()=>f.Service.Recibir(f.Request,input));return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});listener.Flush();
+                    Check(TieneMotivo(row,"RECEPCION_CONFIRMACION_FALLIDA")&&f.Completed().Length==1&&f.Repository.Commits==0&&f.Repository.FailureCalls==1,"DOC132 receipt lost original cause or retried");
+                    if(loggerFails)Check(log.ToString().Contains("punto=REGISTRO_FALLO_RECEPCION")&&!log.ToString().Contains("PRIVATE_"),"DOC132 failed receipt log has no independent safe trace");
+                }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();}
+            }
+        });
+        run("doc132_partial_original_cause_is_bound_to_the_authorized_file",()=>{
+            using(var f=new CreationStagingFixture()){
+                f.Partial();f.AddFile();File.Delete(f.PathFor("31"));var before=f.View.Archivos.Count;
+                var row=CapturarDiagnostico(f.View.Lote.Contexto,()=>{using(var held=f.Keep()){Check(held.Resultado.ArchivosInciertos.Contains("31"),"DOC132 partial missing original changed eligibility");}return new RespuestaPerfilImportacion{ok=true,codigo="OK"};});
+                Check(TieneMotivo(row,"ORIGINAL_COMPROBACION_FALLIDA")&&row.incidencias.Any(i=>i.Campo=="ARCHIVO:31")&&f.View.Archivos.Count==before,"DOC132 original diagnosis lost file or shrank inventory");
+            }
+        });
+        run("doc132_cleanup_failure_identifies_journal_or_ack_without_repeating_removal",()=>{
+            foreach(var final in new[]{false,true})using(var f=new CleanupFixture()){
+                f.FailPrepare=!final;f.FailFinal=final;LimpiezaOriginalImportacionResultado result=null;
+                var row=CapturarDiagnostico(f.Source.Phase.Source.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(result.codigo=="LIMPIEZA_NO_CONFIRMADA"&&TieneMotivo(row,final?"LIMPIEZA_ACUSE_FALLIDO":"LIMPIEZA_DIARIO_FALLIDO")&&f.Removed==(final?1:0),"DOC132 cleanup lost stage or repeated removal");
+            }
+        });
+        run("doc132_physical_verification_field_causes_and_exact_name_conflict",()=>{DocumentVerificationCases();RunNombreListadoAsignacion();});
+        run("doc132_creation_false_return_and_missing_or_incompatible_ack_have_safe_causes",()=>{
+            foreach(var mode in new[]{"no","partial","verify","missing","different"}){
+                var f=new CreationAdapterFixture();if(mode=="no")f.Reply="NO";if(mode=="partial")f.Relation=0;if(mode=="verify")f.CanVerify=false;
+                if(mode=="missing"||mode=="different")typeof(AdaptadorExpedienteImportacion).GetField("_registrar",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(f.Adapter,new Func<ComandoCreacionExpedienteImportacion,ResultadoEfectoImportacion,ResultadoEfectoImportacion>((c,r)=>{f.Saves++;if(mode=="missing")return null;var changed=ReceiptClone(r);changed.Codigo="PRIVATE_DIFFERENT_ACK";return changed;}));
+                ResultadoEfectoImportacion result=null;var row=CapturarDiagnostico(f.Catalog.Source.Context,()=>{result=f.Create();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                var cause=mode=="no"?"RETORNO_CREACION_NO_CONFIRMADO":mode=="partial"?"RETORNO_CREACION_INCOMPLETO":mode=="verify"?"COMPROBACION_CREACION_NO_COINCIDE":mode=="missing"?"ACUSE_CREACION_AUSENTE":"ACUSE_CREACION_INCOMPATIBLE";
+                Check(TieneMotivo(row,cause)&&result.Estado=="INCIERTO"&&f.Calls==1&&f.Saves==1,"DOC132 creation missing cause or repeated writer");
+            }
+        });
+        run("doc132_v1_v2_document_checkpoint_ack_failures_have_safe_causes",()=>{
+            foreach(var missing in new[]{false,true})using(var f=new DocumentAdapterFixture()){
+                typeof(AdaptadorDocumentoImportacion).GetField("_registrar",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(f.Adapter,new Func<ComandoAlmacenamientoCarpetas,ResultadoEfectoImportacion,ResultadoEfectoImportacion>((c,r)=>{f.Checkpoints++;if(missing)return null;var changed=ReceiptClone(r);changed.Codigo="PRIVATE_DIFFERENT_ACK";return changed;}));
+                ResultadoEfectoImportacion result=null;var row=CapturarDiagnostico(f.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(TieneMotivo(row,missing?"ACUSE_DOCUMENTO_AUSENTE":"ACUSE_DOCUMENTO_INCOMPATIBLE")&&result.Estado=="INCIERTO"&&f.Writers==1&&f.Checkpoints==1,"DOC132 V1 checkpoint cause/replay");
+            }
+            using(var f=new AdapterV2Fixture()){
+                f.Mode="save_bad";ResultadoEfectoImportacion result=null;var row=CapturarDiagnostico(f.Disk.Source.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});
+                Check(TieneMotivo(row,"ACUSE_DOCUMENTO_INCOMPATIBLE")&&result.Estado=="INCIERTO"&&f.Writers==1&&f.Saves==1&&f.Observations==1,"DOC132 V2 checkpoint cause/replay");
+            }
+        });
+        run("doc132_reconciliation_keeps_false_reason_exception_and_lost_ack_without_new_writer",()=>{
+            foreach(var mode in new[]{"false","exception","save","lost"})using(var f=new ReconciliationFixture()){
+                f.Verify=mode!="false";f.ThrowVerify=mode=="exception";f.ThrowSave=mode=="save";f.LoseResponse=mode=="lost";var s=f.Source.Phase.Source;int writers=s.Writers;ResultadoReconciliacionImportacion result=null;
+                var row=CapturarDiagnostico(s.Lot.Contexto,()=>{result=f.Run();return new RespuestaPerfilImportacion{ok=result.Resuelta,codigo=result.Resuelta?"OK":"RESULTADO_INCIERTO"};});
+                var cause=mode=="false"?"RECONCILIACION_SIN_CONFIRMACION":mode=="exception"?"RECONCILIACION_COMPROBACION_FALLIDA":"CHECKPOINT_RECONCILIACION_NO_CONFIRMADO";
+                Check(TieneMotivo(row,cause)&&s.Writers==writers&&result.Resuelta==(mode=="lost"),"DOC132 reconciliation lost diagnostic or replayed effect");
+                if(mode=="false")Check(TieneMotivo(row,"COMPROBACION_DOCUMENTO_NO_COINCIDE"),"DOC132 verifier lost its false reason");
+                Check(row.certezaObservada==(mode=="lost"?"CONFIRMADO":"INCIERTO"),"DOC132 reconciliation changed certainty");
+            }
+        });
+        run("doc132_v2_recovery_rejection_retains_absence_or_positive_proof_reason",()=>{
+            foreach(var positive in new[]{false,true})using(var f=new RecoveryV2Fixture(positive)){
+                f.Physical=false;var snapshot=f.Sql.State.Snapshot();
+                var row=CapturarDiagnostico(f.Sql.State.Lot.Contexto,()=>{Rejected("CONFLICTO_REVISION",()=>f.Run());return new RespuestaPerfilImportacion{codigo="CONFLICTO_REVISION"};});
+                Check(TieneMotivo(row,positive?"RECUPERACION_COMPROBACION_FALLIDA":"AUSENCIA_DOCUMENTAL_NO_ACREDITADA")&&f.Saves==0&&f.Sql.State.Snapshot()==snapshot,"DOC132 V2 recovery lost reason or changed evidence");
+            }
+        });
+        run("doc132_known_technical_categories_preserve_certainty_and_exclude_private_messages",()=>{
+            var driver=(Exception)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(MySql.Data.MySqlClient.MySqlException));
+            var errors=new Exception[]{new TimeoutException("PRIVATE_SQL_PASSWORD"),new UnauthorizedAccessException("PRIVATE_PATH"),new IOException("PRIVATE_PATH"),driver,new Exception("PRIVATE_UNKNOWN")};
+            var codes=new[]{"FALLO_TIEMPO_ESPERA","FALLO_PERMISO_ARCHIVO","FALLO_ENTRADA_SALIDA","FALLO_BASE_DATOS",null};
+            for(int i=0;i<errors.Length;i++){
+                var r=new QueryRepository();var capture=DiagnosticCapture(r);capture.Observar(errors[i],"ALMACENAMIENTO","VERIFICACION_DOCUMENTO");capture.Finalizar(new RespuestaPerfilImportacion{codigo="ERROR_INTERNO"});var row=r.Diagnostics.Single();
+                Check(row.codigo=="ERROR_INTERNO"&&row.certezaObservada=="INCIERTO"&&row.clasificacion==(codes[i]==null?"ERROR_NO_CLASIFICADO":"FALLO_TECNICO"),"DOC132 technical category changed code/certainty or remained unclassified");
+                Check(codes[i]==null?row.incidencias.Count==0:row.incidencias.Any(e=>e.Codigo==codes[i]),"DOC132 missing safe technical cause");
+                Check(!PerfilImportacionJson.Escribir(row).Contains("PRIVATE_"),"DOC132 technical cause leaked private message");
+            }
+        });
+        run("doc132_failed_diagnostic_persistence_has_independent_trace_without_retry",()=>{
+            var log=new StringWriter();var listener=new System.Diagnostics.TextWriterTraceListener(log);int writes=0;
+            try{System.Diagnostics.Trace.Listeners.Add(listener);var r=new QueryRepository();var capture=DiagnosticCapture(r,store:record=>{writes++;throw new IOException("PRIVATE_SQL_PASSWORD");});
+                var response=new RespuestaPerfilImportacion{ok=true,codigo="OK"};var before=PerfilImportacionJson.Escribir(response);var meta=capture.Finalizar(response);listener.Flush();
+                Check(meta.estadoPersistencia=="NO_CONFIRMADO"&&writes==1&&before==PerfilImportacionJson.Escribir(response),"DOC132 failed diagnostics changed business/retried");
+                Check(log.ToString().Contains("punto=PERSISTENCIA_DIAGNOSTICO")&&log.ToString().Contains("operacion="+meta.operacionId)&&!log.ToString().Contains("PRIVATE_"),"DOC132 no independent safe persistence trace");
+            }finally{System.Diagnostics.Trace.Listeners.Remove(listener);listener.Dispose();}
+        });
         run("egresos_preparation_stale_revision_records_error_then_explicit_correction_without_writer",()=>{
             var previous=HttpContext.Current;
             try{using(var f=new DocumentPhaseFixture()){

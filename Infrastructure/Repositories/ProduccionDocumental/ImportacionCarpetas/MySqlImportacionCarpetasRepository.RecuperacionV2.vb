@@ -13,7 +13,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Friend Function CrearRecuperacionDocumentoV2(staging As Func(Of LoteImportacionCarpetas, ArchivoImportacionCarpetas, IAlmacenStagingImportacion), catalogos As PerfilImportacionCatalogAdapter, autorizar As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion)) As RecuperacionDocumentoV2Importacion
         If staging Is Nothing OrElse catalogos Is Nothing OrElse autorizar Is Nothing Then Throw New ArgumentNullException()
-        Return New RecuperacionDocumentoV2Importacion(
+        Dim puerto = New RecuperacionDocumentoV2Importacion(
             Function(contexto, lote, intento)
                 AutorizarOperacion(contexto) : IdOperacion(lote) : IdOperacion(intento)
                 Return Operar(Function(conexion, tx) CargarRecuperacionDocumentoV2(conexion, tx, contexto, lote, intento))
@@ -26,6 +26,9 @@ Public Partial Class MySqlImportacionCarpetasRepository
             Function(comando) catalogos.ComprobarAusenciaRecuperacionV2(comando, catalogos.PrepararDatosAlmacenamiento(comando)),
             Function(comando, resultado) catalogos.ComprobarAlmacenamiento(comando, catalogos.PrepararDatosAlmacenamiento(comando), resultado),
             Function(vista, resultado, guardia) GuardarRecuperacionDocumentoV2(vista, resultado, guardia, autorizar))
+        Dim nombres = AsignacionNombreListadoImportacion.Crear(Me, catalogos, Sub(c) autorizar(c.Contexto, c.Snapshot.Configuracion))
+        puerto.CompletarNombreListado = Sub(c, r) nombres.Completar(c, catalogos.PrepararDatosAlmacenamiento(c), r)
+        Return puerto
     End Function
 
     Private Shared Function CargarRecuperacionDocumentoV2(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, intentoId As String) As VistaRecuperacionDocumentoV2Importacion
@@ -45,6 +48,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
         guardia.ConservarDurante(Sub()
                                     salida = Operar(Function(conexion, tx)
                                                         Dim actual = CargarRecuperacionDocumentoV2(conexion, tx, contexto, copia.Operacion.Lote.LoteId, copia.Operacion.Intento.IntentoId)
+                                                        If resultado IsNot Nothing AndAlso resultado.Estado = "CONFIRMADO" AndAlso actual.Operacion.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                                                            Dim documento = ClasificarRecuperacionV2(actual)
+                                                            ExigirResultadoNombreListado(conexion, tx, ComandoAlmacenamientoCarpetas.PrepararRecuperacionV2(contexto, actual.Operacion.Raiz, actual.Operacion.Archivo, actual.Operacion.Lote.Snapshot, actual.Operacion.Intento, documento), resultado)
+                                                        End If
                                                         autorizar(actual.Operacion.Lote.Contexto, actual.Operacion.Lote.Snapshot.Configuracion)
                                                         If Not LeerClasificacionExpedienteConocido(contexto, actual.Operacion.Raiz.IdentidadExpediente, actual.Operacion.Lote.Snapshot.Configuracion, Function(sql, parametros) LeerTablaConsulta(conexion, tx, sql, parametros)) Then Throw AccesoDenegado()
                                                         Return PersistirRecuperacionDocumentoV2(copia, actual, resultado, guardia, Ahora(),
@@ -84,7 +91,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim o = vista.Operacion, inicio = documento.Inicio, contexto = o.Lote.Contexto, a = o.Archivo, r = o.Raiz, i = o.Intento
         If inicio.IntentoId <> i.IntentoId OrElse inicio.LoteId <> o.Lote.LoteId OrElse inicio.RaizId <> r.RaizId OrElse inicio.ArchivoId <> a.ArchivoId OrElse inicio.UsuarioRef <> contexto.UsuarioRef OrElse inicio.AmbitoRef <> contexto.AmbitoRef OrElse inicio.NivelRef <> contexto.NivelRef OrElse inicio.SolicitudHash <> i.SolicitudHash Then Throw ConflictoOperacion()
         If r.IdentidadExpediente Is Nothing OrElse inicio.ExpedienteId <> r.IdentidadExpediente.ExpedienteId OrElse inicio.RelacionNivelId <> r.IdentidadExpediente.RelacionNivelId OrElse inicio.OrigenGabinete <> o.Lote.Snapshot.Configuracion.OrigenGabinete OrElse inicio.GabineteId <> o.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) Then Throw ConflictoOperacion()
-        If inicio.ContextoHash <> HuellaContenidoRecuperacionV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> o.Lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaContenidoRecuperacionV2(New With {a.StagingRef, a.BytesRecibidos, a.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaContenidoRecuperacionV2(CorreccionNombreImportacion.ValoresAlmacenamiento(a)) Then Throw ConflictoOperacion()
+        If inicio.ContextoHash <> HuellaContenidoRecuperacionV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> o.Lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaContenidoRecuperacionV2(New With {a.StagingRef, a.BytesRecibidos, a.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaContenidoRecuperacionV2(ProyeccionValoresAlmacenamientoImportacion.Valores(a)) Then Throw ConflictoOperacion()
         If inicio.RevisionRaiz <> r.Revision OrElse inicio.RevisionArchivo <> a.Revision OrElse inicio.RevisionLote >= o.Lote.Revision OrElse inicio.Original.ContenidoHash <> a.ContenidoHash OrElse inicio.Original.Bytes <> a.BytesRecibidos Then Throw ConflictoOperacion()
     End Sub
     Private Shared Function HuellaContenidoRecuperacionV2(valor As Object) As String

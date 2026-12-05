@@ -119,6 +119,16 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarCorreccionIndices(solicitud As ConsultarCorreccionIndicesSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) ComposicionCorreccionIndicesImportacion.Crear(http).ConsultarCorreccionIndices(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function CorregirIndicesArchivo(solicitud As CorregirIndicesArchivoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) ComposicionCorreccionIndicesImportacion.Crear(http).CorregirIndicesArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function RecuperarDocumentoV2(solicitud As RecuperarDocumentoV2ImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud,
             Function(http, limites, r)
@@ -185,7 +195,9 @@ Public Partial Class WebServiceImportacionCarpetas
                 Try
                     captura = _capturaOperativa(http, salida.operacionId, entrada)
                     DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)
-                Catch
+                Catch ex As Exception
+                    'DIAG-IC-23: canal independiente, sin otra instalacion ni efecto.
+                    DiagnosticoOperacionImportacion.RegistrarTecnico(ex, faseDiagnostico, salida.operacionId, "CAPTURA_DIAGNOSTICO")
                     salida.diagnostico = New PersistenciaDiagnosticoImportacionResultado With {.operacionId = salida.operacionId, .estadoPersistencia = "NO_DISPONIBLE"}
                 End Try
             End If
@@ -445,7 +457,9 @@ Public Partial Class WebServiceImportacionCarpetas
         Catch ex As Exception
             salida.codigo = "ERROR_INTERNO"
             salida.mensaje = "No se confirmó la operación. Consulte su estado antes de repetir."
+            DiagnosticoOperacionImportacion.RegistrarTecnico(ex, "OPERATIVA", salida.operacionId, "ENTRADA_ADMINISTRACION")
         End Try
+        'DIAG-IC-24: observacion administrativa sin usar captura/autoridad operativa.
         If http IsNot Nothing Then
             http.Response.TrySkipIisCustomErrors = True
             http.Response.SuppressFormsAuthenticationRedirect = True

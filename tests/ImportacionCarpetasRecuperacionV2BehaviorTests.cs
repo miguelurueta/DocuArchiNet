@@ -17,10 +17,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
         catch(TargetInvocationException e){throw e.InnerException;}
     }
     sealed class RecoveryV2Fixture:IDisposable {
-        public readonly SqlV2Fixture Sql=new SqlV2Fixture();public readonly CoordinadorImportacionCarpetas Service;public readonly object Port;public PlanImportacionCarpetas Plan;
+        public readonly SqlV2Fixture Sql;public readonly CoordinadorImportacionCarpetas Service;public readonly object Port;public PlanImportacionCarpetas Plan;
+        public NombreListadoPorts Caption;
         public bool Allowed=true,Physical=true,LostResponse,FailConsolidation;public int Reads,Guards,Checks,AbsenceReads,Saves,Writes,Consolidations,FailAt;public Action BeforeSave,AfterRead;public object LastGuard;readonly object sync=new object();
         public int ExpectedWriterCalls;
-        public RecoveryV2Fixture(bool positive=false,bool begin=true){
+        public RecoveryV2Fixture(bool positive=false,bool begin=true,Action<DocumentAdapterFixture> configure=null){
+            Sql=new SqlV2Fixture(configure);
             if(begin)Sql.Begin();if(positive){Sql.Gate();Sql.Observe();}
             var s=Sql.State;Plan=new PlanImportacionCarpetas{PlanId=s.Lot.PlanId,Estado="CONFIRMADO",Contexto=ReceiptClone(s.Lot.Contexto),Snapshot=ReceiptClone(s.Lot.Snapshot),Manifiesto=new ManifiestoImportacionCarpetas(),Resultado=new ResultadoPreparacionImportacion{PuedeConfirmar=true}};
             Plan.Manifiesto.Raices.Add(new RaizManifiestoImportacion{IdCliente=s.Root.ClienteRaizId,Nombre=s.Root.NombreOriginal,SeleccionId="s1"});
@@ -34,7 +36,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
                 a=>{Reads++;var view=View();if(AfterRead!=null)AfterRead();return view;},
                 a=>{Guards++;var op=Get(a[0],"Operacion");var store=new AlmacenStagingImportacion(Sql.Flow.Disk.Source.Stage.Receipt.Root,Sql.Flow.Disk.Source.Stage.Receipt.Limits,(LoteImportacionCarpetas)Get(op,"Lote"),(ArchivoImportacionCarpetas)Get(op,"Archivo"),10,200);LastGuard=StagingV2(store,"AbrirGuardiaV2",Sql.State.Lot.Contexto,a[1]);return LastGuard;},
                 a=>{AbsenceReads++;Authorize();var c=(ComandoAlmacenamientoCarpetas)a[0];Check(c.EsVerificacion,"Recovery absence has writer command");return DocumentCatalogHelper("LeerAusenciaRecuperacionV2",c,Sql.Flow.Disk.Source.Data,new Func<string,string,object[],DataTable>((origin,query,parameters)=>Query(origin,query,parameters)));},
-                a=>{Checks++;Authorize();var c=(ComandoAlmacenamientoCarpetas)a[0];Check(c.EsVerificacion,"Recovery verification has writer command");return DocumentCatalogHelper("LeerAlmacenamiento",c,Sql.Flow.Disk.Source.Data,(ResultadoEfectoImportacion)a[1],new Func<string,string,object[],DataTable>((origin,query,parameters)=>Query(origin,query,parameters)));},
+                a=>{Checks++;Authorize();var c=(ComandoAlmacenamientoCarpetas)a[0];Check(c.EsVerificacion,"Recovery verification has writer command");if(Caption!=null)return Caption.Verify(c,Sql.Flow.Disk.Source.Data,(ResultadoEfectoImportacion)a[1],true);return DocumentCatalogHelper("LeerAlmacenamiento",c,Sql.Flow.Disk.Source.Data,(ResultadoEfectoImportacion)a[1],new Func<string,string,object[],DataTable>((origin,query,parameters)=>Query(origin,query,parameters)));},
                 a=>Save(a[0],(ResultadoEfectoImportacion)a[1],a[2])
             };
             Port=ctor.Invoke(ctor.GetParameters().Select((p,i)=>(object)V2Callback(p.ParameterType,handlers[i])).ToArray());

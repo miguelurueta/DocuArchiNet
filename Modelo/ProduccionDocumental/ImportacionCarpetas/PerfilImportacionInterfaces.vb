@@ -43,3 +43,11 @@ End Interface
 Public Interface IClasificacionEnsayoPerfil
     Function ClasificacionPropuesta(contexto As ContextoPerfilImportacion, configuracion As ConfiguracionPerfilImportacion) As Dictionary(Of String, String)
 End Interface
+
+Public Interface ICapacidadNombreListadoPerfil
+    Function ValidarNombreListadoPerfil(contexto As ContextoPerfilImportacion, configuracion As ConfiguracionPerfilImportacion, valor As String) As List(Of IncidenciaPerfilImportacion)
+End Interface
+
+Public Interface ICapacidadNombreListadoOperativa
+    Function ValidarNombreListadoOperativo(contexto As ContextoImportacionCarpetas, configuracion As ConfiguracionPerfilImportacion, valor As String) As List(Of IncidenciaPerfilImportacion)
+End Interface

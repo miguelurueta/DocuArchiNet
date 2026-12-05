@@ -40,7 +40,7 @@
             options.appendChild(administration);
         }
         var current = null, busy = false, listPage = 1, listCode = "", listTerm = "", searchWidget = null, searchEpoch = 0, controls = {}, ruleBody, editorArea, rulesArea;
-        var indices = [], restoreFocus, selectedLevel = "", uncertain = false;
+        var indices = [], restoreFocus, selectedLevel = "", uncertain = false, nameControls = null;
         var viewEpoch=0, catalogs={}, indexState=null, baseline=null, recovery=null, publishButton=null, dirtyNotice=null;
         function dirty(){return baseline!==null && current && current.Version.Estado!=="PUBLICADA" && JSON.stringify(payload())!==baseline;}
         function protectChanges(){return !dirty() || window.confirm("Hay cambios sin guardar. ¿Desea descartarlos y continuar?");}
@@ -260,6 +260,15 @@
             });
             if(c.ModoIntegridad==="PARCIAL_PERMITIDO"){c.AmbitoIntegridad="NO_APLICA";}
             if(c.GabineteId!==current.Version.Configuracion.GabineteId){c.HuellaOrigenGabinete=null;}
+            if(nameControls){
+                delete c.NombreListadoDocumental;
+                var mode=nameControls.modo.value;
+                if(mode){
+                    var parts=mode==='UNO'?[nameControls.posicion.value]:nameControls.posiciones.value.split(',');
+                    var positions=parts.map(function(value){value=value.trim();return /^(?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$/.test(value)?Number(value)-1:-1;});
+                    c.NombreListadoDocumental={Modo:mode==='COMPLETO'?'COMPLETO':'SEGMENTOS',Separador:mode==='COMPLETO'?null:nameControls.separador.value,Posiciones:mode==='COMPLETO'?null:positions,QuitarExtension:nameControls.extension.checked};
+                }
+            }
             return c;
         }
         var prerequisites={AreaRef:["InstrumentoRef"],SerieRef:["InstrumentoRef","AreaRef"],SubserieRef:["InstrumentoRef","AreaRef","SerieRef"],INDICE:["GabineteId"]};
@@ -328,7 +337,7 @@
             if(current && current.PerfilId===profile.PerfilId && current.Version.VersionId===profile.Version.VersionId && ruleBody && content.contains(ruleBody)){
                 Array.prototype.forEach.call(ruleBody.children,function(row){var r=row.readRule(0);if(row.isExpanded()){expanded[JSON.stringify([r.DestinoTipo,r.DestinoRef])]=true;}});
             }
-            current=profile;uncertain=false;controls={};indices=[];clearContent();
+            current=profile;uncertain=false;controls={};nameControls=null;indices=[];clearContent();
             var version=profile.Version,c=version.Configuracion,published=version.Estado==="PUBLICADA";
             var actions=node("div",null,{"class":"doc110-actions"});content.appendChild(actions);
             content.appendChild(node("h3",profile.Codigo+" — versión "+version.Numero+" · "+version.Estado));
@@ -384,6 +393,18 @@
             controls.Extensiones=input(editorArea,"Extensiones permitidas, separadas por coma",(c.Extensiones || []).join(","));
             controls.MaximoBytesArchivo=input(editorArea,"Límite de bytes por archivo (opcional)",c.MaximoBytesArchivo,"number");
             controls.MaximoBytesArchivo.min="1";controls.MaximoBytesArchivo.step="1";
+            var nameBox=node('fieldset',null,{'class':'doc110-list-name'}),savedName=c.NombreListadoDocumental;
+            nameBox.appendChild(node('legend','Nombre del listado documental'));
+            nameBox.appendChild(node('p','Se construye desde el nombre original recibido. Solo cambia el nombre mostrado en el listado documental; la corrección manual conserva su función sobre el almacenamiento.'));
+            nameControls={};
+            nameControls.modo=select(nameBox,'Construir nombre del listado',[["","Sin configurar"],["COMPLETO","Nombre completo"],["UNO","Un segmento"],["VARIOS","Varios segmentos"]],savedName?(savedName.Modo==='COMPLETO'?'COMPLETO':savedName.Posiciones&&savedName.Posiciones.length===1?'UNO':'VARIOS'):'');
+            nameControls.separador=input(nameBox,'Separador literal del nombre',savedName&&savedName.Separador||'');nameControls.separador.maxLength=16;
+            nameControls.posicion=input(nameBox,'Posición del nombre (desde 1)',savedName&&savedName.Posiciones&&savedName.Posiciones.length===1?savedName.Posiciones[0]+1:'','number');nameControls.posicion.min='1';nameControls.posicion.max='128';nameControls.posicion.step='1';
+            nameControls.posiciones=input(nameBox,'Posiciones del nombre, separadas por coma (desde 1)',savedName&&savedName.Posiciones?savedName.Posiciones.map(function(p){return p+1;}).join(','):'');
+            nameControls.extension=input(nameBox,'Quitar extensión del nombre del listado','','checkbox');nameControls.extension.checked=!!(savedName&&savedName.QuitarExtension);
+            [['modo','modo'],['separador','separador'],['posicion','posicion'],['posiciones','posiciones'],['extension','quitar-extension']].forEach(function(pair){nameControls[pair[0]].setAttribute('data-doc132-field',pair[1]);});
+            function syncListName(){var mode=nameControls.modo.value;nameControls.separador.parentNode.hidden=!mode||mode==='COMPLETO';nameControls.posicion.parentNode.hidden=mode!=='UNO';nameControls.posiciones.parentNode.hidden=mode!=='VARIOS';nameControls.extension.parentNode.hidden=!mode;}
+            nameControls.modo.addEventListener('change',syncListName);syncListName();editorArea.appendChild(nameBox);
             Object.keys(controls).forEach(function(key){controls[key].setAttribute("data-doc110-field",key);});
             rulesArea=node("fieldset");rulesArea.disabled=published;content.appendChild(rulesArea);
             rulesArea.appendChild(node("legend","Reglas de campos"));
@@ -420,6 +441,7 @@
                 request("EnsayarReglas",data,function(results){
                     var incidents=0,pending=0;
                     results.forEach(function(result){
+                        if(typeof result.NombreListadoDocumental==='string'){resultArea.appendChild(node('p','Nombre del listado documental: '+result.NombreListadoDocumental));}
                         result.Valores.forEach(function(v){var rejected=result.Incidencias.some(function(e){return e.Campo===v.DestinoTipo+":"+v.DestinoRef || (v.DestinoTipo==="TIPOLOGIA" && e.Campo==="TIPOLOGIA");});if(v.Diferido){pending++;}resultArea.appendChild(node("p",fieldName(v.DestinoTipo+":"+v.DestinoRef)+": "+(v.Diferido?"Se resolverá tras crear el expediente":(v.Valor==null?"Sin valor":v.Valor))+(v.Procedencia==="PROPUESTA_PERFIL"?" (propuesta del perfil; pendiente de confirmar con el expediente)":"")+(rejected?" (requiere corrección; ver incidencia)":"")));});
                         result.Incidencias.forEach(function(e){
                             incidents++;

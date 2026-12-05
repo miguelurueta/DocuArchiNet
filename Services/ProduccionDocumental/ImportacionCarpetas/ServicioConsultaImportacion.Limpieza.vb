@@ -59,18 +59,28 @@ Public Partial Class ServicioConsultaImportacion
             End Sub
         comprobar(vista)
         If vista.CodigoFinal IsNot Nothing Then Return ResultadoLimpieza(vista, "CONFIRMADO", vista.CodigoFinal, True)
+        Dim etapaLimpieza = "LIMPIEZA_APERTURA_FALLIDA"
         Try
             Dim almacen = _stagingLimpieza(CopiarLimpieza(vista.Inventario.Lote), CopiarLimpieza(archivo))
             If almacen Is Nothing Then Throw NoDisponible()
             Using retiro = almacen.AbrirRetiro(contexto)
                 If retiro Is Nothing Then Throw NoDisponible()
                 If Not retiro.Existe AndAlso vista.Autorizacion Is Nothing Then Return ResultadoLimpieza(vista, "CONSERVADO", "ORIGINAL_NO_VERIFICABLE", False)
+                etapaLimpieza = "LIMPIEZA_DIARIO_FALLIDO"
                 Dim preparada = _limpieza.PrepararLimpieza(CopiarLimpieza(vista), politica, comprobar)
-                Return _limpieza.AplicarLimpieza(preparada, politica, comprobar, Function() retiro.Eliminar())
+                Return _limpieza.AplicarLimpieza(preparada, politica, comprobar,
+                    Function()
+                        etapaLimpieza = "LIMPIEZA_ELIMINACION_FALLIDA"
+                        Dim eliminado = retiro.Eliminar()
+                        etapaLimpieza = "LIMPIEZA_ACUSE_FALLIDO"
+                        Return eliminado
+                    End Function)
             End Using
         Catch ex As PerfilImportacionException When {"ACCESO_DENEGADO", "CONFLICTO_REVISION", "SOLICITUD_INVALIDA"}.Contains(ex.Codigo)
             Throw
         Catch ex As Exception
+            'DIAG-IC-17: la etapa es observada alrededor del mismo puerto, sin repetirlo.
+            DiagnosticoOperacionImportacion.RegistrarMotivo(etapaLimpieza, "OPERATIVA", "LIMPIEZA_ORIGINAL", "ARCHIVO:" & solicitud.archivoId, "LIMPIEZA_NO_CONFIRMADA", ex)
             'El diario preparado puede haber quedado confirmado o el archivo
             'ya ausente. Nunca reintentar aqui el borrado ni el efecto documental.
             Return ResultadoLimpieza(vista, "INCIERTO", "LIMPIEZA_NO_CONFIRMADA", False)

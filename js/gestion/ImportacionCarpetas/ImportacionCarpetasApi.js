@@ -4,11 +4,13 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "ConsultarCorreccionIndices", "CorregirIndicesArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
+    var puntosDiagnostico={ENTRADA:'Recepción de la solicitud',COORDINACION_CREACION:'Preparación de la creación del expediente',COORDINACION_DOCUMENTO:'Preparación del guardado',ESCRITOR_CREACION:'Creación del expediente',VERIFICACION_CREACION:'Comprobación del expediente',CHECKPOINT_CREACION:'Registro del resultado del expediente',ESCRITOR_DOCUMENTO:'Guardado en el gabinete',VERIFICACION_DOCUMENTO:'Comprobación final del documento',CHECKPOINT_DOCUMENTO:'Registro del resultado del documento'};
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
     }
     // DOC120_DIAGNOSTICOS: las frases de este catálogo se contrastan con VB.
+    Object.assign(puntosDiagnostico,{"VERIFICACION_RECONCILIACION":"Comprobación del intento pendiente","CHECKPOINT_RECONCILIACION":"Registro de la verificación","LECTURA_FINAL_DOCUMENTO":"Consulta posterior al guardado","LECTURA_FINAL_CREACION":"Consulta posterior a la creación","CONFIRMACION_RECEPCION":"Confirmación de recepción del PDF","REGISTRO_FALLO_RECEPCION":"Registro del fallo de recepción","VERIFICACION_ORIGINAL":"Comprobación del original","LIMPIEZA_ORIGINAL":"Limpieza del original","ESQUEMA_CONTROL":"Comprobación de estructura de control","CONSULTA_CONTROL":"Consulta de control","APERTURA_CONTROL":"Acceso al control de importación","OPERACION_CONTROL":"Operación de control","COMMIT_CONTROL":"Confirmación de transacción de control","LECTURA_PERSISTIDA":"Lectura de información guardada","PERSISTENCIA_DIAGNOSTICO":"Registro del diagnóstico","CAPTURA_DIAGNOSTICO":"Inicio del diagnóstico","ENTRADA_ADMINISTRACION":"Solicitud de administración"});
     var diagnosticos = {
     "SEGMENTO_INVALIDO": "La posición o el separador de extracción no cumple la regla configurada.",
     "LONGITUD_INVALIDA": "El límite configurado no está dentro del intervalo admitido.",
@@ -164,6 +166,75 @@
     "OPERACION_EN_CURSO": "Hay un intento sin resultado final confirmado. Consulte su estado; no repita el efecto.",
     "COORDINACION_LIMITE": "Se alcanzó el tope de consultas u operaciones de esta continuación. Consulta el mismo lote y revisa lo confirmado antes de continuar.",
     "RESULTADO_PENDIENTE_LECTURA": "La consulta todavía no refleja el resultado de la última operación. Consulta el mismo lote; no repitas esa operación.",
+    "NOMBRE_LISTADO_NO_CONFIRMADO": "El documento existe, pero no se pudo confirmar el nombre del listado. Comprueba el mismo intento antes de continuar; no vuelvas a almacenar.",
+    "COMPROBACION_DOCUMENTO_NO_COINCIDE": "El documento se creó, pero su comprobación final no coincide con los datos confirmados. Conserva el intento y revisa el diagnóstico; no vuelvas a almacenar.",
+    "RETORNO_DOCUMENTAL_NO_CONFIRMADO": "El guardado no devolvió una confirmación válida. Puede haber creado registros; comprueba el mismo intento antes de repetir.",
+    "RETORNO_DOCUMENTAL_INCOMPLETO": "El guardado devolvió referencias incompletas o distintas del documento solicitado. Conserva el intento para comprobar lo que alcanzó a registrarse.",
+    "FALLO_TIEMPO_ESPERA": "Se agotó el tiempo de espera de una dependencia. Consulta el mismo intento antes de repetir la operación.",
+    "FALLO_PERMISO_ARCHIVO": "El servidor no pudo acceder al archivo con sus permisos actuales. Solicita revisar el acceso y conserva la referencia del intento.",
+    "FALLO_ENTRADA_SALIDA": "No se pudo completar el acceso al archivo. Comprueba su disponibilidad y consulta el mismo intento antes de repetir.",
+    "FALLO_BASE_DATOS": "No se pudo completar el acceso a los datos. Conserva la referencia y consulta el mismo intento antes de repetir.",
+    "RECEPCION_IDENTIDAD_ARCHIVO_NO_COINCIDE": "El archivo solicitado no coincide con el recurso autorizado de este lote. Consulta de nuevo sus archivos antes de enviarlo.",
+    "RECEPCION_REVISION_ARCHIVO_CAMBIADA": "Cambió la versión del archivo que se iba a recibir. Consulta su estado actual antes de volver a enviarlo.",
+    "RECEPCION_LOTE_DETENIDO": "El lote tiene una detención solicitada. Consulta sus acciones y reanúdalo cuando el servidor lo permita antes de enviar más archivos.",
+    "RECEPCION_LOTE_PENDIENTE_VERIFICACION": "Otro resultado del lote requiere verificación y este lote no tiene aislamiento por archivo acreditado. Revisa el intento pendiente antes de enviar más archivos.",
+    "RECEPCION_PROCEDENCIA_NO_ACREDITADA": "No se pudo acreditar que este archivo pertenece al inventario original del lote. Consulta su estado; no vuelvas a cargar la carpeta para sustituirlo.",
+    "RECEPCION_ESTADO_LOTE_NO_PERMITIDO": "El estado actual del lote no permite recibir archivos. Consulta el resultado y utiliza sus acciones disponibles.",
+    "RECEPCION_INTENTO_ARCHIVO_ACTIVO": "Este archivo conserva una recepción o un intento pendiente de verificación. Consulta sus acciones antes de volver a enviarlo.",
+    "RECEPCION_ESTADO_ARCHIVO_NO_PERMITIDO": "Este archivo ya no está pendiente de recepción. Consulta su estado actual antes de enviarlo otra vez.",
+    "RECEPCION_EFECTO_ARCHIVO_PENDIENTE": "Este archivo ya tiene una fase documental iniciada o pendiente de comprobar. Revisa su intento; enviar de nuevo el PDF no resuelve ese resultado.",
+    "RECEPCION_ESCRITOR_ACTIVO": "El lote conserva una operación que todavía puede estar escribiendo. Consulta el intento activo antes de enviar otro archivo; no se libera por el tiempo transcurrido.",
+    "RECONCILIACION_COMPROBACION_FALLIDA": "No se pudo terminar la verificación del intento. Revisa las incidencias de esta comprobación; no vuelvas a almacenar el archivo.",
+    "RECONCILIACION_SIN_CONFIRMACION": "La comprobación no confirmó el resultado del intento. Conserva su referencia y revisa la causa indicada; no repitas el guardado.",
+    "RECONCILIACION_NO_ELEGIBLE": "La evidencia actual no permite verificar este intento. Actualiza su estado y revisa las acciones disponibles.",
+    "RECONCILIACION_CICLO_NO_COINCIDE": "El ciclo del expediente no coincide con la evidencia del intento. Solicita revisar esa relación antes de continuar.",
+    "CHECKPOINT_RECONCILIACION_NO_CONFIRMADO": "No se recibió confirmación del registro de la verificación. Consulta el mismo intento; su resultado pudo quedar guardado.",
+    "LECTURA_POSTERIOR_DOCUMENTO_FALLIDA": "No se pudo consultar el estado posterior al guardado. Se conserva el resultado observado; actualiza el mismo lote sin repetir el almacenamiento.",
+    "LECTURA_POSTERIOR_CREACION_FALLIDA": "No se pudo consultar el estado posterior a crear el expediente. Se conserva el resultado observado; actualiza el mismo lote sin repetir la creación.",
+    "RETORNO_CREACION_NO_CONFIRMADO": "La creación del expediente no devolvió una confirmación válida. Verifica el mismo intento antes de crear otro expediente.",
+    "RETORNO_CREACION_INCOMPLETO": "La creación devolvió identificadores incompletos del expediente o su relación. Conserva el intento para comprobar lo que quedó registrado.",
+    "COMPROBACION_CREACION_NO_COINCIDE": "El expediente no superó su comprobación final. Verifica sus relaciones con el mismo intento; no vuelvas a crearlo.",
+    "ACUSE_CREACION_AUSENTE": "No llegó la confirmación del registro del resultado de creación. Consulta el mismo intento antes de repetir la creación.",
+    "ACUSE_CREACION_INCOMPATIBLE": "La confirmación recibida no coincide con el resultado de creación. Conserva la referencia y verifica el mismo intento.",
+    "ACUSE_DOCUMENTO_AUSENTE": "No llegó la confirmación del registro del resultado documental. Consulta el mismo intento; no vuelvas a almacenar el PDF.",
+    "ACUSE_DOCUMENTO_INCOMPATIBLE": "La confirmación recibida no coincide con el resultado documental. Conserva la referencia y verifica el mismo intento.",
+    "COMPROBACION_IDENTIDAD_NO_COINCIDE": "Las referencias del documento no coinciden con el intento confirmado. Solicita revisar sus relaciones; no repitas el guardado.",
+    "COMPROBACION_CLASIFICACION_NO_COINCIDE": "La clasificación del expediente no coincide con la confirmada. Solicita revisar esa clasificación antes de continuar.",
+    "ESQUEMA_DOCUMENTAL_NO_VERIFICABLE": "No se pudo comprobar la estructura requerida del gabinete. Solicita revisar su configuración antes de continuar.",
+    "DOCUMENTO_NO_UNIVOCO": "No se encontró una única relación entre documento, inventario y expediente. Conserva las referencias y solicita revisar esa relación.",
+    "CONFIGURACION_NOMBRE_NO_VERIFICABLE": "La configuración del nombre del gabinete no permite comprobar el documento. Solicita revisar su configuración; no repitas el guardado.",
+    "VALOR_DOCUMENTAL_NO_COINCIDE": "Un dato del documento no coincide con el valor confirmado. Revisa el campo indicado y verifica el mismo intento sin volver a almacenar.",
+    "AUSENCIA_DOCUMENTAL_NO_ACREDITADA": "No se pudo demostrar que la ejecución no hubiera creado un documento. Conserva la reserva y verifica el mismo intento antes de repetir.",
+    "RECUPERACION_COMPROBACION_FALLIDA": "El documento no superó la comprobación para recuperarlo. Revisa las incidencias del mismo intento; no vuelvas a almacenar.",
+    "RECEPCION_CONFIRMACION_FALLIDA": "No se pudo confirmar la recepción del PDF. La copia puede estar guardada; consulta el mismo archivo antes de enviarlo otra vez.",
+    "REGISTRO_FALLO_RECEPCION_NO_CONFIRMADO": "No se pudo registrar el fallo de recepción. Se conserva el archivo y su referencia para comprobar el mismo intento.",
+    "ORIGINAL_COMPROBACION_FALLIDA": "No se pudo comprobar el original de este archivo. Revisa su disponibilidad o las acciones actuales para continuar con los demás.",
+    "LIMPIEZA_APERTURA_FALLIDA": "No se pudo abrir el original para la limpieza. Revisa su disponibilidad; el documento almacenado conserva su identidad.",
+    "LIMPIEZA_DIARIO_FALLIDO": "No se pudo confirmar la autorización de limpieza. Consulta su estado antes de intentar retirar el original otra vez.",
+    "LIMPIEZA_ELIMINACION_FALLIDA": "No se confirmó la retirada del original. Consulta su estado; no repitas la eliminación automáticamente.",
+    "LIMPIEZA_ACUSE_FALLIDO": "No se confirmó el registro final de limpieza. El original pudo retirarse; consulta el mismo archivo antes de repetir.",
+    "ESQUEMA_CONTROL_NO_DISPONIBLE": "No se pudo comprobar la estructura de control de importación. Solicita revisar su disponibilidad y conserva la referencia.",
+    "CONSULTA_CONTROL_FALLIDA": "No se pudo completar una consulta de control de importación. Actualiza el estado del mismo lote antes de repetir una operación.",
+    "APERTURA_CONTROL_FALLIDA": "No se pudo abrir el acceso al control de importación. Solicita revisar su disponibilidad antes de continuar.",
+    "OPERACION_CONTROL_FALLIDA": "No se pudo completar la operación de control de importación. Consulta el mismo intento para conocer lo que quedó registrado.",
+    "COMMIT_CONTROL_NO_CONFIRMADO": "No se recibió confirmación de la transacción de control. Su resultado pudo quedar guardado; consulta el mismo intento antes de repetir.",
+    "CONTRATO_PERSISTIDO_INVALIDO": "La información guardada de esta importación no cumple el formato esperado. Conserva la referencia y solicita revisar su compatibilidad.",
+    "NOMBRE_LISTADO_FILA_AUSENTE": "No se encontró la relación documental necesaria para asignar el nombre del listado. Verifica las referencias del mismo intento.",
+    "NOMBRE_LISTADO_FILA_DUPLICADA": "Se encontró más de una relación documental al asignar el nombre. Solicita revisar la duplicidad; no vuelvas a almacenar.",
+    "NOMBRE_LISTADO_ANTERIOR_CAMBIADO": "El nombre actual cambió respecto de la intención registrada. Revisa ese cambio antes de verificar el mismo intento.",
+    "NOMBRE_LISTADO_ACTUALIZACION_RECHAZADA": "La asignación del nombre no afectó exactamente al registro esperado. Verifica el mismo intento y sus relaciones; no vuelvas a almacenar.",
+    "NOMBRE_LISTADO_LECTURA_NO_COINCIDE": "La lectura posterior no confirmó el nombre del listado previsto. Verifica el mismo intento; el cambio pudo quedar pendiente.",
+    "LIMITE_LEGACY_NO_DETALLADO": "El guardado anterior no entregó una causa interna verificable. Se conservan sus referencias; verifica el mismo intento antes de repetir.",
+    "LEGACY_ARCHIVO_NO_DISPONIBLE": "El guardado no pudo acceder a su copia de trabajo. Comprueba el mismo intento y la disponibilidad del archivo antes de repetir.",
+    "LEGACY_EXPEDIENTE_INVALIDO": "El guardado rechazó el expediente de destino. Solicita revisar su identificación y relación con el mismo intento.",
+    "LEGACY_CONTEXTO_INVALIDO": "El guardado rechazó el contexto documental. Actualiza el estado y solicita revisar sus relaciones antes de continuar.",
+    "LEGACY_CLASE_DOCUMENTAL_INVALIDA": "El guardado no pudo resolver la clase documental requerida. Solicita revisar ese catálogo y verifica el mismo intento.",
+    "LEGACY_FECHA_INVALIDA": "El guardado rechazó la fecha documental. Solicita revisar su formato y verifica el mismo intento antes de repetir.",
+    "LEGACY_INDICE_GABINETE_INVALIDO": "El guardado rechazó la configuración o los valores de índices del gabinete. Revisa sus incidencias y verifica el mismo intento.",
+    "LEGACY_EXTENSION_INVALIDA": "El guardado rechazó el formato del archivo. Solicita revisar el catálogo de extensiones y verifica el mismo intento.",
+    "LEGACY_PERSISTENCIA_RECHAZADA": "El escritor rechazó el registro del documento. Puede haber dejado registros parciales; verifica el mismo intento sin volver a almacenar.",
+    "LEGACY_ALMACENAMIENTO_RECHAZADO": "El escritor informó un fallo de almacenamiento sin detalle interno. Conserva las referencias y verifica el mismo intento antes de repetir.",
+    "CAPTURA_DIAGNOSTICO_NO_DISPONIBLE": "No se pudo iniciar el registro de diagnóstico. Conserva la referencia de operación y consulta el estado antes de repetir.",
     "ORIGINAL_REQUERIDO": "Falta el PDF original de un archivo pendiente. Vincúlalo al mismo archivo y pulsa Continuar importación; seleccionarlo no lo envía.",
     "SIN_AVANCE_DISPONIBLE": "El estado consultado no permite iniciar otra fase. Revisa los pendientes y sus requisitos en el mismo lote.",
     "REVISION_TAMANO_EXCEDIDO": "Los datos necesarios para preparar esta revisión superan el tamaño que admite el servicio de importación.",
@@ -178,6 +249,9 @@
         var text = diagnosticos[item.Codigo], supplied = typeof item.Mensaje === "string" ? item.Mensaje : "", tail = supplied.indexOf(text) === 0 ? supplied.slice(text.length) : "";
         if (/^(?: Longitud observada: [0-9]{1,10}\. Máximo permitido: [0-9]{1,10}\.)?(?: Segmento requerido: [0-9]{1,3} \(desde 1\)\.)?(?: Formato requerido: (?:yyyy-MM-dd|yyyyMMdd|dd-MM-yyyy|dd_MM_yyyy|dd\/MM\/yyyy H:mm:ss)\.)?$/.test(tail)) { text += tail; }
         var field = typeof item.Campo === "string" && /^(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL)$/.test(item.Campo) ? item.Campo : "";
+        if(field==='NOMBRE'&&['TEXTO_LEGACY_INVALIDO','NOMBRE_ARCHIVO_INVALIDO','FORMATO_NO_SOPORTADO'].indexOf(item.Codigo)!==-1){
+            return 'Nombre PDF: '+(item.Codigo==='TEXTO_LEGACY_INVALIDO'?'El nombre contiene una comilla simple, una barra invertida u otro carácter que el destino no admite.':text)+' Completa «Nombre PDF corregido (opcional)» con un nombre válido terminado en .pdf y confirma el nombre y los índices en esta misma corrección.';
+        }
         return (field ? field + ": " : "") + text;
     }
     function describirError(error, context) {
@@ -189,6 +263,9 @@
         if (["ACCESO_DENEGADO","SESION_REQUERIDA","SOLICITUD_NO_VERIFICADA"].indexOf(code) !== -1) { return text; }
         var selection = Number.isSafeInteger(error.cantidadArchivos) && error.cantidadArchivos > 0 && error.cantidadArchivos <= 262144 ? " de " + error.cantidadArchivos.toLocaleString("es-CO") + " PDF" : "";
         if (error.lecturaPosterior) { text = "La operación quedó confirmada, pero no se pudo actualizar su vista. Consulta el mismo lote; no repitas la operación."; if (phase === "RECEPCION" && Number.isSafeInteger(error.totalRecibidos) && error.totalRecibidos >= 0) { text += " Recepciones confirmadas de esta cola: " + error.totalRecibidos + "."; } }
+        else if(phase==='CorregirIndicesArchivo'&&!error.resultadoIncierto&&Array.isArray(error.incidencias)&&error.incidencias.some(function(e){return e&&e.Campo==='NOMBRE'&&['TEXTO_LEGACY_INVALIDO','NOMBRE_ARCHIVO_INVALIDO','FORMATO_NO_SOPORTADO'].indexOf(e.Codigo)!==-1;})){
+            text='No se confirmó la corrección de índices: el nombre PDF también requiere corrección.';
+        }
         else if (phase === "PrepararPlan" && code === "REVISION_TAMANO_EXCEDIDO") {
             text = "La revisión" + selection + " supera el tamaño de datos que admite esta importación.";
             if(Number.isSafeInteger(error.caracteresSolicitud) && Number.isSafeInteger(error.limiteCaracteres) && error.limiteCaracteres > 0 && error.limiteCaracteres <= 262144 && error.caracteresSolicitud > error.limiteCaracteres){text += " Datos de revisión: " + error.caracteresSolicitud.toLocaleString("es-CO") + " caracteres. Máximo permitido: " + error.limiteCaracteres.toLocaleString("es-CO") + ".";}
@@ -204,7 +281,7 @@
         else if (phase === "PrepararPlan") { text += " Corrige la selección o la regla indicada y prepara una nueva revisión; esta acción no envía ni crea expedientes."; }
         else if (phase === "ConfirmarPlan") { text += " Conserva el plan y verifica su confirmación antes de decidir cómo continuar."; }
         else { text += " Actualiza el estado y utiliza únicamente las acciones disponibles para el recurso."; }
-        if (Array.isArray(error.incidencias)) { text += error.incidencias.slice(0, 5).map(function (item) { return " " + detalleIncidencia(item); }).join(""); if (error.incidencias.length > 5) { text += " Hay más incidencias en el detalle de revisión."; } }
+        if (Array.isArray(error.incidencias)) { text += error.incidencias.slice(0, 5).map(function (item) { return " " + incidenciaDiagnostica(item).Mensaje; }).join(""); if (error.incidencias.length > 5) { text += " Hay más incidencias en el detalle de revisión."; } }
         if (id(context.loteId)) { text += " Lote " + context.loteId + "."; }
         if (typeof error.operacionId === "string" && /^[a-f0-9]{32}$/i.test(error.operacionId)) { text += " Referencia de diagnóstico: " + error.operacionId.toLowerCase() + "."; }
         return (labels[phase] ? labels[phase] + ". " : "") + text;
@@ -225,7 +302,8 @@
             incidencias:(Array.isArray(error.incidencias)?error.incidencias:[]).slice(0,128).map(function(item){
                 var knownIncident=item&&Object.prototype.hasOwnProperty.call(diagnosticos,item.Codigo);
                 var field=item&&typeof item.Campo==='string'&&/^(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)$/.test(item.Campo)?item.Campo:'seleccion';
-                return {campo:field,codigo:knownIncident?item.Codigo:'COMPROBACION_NO_COMPLETADA',mensaje:detalleIncidencia(item)};
+                var projected=incidenciaDiagnostica(item);
+                return {campo:projected.Campo||field,codigo:knownIncident?item.Codigo:'COMPROBACION_NO_COMPLETADA',mensaje:projected.Mensaje};
             }),fase:phases[reference.fase],tipo:reference.tipo,nombre:text(reference.nombre,255),rutaRelativa:relative,
             id:/^[1-9][0-9]{0,9}$/.test(reference.recursoId||reference.id||'')&&Number(reference.recursoId||reference.id)<=4294967295?reference.recursoId||reference.id:null,
             posicion:Number.isInteger(reference.posicion)&&reference.posicion>0&&Number.isInteger(reference.total)&&reference.posicion<=reference.total?reference.posicion:null,total:reference.total,
@@ -233,6 +311,17 @@
             siguiente:"Pulsa «Consultar resultado» para actualizar este lote y revisar el recurso indicado. La consulta no repite la operación.",
             operacionId:/^[a-f0-9]{32}$/i.test(error.operacionId||'')?error.operacionId.toLowerCase():null,
             intentoId:/^[1-9][0-9]{0,9}$/.test(error.intentoId||'')&&Number(error.intentoId)<=4294967295?error.intentoId:null};
+    }
+    function incidenciaDiagnostica(v) {
+        var known=v&&Object.prototype.hasOwnProperty.call(diagnosticos,v.Codigo),result={Codigo:known?v.Codigo:'COMPROBACION_NO_COMPLETADA',Mensaje:detalleIncidencia(v)};
+        if(!known){return result;}
+        var labels={'DOCUMENTO:IDENTIDAD':'Identidad documental','DOCUMENTO:NOMBRE_TECNICO':'Nombre técnico','DOCUMENTO:NOMBRE_LISTADO':'Nombre del listado documental','DOCUMENTO:FORMATO':'Formato del archivo','DOCUMENTO:CLASIFICACION':'Clasificación documental','DOCUMENTO:GABINETE':'Gabinete de destino','DOCUMENTO:INCORPORACION':'Relación con el expediente','TIPOLOGIA:TIPO_DOCUMENTAL':'Tipología documental'},field=v.Campo;
+        if(Object.prototype.hasOwnProperty.call(labels,field)){result.Campo=field;result.Mensaje+=' Campo: '+labels[field]+'.';}
+        else if(typeof field==='string'){
+            var match=/^(ARCHIVO|INDICE_GABINETE):([1-9][0-9]{0,9})$/.exec(field);
+            if(match&&Number(match[2])<=4294967295){result.Campo=field;result.Mensaje+=match[1]==='ARCHIVO'?' Archivo '+match[2]+'.':' Campo: Índice '+match[2]+'.';}
+        }
+        return result;
     }
     function normalizarDiagnosticos(data, request) {
         var id=function(v){return typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&Number(v)<=4294967295;};
@@ -251,7 +340,8 @@
             item.fase=['PREPARACION','CONFIRMACION','RECEPCION','CREACION','ALMACENAMIENTO','MATERIALIZAR_VALORES','CORREGIR_NOMBRE','RECUPERACION','DETENCION','REANUDACION','OPERATIVA'].indexOf(row.fase)!==-1?row.fase:'OPERATIVA';
             item.clasificacion=['RECHAZO_CONOCIDO','FALLO_TECNICO','ERROR_NO_CLASIFICADO','RESULTADO_OBSERVADO'].indexOf(row.clasificacion)!==-1?row.clasificacion:'ERROR_NO_CLASIFICADO';
             item.certezaObservada=['NO_INICIADO','PENDIENTE','INCIERTO','CONFIRMADO'].indexOf(row.certezaObservada)!==-1?row.certezaObservada:'INCIERTO';
-            item.incidencias=(Array.isArray(row.incidencias)?row.incidencias:[]).slice(0,16).map(function(v){return {Codigo:v&&Object.prototype.hasOwnProperty.call(diagnosticos,v.Codigo)?v.Codigo:'COMPROBACION_NO_COMPLETADA',Mensaje:detalleIncidencia(v)};});
+            item.puntos=(Array.isArray(row.puntos)?row.puntos:[]).filter(function(p,i,all){return typeof p==='string'&&Object.prototype.hasOwnProperty.call(puntosDiagnostico,p)&&all.indexOf(p)===i;}).slice(0,4).map(function(p){return {codigo:p,descripcion:puntosDiagnostico[p]};});
+            item.incidencias=(Array.isArray(row.incidencias)?row.incidencias:[]).slice(0,16).map(incidenciaDiagnostica);
             return item;
         });
         if(data.siguienteCursor&&(!rows.length||data.siguienteCursor!==rows[rows.length-1].diagnosticoId)){throw fallo('RESPUESTA_INVALIDA');}
@@ -293,6 +383,8 @@
                     xhr.setRequestHeader("X-Importacion-Carpetas-CSRF", token);
                     if (!multipart) { xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8"); }
                     xhr.onload = function () {
+                        // DIAG-IC-RESGUARDO-02: respuesta ilegible, timeout o corte de red no prueban fallo del negocio.
+                        // Mantener incertidumbre y consulta de la misma referencia; nunca mostrar responseText ni reenviar.
                         var response = null, raw = null;
                         try { raw = JSON.parse(xhr.responseText); response = sobre(raw); } catch (_) {}
                         if (xhr.status === 401 || xhr.status === 403) { closed = true; token = ""; }
@@ -344,7 +436,7 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
             var result = transport.catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }

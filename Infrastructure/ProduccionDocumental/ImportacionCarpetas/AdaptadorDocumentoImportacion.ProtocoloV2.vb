@@ -49,6 +49,10 @@ Public Partial Class AdaptadorDocumentoImportacion
         _autorizar(comando)
         Dim datos = Copiar(_datos(comando))
         comando.ValidarDatos(datos)
+        If comando.NombreListadoDocumental IsNot Nothing Then
+            If _nombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La asignación del nombre del listado no está compuesta.")
+            _nombreListado.ValidarCapacidad(comando)
+        End If
         Dim resultado = ResultadoInciertoV2(comando)
         Dim retenido As IRetencionOriginalV2Importacion = Nothing
         Try
@@ -93,24 +97,30 @@ Public Partial Class AdaptadorDocumentoImportacion
                         ExigirAcuseV2(MedicionAlmacenamientoImportacion.Medir("V2_RETORNO", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.ObservarRetorno(comando, Copiar(retorno))), retorno, "RETORNO_OBSERVADO")
                         observada = True
                     Catch ex As Exception When Not EsInterrupcionV2(ex)
+                        DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                         'Sin retry, mensajes legacy o permiso inferido del fallo.
                     End Try
                 End Try
             Catch ex As Exception When Not EsInterrupcionV2(ex)
+                DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="ESCRITOR_DOCUMENTO")
                 'Se mantiene INCIERTO y cualquier ID que entregó el escritor.
             End Try
             If Not observada Then Return resultado
             'Retorno observado permanece INCIERTO: la confirmación física es una
             'comprobación posterior y no reescribe la observación del escritor.
-            If concluida AndAlso salida.Respuesta = "YES" AndAlso salida.DocumentoId > 0 AndAlso salida.InventarioId > 0 AndAlso salida.NombreArchivo = comando.NombreEfectivo AndAlso salida.GabineteNombre = datos.GabineteNombre Then
+            If RetornoDocumentalConfirmable(comando, datos, salida, concluida) Then
                 Try
                     retenido.Validar()
                     _autorizar(comando)
+                    If comando.NombreListadoDocumental IsNot Nothing Then _nombreListado.Completar(comando, Copiar(datos), Copiar(resultado))
                     If _verificar(comando, Copiar(datos), Copiar(resultado)) Then
                         resultado.Estado = "CONFIRMADO" : resultado.Codigo = "DOCUMENTO_CONFIRMADO"
                         resultado.Mensaje = "Documento, gabinete e incorporacion comprobados en el expediente confirmado."
+                    Else
+                        DiagnosticoOperacionImportacion.Registrar(DiagnosticoOperacionImportacion.Fallo("RESULTADO_INCIERTO", "almacenamiento", "COMPROBACION_DOCUMENTO_NO_COINCIDE"), "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
                     End If
                 Catch ex As Exception When Not EsInterrupcionV2(ex)
+                    DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="VERIFICACION_DOCUMENTO")
                     'No atribuir certeza a una comprobación interrumpida.
                 End Try
             End If
@@ -119,10 +129,14 @@ Public Partial Class AdaptadorDocumentoImportacion
                 _autorizar(comando)
                 Dim guardado = MedicionAlmacenamientoImportacion.Medir("CHECKPOINT", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.RegistrarResultado(comando, Copiar(retorno), Copiar(resultado)))
                 If guardado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(guardado) = PerfilImportacionJson.Escribir(resultado) Then Return Copiar(guardado)
+                'DIAG-IC-10: conservar una invocacion aunque el acuse sea incompatible.
+                DiagnosticoOperacionImportacion.RegistrarMotivo(If(guardado Is Nothing, "ACUSE_DOCUMENTO_AUSENTE", "ACUSE_DOCUMENTO_INCOMPATIBLE"), "ALMACENAMIENTO", "CHECKPOINT_DOCUMENTO", "almacenamiento")
             Catch ex As Exception When Not EsInterrupcionV2(ex)
+                DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="CHECKPOINT_DOCUMENTO")
                 'El checkpoint pudo confirmar aunque su respuesta se perdiera.
             End Try
         Catch ex As Exception When Not EsInterrupcionV2(ex)
+            DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="COORDINACION_DOCUMENTO")
             'Incluye acuse ausente/incoherente: cero llamadas posteriores.
         Finally
             If retenido IsNot Nothing Then retenido.Dispose()
@@ -143,6 +157,8 @@ Public Partial Class AdaptadorDocumentoImportacion
         Return New ResultadoEfectoImportacion With {.Estado = "INCIERTO", .Codigo = "RESULTADO_INCIERTO", .Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion.", .Expediente = comando.Raiz.IdentidadExpediente, .OrigenGabinete = comando.Snapshot.Configuracion.OrigenGabinete, .GabineteId = comando.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture), .ValoresEfectivos = comando.ValoresAlmacenamiento}
     End Function
     Private Shared Function EsInterrupcionV2(ex As Exception) As Boolean
+        'DIAG-IC-RESGUARDO-01: aborto/cancelacion/caida del proceso no acreditan ausencia de efectos.
+        'Mantener el filtro y el diario durable; no envolver estas interrupciones para forzar un diagnostico.
         Return TypeOf ex Is ThreadAbortException OrElse TypeOf ex Is OperationCanceledException OrElse TypeOf ex Is AppDomainUnloadedException OrElse TypeOf ex Is OutOfMemoryException OrElse TypeOf ex Is StackOverflowException
     End Function
     Private Shared Function AcuseInvalidoV2() As PerfilImportacionException

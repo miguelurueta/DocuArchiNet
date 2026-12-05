@@ -81,6 +81,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim archivo = If(intento.ArchivoId Is Nothing, Nothing, CargarArchivoRecepcion(conexion, tx, contexto, loteId, intento.ArchivoId, True))
         If archivo IsNot Nothing AndAlso intento.Fase = "ALMACENAR" Then CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo, intentoId)
         Dim plan = CargarPlan(conexion, tx, contexto, IdOperacion(lote.PlanId), False)
+        If archivo IsNot Nothing Then CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
         Dim vista As New VistaReconciliacionImportacion With {.Lote = lote, .Plan = plan, .Raiz = raiz, .Archivo = archivo, .Intento = intento}
         CoordinadorImportacionCarpetas.ValidarVistaReconciliacion(vista, contexto, loteId, intentoId)
         Return vista
@@ -91,6 +92,9 @@ Public Partial Class MySqlImportacionCarpetasRepository
         AutorizarOperacion(contexto)
         Return Operar(Function(conexion, tx)
                           Dim actual = CargarVistaReconciliacion(conexion, tx, contexto, esperada.Lote.LoteId, esperada.Intento.IntentoId)
+                          If actual.Archivo IsNot Nothing AndAlso resultado IsNot Nothing AndAlso resultado.Estado = "CONFIRMADO" AndAlso actual.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
+                              ExigirResultadoNombreListado(conexion, tx, ComandoAlmacenamientoCarpetas.PrepararVerificacion(actual.Lote.Contexto, actual.Raiz, actual.Archivo, actual.Lote.Snapshot, actual.Intento), resultado)
+                          End If
                           Dim instante = Ahora(), nueva = actual.Intento.Estado <> "CONFIRMADO"
                           Dim normal = PersistirReconciliacion(esperada, actual, resultado, instante,
                               Function(sql, parametros)
