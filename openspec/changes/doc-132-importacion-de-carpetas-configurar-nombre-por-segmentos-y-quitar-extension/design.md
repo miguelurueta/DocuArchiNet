@@ -1,6 +1,10 @@
 <!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11 -->
 # DOC-132 — Diseño de nombre del listado documental
 
+## Estado verificado del alcance final
+
+126/126 tareas completadas,11 requisitos/66 escenarios con código y evidencia identificados, corrección conjunta desplegada y aprobación funcional del usuario registrada. Los apartados históricos siguientes conservan sus checkpoints: la prohibición original de cambiar el escritor tuvo la excepción acotada D-09 aprobada para observar su Catch, y la ausencia original de DDL fue ampliada por D-11 con dos tablas RA acreditadas. Ninguna excepción autoriza repetir el escritor ni modificar silenciosamente índices/PDF. La verificación de cierre y los cinco documentos técnicos reflejan ese alcance final, separando pruebas locales, ventanas reales y límites aceptados.
+
 ## Contexto y alcance
 
 Inspección del repositorio principal sobre 58834545. Perfil legacy-webforms-vb/.NET 4.6.1/MySQL 5.1. Única columna documental transformada: registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO. No cambiar workflow/ClassAlmacenamiento.vb, firmas legacy, bytes/rutas/nombres originales, índices de gabinete, NOMBRETITULAR, ra_cert_indice_expediente.segundo_nombre, permisos o política de integridad. Sin configuración, recorrido y huellas históricos exactos. No se requiere que el gabinete tenga NOMBRE.

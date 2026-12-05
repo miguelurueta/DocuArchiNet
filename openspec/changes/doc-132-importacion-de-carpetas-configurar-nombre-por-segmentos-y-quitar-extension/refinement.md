@@ -45,7 +45,7 @@ Ampliación solicitada el2026-12-03: D-09 — Diagnóstico verificable sin modif
 | RQ-08 | Compatibilidad y verificación progresiva | Base antes del producto; Prueba nueva antes de su unidad; Consumidores y descarga; E2E real separada; Rollback de configuración | Ruta sin configuración y evidencia histórica conservadas |
 | RQ-09 | Diagnóstico verificable de fallos de importación | Matriz DIAG-IC01–26; causa separada de certeza; persistencia fallida; presentación segura; límite legacy explícito | Códigos/estados/autoridad compatibles, ningún escritor adicional ni texto privado |
 | RQ-10 | Recepción coherente con aislamiento por archivo | Incertidumbre ajena aislada; rechazo concreto; historia incompleta | Procedencia y ausencia de escritor acreditadas, sin liberar ni repetir intento incierto |
-| RQ-11 | Corrección de índices del archivo recibido | Elegibilidad; campos autorizados; nombre insuficiente; confirmación conjunta; validación; CAS; acuse perdido; proyección; reserva; V1/V2; esquema; interfaz | Propuesta18.1; dos tablas nuevas pendientes; sin normalización silenciosa ni segundo escritor |
+| RQ-11 | Corrección de índices del archivo recibido | Elegibilidad; campos autorizados; nombre insuficiente; confirmación conjunta; validación; CAS; acuse perdido; proyección; reserva; V1/V2; esquema; interfaz | Dos tablas RA acreditadas; lector/evidencia conservados durante rollback, sin normalización silenciosa ni segundo escritor |
 
 ## Resultado y trazabilidad
 

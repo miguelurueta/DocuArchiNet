@@ -3,7 +3,7 @@
 
 ## Purpose
 
-Permitir que la importación de carpetas configure y aplique al nombre del listado documental una composición del archivo original, preservando el almacenamiento técnico, la evidencia de cada intento y la compatibilidad de perfiles históricos.
+Permitir que la importación de carpetas configure el nombre del listado documental desde el archivo original, conserve diagnósticos verificables, reciba archivos independientes sin alterar intentos inciertos ajenos y confirme correcciones explícitas de nombre e índices elegibles, preservando el PDF, la evidencia de cada intento y la compatibilidad de perfiles históricos.
 
 ## ADDED Requirements
 
@@ -81,7 +81,7 @@ El sistema SHALL fijar el nombre resuelto por archivo en el plan y preservar su 
 
 ### Requirement: Independencia de destinos documentales
 
-El sistema SHALL transformar exclusivamente registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO y conservar los demás nombres, índices y contenido del mismo intento. Origen: D-04, RQ-04.
+La configuración del nombre del listado SHALL transformar exclusivamente registro_producion_documental.SEGUNDO_NOMBRE_DOCUMENTO y conservar los demás nombres, índices y contenido del mismo intento; las correcciones manuales explícitas conservan su contrato independiente. Origen: D-04, RQ-04.
 
 #### Scenario: Campo exclusivo
 - **WHEN** se aplica una composición válida
@@ -253,7 +253,7 @@ El sistema SHALL admitir recibir un archivo pendiente de un lote independiente P
 
 ### Requirement: Corrección explícita de índices antes del almacenamiento
 
-El sistema SHALL permitir confirmar desde el mismo archivo recibido una corrección explícita, auditada y versionada de índices elegibles antes del primer efecto documental. Esta ampliación propuesta distingue la acción de Corregir nombre, preserva los valores históricos y liga la proyección efectiva a cada intento. Origen: D-11, RQ-11. No declara implementada esta capacidad ni autoriza aplicar su DDL o ejecutar E2E real.
+El sistema SHALL permitir confirmar desde el mismo archivo recibido una corrección explícita, auditada y versionada de índices elegibles antes del primer efecto documental. Esta capacidad distingue la acción de Corregir nombre, preserva los valores históricos y liga la proyección efectiva a cada intento. Origen: D-11, RQ-11. Aplicar su DDL o ejecutar una E2E real requiere autorización propia de ambiente, cuentas, recursos y efectos.
 
 #### Scenario: Revalidación de esquema compatible con MySQL5.1 sin caché
 - **WHEN** se cargan las relaciones de control de nombre o índices para comprobar capacidad
