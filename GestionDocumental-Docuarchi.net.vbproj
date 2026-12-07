@@ -8786,6 +8786,12 @@
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.PlanSegmentado.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\DocumentosAlmacenamientoV2Importacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasStagingV2Interfaces.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasTrabajoInterfaces.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionPreparadoImportacion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.RecuperacionPreparado.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.RecuperacionPreparado.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.Trabajo.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.Recuperacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PersistenciaDocumentoV2Importacion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.DocumentoV2.vb" />

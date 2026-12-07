@@ -36,7 +36,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
         'de raíz/archivo mediante el cargador común, sin invertir los locks.
         Dim base = CargarVistaReconciliacion(conexion, tx, contexto, loteId, intentoId)
         If base.Archivo Is Nothing OrElse base.Intento.Fase <> "ALMACENAR" Then Throw ConflictoOperacion()
-        Return New VistaRecuperacionDocumentoV2Importacion With {.Plan = base.Plan, .Operacion = CargarPersistenciaDocumentoV2(conexion, tx, contexto, loteId, base.Raiz.RaizId, base.Archivo.ArchivoId, intentoId)}
+        Dim operacion = CargarPersistenciaDocumentoV2(conexion, tx, contexto, loteId, base.Raiz.RaizId, base.Archivo.ArchivoId, intentoId)
+        'El cargador focal verifica la creación sólo para lotes con control por archivo.
+        'Un lote histórico sin ese control también debe acreditar su intento de creación.
+        If operacion.Lote.ControlArchivos Is Nothing Then VerificarIdentidadRaizFocal(conexion, tx, operacion.Lote, operacion.Raiz)
+        Return New VistaRecuperacionDocumentoV2Importacion With {.Plan = base.Plan, .Operacion = operacion, .CreacionVerificada = operacion.Raiz.IdentidadExpediente IsNot Nothing}
     End Function
 
     Private Function GuardarRecuperacionDocumentoV2(esperada As VistaRecuperacionDocumentoV2Importacion, resultado As ResultadoEfectoImportacion, guardia As IGuardiaOriginalV2Importacion, autorizar As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion)) As ResultadoEfectoImportacion

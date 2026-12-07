@@ -10,6 +10,7 @@ Imports System.Text.RegularExpressions
 
 Public Partial Class CoordinadorImportacionCarpetas
     Friend Property ValidarCapacidadNombreListado As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
+    Friend Property ValidarCapacidadTrabajo As Action(Of LoteImportacionCarpetas, ArchivoImportacionCarpetas)
     Private ReadOnly _almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion)
     Private ReadOnly _validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
 
@@ -75,6 +76,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
         ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
+        If ValidarCapacidadTrabajo IsNot Nothing Then ValidarCapacidadTrabajo.Invoke(vista.Lote, archivo)
         If vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
             If ValidarCapacidadNombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede acreditar el destino del nombre del listado.")
             ValidarCapacidadNombreListado.Invoke(contexto, vista.Lote.Snapshot, archivo)

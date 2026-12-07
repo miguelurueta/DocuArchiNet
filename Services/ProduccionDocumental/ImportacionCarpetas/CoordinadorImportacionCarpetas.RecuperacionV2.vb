@@ -48,9 +48,11 @@ Public Partial Class CoordinadorImportacionCarpetas
         ValidarVistaRecuperacionV2(vista, contexto, loteId, intentoId)
         ReautorizarFase(contexto, vista.Operacion.Lote.Snapshot.Configuracion)
         DiagnosticoOperacionImportacion.VincularDiagnostico(contexto, loteId, vista.Operacion.Raiz.RaizId, vista.Operacion.Archivo.ArchivoId, intentoId, vista.Operacion.Lote.PlanId)
-        Dim historico = MySqlImportacionCarpetasRepository.LeerHistorialRecuperacionV2(vista)
+        Dim historico = MySqlImportacionCarpetasRepository.LeerHistorialPreparado(vista)
+        If historico Is Nothing Then historico = MySqlImportacionCarpetasRepository.LeerHistorialRecuperacionV2(vista)
         If historico IsNot Nothing Then Return ProyectarRecuperacionV2(vista, historico, True)
         If vista.Operacion.Lote.Revision <> revisionLote OrElse vista.Operacion.Archivo.Revision <> revisionArchivo Then Throw NoPermitida()
+        If puerto.Preparado IsNot Nothing AndAlso DocumentosAlmacenamientoV2Importacion.Leer(vista.Operacion.Evidencia).Fase = "PREPARADO" Then Return CerrarPreparado(vista, puerto.Preparado)
         Dim documento = MySqlImportacionCarpetasRepository.ClasificarRecuperacionV2(vista)
         Dim operacion = vista.Operacion
         Dim comando = ComandoAlmacenamientoCarpetas.PrepararRecuperacionV2(contexto, operacion.Raiz, operacion.Archivo, operacion.Lote.Snapshot, operacion.Intento, documento)
@@ -92,7 +94,7 @@ Public Partial Class CoordinadorImportacionCarpetas
     Friend Shared Function CopiarVistaRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion) As VistaRecuperacionDocumentoV2Importacion
         If vista Is Nothing OrElse vista.Operacion Is Nothing OrElse vista.Operacion.Diario Is Nothing Then Throw Denegado()
         Dim o = vista.Operacion
-        Return New VistaRecuperacionDocumentoV2Importacion With {.Plan = PlanSegmentadoImportacionJson.ClonarCompatible(vista.Plan), .Operacion = New VistaPersistenciaDocumentoV2Importacion With {
+        Return New VistaRecuperacionDocumentoV2Importacion With {.CreacionVerificada = vista.CreacionVerificada, .Plan = PlanSegmentadoImportacionJson.ClonarCompatible(vista.Plan), .Operacion = New VistaPersistenciaDocumentoV2Importacion With {
             .Lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Lote)), .Raiz = PerfilImportacionJson.Leer(Of RaizImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Raiz)), .Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(o.Archivo), .Intento = PerfilImportacionJson.Leer(Of IntentoImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Intento)), .Evidencia = o.Evidencia, .Diario = o.Diario.Copy()}}
     End Function
     Friend Shared Function HuellaVistaRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion) As String

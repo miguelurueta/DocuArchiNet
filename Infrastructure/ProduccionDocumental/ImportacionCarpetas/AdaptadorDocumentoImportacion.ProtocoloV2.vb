@@ -42,6 +42,8 @@ Public Partial Class AdaptadorDocumentoImportacion
         If persistencia Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La persistencia V2 no está compuesta.")
         Dim proveedor = TryCast(_staging, IAlmacenStagingV2Importacion)
         If proveedor Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "El proveedor no acredita retención V2.")
+        Dim proveedorTrabajo = TryCast(_staging, IAlmacenTrabajoPrivadoImportacion)
+        If proveedorTrabajo Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "El proveedor no acredita trabajo privado V2.")
         Dim comando = ComandoAlmacenamientoCarpetas.Preparar(contexto, raiz, archivo, snapshot, intento)
         If Interlocked.CompareExchange(_ejecucionV2, 1, 0) <> 0 Then Throw New PerfilImportacionException("OPERACION_EN_CURSO", "Esta instancia ya consumió su ejecución V2.")
         'La denegación inicial se propaga igual que en V1, antes de devolver
@@ -55,6 +57,7 @@ Public Partial Class AdaptadorDocumentoImportacion
         End If
         Dim resultado = ResultadoInciertoV2(comando)
         Dim retenido As IRetencionOriginalV2Importacion = Nothing
+        Dim trabajo As ICopiaTrabajoImportacion = Nothing
         Try
             retenido = MedicionAlmacenamientoImportacion.Medir("ORIGINAL_V2", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() proveedor.ConservarOriginalV2(comando.Contexto))
             If retenido Is Nothing Then Throw AcuseInvalidoV2()
@@ -69,12 +72,16 @@ Public Partial Class AdaptadorDocumentoImportacion
             _autorizar(comando)
             Dim copia = MedicionAlmacenamientoImportacion.Medir("COPIA_TRABAJO", comando.Intento.LoteId, comando.Archivo.ArchivoId,
                 Function()
-                    Dim temporal = _staging.CrearCopiaTrabajo(comando.Contexto, comando.Archivo.StagingRef, comando.NombreEfectivo)
+                    trabajo = proveedorTrabajo.AbrirCopiaTrabajo(comando.Contexto, comando.Archivo.StagingRef, comando.NombreEfectivo)
+                    If trabajo Is Nothing Then Throw AcuseInvalidoV2()
+                    trabajo.Validar()
+                    Dim temporal = trabajo.Ruta
                     VerificarCopia(comando, temporal)
                     Return temporal
                 End Function)
             retenido.Validar()
             _autorizar(comando)
+            trabajo.Validar()
             Dim autorizado = ExigirAcuseV2(MedicionAlmacenamientoImportacion.Medir("V2_AUTORIZACION", comando.Intento.LoteId, comando.Archivo.ArchivoId, Function() persistencia.AutorizarInvocacion(comando, Copiar(iniciado))), iniciado, "AUTORIZADO")
             retenido.Validar()
             _autorizar(comando)
@@ -84,6 +91,7 @@ Public Partial Class AdaptadorDocumentoImportacion
             Dim retorno As DocumentoAlmacenamientoV2Importacion = Nothing
             Try
                 Try
+                    trabajo.Validar()
                     _invocar(comando, datosInvocacion, copia, salida)
                     concluida = True
                 Finally
@@ -139,7 +147,11 @@ Public Partial Class AdaptadorDocumentoImportacion
             DiagnosticoOperacionImportacion.Registrar(ex, "ALMACENAMIENTO", punto:="COORDINACION_DOCUMENTO")
             'Incluye acuse ausente/incoherente: cero llamadas posteriores.
         Finally
-            If retenido IsNot Nothing Then retenido.Dispose()
+            Try
+                If trabajo IsNot Nothing Then trabajo.Dispose()
+            Finally
+                If retenido IsNot Nothing Then retenido.Dispose()
+            End Try
         End Try
         resultado.Estado = "INCIERTO" : resultado.Codigo = "RESULTADO_INCIERTO"
         resultado.Mensaje = "El almacenamiento requiere comprobacion antes de cualquier repeticion."

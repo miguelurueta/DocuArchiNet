@@ -214,7 +214,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Return New RecepcionVerificadaImportacion With {.StagingRef = referencia, .BytesRecibidos = esperados.ToString(CultureInfo.InvariantCulture), .ContenidoHash = hash}
     End Function
 
-    Private Function CopiarAcotado(entrada As Stream, salida As Stream, esperados As ULong) As String
+    Private Shared Function CopiarAcotado(entrada As Stream, salida As Stream, esperados As ULong) As String
         Using sha = SHA256.Create()
             Dim buffer(4095) As Byte, total As ULong = 0UL
             While True

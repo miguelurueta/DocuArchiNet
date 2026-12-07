@@ -27,6 +27,8 @@ La validación inicial es de ruta/capacidad, sin crear un intento ni prometer pe
 
 Crear una especialización interna RecuperacionPreparadoImportacion sin alterar AbrirGuardiaV2 ni ComprobarAusenciaRecuperacionV2 generales. Despachar a ella sólo cuando está compuesta y el intento satisface su clasificador. Conservar recuperación positiva y guardas V1/V2 generales.
 
+El comando de verificación especializado PrepararCierrePreparado conserva EsVerificacion=true y permite raíz PARCIAL/INCIERTO sólo para PREPARADO acreditado. PrepararRecuperacionV2 general mantiene su exigencia de EXPEDIENTE_CONFIRMADO. No se habilita un comando escritor ni se cambia el estado de la raíz para superar esa condición.
+
 Precondiciones: propietario/empresa/nivel/destino autorizados; lote EN_CURSO aunque tenga detención solicitada; identidad del expediente respaldada por creación confirmada; archivo RECIBIDO con hash/bytes y valores efectivos; intento ALMACENAR/WEB_DOCUMENTO en EN_CURSO, sin fin y referenciado por el archivo; archivo EN_CURSO sin resultado; evidencia y diario canónicos con un INICIAR_ALMACENAMIENTO_V2 correspondiente y cero AUTORIZAR_INVOCACION_DOCUMENTAL, retorno, resultado y cierres anteriores. El token de reclamación, solicitud y hashes se leen del servidor. Diario incoherente, filas faltantes, mezcla V1/V2 o acción documental desconocida deniegan.
 
 La prueba de no invocación combina ese diario completo, el único camino V2 al escritor que exige autorización durable, la retención exclusiva del mismo original y la revalidación transaccional del claim. No exige que el expediente esté vacío y no busca ausencia por nombre. Una pausa solicitada no impide el cierre de control. AUTORIZADO sin retorno nunca entra en esta rama; aunque un conteo sea cero permanece bloqueado.
@@ -56,6 +58,8 @@ Agregar lector de historial específico antes del clasificador de intentos activ
 Extraer un único evaluador puro de causas empleado por consolidación focal e integral. Para levantar incertidumbre propagada exigir creación del expediente confirmada y concordante, ausencia de claim de creación, ausencia de originales/recepciones/archivos inciertos, de intentos activos o inciertos pertinentes, de marcas huérfanas y de identidades/resultados contradictorios. Rechazos técnicos cerrados no equivalen a efecto incierto.
 
 Una raíz INCIERTO o lote PENDIENTE_VERIFICACION no son por sí solos una nueva causa perpetua; tampoco se borran sin explicar su origen. Consultar eventos relevantes de forma acotada e identificar su causa/recurso/intento. Si un marcador previo no puede atribuirse a causas comprobadas y resueltas, conservar incertidumbre y motivo público verificable. No deducir creación por ID no nulo ni borrar intentos históricos. El evento anterior a 20163 en raíz 99 requiere esta revisión: no se promete que el cierre de 10213 baste.
+
+Hallazgo de implementación: CONSOLIDAR_ESTADO histórico no siempre identifica la causa/intento de la transición. El cierre especializado ya llama a la consolidación existente, pero la sustitución por el evaluador causal de esta decisión aún no está implementada; tareas 3.1/3.2 permanecen abiertas. No dar por acreditada una causa a partir de un evento genérico ni de su cercanía temporal. Este límite impide certificar continuidad del caso real y aceptación integral.
 
 Después de un cierre, otros intentos activos mantienen EN_CURSO; incertidumbre ajena mantiene PENDIENTE_VERIFICACION; sin esas causas y con pausa se obtiene DETENIDO. No ofrecer reanudación hasta que las reglas existentes lo permitan.
 

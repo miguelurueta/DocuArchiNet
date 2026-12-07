@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarRecuperacionDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -213,21 +213,24 @@ async function openSession(browser, profile, environment, authorization, runtime
   }
 }
 function createDriver(auth, profile, authorization, options = {}) {
-  if(options.readOnly)check(authorization&&['environment','account','select'].every(k=>authorization[k]===true)&&authorization.effects!==true&&authorization.discardable!==true,'AUTHORIZATION_REQUIRED');
+  const prepared=authorization?.preparedWindow;
+  if(prepared)require('./doc133-preparado.cjs').assertAuthorization(authorization,profile);
+  else if(options.readOnly)check(authorization&&['environment','account','select'].every(k=>authorization[k]===true)&&authorization.effects!==true&&authorization.discardable!==true,'AUTHORIZATION_REQUIRED');
   else assertAuthorizations(authorization);
-  let token;
+  let token,preparedClosures=0;
   async function refreshToken() {
     try { token = await auth.page.locator('#doc111-importacion').getAttribute('data-token'); check(typeof token === 'string' && token.length > 0, 'TOKEN_UNAVAILABLE'); }
     catch { fail('TOKEN_UNAVAILABLE'); }
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(prepared){require('./doc133-preparado.cjs').assertScope(authorization,profile,operation,payload);if(operation==='RecuperarDocumentoV2'){check(preparedClosures===0,'PREPARED_COMMAND_BUDGET');preparedClosures++;}}
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion','ConsultarRecuperacionDocumentoV2'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
     if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)){const protocol=require('./doc132-correccion-indices.cjs'),mutation=operation==='CorregirIndicesArchivo';payload=protocol.request(payload,mutation);protocol.assertScope(authorization,payload,mutation);}
     if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
     if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
-    if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
+    if(['RecuperarDocumentoV2','ConsultarRecuperacionDocumentoV2'].includes(operation))payload=recoveryRequest(payload);
     // Correcciones N03: IIS32/42s. Almacenar el archivo existente: IIS94.6s.
     // La espera ampliada está vinculada a la ventana y recurso autorizados.
     // El transporte sigue enviando una sola vez, sin retries.
@@ -281,7 +284,7 @@ function createDriver(auth, profile, authorization, options = {}) {
     fail('PAGE_BUDGET_EXCEEDED');
   }
   async function receive(loteId, file, bytes, originalName = FILE_NAME) {
-    check(!options.readOnly,'READONLY_OPERATION_REQUIRED');
+    check(!options.readOnly&&!prepared,'READONLY_OPERATION_REQUIRED');
     const indicesUpload=authorization.indicesUpload;
     const scopedIndicesUpload=indicesUpload&&/^[a-f0-9]{32}$/.test(indicesUpload.windowId||'')&&authorization.indicesWindow===indicesUpload.windowId&&authorization.listingWindow===indicesUpload.windowId&&indicesUpload.loteId===loteId&&indicesUpload.archivoId===file.recursoId&&indicesUpload.nombre===originalName&&originalName===require('./doc132-indices-window.cjs').ORIGINAL&&indicesUpload.sha256===crypto.createHash('sha256').update(bytes).digest('hex');
     check(scopedIndicesUpload||originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
@@ -402,7 +405,7 @@ function createSelectControls(query, options = {}) {
     return {fingerprint: crypto.createHash('sha256').update(JSON.stringify({view,physical})).digest('hex'), roots: rootCount, documents: rootCount};
   }
   // Physical check by known IDs. Does not project a final operational state.
-  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName) {
+  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName,selectedOnly=false) {
     check(view?.lot&&id(String(rootId))&&id(result?.DocumentoId)&&id(result?.InventarioId)&&typeof fileName==='string'&&fileName.length>0&&!/[\\/\x00-\x1f]/.test(fileName),'CONTROL_SCOPE_INVALID');
     check(listingName===undefined||typeof listingName==='string'&&listingName.trim().length>0&&!/[\x00-\x1f]/.test(listingName),'CONTROL_SCOPE_INVALID');
     const config=json(view.lot.config_doc).Configuracion,ctx=json(view.lot.contexto_doc),root=one(view.roots.filter(r=>String(r.raiz_id)===String(rootId)),'ROOT_CORRELATION_INVALID'),identity=json(root.identidad_expediente_doc);
@@ -422,7 +425,7 @@ function createSelectControls(query, options = {}) {
       const listed=one(await rows('RA','SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=? AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=? AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=? AND ID_EMPRESA_DOCUMENTO=? AND ID_USUARIO_GESTION=? LIMIT 2',[result.InventarioId,result.DocumentoId,identity.ExpedienteId,ctx.AmbitoRef,ctx.UsuarioRef]),'LISTING_RELATION_INVALID');
       check(listed.SEGUNDO_NOMBRE_DOCUMENTO===listingName,'LISTING_NAME_INVALID');
     }
-    for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
+    if(!selectedOnly)for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
     return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),documents:1,knownIdsVerified:true};
   }
   async function assertNoDocuments(view) {
@@ -453,7 +456,8 @@ function createSelectControls(query, options = {}) {
     const indicesVinculos=await rows('RA',"SELECT v.intento_id,v.version,v.datos_doc,HEX(v.huella) AS huella FROM ra_integracion_intento_indice v INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id WHERE i.lote_id=? AND v.archivo_id=? ORDER BY v.intento_id",[loteId,archivoId]);
     return {...original,indicesCorrecciones,indicesVinculos};
   }
-  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument};
+  const verifySelectedDocument=(view,rootId,result,expected,fileName,listingName)=>verifyKnownDocument(view,rootId,result,expected,fileName,listingName,true);
+  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument, verifySelectedDocument};
 }
 
 // Recuperacion explicita de un lote existente. Nunca prepara/confirma/recibe/crea.

@@ -21,6 +21,19 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public NombreListadoPorts Caption;
         public bool Allowed=true,Physical=true,LostResponse,FailConsolidation;public int Reads,Guards,Checks,AbsenceReads,Saves,Writes,Consolidations,FailAt;public Action BeforeSave,AfterRead;public object LastGuard;readonly object sync=new object();
         public int ExpectedWriterCalls;
+        public bool Prepared;
+        public void EnablePrepared(){
+            Prepared=true;
+            typeof(CoordinadorImportacionCarpetas).GetField("_recuperacionDocumentoV2",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(Service,Port);
+            var type=typeof(PerfilImportacionJson).Assembly.GetType("RecuperacionPreparadoImportacion",true);
+            var ctor=type.GetConstructors(BindingFlags.NonPublic|BindingFlags.Instance).Single();
+            Func<object[],object>[] handlers={
+                a=>{Guards++;var op=Get(a[0],"Operacion");var store=new AlmacenStagingImportacion(Sql.Flow.Disk.Source.Stage.Receipt.Root,Sql.Flow.Disk.Source.Stage.Receipt.Limits,(LoteImportacionCarpetas)Get(op,"Lote"),(ArchivoImportacionCarpetas)Get(op,"Archivo"),10,200);LastGuard=StagingV2(store,"AbrirGuardiaPreparado",Sql.State.Lot.Contexto,a[1]);return LastGuard;},
+                a=>Save(a[0],(ResultadoEfectoImportacion)a[1],a[2])
+            };
+            var port=ctor.Invoke(ctor.GetParameters().Select((p,i)=>(object)V2Callback(p.ParameterType,handlers[i])).ToArray());
+            Port.GetType().GetProperty("Preparado",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(Port,port,null);
+        }
         public RecoveryV2Fixture(bool positive=false,bool begin=true,Action<DocumentAdapterFixture> configure=null){
             Sql=new SqlV2Fixture(configure);
             if(begin)Sql.Begin();if(positive){Sql.Gate();Sql.Observe();}
@@ -42,13 +55,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Port=ctor.Invoke(ctor.GetParameters().Select((p,i)=>(object)V2Callback(p.ParameterType,handlers[i])).ToArray());
         }
         public static object Get(object target,string name){return target.GetType().GetProperty(name).GetValue(target,null);}
-        static void Set(object target,string name,object value){target.GetType().GetProperty(name).SetValue(target,value,null);}
+        static void Set(object target,string name,object value){target.GetType().GetProperty(name,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance).SetValue(target,value,null);}
         public object View(SqlV2State state=null){
             var s=(state??Sql.State).Copy();var op=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaPersistenciaDocumentoV2Importacion",true),true);
             if(!s.Journal.Columns.Contains("evento_id")){s.Journal.Columns.Add("evento_id",typeof(string));s.Journal.Columns.Add("ocurrido_utc",typeof(DateTime));}
             for(int n=0;n<s.Journal.Rows.Count;n++){s.Journal.Rows[n]["evento_id"]=(n+1).ToString(CultureInfo.InvariantCulture);s.Journal.Rows[n]["ocurrido_utc"]=new DateTime(2026,11,9,1,0,n,DateTimeKind.Utc);}
             foreach(var p in new Dictionary<string,object>{{"Lote",s.Lot},{"Raiz",s.Root},{"Archivo",s.File},{"Intento",s.Attempt},{"Evidencia",s.Evidence},{"Diario",s.Journal}})Set(op,p.Key,p.Value);
-            var view=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaRecuperacionDocumentoV2Importacion",true),true);Set(view,"Operacion",op);Set(view,"Plan",ReceiptClone(Plan));return view;
+            var view=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaRecuperacionDocumentoV2Importacion",true),true);Set(view,"Operacion",op);Set(view,"Plan",ReceiptClone(Plan));if(Prepared)Set(view,"CreacionVerificada",true);return view;
         }
         public void Authorize(){if(!Allowed)throw new PerfilImportacionException("ACCESO_DENEGADO","synthetic");}
         DataTable Query(string origin,string sql,object[] parameters){
@@ -74,12 +87,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
                             pending.Attempt.Estado=text("@estado");pending.Evidence=text("@evidencia");pending.Attempt.FinUtc=((DateTime)p["@ahora"]).ToString("o");pending.Attempt.Resultado=PerfilImportacionJson.Leer<ResultadoEfectoImportacion>(pending.Evidence);
                         }else if(sql.StartsWith("UPDATE ra_integracion_archivo",StringComparison.Ordinal)){
                             Check(text("@intento")==pending.File.IntentoActivoId&&sql.Contains("resultado_doc IS NULL"),"Recovery erases another claim");pending.File.EstadoEfecto=text("@estado");pending.File.Resultado=p["@resultado"]==DBNull.Value?null:PerfilImportacionJson.Leer<ResultadoEfectoImportacion>(text("@resultado"));pending.File.IntentoActivoId=null;pending.File.Revision++;
-                        }else if(sql.StartsWith("UPDATE ra_integracion_lote",StringComparison.Ordinal)){Check(!sql.Contains("detencion_solicitada=")||sql.Contains("AND detencion_solicitada=0"),"Recovery changes stop signal");pending.Lot.Revision++;
-                        }else{pending.Journal.Rows.Add("RECUPERAR_DOCUMENTO_V2",text("@codigo"),text("@actor"),"ARCHIVO",text("@archivo"),text("@lote"),text("@intento"),text("@detalle"));}
+                        }else if(sql.StartsWith("UPDATE ra_integracion_lote",StringComparison.Ordinal)){Check(!sql.Contains("detencion_solicitada=")||sql.Contains("AND detencion_solicitada=0")||Prepared&&sql.Contains("AND detencion_solicitada=@detencion")&&(bool)p["@detencion"]==pending.Lot.DetencionSolicitada,"Recovery changes stop signal");pending.Lot.Revision++;
+                        }else{pending.Journal.Rows.Add(Prepared?"RECUPERAR_PREPARADO_V1":"RECUPERAR_DOCUMENTO_V2",text("@codigo"),text("@actor"),"ARCHIVO",text("@archivo"),text("@lote"),text("@intento"),text("@detalle"));}
                         if(FailAt==writes)throw new InvalidOperationException("SYNTHETIC_RECOVERY_WRITE_FAILURE");return 1;
                     };
                     Action consolidate=()=>{consolidations++;if(FailConsolidation)throw new InvalidOperationException("SYNTHETIC_RECOVERY_CONSOLIDATION_FAILURE");};
-                    output=(ResultadoEfectoImportacion)RecoveryRepo("PersistirRecuperacionDocumentoV2",expected,current,result,guard,new DateTime(2026,11,9,1,1,0,DateTimeKind.Utc),execute,consolidate);
+                    output=(ResultadoEfectoImportacion)RecoveryRepo(Prepared?"PersistirRecuperacionPreparado":"PersistirRecuperacionDocumentoV2",expected,current,result,guard,new DateTime(2026,11,9,1,1,0,DateTimeKind.Utc),execute,consolidate);
                     Sql.State=pending;Writes+=writes;Consolidations+=consolidations;
                 }
             }));

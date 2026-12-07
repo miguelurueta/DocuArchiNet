@@ -403,6 +403,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Case "TIPOLOGIA_INCOMPATIBLE" : Return "No hay una única tipología documental válida para el archivo."
             Case "ORIGINAL_NO_COMPROBADO" : Return "El original recibido no coincide con la evidencia de recepción exigida."
             Case "NOMBRE_ARCHIVO_INVALIDO" : Return "El nombre del archivo no es compatible con el destino. Revise su nombre y extensión."
+            Case "RUTA_TRABAJO_NO_ADMITIDA" : Return "La ubicación temporal no admite la longitud del nombre documental. Solicite revisar la ubicación de trabajo de la aplicación."
             Case "PDF_INVALIDO" : Return "El contenido no cumple la validación del PDF admitido."
             Case "PDF_FIRMA_INVALIDA" : Return "El contenido recibido no tiene la cabecera PDF admitida."
             Case "PDF_CIERRE_INVALIDO" : Return "El contenido recibido no tiene un cierre PDF completo."

@@ -3,7 +3,7 @@
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
 - Clasificación: cross_cutting (Transversal).
-- Estado: reglas refinadas, código sin modificar.
+- Estado: ruta, guardas, cierre y consulta implementados; consolidación causal pendiente.
 
 ## Servicios y reglas
 
@@ -15,7 +15,7 @@ La retención viva excluye recuperación. El ejecutor sin retención debe fallar
 
 D-05 cierra por transacción con guarda hasta commit: intento RECHAZADO y fin; archivo NO_INICIADO sin resultado/claim activo; pausa conservada; evento RECUPERAR_PREPARADO_V1 y consolidación. Fallos revierten íntegramente. Replay autorizado devuelve historia sin tocar un intento posterior. La auditoría v1 vincula prueba histórica/actual, inicio, actor, revisiones y resultado existente; no requiere DDL.
 
-D-06 elimina autorreferencias de incertidumbre sólo cuando la causa anterior está identificada y resuelta. Focal e integral usan un evaluador común. Un marcador previo no explicado, intento ajeno activo o identidad discordante mantiene bloqueo. No se promete que el cierre de 10213 libere raíz 99.
+D-06 requiere eliminar autorreferencias sólo cuando la causa anterior está identificada y resuelta. El evaluador común y la lectura causal aún no están implementados. Actualmente se conserva el marcador histórico; un cierre puede dejar el lote pendiente de verificación. Los eventos CONSOLIDAR_ESTADO existentes describen el estado calculado sin una atribución completa del origen, por lo que no autorizan reconstruir causas por cercanía temporal. No se promete que el cierre de 10213 libere raíz 99.
 
 ```mermaid
 flowchart LR
@@ -27,4 +27,4 @@ flowchart LR
   F --> G[Consultar y decidir continuidad]
 ```
 
-Los nuevos contratos, funciones, archivos y consumidores se enumeran en design.md; tareas y pruebas llevan Origen D/RQ. No se implementa ni ejecuta esta secuencia durante el refinamiento.
+Los nuevos contratos, funciones, archivos y consumidores se enumeran en design.md; tareas y pruebas llevan Origen D/RQ. La creación se verifica mediante su intento confirmado tanto en lotes focales como históricos, no por expedienteId no nulo. La limpieza de copias comunica fallos sólo al canal técnico para conservar un resultado confirmado. El retiro de huérfanos exige GUID explícito, antigüedad mínima de 24 horas, exclusión, identidad y contenido concordantes; no existe un barrido automático.

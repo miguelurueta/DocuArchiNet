@@ -30,12 +30,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }
         public RecuperarDocumentoV2ImportacionSolicitud Request(){return new RecuperarDocumentoV2ImportacionSolicitud{loteId=Recovery.Sql.State.Lot.LoteId,intentoId=Recovery.Sql.State.Attempt.IntentoId,revisionLoteEsperada=Recovery.Sql.State.Lot.Revision,revisionArchivoEsperada=Recovery.Sql.State.File.Revision};}
         public string Body(){return PerfilImportacionJson.Escribir(new {solicitud=Request()});}
-        public RespuestaPerfilImportacion Send(string body=null,Action<ImportRequest,HttpContext> change=null,RecuperarDocumentoV2ImportacionSolicitud supplied=null){
+        public RespuestaPerfilImportacion Send(string body=null,Action<ImportRequest,HttpContext> change=null,RecuperarDocumentoV2ImportacionSolicitud supplied=null,bool query=false){
             var previous=HttpContext.Current;
             try{
                 var w=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(body??Body())};var h=SessionFixture(worker:w);
                 w.Token=ImportacionCarpetasRequestGuard.Emitir(h,RequestContext());if(change!=null)change(w,h);HttpContext.Current=h;LastWorker=w;
-                var r=Endpoint.RecuperarDocumentoV2(supplied??new RecuperarDocumentoV2ImportacionSolicitud{loteId="999",intentoId="999",revisionLoteEsperada=1,revisionArchivoEsperada=1});
+                var input=supplied??new RecuperarDocumentoV2ImportacionSolicitud{loteId="999",intentoId="999",revisionLoteEsperada=1,revisionArchivoEsperada=1};
+                var r=query?Endpoint.ConsultarRecuperacionDocumentoV2(input):Endpoint.RecuperarDocumentoV2(input);
                 Status=h.Response.StatusCode;Check(h.Response.Cache.GetCacheability()==HttpCacheability.NoCache,"Recovery HTTP caches response");
                 Check(PerfilImportacionJson.Escribir(r).IndexOf("PRIVATE_HTTP_RECOVERY",StringComparison.Ordinal)<0,"Recovery HTTP exposes exception");return r;
             }finally{HttpContext.Current=previous;}

@@ -94,7 +94,12 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If archivo Is Nothing OrElse archivo.ObjetivoNombreListado Is Nothing Then Throw Fallo()
         Return Componer(contexto, raiz, archivo, snapshot, intento, True, True, False, True)
     End Function
-    Private Shared Function Componer(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, verificacion As Boolean, Optional final As Boolean = False, Optional recuperacionV2 As Boolean = False, Optional pendienteConsolidacion As Boolean = False) As ComandoAlmacenamientoCarpetas
+    Friend Shared Function PrepararCierrePreparado(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, documento As DocumentoAlmacenamientoV2Importacion) As ComandoAlmacenamientoCarpetas
+        Dim prueba = DocumentosAlmacenamientoV2Importacion.Leer(DocumentosAlmacenamientoV2Importacion.Escribir(documento))
+        If prueba.Fase <> "PREPARADO" OrElse intento Is Nothing OrElse archivo Is Nothing OrElse prueba.Inicio.IntentoId <> intento.IntentoId OrElse prueba.Inicio.LoteId <> intento.LoteId OrElse prueba.Inicio.RaizId <> intento.RaizId OrElse prueba.Inicio.ArchivoId <> archivo.ArchivoId Then Throw Fallo()
+        Return Componer(contexto, raiz, archivo, snapshot, intento, True, False, True, False, True)
+    End Function
+    Private Shared Function Componer(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, verificacion As Boolean, Optional final As Boolean = False, Optional recuperacionV2 As Boolean = False, Optional pendienteConsolidacion As Boolean = False, Optional cierrePreparado As Boolean = False) As ComandoAlmacenamientoCarpetas
         If contexto Is Nothing OrElse Not contexto.PuedeImportar OrElse raiz Is Nothing OrElse archivo Is Nothing OrElse snapshot Is Nothing OrElse intento Is Nothing Then Throw Fallo()
         For Each referencia In New String() {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, raiz.LoteId, raiz.RaizId, archivo.ArchivoId, intento.IntentoId}
             ComandoCreacionExpedienteImportacion.EnteroLegacy(referencia)
@@ -110,7 +115,8 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         ElseIf intento.FinUtc IsNot Nothing OrElse archivo.IntentoActivoId <> intento.IntentoId Then
             Throw Fallo()
         ElseIf recuperacionV2 Then
-            If Not verificacion OrElse raiz.Estado <> "EXPEDIENTE_CONFIRMADO" OrElse intento.Estado <> "EN_CURSO" OrElse intento.EsNuevaReserva OrElse archivo.EstadoEfecto <> "EN_CURSO" OrElse archivo.Resultado IsNot Nothing OrElse intento.Resultado Is Nothing OrElse intento.Resultado.Estado <> "EN_CURSO" OrElse intento.Resultado.Codigo <> "ALMACENAMIENTO_PREPARADO_V2" Then Throw Fallo()
+            Dim raizAdmitida = raiz.Estado = "EXPEDIENTE_CONFIRMADO" OrElse (cierrePreparado AndAlso {"PARCIAL", "INCIERTO"}.Contains(raiz.Estado))
+            If Not verificacion OrElse Not raizAdmitida OrElse intento.Estado <> "EN_CURSO" OrElse intento.EsNuevaReserva OrElse archivo.EstadoEfecto <> "EN_CURSO" OrElse archivo.Resultado IsNot Nothing OrElse intento.Resultado Is Nothing OrElse intento.Resultado.Estado <> "EN_CURSO" OrElse intento.Resultado.Codigo <> "ALMACENAMIENTO_PREPARADO_V2" Then Throw Fallo()
         ElseIf verificacion Then
             If Not {"EXPEDIENTE_CONFIRMADO", "INCIERTO"}.Contains(raiz.Estado) OrElse intento.Estado <> "INCIERTO" OrElse intento.EsNuevaReserva OrElse archivo.EstadoEfecto <> "INCIERTO" OrElse intento.Resultado Is Nothing OrElse intento.Resultado.Estado <> "INCIERTO" OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.DocumentoId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.Resultado.InventarioId) OrElse PerfilImportacionJson.Escribir(archivo.Resultado) <> PerfilImportacionJson.Escribir(intento.Resultado) Then Throw Fallo()
         ElseIf Not {"EXPEDIENTE_CONFIRMADO", "PARCIAL", "INCIERTO"}.Contains(raiz.Estado) OrElse raiz.IntentoActivoId IsNot Nothing OrElse intento.Estado <> "RESERVADO" OrElse Not intento.EsNuevaReserva OrElse intento.Resultado IsNot Nothing OrElse archivo.EstadoEfecto <> "EN_CURSO" OrElse archivo.Resultado IsNot Nothing Then

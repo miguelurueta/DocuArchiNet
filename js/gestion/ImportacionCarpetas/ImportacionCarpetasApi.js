@@ -4,7 +4,7 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "ConsultarCorreccionIndices", "CorregirIndicesArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "ConsultarCorreccionIndices", "CorregirIndicesArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion", "RecuperarDocumentoV2", "ConsultarRecuperacionDocumentoV2"];
     var puntosDiagnostico={ENTRADA:'Recepción de la solicitud',COORDINACION_CREACION:'Preparación de la creación del expediente',COORDINACION_DOCUMENTO:'Preparación del guardado',ESCRITOR_CREACION:'Creación del expediente',VERIFICACION_CREACION:'Comprobación del expediente',CHECKPOINT_CREACION:'Registro del resultado del expediente',ESCRITOR_DOCUMENTO:'Guardado en el gabinete',VERIFICACION_DOCUMENTO:'Comprobación final del documento',CHECKPOINT_DOCUMENTO:'Registro del resultado del documento'};
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
@@ -136,6 +136,7 @@
     "TIPOLOGIA_INCOMPATIBLE": "No hay una única tipología documental válida para el archivo.",
     "ORIGINAL_NO_COMPROBADO": "El original recibido no coincide con la evidencia de recepción exigida.",
     "NOMBRE_ARCHIVO_INVALIDO": "El nombre del archivo no es compatible con el destino. Revise su nombre y extensión.",
+    "RUTA_TRABAJO_NO_ADMITIDA": "La ubicación temporal no admite la longitud del nombre documental. Solicite revisar la ubicación de trabajo de la aplicación.",
     "PDF_INVALIDO": "El contenido no cumple la validación del PDF admitido.",
     "PDF_FIRMA_INVALIDA": "El contenido recibido no tiene la cabecera PDF admitida.",
     "PDF_CIERRE_INVALIDO": "El contenido recibido no tiene un cierre PDF completo.",
@@ -358,6 +359,29 @@
             ["System.ArgumentException","System.InvalidOperationException"].indexOf(raw.ExceptionType) !== -1 &&
             typeof raw.Message === "string" && raw.Message.length <= 4096 && /\bmaxJsonLength\b/i.test(raw.Message) && /(?:length|longitud)[\s\S]{0,512}(?:exceed|supera|exced)/i.test(raw.Message);
     }
+    function idRecuperacion(v) { return typeof v === "string" && /^[1-9][0-9]{0,9}$/.test(v) && Number(v) <= 4294967295; }
+    function revisionRecuperacion(v) { return Number.isInteger(v) && v > 0 && v <= 4294967295; }
+    function camposRecuperacion(v, names) { return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).sort().join("|") === names.slice().sort().join("|"); }
+    function solicitudRecuperacion(v) {
+        if (!camposRecuperacion(v,["loteId","intentoId","revisionLoteEsperada","revisionArchivoEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionLoteEsperada) || !revisionRecuperacion(v.revisionArchivoEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
+        return {loteId:v.loteId,intentoId:v.intentoId,revisionLoteEsperada:v.revisionLoteEsperada,revisionArchivoEsperada:v.revisionArchivoEsperada};
+    }
+    function respuestaRecuperacion(op, d, r) {
+        var consulta=op==="ConsultarRecuperacionDocumentoV2", invalid=function(){return fallo("RESPUESTA_INVALIDA",200,!consulta);};
+        if (!d || d.loteId!==r.loteId || d.intentoId!==r.intentoId) {throw invalid();}
+        if (consulta) {
+            var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionArchivo","faseObservada","creacionConfirmada","cierreDisponible","motivo"], motives=["PREPARADO_CANDIDATO","INTENTO_CERRADO","EVIDENCIA_INSUFICIENTE","INVOCACION_AUTORIZADA_SIN_RETORNO","OPERACION_ACTIVA","REVISION_DESACTUALIZADA","CAPACIDAD_NO_DISPONIBLE"];
+            if(!camposRecuperacion(d,fields)||!idRecuperacion(d.raizId)||!idRecuperacion(d.archivoId)||!revisionRecuperacion(d.revisionLote)||!revisionRecuperacion(d.revisionArchivo)||typeof d.creacionConfirmada!=="boolean"||typeof d.cierreDisponible!=="boolean"||motives.indexOf(d.motivo)===-1||["PREPARADO","AUTORIZADO","RETORNO_OBSERVADO","RESULTADO","DESCONOCIDA"].indexOf(d.faseObservada)===-1){throw invalid();}
+            if(d.cierreDisponible && (d.faseObservada!=="PREPARADO"||!d.creacionConfirmada||d.motivo!=="PREPARADO_CANDIDATO"||d.revisionLote!==r.revisionLoteEsperada||d.revisionArchivo!==r.revisionArchivoEsperada)){throw invalid();}
+            if(!d.cierreDisponible&&d.motivo==="PREPARADO_CANDIDATO"||d.motivo==="INTENTO_CERRADO"&&d.faseObservada!=="RESULTADO"||d.motivo==="INVOCACION_AUTORIZADA_SIN_RETORNO"&&d.faseObservada!=="AUTORIZADO"){throw invalid();}
+            if(d.revisionLote<r.revisionLoteEsperada||d.revisionArchivo<r.revisionArchivoEsperada){throw invalid();}
+        } else {
+            var resultFields=["loteId","intentoId","fase","estado","codigo","resuelta","repeticion","cierreSinInvocacion","documentoConfirmado","expedienteId","relacionNivelId","gabineteId","documentoId","inventarioId"], positive=d.estado==="CONFIRMADO"&&d.codigo==="DOCUMENTO_CONFIRMADO", negative=d.estado==="RECHAZADO"&&d.codigo==="EJECUCION_CERRADA_SIN_INVOCACION";
+            if(!camposRecuperacion(d,resultFields)||d.fase!=="ALMACENAR"||d.resuelta!==true||typeof d.repeticion!=="boolean"||!idRecuperacion(d.expedienteId)||!idRecuperacion(d.relacionNivelId)||!idRecuperacion(d.gabineteId)||!positive&&!negative||d.documentoConfirmado!==positive||d.cierreSinInvocacion!==negative){throw invalid();}
+            if(positive? !idRecuperacion(d.documentoId)||!idRecuperacion(d.inventarioId): d.documentoId!==null||d.inventarioId!==null){throw invalid();}
+        }
+        return JSON.parse(JSON.stringify(d));
+    }
     function crear(options) {
         var ultimaPersistencia = null;
         if (!options || !ruta(options.url) || !ruta(options.uploadUrl) || typeof options.token !== "string" || !options.token) { throw fallo("CONTEXTO_INVALIDO"); }
@@ -404,6 +428,7 @@
                             }
                             finish(error); return;
                         }
+                        if(operation==="RecuperarDocumentoV2"&&(!response.datos||response.codigo!==response.datos.codigo)){finish(fallo("RESPUESTA_INVALIDA",xhr.status,true));return;}
                         finish(null, response.datos);
                     };
                     xhr.onerror = function () { finish(fallo("ERROR_RED", xhr.status, mutation)); };
@@ -421,6 +446,8 @@
             promise.cancelar = function () { if (cancel) { cancel(); } }; return promise;
         }
         function invocar(operation, request) {
+            var recuperacion=["RecuperarDocumentoV2","ConsultarRecuperacionDocumentoV2"].indexOf(operation)!==-1;
+            if(recuperacion){try{request=solicitudRecuperacion(request);}catch(e){return Promise.reject(e);}}
             if (operations.indexOf(operation) === -1 || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             var body;
             try { body = JSON.stringify({solicitud:request}); } catch (_) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
@@ -436,8 +463,8 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
-            var result = transport.catch(function (error) { throw contextoError(error); });
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["RecuperarDocumentoV2", "CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var result = transport.then(function(data){return recuperacion?respuestaRecuperacion(operation,data,request):data;}).catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }
         function recibir(request, file, progress) {

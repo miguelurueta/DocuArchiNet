@@ -31,6 +31,11 @@ Public NotInheritable Class ComposicionDocumentoImportacion
             Function(lote, archivo) New AlmacenStagingImportacion(raiz, limites, lote, archivo),
             Function(almacen) AdaptadorDocumentoImportacion.EnlazarV2(New AdaptadorDocumentoImportacion(http, almacen), repositorio.CrearPersistenciaDocumentoV2(), AddressOf repositorio.ObtenerLote), AddressOf catalogos.ValidarArchivoNombreCorregido)
         coordinador.ValidarCapacidadNombreListado = AddressOf catalogos.ValidarCapacidadNombreListado
+        coordinador.ValidarCapacidadTrabajo = Sub(lote, archivo)
+                                                validarOrigen()
+                                                Dim trabajo = DirectCast(New AlmacenStagingImportacion(raiz, limites, lote, archivo), IAlmacenTrabajoPrivadoImportacion)
+                                                trabajo.ValidarRutaTrabajo(lote.Contexto, CorreccionNombreImportacion.NombreEfectivo(archivo))
+                                            End Sub
         Return coordinador
     End Function
 End Class

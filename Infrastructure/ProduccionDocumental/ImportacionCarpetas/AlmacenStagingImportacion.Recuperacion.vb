@@ -24,15 +24,19 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         'El codec valida forma, no procedencia: RV-04/RV-05 deben leer y comparar
         'inicio/diario del servidor antes de usar este puerto en una recuperación.
         Dim copia = DocumentosAlmacenamientoV2Importacion.Leer(DocumentosAlmacenamientoV2Importacion.Escribir(documento))
+        ValidarContextoGuardiaV2(contexto, copia)
+        If copia.Inicio.Original.NodoRef <> EpocaStagingV2 Then Throw NoDisponible()
+        Return AbrirOriginalV2(contexto, copia.Inicio.Original)
+    End Function
+
+    Private Sub ValidarContextoGuardiaV2(contexto As ContextoImportacionCarpetas, copia As DocumentoAlmacenamientoV2Importacion)
         Autorizar(contexto)
         Dim inicio = copia.Inicio
         If inicio.LoteId <> _lote.LoteId OrElse inicio.RaizId <> _archivo.RaizId OrElse inicio.ArchivoId <> _archivo.ArchivoId OrElse inicio.IntentoId <> _archivo.IntentoActivoId OrElse inicio.UsuarioRef <> contexto.UsuarioRef OrElse inicio.AmbitoRef <> contexto.AmbitoRef OrElse inicio.NivelRef <> contexto.NivelRef OrElse inicio.RevisionLote > _lote.Revision OrElse inicio.RevisionArchivo > _archivo.Revision Then Throw Incierto()
         If inicio.ContextoHash <> HuellaStagingV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> _lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaStagingV2(New With {_archivo.StagingRef, _archivo.BytesRecibidos, _archivo.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaStagingV2(ProyeccionValoresAlmacenamientoImportacion.Valores(_archivo)) Then Throw Incierto()
-        If inicio.Original.NodoRef <> EpocaStagingV2 Then Throw NoDisponible()
-        Return AbrirOriginalV2(contexto, inicio.Original)
-    End Function
+    End Sub
 
-    Private Function AbrirOriginalV2(contexto As ContextoImportacionCarpetas, esperado As OriginalAlmacenamientoV2Importacion) As RetencionStagingV2
+    Private Function AbrirOriginalV2(contexto As ContextoImportacionCarpetas, esperado As OriginalAlmacenamientoV2Importacion, Optional epocaHistorica As String = Nothing) As RetencionStagingV2
         Autorizar(contexto)
         If _lote.Estado <> "EN_CURSO" OrElse _archivo.EstadoEfecto <> "EN_CURSO" OrElse Not ValidadorPerfilImportacion.ReferenciaValida(_archivo.IntentoActivoId) OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.StagingRef, 32) OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse _archivo.ValoresEfectivos Is Nothing Then Throw Invalida()
         Dim bytes = ExigirArchivo(), entrada As FileStream = Nothing, bloqueo As FileStream = Nothing
@@ -67,7 +71,13 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 .ProveedorRef = HuellaStagingV2(New With {.protocolo = "NTFS_LOCAL_V2", .epoca = EpocaStagingV2, .raiz = IdentidadNativaV2(InformacionV2(directorios(indiceRaiz), True))}).Substring(0, 32),
                 .NodoRef = EpocaStagingV2, .IdentidadFisicaHash = HuellaStagingV2(IdentidadNativaV2(informacion)),
                 .ContenidoHash = contenido, .Bytes = bytes.ToString(CultureInfo.InvariantCulture)}
-            If esperado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(esperado) <> PerfilImportacionJson.Escribir(prueba) Then Throw Incierto()
+            Dim comparada = PerfilImportacionJson.Leer(Of OriginalAlmacenamientoV2Importacion)(PerfilImportacionJson.Escribir(prueba))
+            If epocaHistorica IsNot Nothing Then
+                If esperado Is Nothing OrElse epocaHistorica <> esperado.NodoRef OrElse Not HexadecimalValido(epocaHistorica, 32) Then Throw Incierto()
+                comparada.ProveedorRef = HuellaStagingV2(New With {.protocolo = "NTFS_LOCAL_V2", .epoca = epocaHistorica, .raiz = IdentidadNativaV2(InformacionV2(directorios(indiceRaiz), True))}).Substring(0, 32)
+                comparada.NodoRef = epocaHistorica
+            End If
+            If esperado IsNot Nothing AndAlso PerfilImportacionJson.Escribir(esperado) <> PerfilImportacionJson.Escribir(comparada) Then Throw Incierto()
             Dim retencion As New RetencionStagingV2(entrada, directorios, prueba, esperado IsNot Nothing, original, bytes)
             entrada = Nothing : directorios = Nothing
             Return retencion

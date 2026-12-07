@@ -73,9 +73,9 @@
         <link href="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.css?v=doc132-correccion-conjunta-20261204-1" rel="stylesheet" />
         <script src="../js/gestion/ImportacionCarpetas/InventarioImportacion.js?v=doc111-ui-20261028-1"></script>
         <script src="../js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js?v=doc128-fecha-inicial-20261127-1"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js?v=doc132-correccion-conjunta-20261204-1"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js?v=doc132-correccion-conjunta-20261204-1"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc132-correccion-conjunta-20261204-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js?v=doc133-preparado-20261207-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js?v=doc133-preparado-20261207-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc133-preparado-20261207-1"></script>
         <link href="../js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css?v=doc110-reglas-plegables-20261126-1" rel="stylesheet" />
         <script src="../js/gestion/ImportacionCarpetas/PerfilImportacionApi.js"></script>
         <script src="../js/gestion/ImportacionCarpetas/ProveedorAdminEditor.js?v=doc110-source-diagnostics-20261027-1"></script>

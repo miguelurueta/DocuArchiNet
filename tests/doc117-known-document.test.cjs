@@ -62,3 +62,8 @@ test('Existing completed-lot verifier still rejects an uncertain operational sta
 for(const failure of ['relation','name','index','duplicate'])test('Known-ID physical verification rejects '+failure,async()=>{
  const f=fixture(failure);await assert.rejects(f.controls.verifyKnownDocument(f.view,'33',{DocumentoId:'990',InventarioId:'992'},f.expected,'fixture.pdf'));
 });
+test('DOC133 selected document verifies exact IDs in a populated expedition without changing legacy uniqueness',async()=>{
+ const f=fixture('duplicate');const result=await f.controls.verifySelectedDocument(f.view,'33',{DocumentoId:'990',InventarioId:'992'},f.expected,'fixture.pdf');
+ assert.equal(result.knownIdsVerified,true);assert.equal(f.queries.some(sql=>sql.includes('COUNT(*)')),false);
+ for(const failure of ['relation','name','index']){const bad=fixture(failure);await assert.rejects(bad.controls.verifySelectedDocument(bad.view,'33',{DocumentoId:'990',InventarioId:'992'},bad.expected,'fixture.pdf'));}
+});

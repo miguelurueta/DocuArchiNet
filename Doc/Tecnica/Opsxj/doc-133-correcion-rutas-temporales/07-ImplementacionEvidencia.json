@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "issueKey": "DOC-133",
+  "changeName": "doc-133-correcion-rutas-temporales",
+  "recordedAtUtc": "2026-12-07T19:48:42.037Z",
+  "sourceBaseCommit": "6828303df39783415ea570a001274955ded268d1",
+  "branch": "feature/DOC-133",
+  "status": "LOCAL_IMPLEMENTATION_PARTIAL",
+  "scope": "Local code, native NTFS tests, SQL/HTTP doubles, simulated Chromium, isolated build and byte-copy restoration only. No operational SQL, authenticated E2E, IIS restart or DLL deployment.",
+  "progress": {
+    "total": 47,
+    "complete": 37,
+    "pending": [
+      "3.1",
+      "3.2",
+      "7.5",
+      "7.7",
+      "8.2",
+      "8.3",
+      "8.4",
+      "8.5",
+      "8.6",
+      "9.2"
+    ]
+  },
+  "validation": [
+    {
+      "command": "node --test --test-reporter=spec tests/doc110-perfil-importacion-behavior.test.cjs",
+      "status": "EJECUTADO_OK",
+      "entries": 2,
+      "nativeWorkCases": 8,
+      "nativePreparedCases": 19,
+      "log": ".tmp/doc133-final-native.log",
+      "limitations": "Transactions and HTTP are doubles. Local NTFS and independent processes are real."
+    },
+    {
+      "command": "node --test --test-concurrency=2 --test-reporter=spec tests/doc133-runtime-rehearsal.test.cjs tests/doc133-e2e-window.test.cjs tests/doc133-api.test.cjs tests/doc133-recuperacion-browser.test.cjs",
+      "status": "EJECUTADO_OK",
+      "entries": 22,
+      "apiCases": 5,
+      "browserCases": 7,
+      "windowProtocolCases": 9,
+      "packageRehearsalCases": 1,
+      "log": ".tmp/doc133-final-specific.log"
+    },
+    {
+      "command": "Targeted DOC118/DOC120/DOC132 protocol regression, see work log",
+      "status": "EJECUTADO_OK",
+      "entries": 106,
+      "log": ".tmp/doc133-regression-protocols.log",
+      "limitations": "Overlaps the specific groups; not a count of unique cases."
+    },
+    {
+      "command": "DOC131/DOC132 diagnostic, E2E reuse and DOC133 browser protocol regression",
+      "status": "EJECUTADO_OK",
+      "entries": 93,
+      "log": ".tmp/doc133-regression-diagnostics.log",
+      "limitations": "Overlaps other groups; local doubles and browser only."
+    },
+    {
+      "command": "node --test tests/doc133-runtime-rehearsal.test.cjs tests/doc117-runtime-lease.test.cjs",
+      "status": "EJECUTADO_OK",
+      "entries": 8,
+      "log": ".tmp/doc133-runtime-rehearsal.log",
+      "limitations": "Six isolated package files; no DLL loading, database rollback or certification of a pre-DOC133 reader."
+    },
+    {
+      "command": "MSBuild.exe GestionDocumental-Docuarchi.net.vbproj /t:Build /p:Configuration=Debug /p:UseSharedCompilation=false /p:OutputPath=.tmp/doc133-build/bin/ /p:IntermediateOutputPath=.tmp/doc133-build/obj/",
+      "status": "EJECUTADO_OK",
+      "warnings": 309,
+      "log": ".tmp/doc133-build.log",
+      "candidateDllSha256": "de25bc865d963832f8e34ca557dfa0f9655258d6f948f5cfb6c7bd59b781919d",
+      "candidatePdbSha256": "aaeade619c1c3c68763e93767b8d5624ba22c3c477a7cc6fa9c1597b66d8b693",
+      "installed": false
+    },
+    {
+      "command": "node --check (10 affected JS/CJS entry points)",
+      "status": "EJECUTADO_OK"
+    },
+    {
+      "command": "npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-133 --sync",
+      "status": "EJECUTADO_OK",
+      "checks": 15,
+      "log": ".tmp/doc133-refine-implementation.log"
+    },
+    {
+      "command": "openspec.cmd validate doc-133-correcion-rutas-temporales --strict",
+      "status": "EJECUTADO_OK"
+    },
+    {
+      "command": "node tools/diagnostico/verify-radicacion-storage-freeze.cjs",
+      "status": "FALLIDO_PREEXISTENTE",
+      "result": {
+        "ok": false,
+        "decision": "D-RI-07",
+        "baseCommit": "95d7c8d377a960e551b62757c21c50d441e205d5",
+        "files": 10,
+        "functions": 24,
+        "failures": [
+          "workflow/ClassAlmacenamiento.vb: archivo protegido modificado.",
+          "workflow/ClassAlmacenamiento.vb:AlmacenamientoDocumentoProduccionDocumental: función o número de sobrecargas modificado."
+        ]
+      },
+      "writerPreviousCommit": "d6fe8b46",
+      "writerSha256": "54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb",
+      "writerChangedInThisDelivery": false,
+      "baselineUpdated": false
+    }
+  ],
+  "notExecuted": [
+    {
+      "scope": "Causal consolidation D-06 (3.1/3.2)",
+      "reason": "The historical generic transition does not attribute every cause. No causal evaluator/reader implemented; historical markers stay blocked."
+    },
+    {
+      "scope": "Real MySQL integration and authenticated IIS E2E",
+      "reason": "Require their own authorized environment/accounts/resources; real integration entry and continuity E2E remain pending."
+    },
+    {
+      "scope": "Reader-compatible rollback after a durable RECUPERAR_PREPARADO_V1 event",
+      "reason": "Byte-copy rehearsal precedes events and does not certify an old reader."
+    },
+    {
+      "scope": "Deployment and operational 76/99/10213/20163 recovery/continuation",
+      "reason": "No fresh operational qualification or effect window; no deployment attempted."
+    }
+  ],
+  "historicalEvidence": "06-RefinamientoEvidencia.json retains its original cutoff and is not current source proof.",
+  "sourceHashes": [
+    {
+      "file": "DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb",
+      "sha256Utf8Lf": "c571dbfce7e0023f5b47842f2fe4f37cbc0b804daf747313346bcae08eb23817"
+    },
+    {
+      "file": "Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/17-doc133-validacion-y-retorno.md",
+      "sha256Utf8Lf": "340e77bb4c8a61e91ca58ecc1f71eac0a0ba385c7fd8f976ab002ce6859dfda0"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/01-ResumenTecnico.md",
+      "sha256Utf8Lf": "1315a56bff0fc31af57bb92365ad27914b7cf465438cebdd8e34660f813703dd"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/02-ImpactoUI.md",
+      "sha256Utf8Lf": "ea0ab18692692eb80b723bbdc696721b9f16de2693ba385d91c3fd4111fca12f"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/03-ServiciosYReglas.md",
+      "sha256Utf8Lf": "ec6aff851e6c4a74d63aeea68e7f62793ca386dbdac0ed2c198ff9d885314e31"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/04-ContratosIntegracion.md",
+      "sha256Utf8Lf": "edb31ef59080d5ec75cedba0680af184ca0f49cfb24b19d7e05cc654903b4754"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/05-PruebasEvidencia.md",
+      "sha256Utf8Lf": "5f89df91b15cb4e94a24558b42b8b2bf012acb67a2ffbcc62589d18caadf8d2e"
+    },
+    {
+      "file": "Gestion/WebFormProducionDocumental.aspx",
+      "sha256Utf8Lf": "1259eb0803b14a34a290cd803e907d068eaa27f18344a8e3b70f25e1d027430f"
+    },
+    {
+      "file": "GestionDocumental-Docuarchi.net.vbproj",
+      "sha256Utf8Lf": "bd25f0dc2e20e6dd3db55d4054920d4694fc14d2698339025143207c39457020"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.ProtocoloV2.vb",
+      "sha256Utf8Lf": "8e9b2e02575158e285d453c4c75335c426c1ef8deb1992561aaea46738df7318"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.Recuperacion.vb",
+      "sha256Utf8Lf": "31496f70bc8881b3b4b27f8070a1c735779ef148b4d65a5b7a0c898b9e46b040"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.RecuperacionPreparado.vb",
+      "sha256Utf8Lf": "be5fe8bc6e01ccdf129c0929a75bddc53f65e7a90df4bb09f5c130e2d4d9c977"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.Trabajo.vb",
+      "sha256Utf8Lf": "1b93d8f40946ec10a8c105dc2e49e5a4bb044a9381b48a692bea810a848a7236"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb",
+      "sha256Utf8Lf": "6ee8dac07d79af67ec97e33f69fa5e4100236de91194c2ee0e9689d96c8acd77"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoAlmacenamientoCarpetas.vb",
+      "sha256Utf8Lf": "1b2b048653ab83530ca111e8348c709f1cf4a929e10e21be5c95d538347433d3"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionDocumentoImportacion.vb",
+      "sha256Utf8Lf": "6309df699770ab8fe8b5898161f6fbfba1149a83e3d0f1a04c75a1443705ecc6"
+    },
+    {
+      "file": "Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionReconciliacionImportacion.vb",
+      "sha256Utf8Lf": "c38a7385c752629f6236decd8b6312ae99227c0f4aea5e40af639ed319c23c5b"
+    },
+    {
+      "file": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb",
+      "sha256Utf8Lf": "b2c6b1f855f63ac17af65b12a617af44967ee198e11468f2f1fba3dae106adf2"
+    },
+    {
+      "file": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionV2.vb",
+      "sha256Utf8Lf": "eab29c927f2687e2df4fdbe818b640775c2c0fd4417d214cb1a9c07e4758283d"
+    },
+    {
+      "file": "Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasTrabajoInterfaces.vb",
+      "sha256Utf8Lf": "f77ba6ac26241ce82ee7935b7fd3656300c3b12fea52107f8d70fa57f6d630f6"
+    },
+    {
+      "file": "Modelo/ProduccionDocumental/ImportacionCarpetas/RecuperacionDocumentoV2Importacion.vb",
+      "sha256Utf8Lf": "6336aa6e2254ae7304065a7adf3973cc3fcfd9b167e0839d37ba502b18868039"
+    },
+    {
+      "file": "Modelo/ProduccionDocumental/ImportacionCarpetas/RecuperacionPreparadoImportacion.vb",
+      "sha256Utf8Lf": "80ad6beaab0f07d6822a7e977b40ece4c9c2ee790096d3fd0ce633f286baa697"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Documento.vb",
+      "sha256Utf8Lf": "be6cfa7078bfce046509ddf75d979e55b691d2be84e6398be2af41e581cce1c1"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionPreparado.vb",
+      "sha256Utf8Lf": "8ca25f9d3a616bb6f5d78d556f65cc138a4a774223fcde126e8c45aafc9acd0c"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionV2.vb",
+      "sha256Utf8Lf": "99bf049a1cf72aa459ac9283e9b7f222c40e5044034a888f254bad38f9c778a7"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb",
+      "sha256Utf8Lf": "beedcf4e2c526164c95d7714a0f065020a8f205e04d2ade12fcfa522b5e60167"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb",
+      "sha256Utf8Lf": "5634f2a2d4fa56e7d263aea842dc63ea8e4a3ecf4fc06c375edd03fe5c49864c"
+    },
+    {
+      "file": "js/gestion/ImportacionCarpetas/ImportacionCarpetas.js",
+      "sha256Utf8Lf": "fe0d069c3df7cc2445268b67d7483ff01508cf15c65e03d343c14adf9fd1f21f"
+    },
+    {
+      "file": "js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js",
+      "sha256Utf8Lf": "38bd70e5792e57dad2d26bf64f0be1366465265168a1858ba6b0588e69bf49ac"
+    },
+    {
+      "file": "js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js",
+      "sha256Utf8Lf": "04b24df6146a64374225d223c3356d9da3808088a3a2aad08c80e674d199cea5"
+    },
+    {
+      "file": "openspec/changes/doc-133-correcion-rutas-temporales/design.md",
+      "sha256Utf8Lf": "63fe4a17ace6ad68e1c6d716f50b817182f2ccbb9931fb1ae4b8dd6b57d920ca"
+    },
+    {
+      "file": "openspec/changes/doc-133-correcion-rutas-temporales/proposal.md",
+      "sha256Utf8Lf": "51ffd4433d7c2904b62e1ab7b2b3a41bf7c6336396976be382f9491b6b5bb32b"
+    },
+    {
+      "file": "openspec/changes/doc-133-correcion-rutas-temporales/tasks.md",
+      "sha256Utf8Lf": "dec7111e3ce426eadd3a98a5d2108daa6df87e4c2023ae6254c4a921bc5085ca"
+    },
+    {
+      "file": "tests/ImportacionCarpetasRecuperacionHttpV2BehaviorTests.cs",
+      "sha256Utf8Lf": "259173f73b976f89317336d799319915b113f3353a0b35fa5ee028e55898c156"
+    },
+    {
+      "file": "tests/ImportacionCarpetasRecuperacionPreparadoBehaviorTests.cs",
+      "sha256Utf8Lf": "abd85ecaf9deb4ab3d605b5456eb03209ecac81d84837352dcd3a46aba6358d7"
+    },
+    {
+      "file": "tests/ImportacionCarpetasRecuperacionV2BehaviorTests.cs",
+      "sha256Utf8Lf": "ac022636be6e78beb824c0262d0b68ead55e9335840bc98e69c5bb3a81ccd209"
+    },
+    {
+      "file": "tests/ImportacionCarpetasStagingV2BehaviorTests.cs",
+      "sha256Utf8Lf": "cfec3015dac3f70ea3183b5b03e1af78dac74130f157bf0319a21c6db4de3a25"
+    },
+    {
+      "file": "tests/ImportacionCarpetasTrabajoBehaviorTests.cs",
+      "sha256Utf8Lf": "fe3cda346b265dbccdd4404832d2afa3efe9e18ea2dcc043ff026bd51e5cf305"
+    },
+    {
+      "file": "tests/PerfilImportacionBehaviorTestRunner.cs",
+      "sha256Utf8Lf": "b6b5a1575eeded921c47213fb53315836d08bebedb0d16cf0a67d386451a5f4b"
+    },
+    {
+      "file": "tests/doc110-perfil-importacion-behavior.test.cjs",
+      "sha256Utf8Lf": "31a688e272614c5a8058db522b2dfa7514d6911c929957f6459768d86caee8a9"
+    },
+    {
+      "file": "tests/doc117-known-document.test.cjs",
+      "sha256Utf8Lf": "bc82d28f6ae4b9722f622295bb75659f25429e5faa3ad6202aabd861a3764d6b"
+    },
+    {
+      "file": "tests/doc133-api.test.cjs",
+      "sha256Utf8Lf": "688a7aceaf28da5a9c4de08217a8df98ee90bf43049c6f4f031aebe8526c83c2"
+    },
+    {
+      "file": "tests/doc133-e2e-window.test.cjs",
+      "sha256Utf8Lf": "c52646ce576002f0d9cdd36a0c0348f9a91139bf2291aeb44d469d1f1b9c3dd8"
+    },
+    {
+      "file": "tests/doc133-prepared.test.cjs",
+      "sha256Utf8Lf": "0e20c7c07751fe8c589e470facc389d49544642751251f57604dd82c801b49e9"
+    },
+    {
+      "file": "tests/doc133-recuperacion-browser.test.cjs",
+      "sha256Utf8Lf": "c87601a000318ee71c0518efa66064dc2f99f5c277ff1c768b4ca0e37491a029"
+    },
+    {
+      "file": "tests/doc133-runtime-rehearsal.test.cjs",
+      "sha256Utf8Lf": "382a12a0b4c9299ff222bc029c1de0476f70025b41d85cb4c7217dafeba943cd"
+    },
+    {
+      "file": "tests/doc133-work.test.cjs",
+      "sha256Utf8Lf": "9a72b5d890732e8ea4f9ff040b237d801306d1376687243aa2dd715208333f5c"
+    },
+    {
+      "file": "tools/e2e/scripts/run-doc111-importacion-carpetas.cjs",
+      "sha256Utf8Lf": "42650afcf453013e2ac4a61d173c606699fe693f411c96d511c634ec6023f1da"
+    },
+    {
+      "file": "tools/e2e/tests/doc111-importacion-carpetas.spec.cjs",
+      "sha256Utf8Lf": "b8ef6b84c2438f04c526e72f33823e5726366ea47656db185c6bf38130dd76dc"
+    },
+    {
+      "file": "tools/e2e/tests/support/doc111-importacion-carpetas.cjs",
+      "sha256Utf8Lf": "a24e169b9d415857407dc7b49f5c58de2c4b60451f537f812b8c830ef94bd264"
+    },
+    {
+      "file": "tools/e2e/tests/support/doc133-preparado-host.cjs",
+      "sha256Utf8Lf": "0d7994090d5f3ff80894a9b7b975342fc9832ce344a019b9d36d8ff09c03dddd"
+    },
+    {
+      "file": "tools/e2e/tests/support/doc133-preparado.cjs",
+      "sha256Utf8Lf": "ab3df42abbe7b055c32b1accfdd27c49c991116a03d2c5762afd3b442b61fb89"
+    },
+    {
+      "file": "webservice/WebServiceImportacionCarpetas.asmx.vb",
+      "sha256Utf8Lf": "81259984fa94b8886d485807d8a7ca528946ece91f5c810938f27b034584959b"
+    }
+  ]
+}

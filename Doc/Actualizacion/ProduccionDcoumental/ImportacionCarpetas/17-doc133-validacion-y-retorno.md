@@ -1,0 +1,51 @@
+# DOC-133: candidato local, validación y retorno
+
+Fecha: 2026-12-07. Estado: implementación parcial, no habilitada para aceptación operativa. Fuente: openspec/changes/doc-133-correcion-rutas-temporales. La continuación del usuario habilitó código y pruebas locales; no hubo SQL operativo, login, despliegue de DLL ni reinicio IIS en esta etapa.
+
+## Comportamiento implementado
+
+Las copias V2 usan App_Data/ICWork/GUID32/nombre-efectivo. El GUID ocupa 32 caracteres; no crece con el nombre. Los nombres no se recortan, el original .bin permanece retenido y los límites completos son archivo menor de 260 y directorio menor de 248 caracteres. El rechazo RUTA_TRABAJO_NO_ADMITIDA ocurre antes de reservar. Cada lease conserva exclusión y sólo retira sus archivos propios; los huérfanos requieren GUID explícito, antigüedad, identidad y hash concordantes. No hay limpieza recursiva ni programada.
+
+PREPARADO sólo puede cerrarse cuando diario, creación, recepción, permisos, revisiones, checkpoint y original NTFS concuerdan, sin autorización de invocación. El cierre mantiene la pausa, no escribe documentos y produce RECUPERAR_PREPARADO_V1. El mismo original puede acreditarse tras reinicio comparando la época histórica con su raíz física; cambiar los bytes, objeto, volumen o raíz no califica. AUTORIZADO sin retorno conserva bloqueo.
+
+La interfaz consulta elegibilidad y pide confirmación para cerrar. Reanudar y guardar son otras dos decisiones. Reanudar desde este recorrido no inicia coordinación masiva. Guardar requiere raíz cargada y revisiones vigentes; despacha sólo el archivo seleccionado. Una respuesta ambigua detiene y exige consultar.
+
+## Límites abiertos antes de operación
+
+D-06 sigue pendiente en tareas 3.1/3.2. Los consolidadores actuales conservan marcadores históricos. CONSOLIDAR_ESTADO puede registrar una raíz INCIERTO sin identificar íntegramente el intento que lo causó. La ausencia actual de intentos no sustituye esa atribución. Se debe completar el evaluador común y su evidencia causal acotada antes de declarar continuidad; los antecedentes sin explicación permanecen bloqueados.
+
+No se revalidaron 76/99/10213/20163. El evento de raíz 99 anterior a 20163 impide prometer que el cierre de 10213 libere el lote. Una nueva lectura autorizada debe identificar todas las causas, sin fabricar relaciones por hora, nombre o mera presencia de expedienteId.
+
+La integración MySQL real y E2E IIS están sin ejecutar. El ensayo local de transacciones usa dobles; no acredita bloqueo, aislamiento o rollback reales de MySQL. La CLI actual cubre lectura/cierre del recurso existente; no habilita continuación ni almacenamiento real mediante este manifiesto.
+
+El verificador D-RI-07 falla por una diferencia previa DOC132 del escritor contra su baseline. El hash del escritor antes/después es 54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb. No modificar baseline ni escritor para ocultar ese fallo; resolver su procedencia y aceptación por el flujo correspondiente antes de certificar 9.2.
+
+## Ventana EXISTING_PREPARED
+
+Se usa tools/e2e/scripts/run-doc111-importacion-carpetas.cjs, la spec DOC111, openSession, transporte/CSRF, controles SELECT y leases existentes. No hay login ni plataforma nuevos. Leer AGENTS.md y tools/e2e/AGENT-RUNBOOK.md antes de cualquier sesión real. Su instrucción es: «No ejecutar E2E real ni carga sin autorización explícita para el ambiente y las cuentas de prueba».
+
+El manifiesto cerrado tiene: version=1, issueKey=DOC-133, kind=EXISTING_PREPARED, windowId hexadecimal nuevo de 32 caracteres, action INSPECT o CLOSE, actorRef, ambitoRef, nivelRef, loteId, raizId, archivoId, intentoId, revisionLoteEsperada, revisionArchivoEsperada, dllSha256 activo y maximumPages entre 1 y 50. IDs son strings positivos; revisiones son enteros positivos. La concesión exige environment/account/select, existingPrepared igual al windowId y discardable=false. effects sólo es true para CLOSE.
+
+Comprobación sin credenciales ni red:
+
+```powershell
+node tools/e2e/scripts/run-doc111-importacion-carpetas.cjs --profile <perfil-local.json> --scenario EXPEDIENTE --prepared-recovery-window <ventana-local.json> --check
+```
+
+Los archivos de ejecución se conservan en .tmp excluido de Git. No añadir conexiones, cookies, contraseñas o tokens al manifiesto. La ejecución real omite --check únicamente después de contar con autorización propia y runtime compatible. Consume la ventana antes del primer SELECT incluso si éste falla. Una ventana consumida no se repite; una respuesta perdida requiere otra INSPECT. CLOSE admite un envío como máximo y cero creación de plan/lote/expediente, recepción, reanudación o almacenamiento. Los efectos adicionales requieren otra ventana y su implementación correspondiente.
+
+El presupuesto exterior es 180 SELECT, 600 HTTP, una sesión y 15 minutos. El lector usa páginas de 100 filas con testigo y cursores por PK; maximumPages es compartido por tablas protegidas, por cada snapshot. Más filas que el presupuesto provocan fallo, sin ampliar consultas ni conservar dumps. El control conocido por ID admite varios documentos en el expediente y verifica índices; compara huellas de hermanos y no deduce ausencia por nombre.
+
+## Paquete y retorno
+
+El paquete coherente incluye bin/GestionDocumental-Docuarchi.net.dll, su PDB, los tres scripts ImportacionCarpetas.js/Api.js/Vista.js y Gestion/WebFormProducionDocumental.aspx con su versión de caché. Antes de activar: completar requisitos abiertos, comprobar hashes de fuente/candidato, mapear sitio y pool reales, acreditar exclusión de actividad/mantenimiento y respaldar bytes/ACL de todos los archivos. Un contador desconocido no demuestra cero solicitudes. No activar una publicación parcial de cliente/backend.
+
+El ensayo tests/doc133-runtime-rehearsal.test.cjs copió esos seis archivos a un sitio .tmp, tomó dos respaldos por archivo, activó candidatos allí y terminó el propietario sin finally. Un guardián independiente restauró los seis archivos y verificó sus bytes/respaldos; los archivos activos conservaron sus hashes. Las regresiones DOC117 acreditaron rechazo de cambios externos, respaldos dañados y plazo agotado. Esto no carga DLL ni inicia IIS y no prueba recuperación de datos.
+
+Antes del primer evento nuevo puede restaurarse el paquete completo validado contra su respaldo, sin modificar originales ni negocio. Después de RECUPERAR_PREPARADO_V1 sólo puede restaurarse un paquete cuyo lector interprete ese evento. El binario previo aún no está certificado como compatible: un ensayo de bytes no lo convierte en retorno válido. No armar un guardián que restaure automáticamente ese binario durante una ventana de cierre. Primero preparar y acreditar un retorno compatible; después autorizar efectos. Si el retorno disponible es incompatible, conservar datos/eventos y aplicar corrección hacia adelante. No borrar auditoría, deshacer el intento por SQL ni recrear documentos.
+
+## Evidencia y siguiente corte
+
+Consultar Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/05-PruebasEvidencia.md y 07-ImplementacionEvidencia.json. Los logs, binarios, copias y datos de ejecución permanecen locales excluidos de Git. El manifiesto histórico 06-RefinamientoEvidencia.json conserva su fecha/corte; no se reescribe como si acreditara esta implementación.
+
+El cambio continúa abierto. No archivar DOC133, cerrar Jira, mergear a main ni certificar aceptación integral mientras falten consolidación causal, integración/E2E reales, retorno compatible y controles operativos. Conservar el estado de 76/10213 hasta su lectura y decisiones explícitas posteriores.

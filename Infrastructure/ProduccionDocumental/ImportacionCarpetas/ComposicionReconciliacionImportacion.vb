@@ -22,6 +22,7 @@ Public NotInheritable Class ComposicionReconciliacionImportacion
                 autoridad.AutorizarRecursos(http, contexto, configuracion, "RECONCILIAR")
             End Sub
         Dim puerto = repositorio.CrearRecuperacionDocumentoV2(Function(lote, archivo) New AlmacenStagingImportacion(raiz, limites, lote, archivo), catalogos, autorizar)
+        puerto.Preparado = repositorio.CrearRecuperacionPreparado(Function(lote, archivo) New AlmacenStagingImportacion(raiz, limites, lote, archivo), autorizar)
         Return New CoordinadorImportacionCarpetas(
             Function()
                 validarOrigen()

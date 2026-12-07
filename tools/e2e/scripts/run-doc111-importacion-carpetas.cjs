@@ -11,10 +11,11 @@ function parseArgs(args) {
     if(arg==='--check'&&!result.check){result.check=true;continue;}
     if(arg==='--diagnose'&&!result.diagnose){result.diagnose=true;continue;}
     if(arg==='--listing-diagnostic'&&!result['listing-diagnostic']){result['listing-diagnostic']=true;continue;}
-    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile','--name-profile','--diagnostic-profile','--egresos-profile','--listing-profile'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
+    if(['--profile','--scenario','--resume-lot','--close-attempt','--reconcile-attempt','--verify-lot','--partial-profile','--degradation-profile','--name-profile','--diagnostic-profile','--egresos-profile','--listing-profile','--prepared-recovery-window'].includes(arg)&&result[arg.slice(2)]===undefined&&args[i+1]&&!args[i+1].startsWith('--')){result[arg.slice(2)]=args[++i];continue;}
     throw new Error('DOC111_ARGUMENT_INVALID');
   }
   if(!result.profile||!MODES.includes(result.scenario)||result.check&&result.diagnose)throw new Error('DOC111_PROFILE_AND_SCENARIO_REQUIRED');
+  if(result['prepared-recovery-window']&&(!['LOTE','EXPEDIENTE'].includes(result.scenario)||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile','diagnostic-profile','egresos-profile','listing-profile','listing-diagnostic'].some(k=>result[k])))throw Error('DOC111_PREPARED_AMBIGUOUS_WINDOW');
   if(result['listing-diagnostic']&&!result['listing-profile'])throw Error('DOC111_LISTING_ARGUMENT_INVALID');
   if(result['listing-profile']&&(result.scenario!=='EXPEDIENTE'||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile','diagnostic-profile','egresos-profile'].some(k=>result[k])))throw Error('DOC111_LISTING_ARGUMENT_INVALID');
   if(result['egresos-profile']&&(result.scenario!=='EXPEDIENTE'||result.diagnose||['resume-lot','close-attempt','reconcile-attempt','verify-lot','partial-profile','degradation-profile','name-profile','diagnostic-profile'].some(k=>result[k])))throw Error('DOC111_EGRESOS_ARGUMENT_INVALID');
@@ -64,6 +65,7 @@ function safeFailure(line, mode) {
 async function main(args=process.argv.slice(2),runtime={}) {
   const options=parseArgs(args),profile=validateProfile(JSON.parse(fs.readFileSync(path.resolve(options.profile),'utf8').replace(/^\uFEFF/,'')));
   if(profile.mode!==options.scenario)throw new Error('DOC111_MODE_MISMATCH');
+  const preparedProfile=options['prepared-recovery-window']?require('../tests/support/doc133-preparado.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['prepared-recovery-window']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const listingProfile=options['listing-profile']?require('../tests/support/doc132-nombre-listado.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['listing-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   if(options['listing-diagnostic']&&listingProfile?.version!==1)throw Error('DOC111_LISTING_ARGUMENT_INVALID');
   const egresosProfile=options['egresos-profile']?require('../tests/support/doc131-egresos.cjs').validateWindow(JSON.parse(fs.readFileSync(path.resolve(options['egresos-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
@@ -72,7 +74,7 @@ async function main(args=process.argv.slice(2),runtime={}) {
   if(nameProfile&&nameProfile.issueKey!=='DOC-130')throw Error('DOC111_NAME_ARGUMENT_INVALID');
   const partialProposal=options['partial-profile']?require('../tests/support/doc111-partial-profile.cjs').validatePartialProposal(JSON.parse(fs.readFileSync(path.resolve(options['partial-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
   const degradationProfile=options['degradation-profile']?require('../tests/support/doc111-degradation.cjs').validateDegradationProfile(JSON.parse(fs.readFileSync(path.resolve(options['degradation-profile']),'utf8').replace(/^\uFEFF/,'')),profile):null;
-  if(egresosProfile)require('../tests/support/doc131-egresos.cjs').readMaterial(egresosProfile,profile);else readFixture(profile);
+  if(egresosProfile)require('../tests/support/doc131-egresos.cjs').readMaterial(egresosProfile,profile);else if(!preparedProfile)readFixture(profile);
   if(options.check){console.log('DOC111_CHECK=PASS; REAL_EXECUTION=false');return;}
   // Consola y proceso hijo compartidos. No se crea .env ni configuracion Playwright.
   const tty=runtime.requireInteractiveConsole||requireInteractiveConsole;tty();
@@ -81,6 +83,10 @@ async function main(args=process.argv.slice(2),runtime={}) {
   try{
     const effectsLabel=options['reconcile-attempt']?'Autoriza verificar/reconciliar el intento '+options['reconcile-attempt']+' del lote '+options['resume-lot']+' por sus IDs persistidos y almacenar solo el segundo PDF pendiente, conservando el primero y ambos expedientes':options['resume-lot']?'Autoriza cerrar exclusivamente la reserva sin inicio '+options['close-attempt']+' del lote '+options['resume-lot']+' y almacenar/incorporar sus dos documentos en los expedientes existentes, sin crear otro lote ni expedientes':'Autoriza confirmar un lote, recibir PDFs, crear dos expedientes y almacenar/incorporar dos documentos; probar una barrera y repetir comandos idempotentes';
     const confirmations=[['environment','Autoriza este ambiente de pruebas para DOC-111'],['account','Autoriza la cuenta operativa DOC-111'],...options.diagnose?[]:(options['verify-lot']||historyProfile)?[['select','Autoriza los controles RA/DA exclusivamente SELECT para verificar el lote completado']]:[['effects',effectsLabel],['discardable','Confirma que nivel, perfil publicado, dos nombres y documentos del perfil son recursos descartables autorizados; se conservaran al terminar'],['select','Autoriza los controles RA/DA con cuentas exclusivamente de lectura']]];
+    if(preparedProfile){
+      confirmations.splice(0,confirmations.length,['environment','Autoriza DOC-133 en '+profile.baseUrl],['account','Autoriza cuenta '+preparedProfile.actorRef+'/empresa '+preparedProfile.ambitoRef],['select','Autoriza controles SELECT focales y paginados; máximo180SELECT/600HTTP/una sesión/15min'],['existingPrepared','Autoriza ventana EXISTING_PREPARED '+preparedProfile.windowId+' exclusivamente lote '+preparedProfile.loteId+'/archivo '+preparedProfile.archivoId+'/intento '+preparedProfile.intentoId+'; conservar recursos existentes, cero productores/recepciones/documentos/reanudación']);
+      if(preparedProfile.action==='CLOSE')confirmations.push(['effects','Autoriza como máximo un cierre PREPARADO sin invocación. Conservar pausa y documentos ajenos; sin retry. Una respuesta ambigua exige otra ventana de lectura.']);
+    }
     if(historyProfile){confirmations.find(([k])=>k==='environment')[1]='Autoriza la consulta '+historyProfile.issueKey+' en '+profile.baseUrl;confirmations.find(([k])=>k==='account')[1]='Autoriza cuenta '+historyProfile.actorRef+' / empresa '+historyProfile.ambitoRef+' para leer solo lote '+historyProfile.loteId+'/archivo '+historyProfile.archivoId;}
     if(egresosProfile){
       confirmations.find(([k])=>k==='environment')[1]='Autoriza DOC-131 Egresos en '+profile.baseUrl+'; ventana '+egresosProfile.windowId;
@@ -120,6 +126,9 @@ async function main(args=process.argv.slice(2),runtime={}) {
     environment={...process.env,PLAYWRIGHT_NO_COPY_PROMPT:'1',DOC111_E2E_AUTHORIZED:'true',DOC111_E2E_DIAGNOSE:String(options.diagnose),DOC111_E2E_SCENARIO:options.scenario,DOC111_E2E_PROFILE:JSON.stringify(profile),DOC111_E2E_MODULE:profile.module,DOC111_AUTH_TLS:authorization.tls||'false',
       DOC111_E2E_RESUME_LOT:options['resume-lot']||'',DOC111_E2E_CLOSE_ATTEMPT:options['close-attempt']||'',DOC111_E2E_RECONCILE_ATTEMPT:options['reconcile-attempt']||'',
       DOC111_E2E_VERIFY_LOT:options['verify-lot']||'',
+      DOC111_E2E_PREPARED_WINDOW:preparedProfile?JSON.stringify(preparedProfile):'',
+      DOC111_AUTH_EXISTING_PREPARED:preparedProfile&&authorization.existingPrepared==='true'?preparedProfile.windowId:'',
+      DOC111_PREPARED_STARTED:String(Date.now()),
       DOC111_E2E_PARTIAL_PROPOSAL:partialProposal?JSON.stringify(partialProposal):'',
       DOC111_E2E_DEGRADATION_PROFILE:degradationProfile?JSON.stringify(degradationProfile):'',
       DOC111_E2E_HISTORY_PROFILE:historyProfile?JSON.stringify(historyProfile):'',
@@ -146,8 +155,9 @@ async function main(args=process.argv.slice(2),runtime={}) {
       environment['DOC111_AUTH_'+k.toUpperCase()]='true';
     }
     const results=[],nameControls=[],listingControls=[];
-    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1',...(nameProfile||historyProfile||egresosProfile||listingProfile?['--max-failures=1']:[]),'--reporter=list'],path.resolve(__dirname,'..'),environment,
+    const child=await run(process.execPath,[path.resolve(__dirname,'../node_modules/@playwright/test/cli.js'),'test','tests/doc111-importacion-carpetas.spec.cjs','--grep',options.scenario,'--retries=0','--workers=1',...(nameProfile||historyProfile||egresosProfile||listingProfile||preparedProfile?['--max-failures=1']:[]),'--reporter=list'],path.resolve(__dirname,'..'),environment,
       {nonInteractiveChild:true,redactOutput:value=>String(value).split(/\r?\n/).map(line=>{
+        const preparedResult=require('../tests/support/doc133-preparado.cjs').safeResult(line,preparedProfile);if(preparedResult){results.push(preparedResult);return 'DOC111_PREPARED_RESULT='+JSON.stringify(preparedResult)+'\n';}
         const r=safeResult(line,options.scenario,profile.fechaInicialImportacion!==undefined),reference=safeReference(line,options.scenario),failure=safeFailure(line,options.scenario);
         const diagnostic=safeDiagnostic(line,options.scenario);
         const degradation=safeDegradationResult(line,options.scenario);

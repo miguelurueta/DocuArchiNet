@@ -138,6 +138,15 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRecuperacionDocumentoV2(solicitud As RecuperarDocumentoV2ImportacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud,
+            Function(http, limites, r)
+                CoordinadorImportacionCarpetas.ValidarSolicitudRecuperacionV2(r)
+                Return _coordinacionOperativa(http, _autoridadOperativa, "RECUPERAR_DOCUMENTO_V2").ConsultarRecuperacionDocumentoV2(r)
+            End Function)
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function ConsultarDiagnosticosImportacion(solicitud As ConsultarDiagnosticosImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _consultaOperativa(http, _autoridadOperativa).ConsultarDiagnosticos(r))
     End Function

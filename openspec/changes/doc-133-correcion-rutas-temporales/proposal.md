@@ -27,7 +27,7 @@ VB.NET/.NET Framework 4.6.1, ASMX, JavaScript, staging y repositorio MySQL 5.1; 
 
 ## Scope and authorization
 
-La autorización actual completa refinamiento y documentación; no implementa, despliega, reinicia IIS, ejecuta E2E autenticado ni recupera el lote. La captura Jira original se conserva en specs/correcion-rutas-temporales/jira-context.md y la fuente normativa de trabajo es el prompt 16 revisado, enlazado desde refinement.md. Los IDs 76/99/10213/20163 son antecedentes a revalidar, nunca condiciones del producto ni recursos descartables.
+La continuación posterior al refinamiento inició código y verificación local. Esta entrega no despliega, reinicia IIS, ejecuta E2E autenticado ni recupera el lote; esas operaciones mantienen sus ventanas propias. La captura Jira original se conserva en specs/correcion-rutas-temporales/jira-context.md y la fuente normativa es el prompt 16 revisado, enlazado desde refinement.md. Los IDs 76/99/10213/20163 son antecedentes a revalidar, nunca condiciones del producto ni recursos descartables.
 
 ## Non-goals
 
