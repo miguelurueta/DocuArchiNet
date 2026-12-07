@@ -157,6 +157,8 @@ La propuesta debe definir al menos los siguientes recorridos con precondiciones,
 
 El lote existente es el destinatario de la corrección operativa, no un recurso descartable para generar fallos. Primero validar la corrección en laboratorio. Para una aceptación real posterior:
 
+El modo mutable actual de `createDriver` exige `discardable=true` mediante `assertAuthorizations`. No declares el lote 76 descartable para satisfacer esa guarda. Diseña un modo explícito de intervención sobre recursos existentes, con autorización, operaciones, identidad, revisiones y presupuesto cerrados; reutiliza el transporte y conserva la exigencia de recursos descartables para las suites que generan fallos. Su modo `readOnly` sigue sin permitir recuperar ni almacenar.
+
 - Releer ambiente, actor autorizado, pertenencia de lote/raíz/archivo/intento, revisiones, checkpoint, detención y demás causas de incertidumbre. El intento 20163 debe revalidarse: no seleccionarlo únicamente porque aparece en esta nota.
 - Preparar una ventana propia, con la identidad de la cuenta y los efectos concretos, sin heredar autorizaciones de DOC-118, DOC-131 o DOC-132. Revisar las advertencias vigentes de `tools/e2e/AGENT-RUNBOOK.md`; no reabrir ventanas consumidas ni reutilizar sus recursos.
 - Fijar para el cierre: cero perfiles, publicaciones, planes, lotes, expedientes, recepciones, correcciones de nombre/índices y documentos nuevos; como máximo una solicitud de cierre sobre el intento revalidado. El historial puede crecer con la auditoría esperada; los cambios de revisión y consolidación deben estar enumerados y explicados.
