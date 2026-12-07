@@ -35,6 +35,7 @@ Leer primero la [guía de ejecución y dependencias](00-guia-ejecucion-prompts.m
 | [13 — Ejecutor desatendido, opcional](13-prompt-ejecutor-desatendido-opcional.md) | Evolución durable para archivos ya recibidos. |
 | [14 — Fecha inicial por importación](14-prompt-fecha-inicial-por-importacion.md) | Fecha documental elegida al iniciar el lote; compatibilidad de perfiles, planes y recuperación, con almacenamiento intacto. |
 | [15 — Tipo documental opcional](15-prompt-tipo-documental-opcional.md) | Política por perfil, ausencia válida, compatibilidad física y recuperación, con almacenamiento intacto. |
+| [16 — Rutas temporales y recuperación verificable](16-prompt-correccion-ruta-temporal-recuperacion.md) | Propuesta de corrección de rutas largas, cierre verificable sin invocación y diagnóstico del bloqueo. Su ejecución inicial es documental, sin implementación ni intervención operativa. |
 
 La política predeterminada exige todos los archivos, con modo parcial configurable. El usuario aprobó soportar ambos ámbitos —por expediente y por lote— como configuración del perfil. En modo completo se exige elegir uno al publicar; la elección queda fija en el lote. La creación de estos prompts no acredita componentes implementados ni tablas creadas.
 
