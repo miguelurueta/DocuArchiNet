@@ -1,0 +1,137 @@
+{
+    "version":  1,
+    "promptPath":  "Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/16-prompt-correccion-ruta-temporal-recuperacion.md",
+    "promptSha256":  "3df0f729174daaae212d2af28a8ffc2669726938cf2098125883100bde400cda",
+    "command":  "npm.cmd --prefix tools/opsxj run opsxj:prompt-review -- \u003cruta-absoluta-del-prompt\u003e --tech-profile legacy-webforms-vb --no-fix",
+    "technologyProfile":  "legacy-webforms-vb",
+    "reviewedAtUtc":  "2026-12-07T15:55:03.360Z",
+    "initial":  {
+                    "status":  "fail",
+                    "reviewedAtUtc":  "2026-12-07T15:53:48.560Z",
+                    "summary":  {
+                                    "blockers":  9,
+                                    "major":  5,
+                                    "minor":  0,
+                                    "info":  0
+                                },
+                    "findings":  [
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "ENTERPRISE_SECTION_REQUIRED",
+                                         "message":  "Falta seccion obligatoria: ROL ESPERADO.",
+                                         "expected":  "ROL ESPERADO",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "ENTERPRISE_SECTION_REQUIRED",
+                                         "message":  "Falta seccion obligatoria: RESTRICCIONES CRITICAS.",
+                                         "expected":  "RESTRICCIONES CRITICAS",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "MAJOR",
+                                         "code":  "ENTERPRISE_SECTION_RECOMMENDED",
+                                         "message":  "Falta seccion recomendada: PRUEBAS OBLIGATORIAS.",
+                                         "expected":  "PRUEBAS OBLIGATORIAS",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "MAJOR",
+                                         "code":  "ENTERPRISE_SECTION_RECOMMENDED",
+                                         "message":  "Falta seccion recomendada: DOCUMENTACION TECNICA.",
+                                         "expected":  "DOCUMENTACION TECNICA",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "MAJOR",
+                                         "code":  "ENTERPRISE_SECTION_RECOMMENDED",
+                                         "message":  "Falta seccion recomendada: ENTREGABLE FINAL.",
+                                         "expected":  "ENTREGABLE FINAL",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "LEGACY_LAYER_PATH_PRECONDITIONS_REQUIRED",
+                                         "message":  "El prompt Web Forms implementa varias capas pero no define precondiciones de rutas completas.",
+                                         "expected":  "Agregar PRECONDICIONES DE RUTAS, inventariar archivos exactos en design.md, ubicar cada responsabilidad en su capa y registrar archivos en GestionDocumental-Docuarchi.net.vbproj.",
+                                         "evidence":  "Faltan: seccion PRECONDICIONES DE RUTAS; servicio web: webservice/\u003cServicio\u003e.asmx y webservice/\u003cServicio\u003e.asmx.vb; inventario previo de archivos exactos en design.md; registro explicito de archivos en GestionDocumental-Docuarchi.net.vbproj"
+                                     },
+                                     {
+                                         "severity":  "MAJOR",
+                                         "code":  "EXISTING_DOC_UPDATE_REQUIRED",
+                                         "message":  "Actualizaciones/fixes deben exigir ubicar y actualizar documentacion existente o registrar la ruta faltante.",
+                                         "expected":  "Ubicar documentacion existente, actualizarla o documentar la ausencia/ruta requerida.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "MAJOR",
+                                         "code":  "BUILD_EVIDENCE_RECOMMENDED",
+                                         "message":  "Falta exigir evidencia estructural de compilacion MSBuild/dotnet segun impacto.",
+                                         "expected":  "compilacion MSBuild/dotnet segun impacto.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_INTEGRATED_CHANGE_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no la declara como parte integral del mismo cambio y de su cierre.",
+                                         "expected":  "E2E integrada al mismo cambio funcional, no como tarea/entrega independiente, con código + E2E + validación autorizada + evidencia saneada como unidad de entrega.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_REUSE_INFRASTRUCTURE_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no obliga a reutilizar exclusivamente la infraestructura existente.",
+                                         "expected":  "Reutilizar autenticación, configuración, validadores, evidencias y utilidades existentes (por ejemplo tools/e2e), sin login, arnés, Playwright, configuración ni .env paralelos.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_RUNBOOK_AUTHORIZATION_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no exige runbook previo y autorización explícita de ambiente, cuentas y datos descartables.",
+                                         "expected":  "Leer AGENTS.md y el runbook E2E antes de autenticar, y ejecutar solo con ambiente, usuarios/cuentas y datos o tareas descartables expresamente autorizados.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_SENSITIVE_DATA_CONTROLS_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no define higiene de secretos, controles SELECT y evidencia saneada.",
+                                         "expected":  "Secretos efímeros; no exponer/imprimir/persistir credenciales, cookies, tokens ni cadenas de conexión; verificaciones solo SELECT y evidencia saneada.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_SCOPE_COVERAGE_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no define cobertura verificable según el alcance.",
+                                         "expected":  "Cubrir, cuando aplique, autorización/control de acceso, lectura sin mutación, escrituras autorizadas, concurrencia y regresión relacionada.",
+                                         "evidence":  null
+                                     },
+                                     {
+                                         "severity":  "BLOCKER",
+                                         "code":  "E2E_SECURITY_CLOSURE_REQUIRED",
+                                         "message":  "El prompt exige E2E pero no protege la configuración ni define cierre y bloqueo explícito.",
+                                         "expected":  "Respetar feature flags/gates/usuarios/grupos sin habilitarlos arbitrariamente; no cerrar sin validación autorizada y registrar bloqueo explícito sin mocks, simulaciones ni evidencia ficticia.",
+                                         "evidence":  null
+                                     }
+                                 ]
+                },
+    "final":  {
+                  "status":  "pass",
+                  "summary":  {
+                                  "blockers":  0,
+                                  "major":  0,
+                                  "minor":  0,
+                                  "info":  1
+                              },
+                  "findings":  [
+                                   {
+                                       "severity":  "INFO",
+                                       "code":  "MANUAL_REVIEW_RECOMMENDED",
+                                       "message":  "Validacion automatica sin bloqueantes; revisar coherencia semantica antes de Jira.",
+                                       "expected":  "Revision humana del prompt.",
+                                       "evidence":  null
+                                   }
+                               ]
+              },
+    "scope":  "Revision estructural del prompt; sin implementacion, despliegue ni intervencion de 76/10213. No acredita compilacion ni E2E real."
+}

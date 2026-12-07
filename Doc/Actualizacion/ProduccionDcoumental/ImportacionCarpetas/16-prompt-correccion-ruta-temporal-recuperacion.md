@@ -1,5 +1,7 @@
 # Prompt 16 — Corrección de rutas temporales y recuperación verificable
 
+## ROL ESPERADO
+
 Actúa como arquitecto de software y especialista en .NET Framework 4.6.1, VB.NET, WebForms, ASMX, JavaScript, MySQL 5.1, IIS y procesamiento documental con garantías frente a concurrencia.
 
 Analiza y diseña la corrección en el repositorio `D:\imagenesda\DocuachiNet\DocuArchiNet`. Respeta `AGENTS.md`, las especificaciones vigentes y el flujo OpenSpec del repositorio.
@@ -10,7 +12,7 @@ Entrega una propuesta revisable con diseño, requisitos, criterios de aceptació
 
 Utiliza las habilidades OpenSpec aplicables. Comprueba primero si existe un cambio activo equivalente. No reabras ni alteres automáticamente cambios archivados, incluido DOC-132. Separa los hechos comprobados, las hipótesis y las decisiones propuestas.
 
-## Problema y evidencia inicial
+## CONTEXTO: problema y evidencia inicial
 
 La importación genera copias temporales dentro de esta estructura:
 
@@ -31,11 +33,13 @@ La última consulta disponible del 7 de diciembre de 2026 mostró:
 
 Estos identificadores son referencias del diagnóstico, nunca condiciones fijas de la solución. Trata su estado como evidencia histórica: no presupongas que continúa vigente. Antes de cualquier intervención posterior se necesita una lectura actual y acotada del ambiente autorizado.
 
-## Objetivos e invariantes
+## OBJETIVO E INVARIANTES
 
 1. Evitar rutas temporales incompatibles con el runtime y rechazar anticipadamente las que no puedan manejarse.
 2. Diseñar una recuperación verificable para intentos detenidos antes de invocar el almacenamiento.
 3. Corregir la consolidación de estados y la identificación del bloqueo en la interfaz.
+
+## RESTRICCIONES CRÍTICAS
 
 Conserva los originales retenidos, su contenido y referencias; los nombres efectivos autorizados; los documentos e índices ya confirmados; los snapshots y sus huellas; los permisos, revisiones, auditoría e idempotencia. No cambies las reglas de nombres introducidas por DOC-132.
 
@@ -93,7 +97,13 @@ Define capacidades y motivos calculados por el servidor para las acciones dispon
 
 Cerrar un intento no reanuda el lote ni inicia un nuevo guardado. No prometas liberar todo el lote `76` al resolver `20163`: verifica las demás causas de bloqueo.
 
-## Fuentes prioritarias
+## PRECONDICIONES DE RUTAS
+
+Antes de editar código en una etapa posterior autorizada, inventariar en `design.md` los archivos exactos, clases, funciones, contratos y consumidores afectados, indicando responsabilidad, capa y condición existente/nuevo. Esta etapa debe entregar ese inventario, sin crear componentes operativos. Registrar explícitamente cualquier archivo VB, ASMX o recurso nuevo en `GestionDocumental-Docuarchi.net.vbproj` conforme al patrón existente, únicamente cuando se autorice implementación.
+
+Mantener las responsabilidades en sus capas: modelos en `Modelo/ProduccionDocumental/ImportacionCarpetas/`; DTOs en `DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb`; coordinación en `Services/ProduccionDocumental/ImportacionCarpetas/`; staging y adaptadores en `Infrastructure/ProduccionDocumental/ImportacionCarpetas/`; persistencia en `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/`; interfaz y cliente en `js/gestion/ImportacionCarpetas/`. Revisar las entradas existentes `webservice/WebServiceImportacionCarpetas.asmx` y `webservice/WebServiceImportacionCarpetas.asmx.vb` y sus parciales. Conservar autorización, contratos y escritor, sin introducir otro endpoint para probar una capa interna.
+
+### Fuentes prioritarias
 
 Verifica las rutas y consumidores actuales antes de diseñar:
 
@@ -106,7 +116,7 @@ Verifica las rutas y consumidores actuales antes de diseñar:
 - Pruebas de staging V2, persistencia V2, recuperación V2, corrección de nombres, reanudación y diagnóstico.
 - Especificaciones vigentes de almacenamiento, recuperación, diagnóstico y nombres documentales.
 
-## Verificación y criterios de aceptación
+## CRITERIOS DE ACEPTACIÓN Y PRUEBAS OBLIGATORIAS
 
 Diseña una matriz de pruebas que cubra:
 
@@ -122,6 +132,20 @@ Diseña una matriz de pruebas que cubra:
 10. Regresión de los flujos `AUTORIZADO`, retorno observado, recuperación positiva y reglas de nombres de DOC-132.
 
 No cambies expectativas de pruebas únicamente para aceptar menos garantías. No ejecutes E2E autenticado ni carga sin autorización explícita de ambiente y cuentas. No guardes ni imprimas credenciales, cookies o cadenas de conexión. Las consultas de control serán solo `SELECT`, acotadas y sin efectos.
+
+### Compilación y contrato de ejecución E2E
+
+En una implementación posterior autorizada, compilar con MSBuild y la configuración real de `GestionDocumental-Docuarchi.net.vbproj` cuando cambie VB o el proyecto; registrar comando, configuración, resultado y advertencias. Para JavaScript modificado ejecutar `node --check` y las pruebas de comportamiento pertinentes. Mantener salidas de compilación aisladas del IIS activo. El arnés nativo complementa la compilación de la aplicación y no la sustituye. En esta entrega documental la compilación no aplica: registrar la justificación, sin atribuirle resultados de una compilación anterior.
+
+La E2E es parte integral del mismo cambio funcional futuro: código, pruebas, validación autorizada y evidencia saneada forman una unidad de entrega. Las tareas de prueba pertenecen a ese cambio, sin posponerlas a otra entrega independiente. Esta exigencia no amplía el alcance documental de la ejecución inicial.
+
+Reutilizar exclusivamente la infraestructura existente de `tools/e2e`: autenticación, configuración, validadores, reporteros, evidencias y utilidades. No crear login, arnés, proyecto Playwright, configuración ni `.env` paralelos. Extender sus contratos con compatibilidad y pruebas cuando el caso de recursos existentes lo requiera.
+
+Antes de autenticar o efectuar operaciones reales, leer `AGENTS.md` y `tools/e2e/AGENT-RUNBOOK.md` y obtener autorización explícita de ambiente, cuentas y datos descartables para los ensayos de laboratorio. La intervención posterior sobre 76/10213 exige su alcance propio de recurso existente, nunca una declaración de que el lote es descartable. Ninguna autorización histórica o este prompt concede esas ejecuciones. Usar secretos efímeros; no exponer, imprimir ni persistir credenciales, cookies, tokens o cadenas de conexión. Usar controles solo `SELECT` y conservar evidencia saneada, con datos de ejecución en ubicaciones excluidas de Git.
+
+Cubrir autorización y control de acceso, lectura sin mutación, escrituras autorizadas, concurrencia y regresión relacionada, conforme a la matriz de este documento. Separar el resultado de cada prueba local, integración real y recorrido E2E, con precondiciones, aserciones y efectos enumerados.
+
+Respetar los gates de seguridad y no habilitarlos arbitrariamente para probar. No introducir flags o listas de usuarios/grupos como activación de la experiencia moderna. No cerrar la implementación sin validación autorizada y evidencia requerida; registrar bloqueo explícito si falta ambiente, cuenta, recurso o autorización. Los mocks y simulaciones son evidencia local complementaria, no sustituyen una integración real pendiente ni permiten inventar aceptación. La propuesta documental puede completarse con estas ejecuciones futuras expresamente pendientes; no acredita capacidad operativa desplegada.
 
 ## Pruebas existentes que deben reutilizarse
 
@@ -172,7 +196,13 @@ Se ejecutaron sin acceso a IIS, autenticación ni base operativa los siguientes 
 
 También se ejecutó `tests/doc110-perfil-importacion-behavior.test.cjs`: **2 pruebas aprobadas**, con compilación y ejecución del arnés nativo en .NET Framework, sin conexión ni HTTP. Las comprobaciones de integración real con MySQL y la aceptación E2E sobre IIS permanecen sin ejecutar en esta revisión.
 
-## Entregables
+## DOCUMENTACIÓN TÉCNICA
+
+Ubicar y actualizar documentación existente de importación en `Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/`, sus directorios `Diseno/`, `Exploracion/`, `Validacion/` y las especificaciones vigentes; evitar documentos paralelos del mismo propósito. Si falta un documento requerido, registrar su ausencia y la ruta propuesta antes de crearlo. Conservar antecedentes y distinguir evidencia histórica de resultados nuevos.
+
+En el diseño incluir una tabla de funciones propuestas o afectadas con función, ruta, ubicación, parámetros, responsabilidad y retorno, más sus consumidores y garantías. La documentación final de una implementación autorizada debe reflejar el contrato efectivo, estados, operación, despliegue, reversión y pruebas realmente ejecutadas. Mantener secretos, staging y datos de ejecución en ubicaciones locales excluidas de Git.
+
+## ENTREGABLE FINAL
 
 Entrega:
 
