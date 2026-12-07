@@ -1,251 +1,148 @@
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 ## Context
 
-DOC-133: CORRECION-RUTAS-TEMPORALES
-
-## Jira Details
-
-> Prompt 16 — Corrección de rutas temporales y recuperación verificable
-> ROL ESPERADO
-> Actúa como arquitecto de software y especialista en .NET Framework 4.6.1,  , WebForms, ASMX, JavaScript, MySQL 5.1, IIS y procesamiento documental con garantías frente a concurrencia.
-> Analiza y diseña la corrección en el repositorio D:\\imagenesda\\DocuachiNet\\DocuArchiNet. Respeta AGENTS.md, las especificaciones vigentes y el flujo OpenSpec del repositorio.
-> Alcance de esta ejecución
-> Entrega una propuesta revisable con diseño, requisitos, criterios de aceptación y tareas atómicas. Esta ejecución autoriza exploración y documentación; no autoriza implementar código, desplegar, reiniciar IIS ni modificar datos operativos.
-> Utiliza las habilidades OpenSpec aplicables. Comprueba primero si existe un cambio activo equivalente. No reabras ni alteres automáticamente cambios archivados, incluido DOC-132. Separa los hechos comprobados, las hipótesis y las decisiones propuestas.
-> CONTEXTO: problema y evidencia inicial
-> La importación genera copias temporales dentro de esta estructura:
-> App_Data\ImportacionCarpetas\<contexto>\<lote>\<archivo>\trabajo\<GUID>\<nombre efectivo>La investigación previa del ambiente LOCAL identificó una ruta de 260 caracteres para el archivo 10213. Una reproducción con .NET Framework 4.6.1 aceptó 259 caracteres y produjo PathTooLongException con 260. El manejo actual convierte la excepción en un resultado incierto genérico.
-> La última consulta disponible del 7 de diciembre de 2026 mostró:
-> Lote 76, en curso y con detención solicitada.
-> 
-> Raíz 99, en estado INCIERTO, con expediente identificado.
-> 
-> Archivo 10213, recibido, con efecto EN_CURSO e intento activo 20163.
-> 
-> Intento 20163, checkpoint PREPARADO, sin autorización durable de invocación ni retorno registrado en la evidencia consultada.
-> 
-> Otros documentos del expediente ya almacenados.
-> 
-> Un evento de incertidumbre de la raíz anterior al intento 20163.
-> 
-> Estos identificadores son referencias del diagnóstico, nunca condiciones fijas de la solución. Trata su estado como evidencia histórica: no presupongas que continúa vigente. Antes de cualquier intervención posterior se necesita una lectura actual y acotada del ambiente autorizado.
-> OBJETIVO E INVARIANTES
-> Evitar rutas temporales incompatibles con el runtime y rechazar anticipadamente las que no puedan manejarse.
-> 
-> Diseñar una recuperación verificable para intentos detenidos antes de invocar el almacenamiento.
-> 
-> Corregir la consolidación de estados y la identificación del bloqueo en la interfaz.
-> 
-> RESTRICCIONES CRÍTICAS
-> Conserva los originales retenidos, su contenido y referencias; los nombres efectivos autorizados; los documentos e índices ya confirmados; los snapshots y sus huellas; los permisos, revisiones, auditoría e idempotencia. No cambies las reglas de nombres introducidas por DOC-132.
-> Mantén las plataformas y el escritor existentes. No modifiques workflow/ClassAlmacenamiento.vb ni funciones compartidas congeladas por D-RI-07. Revisa el diagnóstico y las restricciones de almacenamiento del repositorio; si posteriormente se autoriza implementación, ejecuta su verificador de congelamiento antes y después sin modificar el baseline para permitir diferencias. No cambies SII, carga individual ni radicación.
-> Prevención del fallo de ruta
-> Evalúa una raíz exclusiva para las copias de trabajo:
-> <raíz de aplicación>\App_Data\ICWork\<GUID>\<nombre efectivo>Conserva el nombre efectivo que recibe el escritor; no lo sustituyas por un GUID ni recortes el nombre documental. No traslades los originales .bin ni cambies sus referencias históricas.
-> Define:
-> Validación de la ruta completa bajo las reglas efectivas de .NET Framework 4.6.1, antes de reservar un intento. No supongas que una raíz corta en esta instalación garantiza compatibilidad en todas.
-> 
-> Revalidación al materializar la copia, sin abrir una ventana de sustitución entre comprobación y uso.
-> 
-> Aislamiento y pertenencia de cada directorio de trabajo, permisos de la identidad de IIS, protección contra enlaces o puntos de reanálisis y control de espacio.
-> 
-> Responsabilidad y momento de limpieza, distinguiendo copias activas, abandonadas y consumidas. Nunca elimines originales, evidencia o archivos de otra ejecución.
-> 
-> Un error específico de ruta no admitida, compatible con los catálogos cerrados de diagnóstico y sin revelar rutas internas innecesarias al usuario.
-> 
-> No bases la solución únicamente en LongPathsEnabled, en añadir prefijos de ruta extendida ni en cambiar configuraciones globales. Si consideras una alternativa, demuestra su compatibilidad con todos los consumidores del escritor.
-> Recuperación del intento existente
-> Investiga las restricciones actuales para cerrar un intento PREPARADO: lote detenido, expediente con documentos, evidencia ligada a la época del proceso y consolidación que conserva INCIERTO. Las pruebas existentes protegen estas restricciones; identifica qué requisitos deben evolucionar y cuáles deben conservarse.
-> Diseña una operación limitada a intentos cuya ausencia de invocación pueda demostrarse mediante el protocolo. No elimines globalmente los controles para hacer pasar el caso observado.
-> La operación propuesta debe establecer:
-> Lectura y validación completas del diario durable, su orden y su correspondencia con el intento, snapshot, contexto y original.
-> 
-> Ausencia de autorización de invocación y de retorno, junto con la demostración de que todos los caminos al escritor atraviesan la autorización durable.
-> 
-> Exclusión efectiva de ejecutores anteriores. Demuestra que un ejecutor rezagado no puede autorizar ni invocar después del cierre.
-> 
-> Revalidación tras reinicios o despliegues, comprobando identidad física, contenido, longitud, contexto y custodia del original. No ignores ni reemplaces silenciosamente la identidad de época.
-> 
-> Actualización transaccional condicionada por las revisiones y el intento activo, con guardas conservadas hasta el commit, rollback íntegro y auditoría durable.
-> 
-> Idempotencia ante solicitudes repetidas, respuestas perdidas y aparición de un intento posterior.
-> 
-> Conservación de la detención solicitada del lote y de todos los documentos existentes. No invoques el escritor durante la recuperación.
-> 
-> El resultado esperado, únicamente cuando la prueba sea suficiente, es cerrar el intento con EJECUCION_CERRADA_SIN_INVOCACION, liberar su referencia activa y dejar el efecto del archivo en NO_INICIADO. Reutiliza la semántica existente cuando corresponda; documenta cualquier extensión del contrato y su compatibilidad histórica.
-> La ausencia de un documento por nombre, un conteo aislado o un hash coincidente no bastan como prueba. Los intentos AUTORIZADO sin retorno durable requieren un tratamiento distinto y conservador. Si no puedes demostrar una recuperación segura de la evidencia histórica, conserva el bloqueo y describe qué evidencia o procedimiento falta.
-> No propongas desbloquear mediante UPDATE manual, borrar intentos, limpiar flags de detención, renombrar originales o repetir automáticamente el almacenamiento.
-> Consolidación e interfaz
-> Revisa tanto la consolidación focal como la integral. Determina la causa de cada incertidumbre antes de recalcular la raíz; distingue fallos de creación del expediente de estados propagados por sus archivos. No borres incertidumbres de otros intentos ni deduzcas una creación confirmada únicamente porque exista un identificador.
-> La interfaz debe identificar el recurso y la fase realmente bloqueados. Evita atribuir un problema documental a la creación del expediente cuando la evidencia confirme que esta terminó.
-> Define capacidades y motivos calculados por el servidor para las acciones disponibles. Distingue cerrar una reserva sin inicio, cerrar un intento preparado sin invocación y reconciliar un efecto incierto. No reutilices una acción con precondiciones incompatibles.
-> Cerrar un intento no reanuda el lote ni inicia un nuevo guardado. No prometas liberar todo el lote 76 al resolver 20163: verifica las demás causas de bloqueo.
-> PRECONDICIONES DE RUTAS
-> Antes de editar código en una etapa posterior autorizada, inventariar en design.md los archivos exactos, clases, funciones, contratos y consumidores afectados, indicando responsabilidad, capa y condición existente/nuevo. Esta etapa debe entregar ese inventario, sin crear componentes operativos. Registrar explícitamente cualquier archivo VB, ASMX o recurso nuevo en GestionDocumental-Docuarchi.net.vbproj conforme al patrón existente, únicamente cuando se autorice implementación.
-> Mantener las responsabilidades en sus capas: modelos en Modelo/ProduccionDocumental/ImportacionCarpetas/; DTOs en DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb; coordinación en Services/ProduccionDocumental/ImportacionCarpetas/; staging y adaptadores en Infrastructure/ProduccionDocumental/ImportacionCarpetas/; persistencia en Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/; interfaz y cliente en js/gestion/ImportacionCarpetas/. Revisar las entradas existentes webservice/WebServiceImportacionCarpetas.asmx y webservice/WebServiceImportacionCarpetas.asmx.vb y sus parciales. Conservar autorización, contratos y escritor, sin introducir otro endpoint para probar una capa interna.
-> Fuentes prioritarias
-> Verifica las rutas y consumidores actuales antes de diseñar:
-> Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb y sus parciales de recuperación y limpieza.
-> 
-> Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorDocumentoImportacion.ProtocoloV2.vb y el adaptador legacy.
-> 
-> Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.RecuperacionV2.vb.
-> 
-> Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionV2.vb y sus parciales de persistencia y consolidación.
-> 
-> Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionV2.vb, consolidación y reanudación.
-> 
-> Entradas ASMX, contratos y JavaScript que seleccionan el bloqueo y ofrecen acciones de recuperación.
-> 
-> Pruebas de staging V2, persistencia V2, recuperación V2, corrección de nombres, reanudación y diagnóstico.
-> 
-> Especificaciones vigentes de almacenamiento, recuperación, diagnóstico y nombres documentales.
-> 
-> CRITERIOS DE ACEPTACIÓN Y PRUEBAS OBLIGATORIAS
-> Diseña una matriz de pruebas que cubra:
-> Rutas de 259 y 260 caracteres en el runtime objetivo, nombres en el máximo permitido y distintas longitudes de raíz de instalación. El rechazo anticipado no debe crear un intento activo.
-> 
-> Copia con nombre efectivo, contenido y longitud correctos; ausencia de cambios en originales y documentos confirmados.
-> 
-> Permisos insuficientes, espacio agotado, enlaces, sustituciones de directorio y limpieza concurrente.
-> 
-> Fallos antes y después de cada checkpoint; ninguna recuperación puede producir una segunda invocación.
-> 
-> Lote detenido, expediente con documentos previos y conservación de ambas condiciones tras cerrar el intento elegible.
-> 
-> Reinicio de aplicación, ejecutor anterior todavía vivo y original sustituido incluso por otro con los mismos bytes.
-> 
-> Permisos revocados, revisiones desactualizadas, diario incompleto o alterado, pérdida de guardas y rollback durante cada escritura.
-> 
-> Respuesta perdida, repetición de la recuperación e intento posterior, sin modificar el trabajo nuevo.
-> 
-> Incertidumbres ajenas al intento recuperado, consolidación focal e integral y diagnóstico correcto en la interfaz.
-> 
-> Regresión de los flujos AUTORIZADO, retorno observado, recuperación positiva y reglas de nombres de DOC-132.
-> 
-> No cambies expectativas de pruebas únicamente para aceptar menos garantías. No ejecutes E2E autenticado ni carga sin autorización explícita de ambiente y cuentas. No guardes ni imprimas credenciales, cookies o cadenas de conexión. Las consultas de control serán solo SELECT, acotadas y sin efectos.
-> Compilación y contrato de ejecución E2E
-> En una implementación posterior autorizada, compilar con MSBuild y la configuración real de GestionDocumental-Docuarchi.net.vbproj cuando cambie VB o el proyecto; registrar comando, configuración, resultado y advertencias. Para JavaScript modificado ejecutar node --check y las pruebas de comportamiento pertinentes. Mantener salidas de compilación aisladas del IIS activo. El arnés nativo complementa la compilación de la aplicación y no la sustituye. En esta entrega documental la compilación no aplica: registrar la justificación, sin atribuirle resultados de una compilación anterior.
-> La E2E es parte integral del mismo cambio funcional futuro: código, pruebas, validación autorizada y evidencia saneada forman una unidad de entrega. Las tareas de prueba pertenecen a ese cambio, sin posponerlas a otra entrega independiente. Esta exigencia no amplía el alcance documental de la ejecución inicial.
-> Reutilizar exclusivamente la infraestructura existente de tools/e2e: autenticación, configuración, validadores, reporteros, evidencias y utilidades. No crear login, arnés, proyecto Playwright, configuración ni .env paralelos. Extender sus contratos con compatibilidad y pruebas cuando el caso de recursos existentes lo requiera.
-> Antes de autenticar o efectuar operaciones reales, leer AGENTS.md y tools/e2e/AGENT-RUNBOOK.md y obtener autorización explícita de ambiente, cuentas y datos descartables para los ensayos de laboratorio. La intervención posterior sobre 76/10213 exige su alcance propio de recurso existente, nunca una declaración de que el lote es descartable. Ninguna autorización histórica o este prompt concede esas ejecuciones. Usar secretos efímeros; no exponer, imprimir ni persistir credenciales, cookies, tokens o cadenas de conexión. Usar controles solo SELECT y conservar evidencia saneada, con datos de ejecución en ubicaciones excluidas de Git.
-> Cubrir autorización y control de acceso, lectura sin mutación, escrituras autorizadas, concurrencia y regresión relacionada, conforme a la matriz de este documento. Separar el resultado de cada prueba local, integración real y recorrido E2E, con precondiciones, aserciones y efectos enumerados.
-> Respetar los gates de seguridad y no habilitarlos arbitrariamente para probar. No introducir flags o listas de usuarios/grupos como activación de la experiencia moderna. No cerrar la implementación sin validación autorizada y evidencia requerida; registrar bloqueo explícito si falta ambiente, cuenta, recurso o autorización. Los mocks y simulaciones son evidencia local complementaria, no sustituyen una integración real pendiente ni permiten inventar aceptación. La propuesta documental puede completarse con estas ejecuciones futuras expresamente pendientes; no acredita capacidad operativa desplegada.
-> Pruebas existentes que deben reutilizarse
-> Antes de crear otra plataforma, revisa estas piezas y sus límites. Las rutas de la tabla son relativas a la raíz del repositorio. Reutilizar código y protocolos no reutiliza las concesiones, cuentas, IDs ni ventanas de aceptación históricas.
-> Base existente
-> Qué reutilizar
-> Adaptación necesaria para este caso
-> tools/e2e/tests/support/doc111-importacion-carpetas.cjs, createDriver, y tests/doc118-v2-driver.test.cjs 
-> Transporte ASMX, CSRF, contrato cerrado de RecuperarDocumentoV2, correlación de respuestas y ausencia de retry automático. 
-> Añadir un alcance propio para los recursos autorizados y las revisiones recién leídas. Conservar el rechazo de evidencia y rutas aportadas por el cliente. No reutilizar el recorrido REC completo, que puede crear y avanzar otros recursos. 
-> tools/e2e/tests/support/doc118-v2-fault-conductor.cjs y tests/doc118-v2-fault-conductor.test.cjs 
-> Aserciones Q1/PREPARADO: cierre sin invocación e historial idempotente; Q2/AUTORIZADO: bloqueo conservado; Q3/RETORNO_OBSERVADO: confirmación por IDs sin segundo escritor. 
-> El conductor actual exige un recurso NO_INICIADO y genera el fallo mediante un nuevo AvanzarLote. El intento existente necesita una entrada separada que empiece leyendo su evidencia, sin armar un fallo ni almacenar primero. Un resultado local del conductor no acredita integración real: devuelve expresamente integrationPass=false. 
-> tests/ImportacionCarpetasRecuperacionV2BehaviorTests.cs, ImportacionCarpetasStagingV2BehaviorTests.cs, ImportacionCarpetasPersistenciaV2BehaviorTests.cs e ImportacionCarpetasRecuperacionHttpV2BehaviorTests.cs 
-> Guardas nativas, identidad del original, exclusión, CAS, checkpoint, permisos, rollback por escritura/consolidación e idempotencia. 
-> Las pruebas actuales bloquean lote detenido, expediente no vacío y otra época. Agregar escenarios específicos de la extensión propuesta y sus rechazos; conservar las garantías de los caminos anteriores. Las transacciones y consultas simuladas de estas pruebas no equivalen a una integración MySQL ejecutada. 
-> tests/ImportacionCarpetasRepositoryIntegrationTests.cs y ImportacionCarpetasSegmentedRepositoryIntegrationTests.cs 
-> Patrón de integración con repositorio real, observadores de fallos, barreras de concurrencia, presupuestos y controles SELECT. 
-> Cubren principalmente confirmación, preparación y reservas. Extender el patrón a las escrituras de recuperación y consolidación, sobre recursos de laboratorio autorizados. Sus entradas reales pueden mutar mediante el repositorio: no llamarlas sobre el lote 76 como si fueran consultas. 
-> tests/doc120-recuperacion-interfaz.test.cjs y los soportes de navegador DOC-120 
-> Confirmación/cancelación, doble clic, cierre durante respuesta pendiente, pausa conservada, acuse perdido o incompatible y separación entre recuperar y reintentar. 
-> Estos casos usan servicios simulados y CerrarReservaSinInicio; no prueban la recuperación V2 de un intento PREPARADO. Reutilizar el arnés visual y añadir la capacidad/acción correcta y el estado de raíz INCIERTO con creación confirmada. 
-> tests/doc120-diagnostico-bloqueo.test.cjs, tests/doc131-diagnostico-browser.test.cjs, tests/doc131-e2e-reuse.test.cjs y tools/e2e/tests/support/doc131-diagnostico.cjs 
-> Correlación del diagnóstico, reapertura, cursores, sanitización y ausencia de efectos en consultas. 
-> El lector histórico exige fixtures específicos, dos operaciones determinadas y, según versión, un único almacenamiento confirmado; sus snapshots tienen un límite de 1000 filas. Definir lectura focal o paginada con presupuesto explícito para el lote existente, sin ampliar silenciosamente los límites ni fabricar operaciones para satisfacer el fixture. 
-> tools/e2e/tests/support/doc111-importacion-carpetas.cjs, createSelectControls/verifyKnownDocument, y tests/doc132-e2e-reuse.test.cjs 
-> Correlación por IDs de documento/inventario, clasificación, metadatos, nombre efectivo, nombre de listado y control físico RA/DA. 
-> El verificador actual exige exactamente un documento en todo el expediente; assertNoDocuments exige cero. Ambos supuestos son incompatibles con el expediente ya poblado. Diseñar comprobación por los IDs del resultado y conservación de documentos previos, sin inferir identidad por nombre ni relajar el control a un mero conteo. 
-> tests/doc117-runtime-lease.test.cjs, tools/e2e/scripts/support/doc117-runtime-lease.cjs y laboratory-runtime-lease.cjs 
-> Ensayo aislado de activación/restauración, dos respaldos, hashes, guardián por tiempo o muerte del propietario y rechazo de cambios externos. 
-> Acreditan restauración de archivos en laboratorio, no reversión de datos ni compatibilidad de checkpoints después de restaurar un binario. Los manifiestos históricos están ligados a otro alcance y necesitan una propuesta propia antes de tocar IIS. 
-> tests/doc132-reception-laboratory.test.cjs y tools/e2e/scripts/support/doc132-reception-runtime.cjs 
-> Patrón de binding temporal, custodia del candidato y restauración en finally. 
-> Sólo si una prueba de fallos necesita instrumentación. No desplegar el binding histórico ni provocar otra recepción en 10213. El caso de ruta larga debe reproducirse primero con archivos de laboratorio. 
-> No confundas la revinculación de originales seleccionados en el navegador, cubierta por tests/doc120-originales-recuperacion-browser.test.cjs, con recuperar el original .bin retenido y el intento documental del servidor.
-> Escenarios explícitos de integración, E2E y reversión
-> La propuesta debe definir al menos los siguientes recorridos con precondiciones, pasos, aserciones, efectos máximos y evidencia final:
-> Integración de la copia temporal: ejecutar el staging real en un directorio de laboratorio y el runtime objetivo con sus reglas de compatibilidad. Probar el límite de ruta, la validación antes de reservar, el nombre efectivo y la copia íntegra. Un PowerShell moderno que acepte la ruta no demuestra compatibilidad del proceso .NET Framework 4.6.1.
-> 
-> Integración transaccional de recuperación: usar repositorio/MySQL de laboratorio y guardas nativas; inyectar fallos entre escrituras, antes de consolidar y antes de commit. Comprobar atomicidad, ausencia de escritor, conservación de originales y documentos previos y rechazo de un ejecutor rezagado. Mantener separados los resultados con dobles y los resultados con base real.
-> 
-> E2E visual de diagnóstico y cierre: abrir el lote seleccionado, localizar el archivo concreto, mostrar la fase documental y ofrecer únicamente la acción autorizada por el servidor. Probar cancelación, confirmación, doble clic, HTTP 409, respuesta perdida, consulta posterior y reapertura. Cerrar el intento no debe recibir originales, reanudar ni almacenar automáticamente.
-> 
-> E2E de continuidad seleccionada: después del cierre elegible y de una consulta coherente, permitir un guardado explícito del archivo seleccionado si el servidor lo admite y esa operación está autorizada. Comprobar una sola invocación y un solo documento nuevo por sus IDs, con nombres/índices correctos y documentos anteriores intactos. No usar Continuar importación sobre todo el lote para probar un archivo.
-> 
-> Reinicio y evidencia histórica: en laboratorio, crear el checkpoint, reiniciar el proceso y ejercitar la revalidación propuesta. Probar tanto la recuperación permitida como el rechazo por identidad sustituida, evidencia incompleta o ejecutor anterior no excluido. Nunca fabricar estos negativos alterando el original real de 10213.
-> 
-> Reversión técnica del despliegue: ensayar copia del candidato, fallo de activación, restauración desde cada respaldo, muerte del propietario y vencimiento del guardián; verificar bytes/hashes, configuración y accesibilidad esperada. Si el candidato afecta más archivos que la DLL, inventariarlos y cubrirlos también. Después de restaurar, comprobar lectura de estados/checkpoints y compatibilidad del binario anterior.
-> 
-> Reversión y datos ya confirmados: distinguir rollback de una transacción fallida de restaurar una versión de aplicación después de un commit. La reversión de binarios no borra documentos ni deshace la auditoría de una recuperación confirmada. Si el binario anterior no puede interpretar la evidencia nueva, definir el punto a partir del cual no procede el downgrade y la alternativa de recuperación, antes del despliegue.
-> 
-> Aplicación posterior al lote 76 y archivo 10213
-> El lote existente es el destinatario de la corrección operativa, no un recurso descartable para generar fallos. Primero validar la corrección en laboratorio. Para una aceptación real posterior:
-> El modo mutable actual de createDriver exige discardable=true mediante assertAuthorizations. No declares el lote 76 descartable para satisfacer esa guarda. Diseña un modo explícito de intervención sobre recursos existentes, con autorización, operaciones, identidad, revisiones y presupuesto cerrados; reutiliza el transporte y conserva la exigencia de recursos descartables para las suites que generan fallos. Su modo readOnly sigue sin permitir recuperar ni almacenar.
-> Releer ambiente, actor autorizado, pertenencia de lote/raíz/archivo/intento, revisiones, checkpoint, detención y demás causas de incertidumbre. El intento 20163 debe revalidarse: no seleccionarlo únicamente porque aparece en esta nota.
-> 
-> Preparar una ventana propia, con la identidad de la cuenta y los efectos concretos, sin heredar autorizaciones de DOC-118, DOC-131 o DOC-132. Revisar las advertencias vigentes de tools/e2e/AGENT-RUNBOOK.md; no reabrir ventanas consumidas ni reutilizar sus recursos.
-> 
-> Fijar para el cierre: cero perfiles, publicaciones, planes, lotes, expedientes, recepciones, correcciones de nombre/índices y documentos nuevos; como máximo una solicitud de cierre sobre el intento revalidado. El historial puede crecer con la auditoría esperada; los cambios de revisión y consolidación deben estar enumerados y explicados.
-> 
-> Tratar un posible almacenamiento posterior como una decisión separada, después de releer el estado: como máximo una solicitud y un documento nuevo para 10213, únicamente si fue autorizada y el servidor lo permite. No acortar ni corregir su nombre por conveniencia de la prueba.
-> 
-> Capturar huellas antes/después de los originales y de los documentos, índices y archivos ajenos al alcance. Usar consultas focales o paginadas con un presupuesto aprobado; no persistir filas privadas ni evidencia interna completa.
-> 
-> Detenerse ante el primer fallo inesperado o respuesta ambigua, conservar referencias y consultar antes de cualquier nueva operación. No declarar recuperado el lote completo si quedan otras causas de bloqueo.
-> 
-> Corte de revisión local, 7 de diciembre de 2026
-> Se ejecutaron sin acceso a IIS, autenticación ni base operativa los siguientes ocho archivos: tests/doc118-v2-driver.test.cjs, tests/doc118-v2-fault-conductor.test.cjs, tests/doc131-e2e-reuse.test.cjs, tests/doc132-e2e-reuse.test.cjs, tests/doc117-runtime-lease.test.cjs, tests/doc120-e2e-visible.test.cjs, tests/doc120-diagnostico-bloqueo.test.cjs y tests/doc120-recuperacion-interfaz.test.cjs. Resultado: 118 pruebas aprobadas, cero fallos y cero omitidas. Incluyen Chromium con servicios simulados y ensayos de archivos aislados; no acreditan una E2E real ni una corrección aplicada sobre 76/10213.
-> También se ejecutó tests/doc110-perfil-importacion-behavior.test.cjs: 2 pruebas aprobadas, con compilación y ejecución del arnés nativo en .NET Framework, sin conexión ni HTTP. Las comprobaciones de integración real con MySQL y la aceptación E2E sobre IIS permanecen sin ejecutar en esta revisión.
-> DOCUMENTACIÓN TÉCNICA
-> Ubicar y actualizar documentación existente de importación en Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/, sus directorios Diseno/, Exploracion/, Validacion/ y las especificaciones vigentes; evitar documentos paralelos del mismo propósito. Si falta un documento requerido, registrar su ausencia y la ruta propuesta antes de crearlo. Conservar antecedentes y distinguir evidencia histórica de resultados nuevos.
-> En el diseño incluir una tabla de funciones propuestas o afectadas con función, ruta, ubicación, parámetros, responsabilidad y retorno, más sus consumidores y garantías. La documentación final de una implementación autorizada debe reflejar el contrato efectivo, estados, operación, despliegue, reversión y pruebas realmente ejecutadas. Mantener secretos, staging y datos de ejecución en ubicaciones locales excluidas de Git.
-> ENTREGABLE FINAL
-> Entrega:
-> Diagnóstico trazable al código, separando evidencia histórica y comprobaciones nuevas.
-> 
-> Alternativas, decisión arquitectónica recomendada y límites de seguridad de la recuperación.
-> 
-> Requisitos y escenarios OpenSpec, invariantes y transiciones de estado.
-> 
-> Contratos afectados y compatibilidad de evidencia, eventos y snapshots anteriores. No presupongas DDL; justifica cualquier cambio físico y prepara, si fuera necesario, SQL MySQL 5.1 para aplicación manual.
-> 
-> Tareas atómicas con área afectada, trazabilidad, complejidad y verificación, separando prevención, recuperación y presentación.
-> 
-> Matriz de pruebas y criterios de aceptación observables.
-> 
-> Estrategia de despliegue, recuperación y reversión que resuelva el tratamiento de intentos pertenecientes al proceso anterior antes de reiniciar o desplegar.
-> 
-> No presentes la propuesta como una implementación terminada ni como autorización para intervenir el lote. Explica por separado qué evita nuevos fallos y qué permite recuperar los ya existentes.
+DOC-133 formaliza la corrección del prompt 16 revisado. La evidencia histórica y la captura Jira están separadas de este diseño. La autorización actual cubre planificación y documentos. .NET Framework 4.6.1, VB.NET, WebForms/ASMX, JavaScript y MySQL 5.1 se conservan.
 
 ## Goals / Non-Goals
 
-**Goals**
-- Refinar alcance tecnico usando el contexto completo de Jira.
-- Definir decisiones arquitectonicas, riesgos y plan de migracion.
+Prevenir rutas excesivas, cerrar sólo intentos demostrablemente no invocados y presentar acciones precisas por archivo. Se excluyen alteraciones al escritor congelado, traslado de originales, DDL, cambios globales de rutas largas, recuperación por nombre y repetición automática. Las decisiones se identifican con D-01–D-12 y corresponden a RQ-01–RQ-12.
 
-**Non-Goals**
-- Cambios fuera del alcance descrito por el ticket.
+## D-01 — Copia V2 con propietario y ciclo de vida
 
-## Decisions
+Nueva raíz exclusivamente para trabajo V2: App_Data/ICWork/<GUID32>/<nombre efectivo>. El .bin permanece en App_Data/ImportacionCarpetas con su referencia actual; contenido, nombre efectivo y nombre de listado no se transforman. El límite autorizado del nombre sigue siendo el existente.
 
-1. Las decisiones funcionales y tecnicas se completan durante `opsxj:refine`; no se inyectan politicas de otro perfil tecnologico.
+Agregar el puerto interno opcional IAlmacenTrabajoPrivadoImportacion con ValidarRutaTrabajo(contexto,nombre) y AbrirCopiaTrabajo(contexto,stagingRef,nombre) As ICopiaTrabajoImportacion. El objeto expone Ruta, Validar y Dispose. La composición productiva V2 exige el puerto; no se cambia la firma V1 CrearCopiaTrabajo ni se atribuye capacidad nueva a proveedores V1/dobles que no la implementen. Enlazar la copia mediante Using en AlmacenarV2 hasta que escritor y checkpoints hayan terminado, incluso ante excepciones.
 
-## Perfil tecnologico
+Cada GUID tiene un archivo de propiedad/lease abierto sin compartición y se fija su directorio por handle sin FILE_SHARE_DELETE. Crear la copia con CreateNew, hash y Flush existentes. No seguir reparse points ni permitir destinos fuera de la raíz exacta, UNC o volúmenes no acreditados por el proveedor. La identidad de IIS debe poder crear y retirar sus propias copias; ACL heredada se verifica en laboratorio/despliegue, sin otorgar permisos globales desde la aplicación.
 
-- Perfil de revision: legacy-webforms-vb (v1).
-- Alcance: ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual.
-- Este perfil orienta la revision tecnica; no reemplaza los requisitos funcionales ni arquitectonicos del ticket.
+Dispose retira únicamente el archivo exacto y marcador/directorio propios tras terminar la invocación; no usa borrado recursivo indiscriminado. Si el escritor consumió la copia, no la recrea. Un fallo de limpieza se registra como diagnóstico operativo y no cambia el resultado documental ya confirmado. Tras caída, un retiro de huérfano exige adquirir en exclusiva su lease, comprobar identidad/propiedad y antigüedad mínima de 24 horas; no abrir por edad solamente ni barrer carpetas de originales. La primera implementación expone ese retiro mediante el mantenimiento existente o una utilidad local acotada, sin job de borrado periódico nuevo. GUID anterior sin prueba de pertenencia se conserva para inspección.
+
+## D-02 — Preflight antes del claim y error cerrado
+
+Componer el validador del puerto de trabajo en CoordinadorImportacionCarpetas.Documento.vb antes de ReservarIntento, después de resolver el nombre efectivo y de descartar un replay histórico. Calcular la ruta con un componente de 32 caracteres, equivalente al GUID real; comprobar canonización, componente y longitud total bajo el runtime objetivo. Rechazar ruta de archivo >=260 caracteres o directorio >=248 en compatibilidad legacy, además de las restricciones de nombre vigentes. No dar por válida una raíz de instalación porque el caso actual mida 159.
+
+La validación inicial es de ruta/capacidad, sin crear un intento ni prometer permisos o espacio inmutables. AbrirCopiaTrabajo repite contención y validaciones bajo handles y vuelve a verificar espacio/contenido. RUTA_TRABAJO_NO_ADMITIDA es código/motivo cerrado nuevo en servidor y cliente, con explicación pública sin ruta física. Capturar PathTooLongException antes del Catch IOException genérico. Un fallo posterior a PREPARADO se mantiene como evidencia de etapa sin suponer cierre automático; una interrupción de proceso no se convierte en rechazo conocido.
+
+## D-03 — Rama PREPARADO acreditada
+
+Crear una especialización interna RecuperacionPreparadoImportacion sin alterar AbrirGuardiaV2 ni ComprobarAusenciaRecuperacionV2 generales. Despachar a ella sólo cuando está compuesta y el intento satisface su clasificador. Conservar recuperación positiva y guardas V1/V2 generales.
+
+Precondiciones: propietario/empresa/nivel/destino autorizados; lote EN_CURSO aunque tenga detención solicitada; identidad del expediente respaldada por creación confirmada; archivo RECIBIDO con hash/bytes y valores efectivos; intento ALMACENAR/WEB_DOCUMENTO en EN_CURSO, sin fin y referenciado por el archivo; archivo EN_CURSO sin resultado; evidencia y diario canónicos con un INICIAR_ALMACENAMIENTO_V2 correspondiente y cero AUTORIZAR_INVOCACION_DOCUMENTAL, retorno, resultado y cierres anteriores. El token de reclamación, solicitud y hashes se leen del servidor. Diario incoherente, filas faltantes, mezcla V1/V2 o acción documental desconocida deniegan.
+
+La prueba de no invocación combina ese diario completo, el único camino V2 al escritor que exige autorización durable, la retención exclusiva del mismo original y la revalidación transaccional del claim. No exige que el expediente esté vacío y no busca ausencia por nombre. Una pausa solicitada no impide el cierre de control. AUTORIZADO sin retorno nunca entra en esta rama; aunque un conteo sea cero permanece bloqueado.
+
+## D-04 — Revalidación nativa entre épocas
+
+Agregar un puerto específico AbrirGuardiaPreparado sobre IAlmacenStagingRecuperacionPreparadoImportacion. No quitar la comparación de época del puerto V2 general. Aceptar únicamente proveedor NTFS_LOCAL_V2 y mismo NTFS local acreditado; la prueba histórica se obtiene del diario validado, nunca del cliente.
+
+Bajo handles abiertos sin seguir enlaces, abrir el .bin existente con FileShare.None y fijar sus ancestros. Validar ruta, bytes, SHA256 y la identidad nativa exacta (serial de volumen, índice de archivo y fecha de creación) contra IdentidadFisicaHash. Para acreditar la raíz original, recalcular ProveedorRef usando la identidad física actual de esa raíz y la época histórica del checkpoint con el mismo algoritmo/orden de serialización. Debe coincidir con el valor durable; una coincidencia de contenido no sustituye estas dos identidades.
+
+La guardia nueva conserva por separado la prueba histórica acreditada y la observación actual con época actual. No reescribe NodoRef, ProveedorRef, Inicio ni el checkpoint. Su auditoría interna contiene hashes de ambas pruebas y del checkpoint. Un original reemplazado por bytes iguales, volumen/raíz distintos, enlaces, prueba incompleta o plataforma no compatible se deniega.
+
+Un ejecutor V2 vivo conserva el original abierto hasta salir de AlmacenarV2 y hace fallar FileShare.None. Si perdió esa retención antes de autorizar, el cierre CAS invalida su estado/claim; su posterior AutorizarInvocacion debe fallar sin llegar al escritor. Verificar ambos casos con procesos independientes. Una exclusión no demostrada significa CAPACIDAD_NO_DISPONIBLE/OPERACION_EN_CURSO y cero escrituras, nunca una excepción basada en autorización del operador.
+
+## D-05 — Transacción y auditabilidad
+
+Reutilizar RecuperarDocumentoV2(solicitud) para la mutación: sólo loteId, intentoId, revisionLoteEsperada y revisionArchivoEsperada. No añadir rutas, épocas, IDs documentales ni declaraciones de ausencia al request.
+
+Mantener la guarda hasta commit/rollback. En una transacción bloquear en el orden existente lote → raíz → archivo → intento/diario; releer, reautorizar y comparar revisión de lote/archivo, hash de vista, solicitud, token, estado, evidencia y diario. Permitir la pausa pero no cambiar su valor. Actualizar intento RECHAZADO con fin y resultado EJECUCION_CERRADA_SIN_INVOCACION; archivo NO_INICIADO sin resultado documental ni marca activa; incrementar las revisiones correspondientes; consolidar con D-06. DocumentoId/InventarioId permanecen nulos para este cierre. No hay writer ni mutaciones RA/DA documentales.
+
+Agregar en ra_integracion_evento la acción RECUPERAR_PREPARADO_V1 con documento cerrado Version=1: Resultado (forma existente), CheckpointHash, PruebaHistoricaHash, PruebaActualHash, ContextoHash, SnapshotHash, RevisionLoteAnterior y RevisionArchivoAnterior. La fila existente identifica actor, lote, intento y archivo. Los hashes de prueba vinculan las observaciones originales/actuales y su identidad nativa; la prueba completa no viaja a HTTP. Evento y resultado se escriben atómicamente; ningún DDL ni columna nuevos.
+
+Agregar lector de historial específico antes del clasificador de intentos activos. Validar su esquema, vínculo con el inicio original, resultado final y última posición, sin aceptar un evento desconocido como prueba suficiente. Un replay autorizado devuelve el mismo cierre con repeticion=true antes de abrir guardas y sin tocar una reclamación posterior. Las revisiones antiguas no permiten una primera ejecución. Dos cierres concurrentes producen un solo commit; el segundo observa historia coherente o conflicto, nunca doble auditoría. Cada fallo intermedio revierte intento, archivo, lote, evento y consolidación.
+
+## D-06 — Incertidumbre por causas
+
+Extraer un único evaluador puro de causas empleado por consolidación focal e integral. Para levantar incertidumbre propagada exigir creación del expediente confirmada y concordante, ausencia de claim de creación, ausencia de originales/recepciones/archivos inciertos, de intentos activos o inciertos pertinentes, de marcas huérfanas y de identidades/resultados contradictorios. Rechazos técnicos cerrados no equivalen a efecto incierto.
+
+Una raíz INCIERTO o lote PENDIENTE_VERIFICACION no son por sí solos una nueva causa perpetua; tampoco se borran sin explicar su origen. Consultar eventos relevantes de forma acotada e identificar su causa/recurso/intento. Si un marcador previo no puede atribuirse a causas comprobadas y resueltas, conservar incertidumbre y motivo público verificable. No deducir creación por ID no nulo ni borrar intentos históricos. El evento anterior a 20163 en raíz 99 requiere esta revisión: no se promete que el cierre de 10213 baste.
+
+Después de un cierre, otros intentos activos mantienen EN_CURSO; incertidumbre ajena mantiene PENDIENTE_VERIFICACION; sin esas causas y con pausa se obtiene DETENIDO. No ofrecer reanudación hasta que las reglas existentes lo permitan.
+
+## D-07 — Consulta focal operativa
+
+Añadir ConsultarRecuperacionDocumentoV2 al mismo WebServiceImportacionCarpetas.asmx, como consulta de producto para mostrar una acción fundada, no endpoint de pruebas. Request cerrado con los cuatro campos ya usados en recuperación; reusar validadores canónicos de IDs/revisiones. Aplicar sesión, CSRF, permiso y propietario/contexto del recurso. Leer estado/diario por intento con presupuesto focal; no escribir auditoría de negocio, crear directorios, tomar un claim ni invocar original/escritor.
+
+Response cerrado: loteId, raizId, archivoId, intentoId, revisionLote, revisionArchivo, faseObservada, creacionConfirmada, cierreDisponible y motivo. Motivos enumerados: PREPARADO_CANDIDATO, INTENTO_CERRADO, EVIDENCIA_INSUFICIENTE, INVOCACION_AUTORIZADA_SIN_RETORNO, OPERACION_ACTIVA, REVISION_DESACTUALIZADA o CAPACIDAD_NO_DISPONIBLE. PREPARADO_CANDIDATO es elegibilidad de metadatos: la respuesta no garantiza que pueda adquirirse la guarda ni que el permiso siga vigente. Un historial de cierre válido devuelve fase RESULTADO, cierreDisponible=false e INTENTO_CERRADO; una primera solicitud con revisiones antiguas se rechaza con conflicto sin devolver una capacidad favorable.
+
+No cambiar forma/serialización de snapshots ni respuestas focales v1/v2 existentes. Registrar nuevo DTO y operación en catálogos/validadores server, cliente y E2E. La mutación vuelve a verificar absolutamente todas las condiciones y puede denegar tras una consulta favorable.
+
+## D-08 — UI y selección explícita
+
+bloqueoFlujo usa el intento documental activo y evidencia/consulta de creación para escoger la fase; una raíz INCIERTO con creación verificada no se etiqueta automáticamente CREAR_EXPEDIENTE. Cargar elegibilidad al revisar el archivo; no inferirla de IDs o mensajes.
+
+Botón nuevo Cerrar intento sin guardado, con confirmación del alcance/pausa, usa RecuperarDocumentoV2 y mantiene original y documentos anteriores. Cancelar no despacha; doble clic queda deshabilitado; cerrar espera respuesta; acuse ajeno o perdido exige consultar y no reenvía. Tras éxito refrescar lote/archivo/raíz y comunicar que no se confirmó un documento.
+
+Conservar CerrarReservaSinInicio para reservas sin inicio; no redirigirlo a esta rama. Separar tres decisiones: cerrar; reanudar el lote si está permitido; guardar el archivo elegido. Para este recorrido la reanudación usa ReanudarLote sin llamar iniciarCoordinacion, y una acción posterior ALMACENAR despacha sólo el recurso elegido con su revisión vigente. La reanudación general preexistente conserva su comportamiento fuera de este recorrido. Si quedan otras causas, sólo se permite consultar. No modificar automáticamente nombre ni índices de 10213.
+
+## D-09 — Reutilización E2E
+
+Extender el selector existente run-doc111-importacion-carpetas.cjs con --prepared-recovery-window <manifest.json>, excluyente de productores, corrección, recepción y ventanas históricas. Nuevo soporte doc133-preparado.cjs reutiliza openSession, transporte/CSRF, controles SELECT, reporteros y presupuestos existentes.
+
+Modo EXISTING_PREPARED explícito; no falsear discardable=true ni llamar al preparador de fallos Q1 sobre 76. Manifiesto cerrado: ventana/ambiente/cuenta/contexto, lote/raíz/archivo/intento y revisiones revalidados, huellas de candidato/configuración, operaciones y presupuestos concedidos. Extender la autorización del driver con ese modo; conservar el modo descartable anterior sin cambios. La consulta nueva puede usarse en readOnly, recuperar/guardar no.
+
+Cierre real: cero perfiles/publicaciones/planes/lotes/expedientes/recepciones/correcciones/documentos nuevos; como máximo una solicitud de recuperación. Un almacenamiento posterior requiere otra decisión/alcance explícitos, y, si la pausa lo exige, autorización adicional para una ReanudarLote sin coordinación. Nunca reintentar tras transporte ambiguo ni ampliar presupuesto. Para replays, carreras y fallos usar laboratorio con recursos autorizados.
+
+Los snapshots actuales no son utilizables sin adaptación: un control exige exactamente un documento por expediente, otro cero y el historial tiene límite de 1000 filas. Verificar nuevos resultados por DocumentoId/InventarioId y conservar las huellas de hermanos/índices; controles focales o paginados con límite explícito. Sin dumps privados ni búsquedas de ausencia por nombre.
+
+## D-10 — Verificación
+
+La matriz de spec.md incluye ruta 259/260, raíz larga/nombre máximo, aislamiento/limpieza, etapas PREPARADO/AUTORIZADO/RETORNO_OBSERVADO, guardas interproceso, época distinta, objetos reemplazados, pausa/expediente poblado, permisos/CAS, rollback por escritura, replay, incertidumbres ajenas y UI. Las pruebas .NET con SQL/tx dobles se reportan separadas del laboratorio MySQL real y de E2E IIS autenticada.
+
+Reutilizar StagingV2, RecuperacionV2, PersistenciaV2, RecuperacionHttpV2, RepositoryIntegration, SegmentedRepositoryIntegration y suites DOC118/120/131/132. Extender el patrón de inyección de fallos hacia recuperación real; las pruebas previas de confirmación/reserva no acreditan por sí solas rollback de esta operación. El conductor Q1/Q2/Q3 conserva integrationPass=false hasta contar con evidencia real en su host.
+
+El laboratorio debe demostrar especialmente que Q2 sigue bloqueado y Q3 conserva su verificación anterior. Para 76/10213, leer primero las condiciones actuales, preservar los demás recursos y detenerse ante la primera divergencia. La cuenta/ambiente/efectos de una E2E nueva requieren autorización propia tras leer AGENTS.md y el runbook. No se ejecutan en este refinamiento.
+
+## D-11 — Despliegue y retorno
+
+Sin DDL. Publicar backend y cliente con cachés compatibles en ventana autorizada, respaldos y hashes. Pausa y exclusión de solicitudes se acreditan, no se infieren de un contador desconocido. Verificar la identidad/permisos de IIS en ICWork y mantener el lector del nuevo evento antes de intervenir intentos históricos.
+
+Antes de cualquier cierre nuevo, se puede restaurar el conjunto exacto respaldado si el ensayo lo acredita. Tras persistir RECUPERAR_PREPARADO_V1, un binario anterior sin ese lector no es retorno compatible: mantener un paquete de compatibilidad/forward fix y no hacer downgrade destructivo. Ninguna restauración borra documento, evento o checkpoint ni recrea un intento cerrado. Ensayar lectura posterior al retorno tanto antes como después de un cierre, muerte del guardián/propietario y respuesta perdida. Usar leases/respaldos de laboratorio DOC117; no activar sus manifiestos históricos.
+
+## D-12 — Inventario, funciones, compatibilidad y documentación
+
+Antes de implementar registrar cada nuevo archivo en GestionDocumental-Docuarchi.net.vbproj. No tocar workflow/ClassAlmacenamiento.vb ni el baseline congelado. Verificar congelamiento antes/después, compilar la aplicación con MSBuild a salida aislada y comprobar JS mediante node --check; el arnés aislado no sustituye ese build. Conservar V1, codec/snapshot/nombres DOC132 y recuperación positiva.
+
+El manifiesto exige evidencia unit, manual_qa, e2e, build y documentation antes de cerrar. La integración MySQL real se documenta explícitamente dentro de la evidencia de laboratorio/QA y no se reemplaza por el rótulo de una prueba con dobles. No registrar evidencia de esos tipos como ejecutada por completar este refinamiento.
+
+### Archivos nuevos propuestos
+
+| Ruta | Responsabilidad |
+|---|---|
+| Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasTrabajoInterfaces.vb | Puerto y lease de copia de trabajo. |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/RecuperacionPreparadoImportacion.vb | Guardia especializada, prueba/auditoría y codec cerrado v1. |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.Trabajo.vb | Ruta corta, preflight, creación y retiro propios. |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.RecuperacionPreparado.vb | Acreditación NTFS histórica/actual sin cambiar puerto general. |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb | Clasificador, consulta, CAS, historia y evento nuevos. |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionPreparado.vb | Orquestación sin escritor y consulta autorizada. |
+| tools/e2e/tests/support/doc133-preparado.cjs | Recorrido EXISTING_PREPARED sobre la infraestructura compartida. |
+
+Pruebas nuevas propuestas: tests/ImportacionCarpetasTrabajoBehaviorTests.cs, tests/ImportacionCarpetasRecuperacionPreparadoBehaviorTests.cs, tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs y tests/doc133-recuperacion-browser.test.cjs. Se integran en los arneses existentes; sus entradas de laboratorio real permanecen explícitas y no se invocan desde una suite local sin autorización.
+
+### Archivos existentes afectados y funciones
+
+| Función/contrato | Ruta/ubicación | Parámetros | Cambio o retorno |
+|---|---|---|---|
+| ValidarRutaTrabajo / AbrirCopiaTrabajo | Nuevo puerto y parcial Trabajo.vb | contexto, stagingRef, nombre efectivo | Preflight puro y lease propietario; no tocar originales. |
+| AlmacenarArchivoMedido | Services/.../CoordinadorImportacionCarpetas.Documento.vb | loteId, archivoId, revisión, clave | Invocar preflight antes de reservar. |
+| AlmacenarV2 | Infrastructure/.../AdaptadorDocumentoImportacion.ProtocoloV2.vb | contexto, raíz, archivo, snapshot, intento, revisión, persistencia | Using de copia; orden de checkpoints y writer conservados. |
+| Crear | Infrastructure/.../ComposicionDocumentoImportacion.vb | HttpContext | Componer puerto/preflight, sin flags de activación. |
+| AbrirGuardiaPreparado | Nuevo parcial RecuperacionPreparado.vb del staging | contexto y prueba validada del servidor | Guardia exclusiva, prueba histórica más observación actual. |
+| Clasificar / Persistir / LeerHistorialPreparado | Nuevo parcial de repositorio | vista, revisiones y guardia | Cierre transaccional y replay del evento v1. |
+| RecuperarDocumentoV2 | Coordinador.RecuperacionV2.vb y ComposicionReconciliacionImportacion.vb | solicitud existente | Rama preparada especializada; V2 positiva intacta. |
+| ConsultarRecuperacionDocumentoV2 | webservice/WebServiceImportacionCarpetas.asmx.vb y composición existente | request cerrado de recuperación | DTO saneado de elegibilidad; consulta sin mutación. |
+| DTOs de solicitud/respuesta | DTOs/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasDtos.vb | IDs/revisiones y motivos cerrados | Nuevo response; snapshots y respuestas previas intactos. |
+| EvaluarCausasConsolidacion | Coordinador.Consolidacion.vb y repositorio.ConsolidacionFocal.vb | evidencia/causas del recurso | Misma decisión para focal e integral, sin autorreferencia ciega. |
+| bloqueoFlujo / recuperación / reanudación seleccionada | js/gestion/ImportacionCarpetas/ImportacionCarpetas.js y Vista.js | modelo y recurso elegido | Fase correcta, tres decisiones independientes. |
+| send / catálogos | js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js y diagnóstico server | operación, solicitud, respuesta | Nuevas operaciones/motivos sin mensajes privados. |
+| createDriver / selector / controles | tools/e2e/tests/support/doc111-importacion-carpetas.cjs y scripts/run-doc111-importacion-carpetas.cjs | modo y ventana explícitos | Autorización de recurso existente, sin productor paralelo. |
+
+Las rutas abreviadas ... conservan los prefijos completos del inventario y las fuentes de refinement.md; las tareas enumeran las áreas precisas. Actualizar los cinco documentos Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales y las guías existentes de ImportacionCarpetas. La captura Jira se conserva. Los resultados reales se adjuntan saneados con SHA/candidato, comandos, alcance y limitaciones; secretos y ejecución permanecen excluidos de Git.
 
 ## Risks / Trade-offs
 
-- El refinamiento debe identificar compatibilidad, riesgos y limites del modulo afectado antes de iniciar cambios.
+La recuperación histórica puede seguir denegada aunque el diseño sea correcto: identidad previa insuficiente o una incertidumbre anterior no atribuible conservan bloqueo. No se garantiza recuperar 20163 antes de revalidarlo. Un volumen distinto o proveedor no NTFS requiere otro diseño, no una autorización de bypass. El evento nuevo obliga a conservar lector compatible tras su primer commit. La ruta corta no elimina todas las incompatibilidades: una instalación demasiado larga se rechaza anticipadamente. El mantenimiento de huérfanos es conservador y no certifica borrado masivo del staging.
 
-## Migration Plan
+## Delivery boundary
 
-1. Completar y aprobar `refinement.md` antes de marcar tareas de implementacion.
-2. Sincronizar cada decision con design, spec y tasks mediante `opsxj:refine --sync`.
-
-## Open Questions
-
-- TBD
+Este refinamiento entrega decisiones, requisitos y tareas. Los estados checked de planificación no son pruebas de implementación. No cambiar ni validar como ejecutado lo que exige IIS/MySQL/cuentas operativas. La implementación, despliegue y operación se mantienen como tareas sin iniciar, con autorización propia para efectos reales.

@@ -5,7 +5,10 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "manual_qa",
+    "e2e",
+    "build",
+    "documentation"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/01-ResumenTecnico.md",

@@ -1,0 +1,205 @@
+{
+  "version": 1,
+  "issueKey": "DOC-133",
+  "changeName": "doc-133-correcion-rutas-temporales",
+  "reviewedAtUtc": "2026-12-07T17:38:27.106Z",
+  "baseCommit": "b9eb2561dd5130191e1b0566fc1e16060b41f663",
+  "scope": "Refinement and documentation only; no product implementation, IIS, operational SQL or authenticated E2E.",
+  "refinement": {
+    "command": "npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-133 --sync",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "refinement:exists",
+        "status": "PASS",
+        "details": {
+          "path": "openspec/changes/doc-133-correcion-rutas-temporales/refinement.md"
+        }
+      },
+      {
+        "name": "refinement:approved",
+        "status": "PASS"
+      },
+      {
+        "name": "refinement:no_placeholders",
+        "status": "PASS"
+      },
+      {
+        "name": "refinement:decisions",
+        "status": "PASS",
+        "details": {
+          "decisionIds": [
+            "D-01",
+            "D-02",
+            "D-03",
+            "D-04",
+            "D-05",
+            "D-06",
+            "D-07",
+            "D-08",
+            "D-09",
+            "D-10",
+            "D-11",
+            "D-12"
+          ],
+          "malformedDecisionRows": []
+        }
+      },
+      {
+        "name": "refinement:requirements",
+        "status": "PASS",
+        "details": {
+          "requirementIds": [
+            "RQ-01",
+            "RQ-02",
+            "RQ-03",
+            "RQ-04",
+            "RQ-05",
+            "RQ-06",
+            "RQ-07",
+            "RQ-08",
+            "RQ-09",
+            "RQ-10",
+            "RQ-11",
+            "RQ-12"
+          ]
+        }
+      },
+      {
+        "name": "refinement:design:exists",
+        "status": "PASS"
+      },
+      {
+        "name": "refinement:design:decisions",
+        "status": "PASS",
+        "details": {
+          "missingDecisionIds": []
+        }
+      },
+      {
+        "name": "refinement:spec:exists",
+        "status": "PASS"
+      },
+      {
+        "name": "refinement:spec:decisions",
+        "status": "PASS",
+        "details": {
+          "missingDecisionIds": []
+        }
+      },
+      {
+        "name": "refinement:tasks:exists",
+        "status": "PASS"
+      },
+      {
+        "name": "refinement:tasks:decisions",
+        "status": "PASS",
+        "details": {
+          "missingDecisionIds": []
+        }
+      },
+      {
+        "name": "refinement:tasks:origins",
+        "status": "PASS",
+        "details": {
+          "missingOrigins": []
+        }
+      },
+      {
+        "name": "refinement:profile:design:frontend_policy",
+        "status": "PASS",
+        "details": {
+          "technologyProfile": "legacy-webforms-vb",
+          "forbidden": []
+        }
+      },
+      {
+        "name": "refinement:profile:spec:frontend_policy",
+        "status": "PASS",
+        "details": {
+          "technologyProfile": "legacy-webforms-vb",
+          "forbidden": []
+        }
+      },
+      {
+        "name": "refinement:profile:tasks:frontend_policy",
+        "status": "PASS",
+        "details": {
+          "technologyProfile": "legacy-webforms-vb",
+          "forbidden": []
+        }
+      }
+    ]
+  },
+  "openspec": {
+    "command": "openspec.cmd validate doc-133-correcion-rutas-temporales --strict",
+    "status": "PASS",
+    "output": "Change 'doc-133-correcion-rutas-temporales' is valid"
+  },
+  "coverage": {
+    "decisions": 12,
+    "requirements": 12,
+    "scenarios": 50,
+    "tasks": 47,
+    "complexity": {
+      "S": 5,
+      "M": 42,
+      "L": 0
+    },
+    "allDecisionsAndRequirementsMapped": true,
+    "implementationTasksCompleted": 0
+  },
+  "artifactHashes": [
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/proposal.md",
+      "sha256Utf8Lf": "1e3055a047de91e5affab10c7e75df73d47e29faec3933e0907ba7e5edaad9bb"
+    },
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/design.md",
+      "sha256Utf8Lf": "b12f92f57f9a76d8e3461d8b41ddce0c4a7364cd429ec5a908076aa4a9b5d137"
+    },
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/refinement.md",
+      "sha256Utf8Lf": "044454c965deba3b80213bc5818e0fed1edb616f77b5ee3b349ba20d90a7162b"
+    },
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/tasks.md",
+      "sha256Utf8Lf": "656dcdf3e8e9c8e1c9a0db982e86ef327d6f6d48dae6ba79c78b0cdcc89be21e"
+    },
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/opsxj-governance.json",
+      "sha256Utf8Lf": "1dc5a0f7d62ae650df109ab2cc3a53cafb07b714f1688419e113f2d1a9e9c83f"
+    },
+    {
+      "path": "openspec/changes/doc-133-correcion-rutas-temporales/specs/correcion-rutas-temporales/spec.md",
+      "sha256Utf8Lf": "d189abcd69df52fd2e18a57b2839890a47ce397723b9fd8c97b152b26ee0a873"
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/01-ResumenTecnico.md",
+      "sha256Utf8Lf": "178aff0bcf3966b91746bfe77ffb50ad87ec730d6e246a28ac851f5bc7f6faee"
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/02-ImpactoUI.md",
+      "sha256Utf8Lf": "ab1292fc0dd0cee2f691611b9867815e58d0fdcfabd26537c0f5c64ee79887d9"
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/03-ServiciosYReglas.md",
+      "sha256Utf8Lf": "ed113861dc49039333b72c287e49cc52a7ed9717143bfb84c393ef80825e7f39"
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/04-ContratosIntegracion.md",
+      "sha256Utf8Lf": "7e5a5b5b7d573bcc8204a3ad2fb77cb6e16a863fb356c8cdc573654eed223925"
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/05-PruebasEvidencia.md",
+      "sha256Utf8Lf": "1a32746bf7ff71b70c764bfd3deee1072fb1831972b4aae3337c76b2375f9144"
+    }
+  ],
+  "operationalValidation": {
+    "implementation": "NOT_STARTED",
+    "applicationBuild": "NOT_EXECUTED",
+    "mysqlIntegration": "NOT_EXECUTED",
+    "authenticatedE2E": "NOT_EXECUTED",
+    "lot76file10213": "NOT_MODIFIED"
+  }
+}
