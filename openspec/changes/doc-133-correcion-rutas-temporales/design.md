@@ -59,7 +59,9 @@ Extraer un único evaluador puro de causas empleado por consolidación focal e i
 
 Una raíz INCIERTO o lote PENDIENTE_VERIFICACION no son por sí solos una nueva causa perpetua; tampoco se borran sin explicar su origen. Consultar eventos relevantes de forma acotada e identificar su causa/recurso/intento. Si un marcador previo no puede atribuirse a causas comprobadas y resueltas, conservar incertidumbre y motivo público verificable. No deducir creación por ID no nulo ni borrar intentos históricos. El evento anterior a 20163 en raíz 99 requiere esta revisión: no se promete que el cierre de 10213 baste.
 
-Hallazgo de implementación: CONSOLIDAR_ESTADO histórico no siempre identifica la causa/intento de la transición. El cierre especializado ya llama a la consolidación existente, pero la sustitución por el evaluador causal de esta decisión aún no está implementada; tareas 3.1/3.2 permanecen abiertas. No dar por acreditada una causa a partir de un evento genérico ni de su cercanía temporal. Este límite impide certificar continuidad del caso real y aceptación integral.
+Implementación: CONSOLIDAR_ESTADO histórico no siempre identifica la causa/intento y se conserva como antecedente desconocido. CONSOLIDAR_CAUSAS_V1 acredita exclusivamente una nueva propagación con todas sus causas documentales conocidas, creación concordante y ausencia de contradicciones/marcas huérfanas. Vincula contexto, snapshot, plan/huella, recurso/revisión, intentos y hashes de reclamación, resultado inicial e identidad. El codec admite como máximo 128 causas y 131072 caracteres; el lector global admite 128 causas y 256 eventos posteriores, con una fila testigo. Un exceso, actor ajeno, versión/código desconocidos o nueva incertidumbre mantienen bloqueo. No hay DDL ni cambio de snapshots/DTO públicos.
+
+La proyección focal sin antecedente v1 conserva el marcador con el mismo evaluador puro sin cargar el manifiesto o todos los documentos. Una incertidumbre nueva o un antecedente potencial deriva a la evaluación integral y su prueba de creación/resultados; no se deduce creación por un ID no nulo para liberar marcadores. La vía integral persiste únicamente cambios de estados/revisiones y auditoría bajo la transacción existente, preservando pausa. Las transiciones adicionales INCIERTO→PARCIAL/COMPLETADA de raíz y PENDIENTE_VERIFICACION→EN_CURSO de lote pertenecen a agregados acreditados; no cambian las barreras de intento/efecto incierto. La incertidumbre anterior de raíz 99 no queda acreditada por introducir este formato.
 
 Después de un cierre, otros intentos activos mantienen EN_CURSO; incertidumbre ajena mantiene PENDIENTE_VERIFICACION; sin esas causas y con pausa se obtiene DETENIDO. No ofrecer reanudación hasta que las reglas existentes lo permitan.
 
@@ -103,6 +105,8 @@ Sin DDL. Publicar backend y cliente con cachés compatibles en ventana autorizad
 
 Antes de cualquier cierre nuevo, se puede restaurar el conjunto exacto respaldado si el ensayo lo acredita. Tras persistir RECUPERAR_PREPARADO_V1, un binario anterior sin ese lector no es retorno compatible: mantener un paquete de compatibilidad/forward fix y no hacer downgrade destructivo. Ninguna restauración borra documento, evento o checkpoint ni recrea un intento cerrado. Ensayar lectura posterior al retorno tanto antes como después de un cierre, muerte del guardián/propietario y respuesta perdida. Usar leases/respaldos de laboratorio DOC117; no activar sus manifiestos históricos.
 
+La misma restricción aplica a CONSOLIDAR_CAUSAS_V1. La variante de retorno se compila con overlay aislado: conserva ambos lectores y omite sólo la composición PREPARADO especializada. La prueba usa las DLL completas para leer fixtures canónicas antes/después del cierre y liga el resultado a sus hashes. withCompatibleReturn envuelve el lease y al guardián compartidos, verificando el hash original y los respaldos reales antes de restaurar. Debe recibir protocolos observados o posibles registrados antes del efecto; un estado desconocido impide restauración. La instalación real del paquete sigue requiriendo su ventana propia.
+
 ## D-12 — Inventario, funciones, compatibilidad y documentación
 
 Antes de implementar registrar cada nuevo archivo en GestionDocumental-Docuarchi.net.vbproj. No tocar workflow/ClassAlmacenamiento.vb ni el baseline congelado. Verificar congelamiento antes/después, compilar la aplicación con MSBuild a salida aislada y comprobar JS mediante node --check; el arnés aislado no sustituye ese build. Conservar V1, codec/snapshot/nombres DOC132 y recuperación positiva.
@@ -120,6 +124,11 @@ El manifiesto exige evidencia unit, manual_qa, e2e, build y documentation antes 
 | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb | Clasificador, consulta, CAS, historia y evento nuevos. |
 | Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionPreparado.vb | Orquestación sin escritor y consulta autorizada. |
 | tools/e2e/tests/support/doc133-preparado.cjs | Recorrido EXISTING_PREPARED sobre la infraestructura compartida. |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/CausasConsolidacionImportacion.vb | Procedencia causal interna y codec cerrado. |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Causas.vb | Evaluador puro y emisión de procedencia sólo para propagaciones nuevas acreditadas. |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Causas.vb | Lectura acotada, pruebas terminales y auditoría causal en la transacción existente. |
+| tools/e2e/scripts/build-doc133-compatible-return.cjs | Variante MSBuild de retorno; no instala ni certifica por sí sola lectores. |
+| tools/e2e/tests/support/doc133-retorno.cjs | Protección de retorno ligada a respaldos del lease y prueba de lectores. |
 
 Pruebas nuevas propuestas: tests/ImportacionCarpetasTrabajoBehaviorTests.cs, tests/ImportacionCarpetasRecuperacionPreparadoBehaviorTests.cs, tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs y tests/doc133-recuperacion-browser.test.cjs. Se integran en los arneses existentes; sus entradas de laboratorio real permanecen explícitas y no se invocan desde una suite local sin autorización.
 

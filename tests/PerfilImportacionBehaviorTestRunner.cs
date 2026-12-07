@@ -1,6 +1,13 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length>0&&args[0]=="--doc133-readers")return ImportacionCarpetasBehaviorTests.RunReturnReaders(args);
+        if(args.Length==1&&args[0]=="--doc133-integration-guards"){
+            try{ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-causal-only"){
+            try{ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length>0&&args[0]=="--doc133-prepared-child")return ImportacionCarpetasBehaviorTests.RunPreparadoChild(args);
         if(args.Length==1&&args[0]=="--doc133-prepared-only"){
             try{ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
@@ -56,6 +63,8 @@ public static class PerfilImportacionBehaviorTestRunner {
             FuenteImportacionBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunTrabajoPrivado();
             ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();
+            ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();
+            ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();
             ImportacionCarpetasBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             ImportacionCarpetasBehaviorTests.RunIndicesCorreccion();

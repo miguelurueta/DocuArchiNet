@@ -7,7 +7,7 @@ Imports System.Linq
 
 Public Partial Class CoordinadorImportacionCarpetas
     'Calculo puro, sin fuentes, disco, catalogos o efectos. Nunca reconcilia
-    'un INCIERTO ni deduce ausencia de efecto por tiempo o falta de respuesta.
+    'un efecto INCIERTO ni deduce ausencia por tiempo o falta de respuesta.
     Friend Shared Function EvaluarConsolidacion(vista As VistaConsolidacionImportacion) As ConsolidacionImportacion
         Return EvaluarConsolidacionNucleo(vista, False)
     End Function
@@ -78,7 +78,7 @@ Public Partial Class CoordinadorImportacionCarpetas
             Dim elegible = plan.Resultado.UnidadesElegibles.Contains(raiz.ClienteRaizId)
             Dim creada = CreacionConfirmadaConsolidacion(lote, raiz, vista.Intentos)
             If creada Then salida.RaicesConfirmadas += 1UI : progreso = True
-            Dim incierta = raiz.Estado = "INCIERTO" OrElse (raiz.IdentidadExpediente IsNot Nothing AndAlso Not creada) OrElse (raiz.Estado = "CREANDO" AndAlso raiz.IntentoActivoId Is Nothing)
+            Dim incierta = ((raiz.IdentidadExpediente IsNot Nothing OrElse {"EXPEDIENTE_CONFIRMADO", "PARCIAL", "COMPLETADA"}.Contains(raiz.Estado)) AndAlso Not creada) OrElse (raiz.Estado = "CREANDO" AndAlso raiz.IntentoActivoId Is Nothing)
             If propios.Any(Function(a) documentosDuplicados.Contains(a.ArchivoId) OrElse inventariosDuplicados.Contains(a.ArchivoId)) Then incierta = True
             Dim intentosPropios = vista.Intentos.Where(Function(i) i.RaizId = raiz.RaizId).ToList()
             If intentosPropios.Any(Function(i) i.Estado = "INCIERTO") Then incierta = True
@@ -92,6 +92,7 @@ Public Partial Class CoordinadorImportacionCarpetas
             If raiz.IntentoActivoId IsNot Nothing Then
                 salida.HayIntentosActivos = True
                 If Not MarcadorConsolidacion(intentos, raiz.IntentoActivoId, raiz.RaizId, Nothing) Then incierta = True
+                If raiz.Estado <> "CREANDO" AndAlso raiz.Estado <> "INCIERTO" Then incierta = True
             End If
             Dim confirmados = 0, pendientesAutomaticos As Boolean = False, rechazo As Boolean = Not elegible
             For Each archivo In propios
@@ -112,6 +113,7 @@ Public Partial Class CoordinadorImportacionCarpetas
                 If archivo.IntentoActivoId IsNot Nothing Then
                     salida.HayIntentosActivos = True
                     If Not MarcadorConsolidacion(intentos, archivo.IntentoActivoId, raiz.RaizId, archivo.ArchivoId) Then incierta = True
+                    If archivo.EstadoRecepcion <> "RECIBIENDO" AndAlso archivo.EstadoRecepcion <> "INCIERTO" AndAlso archivo.EstadoEfecto <> "EN_CURSO" AndAlso archivo.EstadoEfecto <> "INCIERTO" Then incierta = True
                 End If
                 If archivo.EstadoRecepcion = "RECIBIENDO" OrElse archivo.EstadoEfecto = "EN_CURSO" Then
                     salida.HayIntentosActivos = True
@@ -120,6 +122,8 @@ Public Partial Class CoordinadorImportacionCarpetas
                 If {"RECHAZADO", "CANCELADO"}.Contains(archivo.EstadoRecepcion) OrElse {"RECHAZADO", "CANCELADO"}.Contains(archivo.EstadoEfecto) OrElse ControlArchivoIndependienteImportacion.EsNoDisponible(archivo.Resultado) OrElse Not permitido Then rechazo = True
                 If permitido AndAlso Not RecepcionRegistradaValida(archivo) Then recibidos = False
             Next
+            Dim activaPropia = raiz.IntentoActivoId IsNot Nothing OrElse intentosPropios.Any(Function(i) {"RESERVADO", "EN_CURSO"}.Contains(i.Estado)) OrElse propios.Any(Function(f) f.IntentoActivoId IsNot Nothing OrElse f.EstadoRecepcion = "RECIBIENDO" OrElse f.EstadoEfecto = "EN_CURSO")
+            incierta = EvaluarCausasConsolidacion(vista, "RAIZ", raiz.RaizId, creada, incierta, activaPropia)
             automaticos = automaticos OrElse pendientesAutomaticos
             salida.HayRechazados = salida.HayRechazados OrElse rechazo
             salida.HayIncertidumbre = salida.HayIncertidumbre OrElse incierta
@@ -129,6 +133,8 @@ Public Partial Class CoordinadorImportacionCarpetas
                 If {"CREANDO", "EXPEDIENTE_CONFIRMADO", "PARCIAL"}.Contains(estado) Then estado = "INCIERTO"
             ElseIf creada AndAlso confirmados = propios.Count AndAlso raiz.IntentoActivoId Is Nothing Then
                 estado = "COMPLETADA"
+            ElseIf creada AndAlso estado = "INCIERTO" Then
+                estado = If(confirmados > 0 AndAlso rechazo AndAlso Not pendientesAutomaticos, "PARCIAL", "EXPEDIENTE_CONFIRMADO")
             ElseIf creada AndAlso confirmados > 0 AndAlso rechazo AndAlso Not pendientesAutomaticos AndAlso estado = "EXPEDIENTE_CONFIRMADO" Then
                 estado = "PARCIAL"
             ElseIf Not elegible AndAlso estado = "PENDIENTE" AndAlso raiz.IntentoActivoId Is Nothing Then
@@ -139,7 +145,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Next
         Dim completo = salida.ArchivosConfirmados = lote.TotalArchivos AndAlso salida.Raices.All(Function(r) r.Estado = "COMPLETADA")
         If reanudarDetenido AndAlso MotivoControlLote(lote, salida.HayIntentosActivos, salida.HayIncertidumbre) <> "REANUDACION_DISPONIBLE" Then Throw NoPermitida()
-        If lote.Estado = "PENDIENTE_VERIFICACION" AndAlso Not completo Then salida.HayIncertidumbre = True
+        salida.HayIncertidumbre = EvaluarCausasConsolidacion(vista, "LOTE", lote.LoteId, True, salida.HayIncertidumbre, False)
         If salida.HayIncertidumbre Then
             salida.Estado = "PENDIENTE_VERIFICACION"
         ElseIf salida.HayIntentosActivos Then
@@ -148,8 +154,6 @@ Public Partial Class CoordinadorImportacionCarpetas
             salida.Estado = "COMPLETADO"
         ElseIf Not reanudarDetenido AndAlso (lote.DetencionSolicitada OrElse lote.Estado = "DETENIDO") Then
             salida.Estado = "DETENIDO"
-        ElseIf lote.Estado = "PENDIENTE_VERIFICACION" Then
-            salida.Estado = lote.Estado
         ElseIf progreso AndAlso salida.HayRechazados AndAlso Not automaticos Then
             salida.Estado = "PARCIAL"
         ElseIf Not recuperables AndAlso Not progreso Then

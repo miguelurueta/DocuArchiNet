@@ -3,7 +3,7 @@
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
 - Clasificación: cross_cutting (Transversal).
-- Estado: ruta, guardas, cierre y consulta implementados; consolidación causal pendiente.
+- Estado: ruta, guardas, cierre, consulta y consolidación causal implementados; integración real pendiente.
 
 ## Servicios y reglas
 
@@ -15,7 +15,11 @@ La retención viva excluye recuperación. El ejecutor sin retención debe fallar
 
 D-05 cierra por transacción con guarda hasta commit: intento RECHAZADO y fin; archivo NO_INICIADO sin resultado/claim activo; pausa conservada; evento RECUPERAR_PREPARADO_V1 y consolidación. Fallos revierten íntegramente. Replay autorizado devuelve historia sin tocar un intento posterior. La auditoría v1 vincula prueba histórica/actual, inicio, actor, revisiones y resultado existente; no requiere DDL.
 
-D-06 requiere eliminar autorreferencias sólo cuando la causa anterior está identificada y resuelta. El evaluador común y la lectura causal aún no están implementados. Actualmente se conserva el marcador histórico; un cierre puede dejar el lote pendiente de verificación. Los eventos CONSOLIDAR_ESTADO existentes describen el estado calculado sin una atribución completa del origen, por lo que no autorizan reconstruir causas por cercanía temporal. No se promete que el cierre de 10213 libere raíz 99.
+D-06 usa EvaluarCausasConsolidacion tanto desde la proyección focal ligera como desde la evaluación integral. Un marcador genérico se conserva sin cargar todos los documentos; una incertidumbre nueva o un antecedente causal potencial deriva a la vía integral para acreditar los recursos. Un cierre puede dejar el lote pendiente de verificación. CONSOLIDAR_ESTADO no autoriza reconstruir causas por cercanía temporal; no se promete liberar raíz 99 por cerrar 10213.
+
+CONSOLIDAR_CAUSAS_V1 sólo se produce al propagar una incertidumbre nueva cuyas causas documentales están completas, con creación concordante, sin contradicciones ni marcas huérfanas. Vincula contexto, snapshot, plan/huella, recurso/revisión, intentos y hashes de reclamación, resultado inicial e identidad. No se fabrica una procedencia para marcadores históricos. El lector acepta hasta 128 causas y 256 eventos posteriores; cualquier evento desconocido, nueva incertidumbre o presupuesto agotado conserva bloqueo. La resolución exige resultado confirmado íntegro o cierre sin invocación validado por su lector histórico; un rechazo técnico ajeno no basta.
+
+Con causas acreditadas resueltas, los agregados pueden pasar de INCIERTO a EXPEDIENTE_CONFIRMADO/PARCIAL/COMPLETADA y de PENDIENTE_VERIFICACION a EN_CURSO si hay actividad en otra raíz. Son transiciones de agregados calculados; no habilitan INCIERTO→EN_CURSO de intentos o efectos. Sin actividad/incertidumbre y con pausa se obtiene DETENIDO.
 
 ```mermaid
 flowchart LR

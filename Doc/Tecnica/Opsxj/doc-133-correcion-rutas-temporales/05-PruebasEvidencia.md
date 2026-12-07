@@ -11,6 +11,8 @@ El [spec](../../../../openspec/changes/doc-133-correcion-rutas-temporales/specs/
 
 La [evidencia de refinamiento](06-RefinamientoEvidencia.json) conserva su corte histórico anterior a la implementación. Sus hashes no describen los artefactos modificados actuales. La evidencia de implementación se registra por separado en 07-ImplementacionEvidencia.json. Ninguna contiene secretos ni resultados operativos nuevos del lote.
 
+El corte de 07-ImplementacionEvidencia.json es el commit e2759d8b (37/47). La continuación que implementa consolidación causal y acredita lectores/retorno se registra en 08-ConsolidacionYRetornoEvidencia.json. Cada archivo conserva su corte; no sustituye retrospectivamente la evidencia anterior.
+
 El manifiesto exige unit, manual_qa, e2e, build y documentation. La integración MySQL real debe identificarse dentro de QA de laboratorio. No se registra aceptación e2e/manual_qa con dobles ni se marca el cambio terminado.
 
 | Nivel | Base reutilizada | Resultado exigido después de implementar |
@@ -25,6 +27,10 @@ El manifiesto exige unit, manual_qa, e2e, build y documentation. La integración
 
 Resultados DOC133: ocho casos nativos de trabajo y diecinueve de recuperación; cinco casos HTTP cliente; siete Chromium simulados; nueve protocolos de ventana E2E. El arnés nativo completo pasó sus dos entradas con contratos V1/V2/DOC132. La regresión de protocolos inicial pasó 106 entradas y la de diagnósticos/UI pasó 93; esos grupos comparten pruebas y no se suman como casos únicos.
 
+La continuación agrega veintiún casos causales: origen/revisiones/plan/identidad, pausa, causas de otra raíz, claims contradictorios, proyección focal, presupuesto, codec, lectura SELECT y fallo CAS. La regresión nativa completa pasó junto con esas pruebas. La entrada MySQL sólo ejecutó guardas de autorización/formato, sin abrir conexión; rollback/concurrencia reales siguen sin ejecutar.
+
+Se construyeron DLL completa y variante de retorno en .tmp. La variante conserva lectores y omite únicamente la composición de la especialización PREPARADO. Las DLL compiladas interpretaron fixtures de ambos eventos antes/después del cierre; el lector anterior no interpreta el evento nuevo. La protección de retorno verifica los respaldos reales del lease y sus hashes certificados, bloquea al guardián si son incompatibles o el estado es desconocido y permite retorno compatible/corrección hacia adelante conservando historia sintética. No hubo activación IIS ni restauración de datos reales.
+
 MSBuild Debug/.NET461 pasó con 309 advertencias en .tmp/doc133-build, sin instalar DLL. El ensayo de seis archivos con propietario/guardián independientes y las siete regresiones DOC117 pasaron. El verificador D-RI-07 falla antes y después por workflow/ClassAlmacenamiento.vb modificado previamente en DOC132; su SHA256 se conserva en 54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb. No se cambia baseline ni se transforma ese fallo en PASS.
 
 ## QA/E2E WebForms
@@ -35,4 +41,4 @@ Antes de autenticar leer AGENTS.md y tools/e2e/AGENT-RUNBOOK.md y obtener autori
 
 Para 76/10213, revalidar pertenencia, revisiones, intento y todas las causas de incertidumbre. Un cierre autoriza como máximo una solicitud y cero documentos/recepciones/planes nuevos; la eventual reanudación/almacenamiento requiere otra decisión y presupuesto. Ante resultado ambiguo detener, conservar referencias y consultar. No acortar nombres ni fabricar fallos en ese original.
 
-Clasificar resultados como EJECUTADO_OK, FALLIDO o NO_EJECUTADO con SHA/comando y límites. MySQL real, E2E IIS, despliegue, retorno compatible tras evento y actuaciones sobre 76/10213 permanecen NO_EJECUTADO: faltan sus ventanas propias y completar D-06. La compilación y el ensayo previo al evento no autorizan esas operaciones.
+Clasificar resultados como EJECUTADO_OK, FALLIDO o NO_EJECUTADO con SHA/comando y límites. MySQL real, E2E IIS, despliegue y actuaciones sobre 76/10213 permanecen NO_EJECUTADO: faltan sus ventanas propias. El retorno compatible está acreditado con DLL completas y leases de laboratorio; su instalación/uso real sigue pendiente. Las pruebas locales no autorizan operaciones de ambiente.

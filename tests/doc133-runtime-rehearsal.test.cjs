@@ -32,9 +32,11 @@ else {
  const test=require('node:test'),assert=require('node:assert/strict');
  test('DOC133 full backend/client package restores exact bytes after owner exits, using shared runtime leases',async()=>{
   const dir=fs.mkdtempSync(path.join(root,'.tmp/doc133-runtime-')),live=Object.fromEntries(assets.map(f=>[f,sha(fs.readFileSync(path.join(root,f)))])),entries=[];
+  const buildRoot=path.resolve(root,process.env.DOC133_REHEARSAL_BUILD||'.tmp/doc133-build'),relative=path.relative(path.join(root,'.tmp'),fs.realpathSync(buildRoot));
+  assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative),'Rehearsal build must stay in .tmp');
   for(const [i,asset] of assets.entries()){
    const original=i<2?fs.readFileSync(path.join(root,asset)):cp.execFileSync('git',['show','HEAD:'+asset],{cwd:root,windowsHide:true});
-   const candidate=fs.readFileSync(path.join(root,i<2?'.tmp/doc133-build/'+asset:asset));
+   const candidate=fs.readFileSync(i<2?path.join(buildRoot,asset):path.join(root,asset));
    const entry={runtimeRoot:path.join(dir,'site'),candidatePath:path.join(dir,'candidate',asset),backupPath:path.join(dir,'backup',asset),reserveBackupPath:path.join(dir,'reserve',asset),leaseJournal:path.join(dir,'journal-'+i+'.json'),originalSha256:sha(original),candidateSha256:sha(candidate),maximumRuntimeSeconds:60};
    const target=path.join(entry.runtimeRoot,asset);fs.mkdirSync(path.dirname(target),{recursive:true});fs.mkdirSync(path.dirname(entry.candidatePath),{recursive:true});fs.writeFileSync(target,original,{flag:'wx'});fs.writeFileSync(entry.candidatePath,candidate,{flag:'wx'});entries.push(entry);
   }

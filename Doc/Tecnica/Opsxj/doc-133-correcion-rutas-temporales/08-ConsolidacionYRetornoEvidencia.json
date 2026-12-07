@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "issueKey": "DOC-133",
+  "changeName": "doc-133-correcion-rutas-temporales",
+  "recordedAtUtc": "2026-12-07T21:33:20.979Z",
+  "sourceBaseCommit": "e2759d8b6ee417567e15f13bfd9ae708785e6bc5",
+  "branch": "feature/DOC-133",
+  "status": "LOCAL_IMPLEMENTATION_PARTIAL",
+  "progress": {
+    "total": 47,
+    "complete": 40,
+    "pending": [
+      "7.5",
+      "7.7",
+      "8.3",
+      "8.4",
+      "8.5",
+      "8.6",
+      "9.2"
+    ]
+  },
+  "completedInThisCut": [
+    "3.1",
+    "3.2",
+    "8.2"
+  ],
+  "scope": "Causal provenance/evaluation, bounded repository reads, compiled return reader certification, rollback guard and a gated MySQL integration entry. No operational SQL, authenticated E2E, IIS activation/restart or action on 76/10213.",
+  "validation": [
+    {
+      "command": "node --test --test-concurrency=2 --test-reporter=spec tests/doc110-perfil-importacion-behavior.test.cjs tests/doc133-causal.test.cjs",
+      "status": "EJECUTADO_OK",
+      "entries": 3,
+      "causalNativeCases": 21,
+      "log": ".tmp/doc133-continuation-native.log",
+      "limitations": "SQL/HTTP are doubles. Integration entry guards opened no connection."
+    },
+    {
+      "command": "node --test --test-concurrency=3 --test-reporter=spec tests/doc133-runtime-rehearsal.test.cjs tests/doc133-return-readers.test.cjs tests/doc133-causal.test.cjs tests/doc117-runtime-lease.test.cjs tests/doc132-reception-laboratory.test.cjs tests/doc132-reception-window.test.cjs tests/doc132-reception-continuation.test.cjs tests/doc133-e2e-window.test.cjs",
+      "status": "EJECUTADO_OK",
+      "entries": 54,
+      "log": ".tmp/doc133-continuation-protocols.log",
+      "environment": {
+        "DOC133_REHEARSAL_BUILD": ".tmp/doc133-causal-build",
+        "DOC133_RETURN_BUILD": ".tmp/doc133-compatible-return-final"
+      },
+      "limitations": "Includes overlapping groups; not authenticated E2E or real SQL."
+    },
+    {
+      "command": "MSBuild.exe GestionDocumental-Docuarchi.net.vbproj /t:Build /p:Configuration=Debug /p:UseSharedCompilation=false /p:OutputPath=.tmp/doc133-causal-build/bin/ /p:IntermediateOutputPath=.tmp/doc133-causal-build/obj/",
+      "status": "EJECUTADO_OK",
+      "warnings": 309,
+      "log": ".tmp/doc133-causal-build.log",
+      "dllSha256": "df036095ec6436b063cd9b37a4b67bce1b1ee7988cc6a699a7d620c3854ba820",
+      "deployed": false
+    },
+    {
+      "command": "node tools/e2e/scripts/build-doc133-compatible-return.cjs .tmp/doc133-compatible-return-final",
+      "status": "EJECUTADO_OK",
+      "variant": "Both readers retained; only specialized PREPARADO composition omitted by isolated MSBuild overlay.",
+      "dllSha256": "1b3e55f3d77c48cd044d2b199630b06d9556fdde449bdc2d9647d5c9e7a07d2e",
+      "buildReport": ".tmp/doc133-compatible-return-final/build-result.json",
+      "readerCertification": {
+        "file": ".tmp/doc133-readers-zuErvc/reader-proof.json",
+        "sha256": "7682c0f407d15c7f49290779c06f043a3e4b5271ecbaa272bec9431f8ea74a2b",
+        "result": {
+          "issueKey": "DOC-133",
+          "status": "PASS",
+          "compiledReadersVerified": true,
+          "previousReaderIncompatible": true,
+          "incompatibleRestoreBlocked": true,
+          "compatibleRestoreVerified": true,
+          "forwardFixRetainsHistory": true,
+          "activeDllUnchanged": true,
+          "sql": false,
+          "iis": false,
+          "returnDllSha256": "1b3e55f3d77c48cd044d2b199630b06d9556fdde449bdc2d9647d5c9e7a07d2e",
+          "featureDllSha256": "df036095ec6436b063cd9b37a4b67bce1b1ee7988cc6a699a7d620c3854ba820"
+        }
+      },
+      "deployed": false
+    },
+    {
+      "command": "node --check (6 affected JS/CJS files)",
+      "status": "EJECUTADO_OK"
+    },
+    {
+      "command": "npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-133 --sync",
+      "status": "EJECUTADO_OK",
+      "checks": 15,
+      "log": ".tmp/doc133-causal-refine.log"
+    },
+    {
+      "command": "openspec.cmd validate doc-133-correcion-rutas-temporales --strict",
+      "status": "EJECUTADO_OK"
+    },
+    {
+      "command": "node tools/diagnostico/verify-radicacion-storage-freeze.cjs",
+      "status": "FALLIDO_PREEXISTENTE",
+      "result": {
+        "ok": false,
+        "decision": "D-RI-07",
+        "baseCommit": "95d7c8d377a960e551b62757c21c50d441e205d5",
+        "files": 10,
+        "functions": 24,
+        "failures": [
+          "workflow/ClassAlmacenamiento.vb: archivo protegido modificado.",
+          "workflow/ClassAlmacenamiento.vb:AlmacenamientoDocumentoProduccionDocumental: función o número de sobrecargas modificado."
+        ]
+      },
+      "writerSha256": "54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb",
+      "writerPreviousCommit": "d6fe8b46",
+      "writerChangedInThisCut": false,
+      "baselineUpdated": false
+    }
+  ],
+  "causalLimits": {
+    "maximumCausesPerLoad": 128,
+    "maximumDocumentCharacters": 131072,
+    "maximumSuffixEvents": 256,
+    "lookaheadRows": 1,
+    "unknownOrExceeded": "Keep uncertainty; never infer provenance from proximity or an empty current inventory."
+  },
+  "notExecuted": [
+    {
+      "scope": "Real MySQL rollback/concurrency",
+      "reason": "Entry compiled and pre-connection guards tested; requires own authorized fixture, accounts, environment and consumed host window."
+    },
+    {
+      "scope": "Authenticated IIS E2E and selected continuity",
+      "reason": "No authorized real window executed; existing selector only enables inspection/closure for conserved resources."
+    },
+    {
+      "scope": "Deployment and intervention on 76/99/10213/20163",
+      "reason": "No fresh read/operation scope. All those resources remain unchanged by this work."
+    }
+  ],
+  "historicalEvidence": {
+    "refinement": "06-RefinamientoEvidencia.json",
+    "firstImplementation": "07-ImplementacionEvidencia.json",
+    "previousCutCommit": "e2759d8b",
+    "previousEvidenceSha256": "427fbfd0f359af3c73d86c0cf1170f14bf743cd79cc5d19db5d368077e4a6253"
+  },
+  "sourceHashes": [
+    {
+      "file": "Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/17-doc133-validacion-y-retorno.md",
+      "sha256Utf8Lf": "e23eb3978eec51927eea826fa86f6eb89ac1d2dbddc1b26cbed373de609c8568"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/01-ResumenTecnico.md",
+      "sha256Utf8Lf": "4da1aef46360a718c56758e1707a18d7adb8c7d1011b292de54b1893b2d05d50"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/02-ImpactoUI.md",
+      "sha256Utf8Lf": "ce826abfccf0342f813e605794d1fa4cad4f8c964f8f28d509046cfdd69e9f06"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/03-ServiciosYReglas.md",
+      "sha256Utf8Lf": "7538f769a9b7fe97dd8d4c88cafea2cba951522c79c130fc153cb4a2d2638ede"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/04-ContratosIntegracion.md",
+      "sha256Utf8Lf": "007a3b47b509bea6e34b1f018f50d0e92ccc2f3bb1baf1460f9274b7c56767fd"
+    },
+    {
+      "file": "Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/05-PruebasEvidencia.md",
+      "sha256Utf8Lf": "baa7ae5d3008235eeaa0db7fdf6870047c1ace9718df55e471b161ed148f2bc7"
+    },
+    {
+      "file": "GestionDocumental-Docuarchi.net.vbproj",
+      "sha256Utf8Lf": "7b64aff82eb00e46469d266abd1c00ba22fe57ceca2b95663e0710bb5f6471c3"
+    },
+    {
+      "file": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Causas.vb",
+      "sha256Utf8Lf": "5d256e0e47fb142014ae485005a3691439ee8c6a7e8bb695acdbf56cfa61356f"
+    },
+    {
+      "file": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consolidacion.vb",
+      "sha256Utf8Lf": "4b2e1c5b7125f64910fef692b717861f7301d0938a514b8df7edbdb069d4ec3f"
+    },
+    {
+      "file": "Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ConsolidacionFocal.vb",
+      "sha256Utf8Lf": "19f4748232d46d9336ba30e27e98512e7fec01e01b09f44641402db42a82bb14"
+    },
+    {
+      "file": "Modelo/ProduccionDocumental/ImportacionCarpetas/CausasConsolidacionImportacion.vb",
+      "sha256Utf8Lf": "6a9c694ebac57cd1b944946e4a35623a7359cd61e41d21deb7c8654bc6b5310b"
+    },
+    {
+      "file": "Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasModels.vb",
+      "sha256Utf8Lf": "6a97bd0db7d5c5462ab1475cbb5c6fcb500fb5e27a3916d3300930f9a6f763c4"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Causas.vb",
+      "sha256Utf8Lf": "92be4a2f48536e80d22046bc5eb061b2da550b78d3833eb90547d4a4032435f8"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Consolidacion.vb",
+      "sha256Utf8Lf": "71f9306a613e0f15b7fb078fe9ef7b67a107a89ef044847dbbd8b75eddf8dd58"
+    },
+    {
+      "file": "Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.vb",
+      "sha256Utf8Lf": "3e0dfb4553e1e26666133eba19c7b51ed60962fb5d48d2bbc2dab3775551b03b"
+    },
+    {
+      "file": "openspec/changes/doc-133-correcion-rutas-temporales/design.md",
+      "sha256Utf8Lf": "1c766aee2e3c2492886cfd07cad6df079ff596dfa184be6476553251569e221b"
+    },
+    {
+      "file": "openspec/changes/doc-133-correcion-rutas-temporales/tasks.md",
+      "sha256Utf8Lf": "e81139a4fb2d88f757b6f4bd3c7407b17254324632f07ccc32c62d58e0fc4df5"
+    },
+    {
+      "file": "tests/ImportacionCarpetasBehaviorTests.cs",
+      "sha256Utf8Lf": "e2448246b668fc45f9355dbe5d5e0208e48e5722fc73ed3de7d3a841417edce3"
+    },
+    {
+      "file": "tests/ImportacionCarpetasCausasBehaviorTests.cs",
+      "sha256Utf8Lf": "31e87113b09c773b13ce6de7e10c2d0a2f1be05168b7f815302fbce27596c014"
+    },
+    {
+      "file": "tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs",
+      "sha256Utf8Lf": "eb1e637051d903a579a79509724a52524c480a2301d3f1996898ed87e674fab4"
+    },
+    {
+      "file": "tests/ImportacionCarpetasReturnReaderTests.cs",
+      "sha256Utf8Lf": "eba0d1dd7bedb91a89498c880a2d4050e99e1fe58f762c35716b62a62f2b9615"
+    },
+    {
+      "file": "tests/PerfilImportacionBehaviorTestRunner.cs",
+      "sha256Utf8Lf": "051811178e2bc94f2c5b594f1e59f5026998e802386d98ef4bca7afebb6d1711"
+    },
+    {
+      "file": "tests/doc110-perfil-importacion-behavior.test.cjs",
+      "sha256Utf8Lf": "60ffa3534af0c69dad0ee72360d7677531023270462b8ed1330863c481091428"
+    },
+    {
+      "file": "tests/doc133-causal.test.cjs",
+      "sha256Utf8Lf": "f03f11a0850076dbb839e2c2412c2d24213b711fb00f810ecad3eade2828cc51"
+    },
+    {
+      "file": "tests/doc133-return-readers.test.cjs",
+      "sha256Utf8Lf": "b394fb54f5ceb5d8e255b2f2249d709833f71b0f8ebe1bffea06cf66567ef234"
+    },
+    {
+      "file": "tests/doc133-runtime-rehearsal.test.cjs",
+      "sha256Utf8Lf": "0cad4cf0b688b4368b4a5cc50b6d6908a4512fd013a0d8fdfcaf23f069e71e35"
+    },
+    {
+      "file": "tools/e2e/scripts/build-doc133-compatible-return.cjs",
+      "sha256Utf8Lf": "fe0095f6d87c29671279f8e8162a5ea15238c2048de66de79bebdd365c820813"
+    },
+    {
+      "file": "tools/e2e/scripts/support/laboratory-runtime-lease.cjs",
+      "sha256Utf8Lf": "a1d11fe57db9a540ccfefb4616d783e683044fcd6f24447c6bab19192d96ac5e"
+    },
+    {
+      "file": "tools/e2e/tests/support/doc133-retorno.cjs",
+      "sha256Utf8Lf": "07cc4bc766421061276f60f094bffb78cccb8c077b01fc619deacfba4dc0a1aa"
+    }
+  ]
+}

@@ -1075,9 +1075,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
             }
             var before=CoordinadorImportacionCarpetas.EstadosDimension(dimension.Key);actual.Clear();Check(CoordinadorImportacionCarpetas.EstadosDimension(dimension.Key).SequenceEqual(before),"DOC111 caller mutates private transition schema");
         }
-        foreach(var transition in new[]{new[]{"PLAN","BLOQUEADO","REVISABLE"},new[]{"RECEPCION","RECIBIDO","COMPLETADO"},new[]{"RECEPCION","INCIERTO","RECIBIENDO"},new[]{"EFECTO","INCIERTO","EN_CURSO"},new[]{"EFECTO","ALMACENADO","NO_INICIADO"},new[]{"RAIZ","INCIERTO","CREANDO"},new[]{"RAIZ","EXPEDIENTE_CONFIRMADO","PENDIENTE"},new[]{"INTENTO","INCIERTO","EN_CURSO"},new[]{"INTENTO","RECHAZADO","RESERVADO"},new[]{"LOTE","PENDIENTE_VERIFICACION","EN_CURSO"},new[]{"LOTE","PARCIAL","FALLIDO"}})
+        foreach(var transition in new[]{new[]{"PLAN","BLOQUEADO","REVISABLE"},new[]{"RECEPCION","RECIBIDO","COMPLETADO"},new[]{"RECEPCION","INCIERTO","RECIBIENDO"},new[]{"EFECTO","INCIERTO","EN_CURSO"},new[]{"EFECTO","ALMACENADO","NO_INICIADO"},new[]{"RAIZ","INCIERTO","CREANDO"},new[]{"RAIZ","EXPEDIENTE_CONFIRMADO","PENDIENTE"},new[]{"INTENTO","INCIERTO","EN_CURSO"},new[]{"INTENTO","RECHAZADO","RESERVADO"},new[]{"LOTE","PARCIAL","FALLIDO"}})
             Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.ValidarTransicion(transition[0],transition[1],transition[2]));
         CoordinadorImportacionCarpetas.ValidarTransicion("RECEPCION","INCIERTO","RECIBIDO");CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ","INCIERTO","EXPEDIENTE_CONFIRMADO");
+        // DOC133: los agregados pueden salir de un marcador causal acreditado;
+        // las transiciones del intento/efecto incierto siguen cerradas.
+        CoordinadorImportacionCarpetas.ValidarTransicion("LOTE","PENDIENTE_VERIFICACION","EN_CURSO");CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ","INCIERTO","COMPLETADA");
         Check(!CoordinadorImportacionCarpetas.EsTransicionPermitida("recepcion","PENDIENTE","RECIBIENDO") && !CoordinadorImportacionCarpetas.EsTransicionPermitida("RECEPCION","pendiente","RECIBIENDO"),"DOC111 project Option Compare Text broadens state protocol");
         Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.EstadosDimension("UNKNOWN"));Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.SiguientesPermitidos("RAIZ",null));
         var exposed=CoordinadorImportacionCarpetas.SiguientesPermitidos("INTENTO","INCIERTO");exposed.Add("EN_CURSO");Check(!CoordinadorImportacionCarpetas.EsTransicionPermitida("INTENTO","INCIERTO","EN_CURSO"),"DOC111 client can add a replay transition");

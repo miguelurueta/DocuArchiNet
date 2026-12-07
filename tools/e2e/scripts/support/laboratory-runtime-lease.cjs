@@ -42,7 +42,7 @@ function createRuntimeLease(m,policy,io=fs,alive=isAlive,preserveAcl=copyWindows
   if(current!==m.candidateSha256){save('RESTORE_BLOCKED_EXTERNAL_CHANGE');throw Error(errorPrefix+'EXTERNAL_CHANGE');}
   save('RESTORATION_REQUESTED');replace(copy,m.originalSha256,'restore');check(digest(target)===m.originalSha256,'RESTORATION_NOT_CONFIRMED');return save('RESTORED');
  }
- return{backup,activate,restore,verifyBackup,current:()=>digest(target),arm:owner=>save('GUARD_READY',{guardPid:process.pid,ownerPid:Number(owner)})};
+ return{backup,activate,restore,verifyBackup,current:()=>digest(target),restorationInfo:()=>Object.freeze({originalSha256:m.originalSha256,backupPath:m.backupPath,reserveBackupPath:m.reserveBackupPath}),arm:owner=>save('GUARD_READY',{guardPid:process.pid,ownerPid:Number(owner)})};
 }
 async function watchRuntimeLease(m,owner,lease,options={}){
  const {errorPrefix,readyMarker}=options,alive=options.alive||isAlive,now=options.now||Date.now,delay=options.delay||(ms=>new Promise(resolve=>setTimeout(resolve,ms))),readJournal=options.readJournal||(()=>JSON.parse(fs.readFileSync(m.leaseJournal,'utf8')));

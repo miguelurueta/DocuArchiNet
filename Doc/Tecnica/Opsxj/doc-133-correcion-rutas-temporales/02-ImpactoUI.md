@@ -20,3 +20,5 @@ Recuperar, reanudar y guardar son tres decisiones. En este recorrido ReanudarLot
 Se reutilizó el arnés Chromium DOC120: siete pruebas pasan para fase, consulta/cancelación, cierre/reanudación/guardado seleccionado, rechazo, respuesta perdida, solicitud pendiente, lectura posterior del cierre y teclado/móvil de 390 px. Otro archivo sintético conserva su documento y sólo 10213 recibe ALMACENAR en el recorrido simulado. La selección requiere raíz cargada con la revisión actual antes de ofrecer guardado. Los tres scripts y la página ASPX tienen una nueva versión de caché.
 
 La aceptación real requiere UI/backend concordantes y una ventana autorizada; sigue pendiente. No hubo login ni clic sobre lote 76. Las pruebas no acreditan foco mediante tecnología asistiva ni ejecución contra IIS.
+
+La consolidación causal sólo habilita continuidad cuando existe procedencia acreditada y no quedan causas vigentes. Un antecedente desconocido de otra raíz conserva RESULTADO_INCIERTO y no habilita reanudación. No se añadieron campos a las respuestas existentes ni se cambia la coordinación de usuario por completar D-06.

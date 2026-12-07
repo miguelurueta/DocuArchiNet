@@ -1,13 +1,15 @@
 <!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 # Tareas atómicas DOC-133
 
-Estado de implementación: en curso por la continuación solicitada tras el refinamiento. Se autoriza código y verificación local; despliegue, integración real y efectos operativos requieren sus ventanas propias. S/M expresan complejidad relativa, no duración. Cada tarea tiene un entregable y una verificación principal.
+Estado de implementación: 40/47 tareas verificadas localmente; en curso por la continuación solicitada tras el refinamiento. Se autoriza código y verificación local; despliegue, integración real y efectos operativos requieren sus ventanas propias. S/M expresan complejidad relativa, no duración. Cada tarea tiene un entregable y una verificación principal.
 
 Dependencias: 1 antes de usar copias; 2 antes del cierre; 3 antes de consolidar cierres; 4 antes de UI; 5 depende de 2–4; 6 antes de ejecutar ventanas nuevas; 7 usa las capas correspondientes y precede a 8. Las tareas de build/congelamiento de 9 se ejecutan antes de publicar y su documentación se actualiza durante cada etapa. Laboratorio real, despliegue e intervención conservada requieren autorizaciones distintas y no heredan permisos históricos.
 
 La tarea de continuidad real no autoriza un reproceso si el intento no puede cerrarse o la raíz tiene otras causas. En ese caso registrar la limitación y conservar bloqueo; no modificar expectativas ni darla por completada.
 
 Corte de verificación local 2026-12-07: 37/47 tareas. D-06 (3.1/3.2) continúa pendiente porque el historial genérico no acredita el origen de toda incertidumbre; no se sustituyó por una inferencia. Integración MySQL/E2E y acciones reales (7.5/7.7/8.2–8.6) requieren sus verificaciones y ventanas propias. En 9.2 el build aislado pasa con 309 advertencias, pero el congelamiento falla antes/después por una diferencia preexistente DOC132, con escritor intacto. No hay aceptación integral, despliegue ni cierre de ticket.
+
+Continuación de ese corte: 40/47. Se implementaron 3.1/3.2 mediante procedencia versionada nueva, evaluador común y lectura acotada, conservando los marcadores genéricos. La tarea 8.2 acredita ambos lectores con DLL completas, variante de retorno y guardián compatible en .tmp. La entrada 7.5 está compilada con guardas, sin ejecución MySQL; siguen abiertas 7.5/7.7/8.3–8.6 y 9.2. Este corte no despliega ni revalida recursos operativos. Los hashes de 07 describen exclusivamente el corte anterior; 08 registra la continuación.
 
 
 ## 1. Ruta privada y preflight
@@ -33,8 +35,8 @@ Corte de verificación local 2026-12-07: 37/47 tareas. D-06 (3.1/3.2) continúa 
 
 ## 3. Consolidación causal
 
-- [ ] 3.1 [M] Definir el evaluador puro de incertidumbres vigentes y antecedentes atribuibles. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Consolidacion.vb`. Origen: D-06, RQ-06. Verificación: creación sin prueba o antecedente no explicado conservan incertidumbre.
-- [ ] 3.2 [M] Aplicar el mismo evaluador en consolidación focal e integral. Área/archivos: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ConsolidacionFocal.vb y consolidación integral`. Origen: D-06, RQ-06. Verificación: ambas rutas coinciden para causa resuelta, causa ajena, claim huérfano y pausa conservada.
+- [x] 3.1 [M] Definir el evaluador puro de incertidumbres vigentes y antecedentes atribuibles. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Consolidacion.vb`. Origen: D-06, RQ-06. Verificación: creación sin prueba o antecedente no explicado conservan incertidumbre.
+- [x] 3.2 [M] Aplicar el mismo evaluador en consolidación focal e integral. Área/archivos: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ConsolidacionFocal.vb y consolidación integral`. Origen: D-06, RQ-06. Verificación: ambas rutas coinciden para causa resuelta, causa ajena, claim huérfano y pausa conservada.
 
 ## 4. Consulta y transporte
 
@@ -71,7 +73,7 @@ Corte de verificación local 2026-12-07: 37/47 tareas. D-06 (3.1/3.2) continúa 
 ## 8. Despliegue, retorno y caso conservado
 
 - [x] 8.1 [M] Ensayar activación y restauración completa en directorio aislado. Área/archivos: `patrón tests/doc117-runtime-lease.test.cjs y utilidades runtime existentes`. Origen: D-11, RQ-11. Verificación: respaldos, hashes, caída del propietario y cambio externo satisfacen el contrato de restauración.
-- [ ] 8.2 [M] Acreditar compatibilidad de lectura antes y después del evento v1. Área/archivos: `lector de historial nuevo y paquete de retorno de laboratorio`. Origen: D-11, RQ-11. Verificación: el binario anterior incompatible no se restaura tras un cierre; forward fix conserva datos e historia.
+- [x] 8.2 [M] Acreditar compatibilidad de lectura antes y después del evento v1. Área/archivos: `lector de historial nuevo y paquete de retorno de laboratorio`. Origen: D-11, RQ-11. Verificación: el binario anterior incompatible no se restaura tras un cierre; forward fix conserva datos e historia.
 - [ ] 8.3 [M] Preparar y ejecutar el despliegue sólo en ventana autorizada. Área/archivos: `runbook del módulo, paquete backend/cliente y permisos ICWork`. Origen: D-11, RQ-11. Verificación: hashes/respaldos/caché/ACL y ausencia de mantenimiento acreditan el despliegue, sin afirmar solicitudes cero por un contador desconocido.
 - [ ] 8.4 [M] Revalidar la elegibilidad real de 76/10213 y otras causas por lectura. Área/archivos: `controles SELECT focales de la ventana EXISTING_PREPARED`. Origen: D-11, RQ-11. Verificación: informe saneado identifica intento actual, revisiones y cada causa de raíz 99 antes de proponer efectos.
 - [ ] 8.5 [M] Cerrar el intento real únicamente con ventana operativa propia. Área/archivos: `RecuperarDocumentoV2 para los IDs recién revalidados`. Origen: D-11, RQ-11. Verificación: máximo un cierre, cero recepciones/documentos/planes nuevos y pausa/documentos ajenos conservados, o rechazo explicado sin bypass.
