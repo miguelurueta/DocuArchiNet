@@ -8,11 +8,15 @@ const read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
 function check(v,c){if(!v)throw Error('DOC133_LAB_'+c);}
 function manifest(file){
  const m=read(file),dir=path.dirname(path.resolve(file));
- check(m.version===1&&m.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{32}$/.test(m.fixtureRunId||''),'SCOPE_INVALID');
- check(dir===path.join(ROOT,'.tmp','doc133-lab-'+m.windowId)&&m.runtimeRoot===path.join(dir,'site')&&m.actorRef==='141'&&m.ambitoRef==='2'&&m.preserveResources===true,'SCOPE_INVALID');
+ check([1,2].includes(m.version)&&m.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{32}$/.test(m.fixtureRunId||''),'SCOPE_INVALID');
+ const ownerId=m.version===2?m.runtimeWindowId:m.windowId;
+ check(/^[a-f0-9]{32}$/.test(ownerId||'')&&dir===path.join(ROOT,'.tmp','doc133-lab-'+m.windowId)&&m.runtimeRoot===path.join(ROOT,'.tmp','doc133-lab-'+ownerId,'site')&&m.actorRef==='141'&&m.ambitoRef==='2'&&m.preserveResources===true,'SCOPE_INVALID');
  const port=Number(new URL(m.baseUrl).port);
- check(Number.isInteger(port)&&port>=8133&&port<=8199&&m.siteName==='DOC133Lab-'+m.windowId&&m.poolName===m.siteName&&m.binding==='127.0.0.1:'+port+':localhost'&&m.baseUrl==='http://localhost:'+port+'/GestionDocumental-Docuarchi.net/','IIS_SCOPE_CHANGED');
- check(m.maximumPlans===1&&m.maximumLots===1&&m.maximumExpedients===1&&m.maximumDocuments===2,'BUDGET_CHANGED');
+ check(Number.isInteger(port)&&port>=8133&&port<=8199&&m.siteName==='DOC133Lab-'+ownerId&&m.poolName===m.siteName&&m.binding==='127.0.0.1:'+port+':localhost'&&m.baseUrl==='http://localhost:'+port+'/GestionDocumental-Docuarchi.net/','IIS_SCOPE_CHANGED');
+ if(m.version===2){
+  const ownerDir=path.join(ROOT,'.tmp','doc133-lab-'+ownerId),owner=read(path.join(ownerDir,'laboratory.json'));check(owner.version===1,'OWNER_INVALID');manifest(path.join(ownerDir,'laboratory.json'));
+  require('../../tests/support/doc133-laboratory-continuation.cjs').validate(m,owner,read(path.join(ownerDir,'fixture.json')),read(path.join(ownerDir,'e2e-result.json')),read(path.join(ownerDir,'native-prepare-error.json')));
+ }else check(m.maximumPlans===1&&m.maximumLots===1&&m.maximumExpedients===1&&m.maximumDocuments===2,'BUDGET_CHANGED');
  check(fs.realpathSync(m.runtimeRoot)===m.runtimeRoot,'REPARSE_RUNTIME');return m;
 }
 function maintenance(m,r){
@@ -26,7 +30,7 @@ function load(file){
  const pause=maintenance(m,r);return{m,dir,r,pause,entries:r.entries.map((e,i)=>{
   const expected={runtimeRoot:m.runtimeRoot,candidatePath:path.join(dir,'candidate',assets[i]),backupPath:path.join(dir,'backup',assets[i]),reserveBackupPath:path.join(dir,'reserve',assets[i]),leaseJournal:path.join(dir,'journal-'+i+'.json')};
   check(Object.entries(expected).every(([k,v])=>e[k]===v)&&e.maximumRuntimeSeconds===900&&[e.originalSha256,e.candidateSha256].every(h=>/^[a-f0-9]{64}$/.test(h)),'LEASE_INVALID');
-  let lease=createRuntimeLease(e,{root:dir,target:path.join(m.runtimeRoot,assets[i]),errorPrefix:'DOC133_LAB_',tag:'doc133-lab-'+i});
+  let lease=createRuntimeLease(e,{root:m.version===2?path.join(ROOT,'.tmp'):dir,target:path.join(m.runtimeRoot,assets[i]),errorPrefix:'DOC133_LAB_',tag:'doc133-lab-'+i});
   if(i===0)lease=withCompatibleReturn(lease,proof,()=>read(path.join(dir,'protocols-possible.json')));
   const underlying=lease;lease={...underlying,restore(){pause.begin();try{return underlying.restore();}finally{if(pause.complete('originalSha256'))pause.end();}}};
   return{entry:e,lease};

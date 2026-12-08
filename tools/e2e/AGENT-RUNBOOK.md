@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: lote77 conservado; puente corregido — 2026-12-07 local
+
+e991938a769c4396bc7f4fff430999d2 fue autorizada por «continua» y terminó CONSUMED_STOPPED en PREPARING_FIRST_ATTEMPT:263HTTP/17SELECT/una sesión. Creó135/77/100/expediente718/relación1142, recibió10589/10590 y almacenó/verificó10590 una vez. No repetir productor, recepción ni almacenamiento del hermano. Puente falló por PSObject→String antes de entrar al método nativo; no reservó/inició por esa entrada. Retorno seis archivos/doce respaldos compatible confirmado y secretos liberados; sitio/pool propio detenido, originales/negocio conservados. No actuar76/10213.
+
+Helper PowerShell corregido,75 regresiones PASS sin acreditar integración real. Continuación42bcd03e3e25768e86383d93741ec42b preparada **sin autorización de ejecución** sobre el mismo sitio/pool8134/staging e991. Cero nuevos planes/lotes/expedientes/PDF/recepciones/almacenamientos10590; máximo un documento10589, dos PREPARADO,600HTTP/180SELECT/dos sesiones/15min. Nuevo lease/journals/claims propios; comprobar estado actual por SELECT y hermano físico antes de efectos. Exigir10589 sin intentoALMACENAR/claim/resultado. Primer fallo detiene sin retry; nueva aprobación y credenciales privadas propias antes de ejecutar. [Corte10 y alcance](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/10-Laboratorio77YContinuacion.md). El apartado siguiente conserva el corte09 histórico.
+
 ## DOC133: laboratorio LOCAL separado autorizado — 2026-12-07
 
 Ventana `760e28ad20224c58a8ebcdc32ab0d23f`, cuenta141/empresa2/nivel7. Sitio/pool propio `DOC133Lab-760e28ad20224c58a8ebcdc32ab0d23f`, binding sólo loopback `127.0.0.1:8133:localhost`, aplicación `/GestionDocumental-Docuarchi.net`. Baseline compatible instalado y GET sin autenticación200. No se cambió DefaultAppPool ni el paquete del sitio principal. Recursos nuevos máximos: un plan/lote/expediente, dos PDF de677bytes y dos documentos, todos conservados. No actuar sobre76/10213.

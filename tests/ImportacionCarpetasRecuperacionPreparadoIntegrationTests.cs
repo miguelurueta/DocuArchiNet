@@ -19,6 +19,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public string FixtureRunId {get;set;}
         public string EnvironmentHash {get;set;}
         public string RuntimeRoot {get;set;}
+        public string RuntimeWindowId {get;set;}
         public string LoteId {get;set;}
         public string RaizId {get;set;}
         public string ArchivoId {get;set;}
@@ -35,8 +36,10 @@ public static partial class ImportacionCarpetasBehaviorTests {
       try{
         if(String.IsNullOrEmpty(scope.RuntimeRoot))return false;
         var workspace=Path.GetFullPath(Environment.CurrentDirectory);if(!File.Exists(Path.Combine(workspace,"GestionDocumental-Docuarchi.net.vbproj")))return false;
-        var runtime=Path.GetFullPath(scope.RuntimeRoot);var laboratory=Path.Combine(workspace,".tmp","doc133-lab-"+scope.WindowId,"site");
-        if(runtime!=workspace&&runtime!=laboratory)return false;
+        if(scope.Version==1&&scope.RuntimeWindowId!=null)return false;
+        if(scope.Version==2&&(!Regex.IsMatch(scope.RuntimeWindowId??"",@"\A[a-f0-9]{32}\z")||scope.RuntimeWindowId==scope.WindowId))return false;
+        var runtime=Path.GetFullPath(scope.RuntimeRoot);var laboratory=Path.Combine(workspace,".tmp","doc133-lab-"+(scope.Version==2?scope.RuntimeWindowId:scope.WindowId),"site");
+        if(runtime!=laboratory&&(scope.Version!=1||runtime!=workspace))return false;
         for(var cursor=runtime;cursor!=workspace;cursor=Path.GetDirectoryName(cursor))if(Directory.Exists(cursor)&&(File.GetAttributes(cursor)&FileAttributes.ReparsePoint)!=0)return false;
         return File.Exists(Path.Combine(runtime,"bin","GestionDocumental-Docuarchi.net.dll"));
       }catch{return false;}
@@ -47,7 +50,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     public static Dictionary<string,object> PrepareDoc133Laboratory(bool authorized,string connection,string scopeJson){
       if(!authorized)throw new Exception("DOC133_MYSQL_AUTHORIZATION_REQUIRED");
       Doc133PreparedLabScope s;try{s=PerfilImportacionJson.Leer<Doc133PreparedLabScope>(scopeJson);}catch{throw new Exception("DOC133_MYSQL_SCOPE_INVALID");}
-      if(s==null||s.Version!=1||!s.Discardable||!s.PreserveResources||!Regex.IsMatch(s.WindowId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(s.FixtureRunId??"",@"\A[a-f0-9]{32}\z")||!Doc133RuntimeRoot(s)||s.IntentoId!=null||s.RevisionLote!=0||s.RevisionArchivo!=0)throw new Exception("DOC133_MYSQL_SCOPE_INVALID");
+      if(s==null||(s.Version!=1&&s.Version!=2)||!s.Discardable||!s.PreserveResources||!Regex.IsMatch(s.WindowId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(s.FixtureRunId??"",@"\A[a-f0-9]{32}\z")||!Doc133RuntimeRoot(s)||s.IntentoId!=null||s.RevisionLote!=0||s.RevisionArchivo!=0)throw new Exception("DOC133_MYSQL_SCOPE_INVALID");
       var builder=new MySqlConnectionStringBuilder(connection);builder.Pooling=false;builder.ConnectionTimeout=5;
       var repo=new MySqlImportacionCarpetasRepository(builder.ConnectionString);
       var context=repo.ObtenerContextoLote(new ContextoImportacionCarpetas{UsuarioRef="141",AmbitoRef="2",PuedeImportar=true},s.LoteId);
@@ -76,7 +79,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Doc133PreparedLabScope scope;
         try{scope=PerfilImportacionJson.Leer<Doc133PreparedLabScope>(scopeJson);}catch{throw new Exception("DOC133_MYSQL_SCOPE_INVALID");}
         Func<string,bool> id=v=>v!=null&&Regex.IsMatch(v,@"\A[1-9][0-9]{0,9}\z")&&UInt64.Parse(v)<=UInt32.MaxValue;
-        if(scope==null||scope.Version!=1||!Regex.IsMatch(scope.WindowId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(scope.FixtureRunId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(scope.EnvironmentHash??"",@"\A[a-f0-9]{64}\z")||!scope.Discardable||!scope.PreserveResources||!new[]{scope.LoteId,scope.RaizId,scope.ArchivoId,scope.IntentoId}.All(id)||scope.RevisionLote==0||scope.RevisionArchivo==0||context==null||context.UsuarioRef!="141"||context.AmbitoRef!="2"||context.NivelRef!="7"||!context.PuedeImportar||!Doc133RuntimeRoot(scope))throw new Exception("DOC133_MYSQL_SCOPE_INVALID");
+        if(scope==null||(scope.Version!=1&&scope.Version!=2)||!Regex.IsMatch(scope.WindowId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(scope.FixtureRunId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(scope.EnvironmentHash??"",@"\A[a-f0-9]{64}\z")||!scope.Discardable||!scope.PreserveResources||!new[]{scope.LoteId,scope.RaizId,scope.ArchivoId,scope.IntentoId}.All(id)||scope.RevisionLote==0||scope.RevisionArchivo==0||context==null||context.UsuarioRef!="141"||context.AmbitoRef!="2"||context.NivelRef!="7"||!context.PuedeImportar||!Doc133RuntimeRoot(scope))throw new Exception("DOC133_MYSQL_SCOPE_INVALID");
         MySqlConnectionStringBuilder builder;try{builder=new MySqlConnectionStringBuilder(connection);}catch{throw new Exception("DOC133_MYSQL_CONNECTION_INVALID");}
         if(Doc133TargetHash(builder)!=scope.EnvironmentHash)throw new Exception("DOC133_MYSQL_ENVIRONMENT_CHANGED");
         builder.Pooling=false;builder.ConnectionTimeout=5;connection=builder.ConnectionString;
@@ -123,6 +126,10 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }catch(PerfilImportacionException){throw;}catch{throw new Exception("DOC133_MYSQL_REAL_FAILED_RESULT_UNCERTAIN");}
     }
     public static void RunPreparedIntegrationGuards(){
+        var workspace=Path.GetFullPath(Environment.CurrentDirectory);Check(File.Exists(Path.Combine(workspace,"GestionDocumental-Docuarchi.net.vbproj")),"Integration guard tests require the workspace");
+        var owner=Guid.NewGuid().ToString("N");var runtime=Path.Combine(workspace,".tmp","doc133-lab-"+owner,"site");Directory.CreateDirectory(Path.Combine(runtime,"bin"));File.WriteAllText(Path.Combine(runtime,"bin","GestionDocumental-Docuarchi.net.dll"),"guard path marker; not an assembly");
+        var pathScope=new Doc133PreparedLabScope{Version=2,WindowId=Guid.NewGuid().ToString("N"),RuntimeWindowId=owner,RuntimeRoot=runtime};
+        Check(Doc133RuntimeRoot(pathScope),"Continuation rejected its exact original staging root");pathScope.RuntimeWindowId=Guid.NewGuid().ToString("N");Check(!Doc133RuntimeRoot(pathScope),"Continuation accepted a foreign runtime owner");pathScope.RuntimeWindowId=owner;pathScope.RuntimeRoot=workspace;Check(!Doc133RuntimeRoot(pathScope),"Continuation accepted the main runtime");pathScope.RuntimeRoot=runtime;pathScope.Version=1;Check(!Doc133RuntimeRoot(pathScope),"Legacy scope accepted a foreign runtime owner");
         bool preparationDenied=false;try{PrepareDoc133Laboratory(false,"PRIVATE",null);}catch(Exception e){preparationDenied=e.Message=="DOC133_MYSQL_AUTHORIZATION_REQUIRED";}Check(preparationDenied,"Real laboratory preparation has no authorization guard");
         foreach(var input in new[]{"{}","null"}){preparationDenied=false;try{PrepareDoc133Laboratory(true,"PRIVATE",input);}catch(Exception e){preparationDenied=e.Message=="DOC133_MYSQL_SCOPE_INVALID";}Check(preparationDenied,"Real preparation accepted an unscoped input");}
         bool denied=false;try{RunDoc133PreparedRepositoryIntegration(false,"PRIVATE",null,null);}catch(Exception e){denied=e.Message=="DOC133_MYSQL_AUTHORIZATION_REQUIRED";}Check(denied,"Real integration has no authorization guard");

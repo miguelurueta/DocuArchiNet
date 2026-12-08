@@ -5,7 +5,7 @@ const execute=promisify(cp.execFile),shared=require('./doc111-importacion-carpet
 const {createBudget}=require('./doc131-egresos.cjs'),{queryRows}=require('../../scripts/support/doc32-e2e-odbc.cjs');
 const check=(v,c)=>{if(!v)throw Error('DOC133_LAB_'+c);},read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
-function scopeFor(m,fixture){return{Version:1,WindowId:m.windowId,FixtureRunId:m.fixtureRunId,EnvironmentHash:null,RuntimeRoot:m.runtimeRoot,LoteId:fixture.lotId,RaizId:fixture.rootId,ArchivoId:fixture.files[0],IntentoId:null,RevisionLote:0,RevisionArchivo:0,Discardable:true,PreserveResources:true};}
+function scopeFor(m,fixture){return{Version:m.version,WindowId:m.windowId,...(m.version===2?{RuntimeWindowId:m.runtimeWindowId}:{}),FixtureRunId:m.fixtureRunId,EnvironmentHash:null,RuntimeRoot:m.runtimeRoot,LoteId:fixture.lotId,RaizId:fixture.rootId,ArchivoId:fixture.files[0],IntentoId:null,RevisionLote:0,RevisionArchivo:0,Discardable:true,PreserveResources:true};}
 function recoveryWindow(m,s){return{version:1,issueKey:'DOC-133',kind:'EXISTING_PREPARED',windowId:m.windowId,action:'CLOSE',actorRef:'141',ambitoRef:'2',nivelRef:'7',loteId:s.LoteId,raizId:s.RaizId,archivoId:s.ArchivoId,intentoId:s.IntentoId,revisionLoteEsperada:s.RevisionLote,revisionArchivoEsperada:s.RevisionArchivo,dllSha256:sha(fs.readFileSync(path.join(m.runtimeRoot,runtime.assets[0]))),maximumPages:10};}
 function createUiGate(m,getTarget,onOperation){let armed;
  return{arm(action){check(!armed,'UI_PREVIOUS_ACTION_PENDING');armed=action;},pending:()=>!!armed,allow(request){
@@ -55,22 +55,33 @@ async function runConfigured({browser,environment=process.env}){
  const budget=createBudget(browser,(origin,sql,args)=>queryRows(sql,args,environment,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E'),{maximumSessions:2,maximumSelect:180,assertBrowserRequest:r=>{const u=new URL(r.url());return u.origin===new URL(m.baseUrl).origin?u.pathname.startsWith(new URL(m.baseUrl).pathname):!['localhost','127.0.0.1','docuarchi.local'].includes(u.hostname)&&r.method()==='GET';},allowBrowserMutation:r=>{budget.assertActive();active.assertReady();return ui.allow(r);}});
  const progress=s=>{stage=s;fs.writeFileSync(path.join(dir,'progress.json'),JSON.stringify({stage,windowId:m.windowId,updatedUtc:new Date().toISOString(),budget:budget.snapshot()}));console.log('DOC133_LAB_PROGRESS='+s);};
  const admit=()=>{budget.assertActive();active.assertReady();};
- const makeDriver=()=>{const base=shared.createDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();return fn(...args);} ]));};
+ let controlResumeCount=0;
+ const makeDriver=()=>{const base=shared.createDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();
+  if(m.version===2){
+   const c=m.continuation;check(k!=='receive','CONTINUATION_RECEIPT_FORBIDDEN');
+   if(k==='request'){check(['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2','ReanudarLote'].includes(args[0])&&args[1]?.loteId===c.lotId,'CONTINUATION_OPERATION_FORBIDDEN');if(args[0]==='ReanudarLote'){check(controlResumeCount++===0,'CONTINUATION_RESUME_BUDGET');}}
+   if(k==='pages'||k==='reopen')check(args[0]===c.lotId,'CONTINUATION_LOT_CHANGED');
+  }
+  return fn(...args);} ]));};
  const nativeStep=async step=>{admit();check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
  try{
   const owners=await budget.query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',['141',environment.DOC111_E2E_USER]);
   check(owners.length===1&&String(owners[0].actor)==='141'&&String(owners[0].company)==='2'&&String(owners[0].active)==='1'&&String(owners[0].allowed)==='1','ACCOUNT_CHANGED');
-  const roots=await budget.query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',['DOC120-'+m.fixtureRunId+'-RES','141','2']);check(roots.length===1&&String(roots[0].total)==='0','FIXTURE_ALREADY_PRESENT');
+  const controls=shared.createSelectControls(budget.query);let fixture;
+  if(m.version===2){progress('READ_EXISTING_FIXTURE');const view=await controls.snapshot(m.continuation.lotId);fixture=require('./doc133-laboratory-continuation.cjs').assertView(m,view);}
+  else{const roots=await budget.query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',['DOC120-'+m.fixtureRunId+'-RES','141','2']);check(roots.length===1&&String(roots[0].total)==='0','FIXTURE_ALREADY_PRESENT');}
   progress('ACTIVATING_LAB_PACKAGE');active=await runtime.start(file);
   progress('LOGIN');auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');
   let driver=makeDriver();const references=[];
-  progress('PROVISIONING');const fixture=await shared.prepareFileReservationFixture(driver,profile,shared.readFixture(profile),m.fixtureRunId,(kind,id)=>{references.push({kind,id});fs.appendFileSync(path.join(dir,'references.ndjson'),JSON.stringify({kind,id})+'\n');},async id=>{
+  if(m.version!==2){progress('PROVISIONING');fixture=await shared.prepareFileReservationFixture(driver,profile,shared.readFixture(profile),m.fixtureRunId,(kind,id)=>{references.push({kind,id});fs.appendFileSync(path.join(dir,'references.ndjson'),JSON.stringify({kind,id})+'\n');},async id=>{
    const p=await budget.query('RA','SELECT usuario_ref,ambito_ref,nivel_ref,version_id,estado FROM ra_integracion_plan WHERE plan_id=? LIMIT 2',[id]);check(p.length===1&&String(p[0].usuario_ref)==='141'&&String(p[0].ambito_ref)==='2'&&String(p[0].nivel_ref)==='7'&&String(p[0].version_id)==='38'&&p[0].estado==='REVISABLE','PLAN_CHANGED');
-  });fixture.rootId=references.find(x=>x.kind==='raiz').id;fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify(fixture));
+  });fixture.rootId=references.find(x=>x.kind==='raiz').id;}
+  fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify(fixture));
   grant.doc133Laboratory={issueKey:'DOC-133',windowId:m.windowId,loteId:fixture.lotId,archivoIds:fixture.files};
-  progress('STORING_SIBLING');let rows=await driver.pages(fixture.lotId,'ARCHIVOS');let sibling=rows.find(x=>x.recursoId===fixture.files[1]);
-  const stored=await driver.request('AvanzarLote',{loteId:fixture.lotId,recursoId:sibling.recursoId,fase:'ALMACENAR',revisionEsperada:sibling.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});check(stored.estado==='CONFIRMADO','SIBLING_STORAGE_UNCONFIRMED');
-  const controls=shared.createSelectControls(budget.query),expected={...profile.expectations[0],nombre:'DOC120-'+m.fixtureRunId+'-RES',codigo:'DOC120-'+m.fixtureRunId+'-RES'};
+  let rows;
+  if(m.version!==2){progress('STORING_SIBLING');rows=await driver.pages(fixture.lotId,'ARCHIVOS');let sibling=rows.find(x=>x.recursoId===fixture.files[1]);
+  const stored=await driver.request('AvanzarLote',{loteId:fixture.lotId,recursoId:sibling.recursoId,fase:'ALMACENAR',revisionEsperada:sibling.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});check(stored.estado==='CONFIRMADO','SIBLING_STORAGE_UNCONFIRMED');}
+  const expected={...profile.expectations[0],nombre:'DOC120-'+m.fixtureRunId+'-RES',codigo:'DOC120-'+m.fixtureRunId+'-RES'};
   let view=await controls.snapshot(fixture.lotId),siblingFile=view.files.find(x=>String(x.archivo_id)===fixture.files[1]),siblingResult=JSON.parse(siblingFile.resultado_doc);
   const siblingProof=await controls.verifySelectedDocument(view,fixture.rootId,siblingResult,expected,'DOC111 Ordenes 0008.pdf');
   const saveScope=s=>fs.writeFileSync(path.join(dir,'native-scope.json'),JSON.stringify(s));

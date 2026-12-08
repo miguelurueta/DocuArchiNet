@@ -2,10 +2,16 @@ param([Parameter(Mandatory=$true)][ValidatePattern('^[a-f0-9]{32}$')][string]$Wi
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $directory=Join-Path $workspace ('.tmp/doc133-lab-'+$WindowId)
+. (Join-Path $PSScriptRoot 'support/doc133-native-invocation.ps1')
 $catalog=$null;$builder=$null
 try {
     $manifest=Get-Content -LiteralPath (Join-Path $directory 'laboratory.json') -Raw | ConvertFrom-Json
-    if($manifest.windowId -cne $WindowId -or $manifest.runtimeRoot -cne (Join-Path $directory 'site') -or -not (Test-Path -LiteralPath (Join-Path $directory 'window.claim.json'))){throw 'DOC133_NATIVE_WINDOW_INVALID'}
+    $runtimeOwner=if($manifest.version -eq 2){[string]$manifest.runtimeWindowId}else{$WindowId}
+    if($runtimeOwner -cnotmatch '^[a-f0-9]{32}$' -or $manifest.windowId -cne $WindowId -or $manifest.runtimeRoot -cne (Join-Path $workspace ('.tmp/doc133-lab-'+$runtimeOwner+'/site')) -or -not (Test-Path -LiteralPath (Join-Path $directory 'window.claim.json'))){throw 'DOC133_NATIVE_WINDOW_INVALID'}
+    [string]$scopeText=Get-Content -LiteralPath (Join-Path $directory 'native-scope.json') -Raw
+    $scope=$scopeText | ConvertFrom-Json
+    if($scope.WindowId -cne $WindowId -or $scope.RuntimeRoot -cne $manifest.runtimeRoot -or $scope.Version -ne $manifest.version){throw 'DOC133_NATIVE_SCOPE_CHANGED'}
+    if($manifest.version -eq 2 -and ($runtimeOwner -ceq $WindowId -or $scope.RuntimeWindowId -cne $runtimeOwner -or $scope.LoteId -cne $manifest.continuation.lotId -or $scope.RaizId -cne $manifest.continuation.rootId -or $scope.ArchivoId -cne $manifest.continuation.files[0])){throw 'DOC133_NATIVE_CONTINUATION_CHANGED'}
     if($Step -eq 'PREPARE2'){
         $integration=Get-Content -LiteralPath (Join-Path $directory 'native-integrate-result.json') -Raw | ConvertFrom-Json
         if($integration.status -cne 'PASS' -or $integration.windowId -cne $WindowId){throw 'DOC133_NATIVE_PREVIOUS_PHASE_REQUIRED'}
@@ -31,17 +37,16 @@ try {
     $sha=[Security.Cryptography.SHA256]::Create()
     try {$target=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($builder.Server+'|'+$builder.Database)))).Replace('-','').ToLowerInvariant()} finally {$sha.Dispose()}
     if($target -cne '24cce9f4ae03e1b92b7f0cba1e89f395e9b4434f4c108f5ee571ae9515387b91'){throw 'DOC133_NATIVE_ENVIRONMENT_CHANGED'}
-    $scopeText=Get-Content -LiteralPath (Join-Path $directory 'native-scope.json') -Raw
     Set-Location -LiteralPath $workspace
     if($Step -in @('PREPARE','PREPARE2')) {
-        $result=$type.GetMethod('PrepareDoc133Laboratory').Invoke($null,@($true,$builder.ConnectionString,$scopeText))
+        $result=Invoke-Doc133NativeEntry -HarnessType $type -Entry PrepareDoc133Laboratory -Authorized $true -Connection $builder.ConnectionString -ScopeJson $scopeText
     } else {
         $scope=$scopeText | ConvertFrom-Json
         $repo=New-Object MySqlImportacionCarpetasRepository($builder.ConnectionString)
         $identity=New-Object ContextoImportacionCarpetas
         $identity.UsuarioRef='141';$identity.AmbitoRef='2';$identity.PuedeImportar=$true
         $context=$repo.ObtenerContextoLote($identity,$scope.LoteId)
-        $result=$type.GetMethod('RunDoc133PreparedRepositoryIntegration').Invoke($null,@($true,$builder.ConnectionString,$context,$scopeText))
+        $result=Invoke-Doc133NativeEntry -HarnessType $type -Entry RunDoc133PreparedRepositoryIntegration -Authorized $true -Connection $builder.ConnectionString -Context $context -ScopeJson $scopeText
     }
     $safe=$result | ConvertTo-Json -Depth 12 -Compress
     [IO.File]::WriteAllText((Join-Path $directory ('native-'+$Step.ToLowerInvariant()+'-result.json')),$safe,(New-Object Text.UTF8Encoding($false)))
