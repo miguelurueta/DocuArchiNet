@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture,consult}=require('./support/doc120-importacion-browser.cjs');
+const {locateUiControl}=require('../tools/e2e/tests/support/doc133-laboratory-host.cjs');
 const control=(page,action)=>page.locator('[data-doc111-action="'+action+'"]').filter({visible:true}).first();
 async function setup(page,outcome='success'){
  await page.evaluate(outcome=>{
@@ -77,4 +78,15 @@ test('DOC133 UI: acción de cierre por teclado y ventana móvil sin desbordamien
  assert.equal(await page.locator('.doc111-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth),true);
  await control(page,'cerrar-preparado').focus();await page.keyboard.press('Enter');await control(page,'reanudar-seleccion').waitFor();
  assert.equal((await mutations(page)).length,1);
+}));
+test('DOC133 E2E actor selects the visible action instead of the same action inside closed diagnostics',()=>fixture(async page=>{
+ await setup(page);
+ await control(page,'consultar-cierre-preparado').waitFor();
+ const candidates=await page.locator('[data-doc111-action="consultar-cierre-preparado"]').evaluateAll(bs=>bs.map(b=>({visible:!!b.getClientRects().length,id:b.doc111Value?.id})));
+ assert.ok(candidates.some(b=>!b.visible&&b.id==='10213'));assert.ok(candidates.some(b=>b.visible&&b.id==='10213'));
+ const button=await locateUiControl(page,'consultar-cierre-preparado','10213');
+ assert.equal(await button.isVisible(),true);
+ await button.click({timeout:3000});
+ await page.waitForFunction(()=>calls.some(c=>c.operation==='ConsultarRecuperacionDocumentoV2'));
+ assert.equal((await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarRecuperacionDocumentoV2'))).length,1);
 }));

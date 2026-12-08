@@ -13,6 +13,8 @@ Continuación de ese corte: 40/47. Se implementaron 3.1/3.2 mediante procedencia
 
 Corte11:41/47. La ventana42bcd03e3e25768e86383d93741ec42b acreditó7.5 sobre77/10589/20168: cinco rollbacks reales, un ganador concurrente, historia durable y cero writer, con pausa/hermano/original preservados. La E2E se detuvo antes de reanudar por CSRF no cargado en el driver; se corrigió la inicialización.7.7/8.3–8.6/9.2 siguen abiertas. La siguiente ventana preparada comprueba sólo E2E y no repite la integración20168; conserva77/718/10590, sin actuar76/10213.
 
+Corte 12: 41/47. La ventana 948977790370559cf9254cecfa659fd1 preparó 20169 sin escritor y acreditó pausa, reinicio del pool propio y segunda autenticación. Se detuvo antes de la consulta UI: el actor seleccionó una copia oculta del botón. Corregido el selector, pasan 92 regresiones; 7.7 permanece abierta. La ventana d724b13b522a43f4cbf4032966644d92 está preparada para finalizar el mismo 20169, con una sesión y sin nuevas preparaciones, integración ni productores. Su ejecución necesita autorización propia. Evidencia y límites: `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/12-Reinicio20169YActorVisible.md`.
+
 
 ## 1. Ruta privada y preflight
 

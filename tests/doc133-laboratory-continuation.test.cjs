@@ -37,3 +37,16 @@ test('DOC133 E2E-only continuation accepts only the paused durable negative clos
  assert.equal(continuation.assertView(m,current),fixture);
  for(const alter of [v=>v.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20169'}),v=>v.events[0].accion='CONSOLIDAR_ESTADO',v=>v.attempts[1].estado='EN_CURSO',v=>v.lot.detencion_solicitada=0]){const candidate=clone(current);alter(candidate);assert.throws(()=>continuation.assertView(m,candidate));}
 });
+test('DOC133 already-prepared continuation binds the exact pre-restart preparation and qualified stop',()=>{
+ const source={...manifest,integrationProof:{sourceWindowId:'d'.repeat(32),intentoId:'20168'}},m={...source,windowId:'e'.repeat(32),preparedProof:{sourceWindowId:source.windowId,intentoId:'20169'}};
+ const prepared={status:'PREPARED_PAUSED',writerCalls:0,scope:{Version:2,WindowId:source.windowId,RuntimeWindowId:source.runtimeWindowId,RuntimeRoot:source.runtimeRoot,FixtureRunId:source.fixtureRunId,LoteId:'77',RaizId:'100',ArchivoId:'10589',IntentoId:'20169',RevisionLote:24,RevisionArchivo:7}};
+ const result={status:'STOPPED',windowId:source.windowId,stage:'UI_QUALIFICATION',runtimeRestored:true,budget:{sessions:2},integrationExecutedHere:false,integrationSourceWindowId:source.integrationProof.sourceWindowId};
+ assert.equal(continuation.validatePrepared(m,source,result,prepared),prepared.scope);
+ for(const alter of [x=>x.writerCalls=1,x=>x.scope.IntentoId='20170',x=>x.scope.RuntimeRoot='OTHER_ROOT',x=>x.scope.ArchivoId='10590']){const candidate=clone(prepared);alter(candidate);assert.throws(()=>continuation.validatePrepared(m,source,result,candidate));}
+ assert.throws(()=>continuation.validatePrepared(m,source,{...result,stage:'UI_STORE_SELECTED'},prepared));
+});
+test('DOC133 active existing preparation requires only its exact open attempt and the prior durable closure',()=>{
+ const m={...manifest,integrationProof:{sourceWindowId:'d'.repeat(32),intentoId:'20168'},preparedProof:{sourceWindowId:'e'.repeat(32),intentoId:'20169'}},current=view();current.lot.detencion_solicitada=1;current.lot.estado='DETENIENDO';current.files[0].estado_efecto='EN_CURSO';current.files[0].intento_activo_id='20169';current.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20168',estado:'RECHAZADO',fin_utc:'2026-12-08'},{archivo_id:'10589',fase:'ALMACENAR',intento_id:'20169',estado:'EN_CURSO',fin_utc:null});current.events=[{intento_id:'20168',accion:'RECUPERAR_PREPARADO_V1',codigo:'EJECUCION_CERRADA_SIN_INVOCACION'}];
+ assert.equal(continuation.assertView(m,current),fixture);
+ for(const alter of [v=>v.files[0].intento_activo_id='20170',v=>v.attempts[2].estado='CONFIRMADO',v=>v.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20170'}),v=>v.files[0].estado_efecto='COMPLETADO']){const candidate=clone(current);alter(candidate);assert.throws(()=>continuation.assertView(m,candidate));}
+});

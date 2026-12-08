@@ -32,16 +32,20 @@ async function native(m,step){
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','ComSpec','PATHEXT'].includes(k)));
  try{const r=await execute('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(runtime.ROOT,'tools/e2e/scripts/invoke-doc133-laboratory-native.ps1'),'-WindowId',m.windowId,'-Step',step],{cwd:runtime.ROOT,env,windowsHide:true,timeout:120000,maxBuffer:65536});return JSON.parse(r.stdout.trim());}catch{throw Error('DOC133_LAB_NATIVE_'+step+'_STOPPED');}
 }
+async function locateUiControl(page,action,target){
+ await page.waitForFunction(({action,target})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&!b.disabled&&b.getClientRects().length>0&&getComputedStyle(b).visibility!=='hidden'),{action,target},{timeout:30000});
+ const buttons=page.locator('[data-doc111-action="'+action+'"]').filter({visible:true}),index=await buttons.evaluateAll((bs,t)=>bs.findIndex(b=>b.doc111Value?.id===t&&!b.disabled),target);check(index>=0,'UI_TARGET_MISSING');
+ return buttons.nth(index);
+}
 async function uiAction(page,action,target,{operation,accept=true}={}){
- await page.waitForFunction(({action,target})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&!b.disabled),{action,target},{timeout:30000});
- const buttons=page.locator('[data-doc111-action="'+action+'"]'),index=await buttons.evaluateAll((bs,t)=>bs.findIndex(b=>b.doc111Value?.id===t&&!b.disabled),target);check(index>=0,'UI_TARGET_MISSING');
+ const button=await locateUiControl(page,action,target);
  let confirmed=false;const needsConfirm=['cerrar-preparado','reanudar-seleccion','guardar-seleccion'].includes(action);
  if(needsConfirm)page.once('dialog',async d=>{confirmed=d.type()==='confirm';if(confirmed&&accept)await d.accept();else await d.dismiss();});
- const response=operation?page.waitForResponse(r=>r.url().endsWith('/'+operation)&&r.request().method()==='POST',{timeout:180000}):null;
- await buttons.nth(index).click();
+ const response=operation?page.waitForResponse(r=>r.url().endsWith('/'+operation)&&r.request().method()==='POST',{timeout:180000}).then(value=>({ok:true,value}),()=>({ok:false})):null;
+ try{await button.click({timeout:15000});}catch{throw Error('DOC133_LAB_UI_TARGET_NOT_ACTIONABLE');}
  if(needsConfirm)check(confirmed,'UI_CONFIRMATION_MISSING');
  if(!response)return;
- const r=await response;let body;try{body=await r.json();}catch{throw Error('DOC133_LAB_UI_RESPONSE_INVALID');}body=body.d??body;
+ const observed=await response;check(observed.ok,'UI_RESPONSE_NOT_OBSERVED');const r=observed.value;let body;try{body=await r.json();}catch{throw Error('DOC133_LAB_UI_RESPONSE_INVALID');}body=body.d??body;
  check(r.status()===200&&body.ok===true,'UI_OPERATION_NOT_CONFIRMED');return body.datos;
 }
 async function runConfigured({browser,environment=process.env}){
@@ -61,19 +65,19 @@ async function runConfigured({browser,environment=process.env}){
  fs.writeFileSync(path.join(dir,'window.claim.json'),JSON.stringify({windowId:m.windowId,startedUtc:new Date().toISOString()}),{flag:'wx'});
  let target,active,auth,stage='PRECHECK',result={status:'STOPPED',windowId:m.windowId},failure;const operations=[],started=Date.now();
  const ui=createUiGate(m,()=>target,op=>operations.push(op));
- const budget=createBudget(browser,(origin,sql,args)=>queryRows(sql,args,environment,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E'),{maximumSessions:2,maximumSelect:180,assertBrowserRequest:r=>{const u=new URL(r.url());return u.origin===new URL(m.baseUrl).origin?u.pathname.startsWith(new URL(m.baseUrl).pathname):!['localhost','127.0.0.1','docuarchi.local'].includes(u.hostname)&&r.method()==='GET';},allowBrowserMutation:r=>{budget.assertActive();active.assertReady();return ui.allow(r);}});
+ const budget=createBudget(browser,(origin,sql,args)=>queryRows(sql,args,environment,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E'),{maximumSessions:m.preparedProof?1:2,maximumSelect:180,assertBrowserRequest:r=>{const u=new URL(r.url());return u.origin===new URL(m.baseUrl).origin?u.pathname.startsWith(new URL(m.baseUrl).pathname):!['localhost','127.0.0.1','docuarchi.local'].includes(u.hostname)&&r.method()==='GET';},allowBrowserMutation:r=>{budget.assertActive();active.assertReady();return ui.allow(r);}});
  const progress=s=>{stage=s;fs.writeFileSync(path.join(dir,'progress.json'),JSON.stringify({stage,windowId:m.windowId,updatedUtc:new Date().toISOString(),budget:budget.snapshot()}));console.log('DOC133_LAB_PROGRESS='+s);};
  const admit=()=>{budget.assertActive();active.assertReady();};
  let controlResumeCount=0;
  const makeDriver=async()=>{const base=await createInitializedDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();
   if(m.version===2){
    const c=m.continuation;check(k!=='receive','CONTINUATION_RECEIPT_FORBIDDEN');
-   if(k==='request'){check(['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2','ReanudarLote'].includes(args[0])&&args[1]?.loteId===c.lotId,'CONTINUATION_OPERATION_FORBIDDEN');if(args[0]==='ReanudarLote'){check(controlResumeCount++===0,'CONTINUATION_RESUME_BUDGET');}}
+   if(k==='request'){check(['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2','ReanudarLote'].includes(args[0])&&args[1]?.loteId===c.lotId,'CONTINUATION_OPERATION_FORBIDDEN');if(args[0]==='ReanudarLote'){check(!m.preparedProof&&controlResumeCount++===0,'CONTINUATION_RESUME_BUDGET');}}
    if(k==='pages'||k==='reopen')check(args[0]===c.lotId,'CONTINUATION_LOT_CHANGED');
   }
   return fn(...args);} ]));};
  let httpPreparationCount=0;
- const nativeStep=async step=>{admit();if(m.integrationProof)check(step==='PREPARE'&&httpPreparationCount++===0,'INTEGRATION_REPLAY_FORBIDDEN');check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
+ const nativeStep=async step=>{admit();check(!m.preparedProof,'PREPARATION_REPLAY_FORBIDDEN');if(m.integrationProof)check(step==='PREPARE'&&httpPreparationCount++===0,'INTEGRATION_REPLAY_FORBIDDEN');check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
  try{
   const owners=await budget.query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',['141',environment.DOC111_E2E_USER]);
   check(owners.length===1&&String(owners[0].actor)==='141'&&String(owners[0].company)==='2'&&String(owners[0].active)==='1'&&String(owners[0].allowed)==='1','ACCOUNT_CHANGED');
@@ -98,7 +102,11 @@ async function runConfigured({browser,environment=process.env}){
   let protectedControls,before;
   if(m.integrationProof){
    const proof=read(path.join(runtime.ROOT,'.tmp','doc133-lab-'+m.integrationProof.sourceWindowId,'native-integrate-result.json'));result.integration=proof;result.integrationSourceWindowId=m.integrationProof.sourceWindowId;result.integrationExecutedHere=false;
-   target=await prepareAfterVerifiedIntegration({m,fixture,view,driver,nativeStep,saveScope,progress});saveScope(target);
+   if(m.preparedProof){
+    target=read(path.join(runtime.ROOT,'.tmp','doc133-lab-'+m.preparedProof.sourceWindowId,'native-prepare-result.json')).scope;
+    const selected=view.files.find(f=>String(f.archivo_id)===target.ArchivoId);check(Number(view.lot.revision)===target.RevisionLote&&Number(selected.revision)===target.RevisionArchivo,'PREPARED_REVISIONS_CHANGED');
+    progress('VERIFY_EXISTING_PREPARED');const candidate=await driver.request('ConsultarRecuperacionDocumentoV2',{loteId:target.LoteId,intentoId:target.IntentoId,revisionLoteEsperada:target.RevisionLote,revisionArchivoEsperada:target.RevisionArchivo});check(candidate.loteId===target.LoteId&&candidate.archivoId===target.ArchivoId&&candidate.raizId===target.RaizId&&candidate.intentoId===target.IntentoId&&candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO'&&candidate.motivo==='PREPARADO_CANDIDATO','EXISTING_PREPARED_NOT_ELIGIBLE');result.preparationExecutedHere=false;result.preparationSourceWindowId=m.preparedProof.sourceWindowId;result.restartSourceWindowId=m.preparedProof.sourceWindowId;
+   }else{target=await prepareAfterVerifiedIntegration({m,fixture,view,driver,nativeStep,saveScope,progress});saveScope(target);}
   }else{
   progress('PREPARING_FIRST_ATTEMPT');saveScope(scopeFor(m,fixture));const first=await nativeStep('PREPARE');check(first.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=first.scope;saveScope(target);
   protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
@@ -107,9 +115,10 @@ async function runConfigured({browser,environment=process.env}){
   progress('PREPARING_HTTP_CLOSURE');await driver.request('ReanudarLote',{loteId:fixture.lotId,revisionEsperada:Number(after.lot.revision)});saveScope(scopeFor(m,fixture));const second=await nativeStep('PREPARE2');check(second.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=second.scope;saveScope(target);
   }
   // Close the first session, restart only this own pool, then authenticate again.
-  await auth.context.close();auth=null;progress('RESTARTING_OWN_LAB_POOL');
+  if(!m.preparedProof){await auth.context.close();auth=null;progress('RESTARTING_OWN_LAB_POOL');
   try{await execute(path.join(process.env.windir||'C:\\Windows','system32/inetsrv/appcmd.exe'),['recycle','apppool',m.poolName],{windowsHide:true,timeout:30000});}catch{throw Error('DOC133_LAB_RESTART_UNCONFIRMED');}
-  progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=await makeDriver();await driver.reopen(fixture.lotId);
+  progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=await makeDriver();}
+  await driver.reopen(fixture.lotId);
   protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
   progress('UI_QUALIFICATION');const candidate=await uiAction(auth.page,'consultar-cierre-preparado',target.ArchivoId,{operation:'ConsultarRecuperacionDocumentoV2'});check(candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO','NOT_ELIGIBLE_AFTER_RESTART');
   progress('UI_CANCEL');await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{accept:false});check(operations.length===0,'CANCEL_MUTATED');
@@ -129,4 +138,4 @@ async function runConfigured({browser,environment=process.env}){
  }
  if(failure||result.status!=='PASS')throw Error(result.code||'DOC133_LAB_STOPPED');return result;
 }
-module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration};
+module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration,locateUiControl};
