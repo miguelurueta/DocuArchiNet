@@ -429,7 +429,8 @@ function createSelectControls(query, options = {}) {
       check(listed.SEGUNDO_NOMBRE_DOCUMENTO===listingName,'LISTING_NAME_INVALID');
     }
     if(!selectedOnly)for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
-    return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),documents:1,knownIdsVerified:true};
+    const stableExp=Object.fromEntries(Object.entries(exp).filter(([key])=>!['ORDEN_INDICE','ULTIMA_PAGINA_INDICE'].includes(key.toUpperCase())));
+    return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),selectedDocumentFingerprint:crypto.createHash('sha256').update(JSON.stringify({exp:stableExp,document})).digest('hex'),documents:1,knownIdsVerified:true};
   }
   async function assertNoDocuments(view) {
     const config = json(view.lot.config_doc).Configuracion;

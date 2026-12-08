@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: E2E integrada acreditada; lote 77 COMPLETADO — 2026-12-08 UTC
+
+**42/47; 7.7 completa por cadena de evidencias.** 20db3e5b002db27ed99a25a936978c26 autorizada almacenó únicamente 10589: intento 20170, documento **19277**, inventario **33394**. STOPPED en comparación final porque la huella del hermano incluía ORDEN_INDICE/ULTIMA_PAGINA_INDICE del expediente, incrementados legítimamente por el escritor. Se conserva ese STOPPED; huella adicional corregida sin cambiar producto ni baseline, 115 regresiones PASS.
+
+Control final independiente sólo lectura 4eb506286a2bc0d52e51a508e46dbc42 PASS: 23 SELECT, cero HTTP/sesiones de aplicación/mutaciones; lote 77 COMPLETADO/raíz 100 COMPLETADA, ambos archivos completos, cierres durables 20168/20169, físico e índices por IDs de A 19277/33394 y B **19276/33393** verificados. Intentos previos, historia, original y hermano conservados. Retorno compatible 6/12 verificado; credenciales liberadas, sitio/pool propio detenido. **No repetir guardado/recepción/cierre/reanudación de 77/10589 ni ninguna ventana consumida.** Los apartados inferiores son históricos. [Corte 14, cadena y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/14-E2EIntegradaYDocumento19277.md).
+
+Pendientes 8.3–8.6/9.2: despliegue principal, lectura e intervención 76/10213/raíz 99 con alcances propios y congelamiento preexistente DOC132. No cambiar baseline para ocultar el fallo ni inferir autorización operativa del laboratorio.
+
 ## DOC133: cierre HTTP 20169 confirmado; sólo falta guardado elegido — 2026-12-08 UTC
 
 d724b13b522a43f4cbf4032966644d92 autorizada y consumida: consulta UI, cancelar sin efecto y cierre 20169 sin invocación PASS; SELECT posterior conserva pausa, original y recursos protegidos. Reanudar UI respondió correctamente. STOPPED antes de enviar AvanzarLote: el actor comparaba `estadoEfecto`, pero el DTO público usa `estado`. Código RESUME_STORED_AUTOMATICALLY no demuestra almacenamiento automático; requiere lectura durable nueva. 352 HTTP/50 SELECT/una sesión. Retorno compatible 6/12, secretos liberados y sitio/pool propio detenido. No repetir cierre/reanudación/preparación de prueba ni d724. [Corte 13](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/13-Cierre20169YGuardadoPendiente.md).

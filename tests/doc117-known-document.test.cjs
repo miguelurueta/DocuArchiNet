@@ -11,7 +11,7 @@ function fixture(failure,listingName,nombre='LOCAL',options={}){
   if(sql.startsWith('SELECT lote_id,')&&sql.includes('FROM ra_integracion_lote'))return[view.lot];if(sql.startsWith('SELECT raiz_id,'))return view.roots;if(sql.startsWith('SELECT f.archivo_id,'))return view.files;if(sql.startsWith('SELECT intento_id,'))return view.attempts;if(sql.startsWith('SELECT evento_id,'))return[];
   if(sql.includes('SELECT NOMBRE FROM system1'))return[{NOMBRE:'synthetic_cabinet'}];
   if(sql.includes('Nombre_Tipo_ciclo_archivo'))return[{id:'1',nombre:'Archivo Gestión'}];
-  if(sql.includes('SELECT e.*'))return[{nivel:'7',ID_USUARIO_GESTION:'141',ID_EMPRESA_EXPEDIENTE:'2',CODIGO_UNICO:'LOCAL',ALEAS_EXPEDIENTE:failure==='alias-as-name'?nombre:'LOCAL',TEMA_EXPEDIENTE:nombre,Id_tipos_ciclo_archivo:1,NOMBRE_CICLO_ARCHIVO:'Archivo Gestión'}];
+  if(sql.includes('SELECT e.*'))return[{nivel:'7',ID_USUARIO_GESTION:'141',ID_EMPRESA_EXPEDIENTE:'2',CODIGO_UNICO:'LOCAL',ALEAS_EXPEDIENTE:failure==='alias-as-name'?nombre:'LOCAL',TEMA_EXPEDIENTE:nombre,Id_tipos_ciclo_archivo:1,NOMBRE_CICLO_ARCHIVO:'Archivo Gestión',...options.expeditionExtra}];
   if(sql.includes('FROM ra_tipo_documento'))return[{id:'3'}];if(sql.includes('FROM DA_EXTENSION'))return[{id:'4'}];
   if(sql.includes('FROM information_schema.COLUMNS')){
    assert.deepEqual(args,['synthetic_cabinet']);const tables={synthetic_cabinet:['ID','ID_EXPEDIENTE','ID_USUARIO_GESTION','ID_INVENTARIO_DOCUMENTAL','DBT','code_field',...(options.nameColumn===false?[]:['NOMBRE'])],registro_producion_documental:['ID_REGISTRO_PRODUCION_DOCUMENTAL','ID_DOCUMENTO_DOCUARCHI_ALMACEN','EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE','NOMBRE_GABINETE','ID_CLASE_DOCUMENTO','ID_TIPO_DOCUMENTO','ID_EMPRESA_DOCUMENTO','ID_USUARIO_GESTION','SEGUNDO_NOMBRE_DOCUMENTO','FORMATO'],ra_cert_indice_expediente:['registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL','segundo_nombre','formato','expediente_archivo_ID_EXPEDIENTE']};
@@ -66,4 +66,11 @@ test('DOC133 selected document verifies exact IDs in a populated expedition with
  const f=fixture('duplicate');const result=await f.controls.verifySelectedDocument(f.view,'33',{DocumentoId:'990',InventarioId:'992'},f.expected,'fixture.pdf');
  assert.equal(result.knownIdsVerified,true);assert.equal(f.queries.some(sql=>sql.includes('COUNT(*)')),false);
  for(const failure of ['relation','name','index']){const bad=fixture(failure);await assert.rejects(bad.controls.verifySelectedDocument(bad.view,'33',{DocumentoId:'990',InventarioId:'992'},bad.expected,'fixture.pdf'));}
+});
+test('DOC133 sibling proof permits only the two expedition counters advanced by another document',async()=>{
+ const a=fixture(undefined,undefined,'LOCAL',{expeditionExtra:{ORDEN_INDICE:'1',ULTIMA_PAGINA_INDICE:'1',OTRO:'intacto'}}),b=fixture(undefined,undefined,'LOCAL',{expeditionExtra:{ORDEN_INDICE:'2',ULTIMA_PAGINA_INDICE:'2',OTRO:'intacto'}}),c=fixture(undefined,undefined,'LOCAL',{expeditionExtra:{ORDEN_INDICE:'2',ULTIMA_PAGINA_INDICE:'2',OTRO:'cambiado'}});
+ const proof=f=>f.controls.verifySelectedDocument(f.view,'33',{DocumentoId:'990',InventarioId:'992'},f.expected,'fixture.pdf');
+ const [before,after,changed]=await Promise.all([proof(a),proof(b),proof(c)]);
+ assert.notEqual(before.fingerprint,after.fingerprint);assert.equal(before.selectedDocumentFingerprint,after.selectedDocumentFingerprint);assert.notEqual(after.selectedDocumentFingerprint,changed.selectedDocumentFingerprint);
+ const bad=fixture('index');await assert.rejects(proof(bad),/PHYSICAL_INDEX_INVALID/);
 });
