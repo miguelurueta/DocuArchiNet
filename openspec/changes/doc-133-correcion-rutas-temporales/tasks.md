@@ -19,6 +19,8 @@ Corte 13: 41/47. d724 fue autorizada y acreditó consulta/cancelación/cierre HT
 
 Corte 14: 42/47. 20db fue autorizada y almacenó sólo 10589, intento 20170. La comparación final incluía dos contadores del expediente que el escritor incrementa legítimamente; se corrigió sin cambiar producto ni baseline. El control independiente sólo SELECT 4eb506286a2bc0d52e51a508e46dbc42 verificó lote COMPLETADO, documento 19277/inventario 33394, hermano 19276/33393 y cierres durables 20168/20169, sin nuevos efectos. 7.7 completa por la cadena de evidencias; los STOPPED anteriores conservan su resultado. 115 regresiones PASS. Detalle: `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/14-E2EIntegradaYDocumento19277.md`. No repetir almacenamiento ni actuar 76/10213.
 
+Corte 15: 42/47. Paquete principal fe9f126d3278b21bd840d26df09dd277 preparado sin activar, retorno certificado y 1.000 inputs conservados; mapeo IIS leído. La procedencia acredita que la única diferencia del escritor protegido son siete líneas de diagnóstico DOC-132; congelamiento sigue FAIL, sin aceptación ni baseline nueva. Corregida la ruta de DLL del conductor existente y preparado el control SQL conservador de 76/10213, pendiente de entrada privada. 121 regresiones PASS. El despliegue, la evaluación de elegibilidad y 9.2 siguen pendientes; ver `15-PreparacionOperativaYCongelamiento.md`.
+
 
 ## 1. Ruta privada y preflight
 

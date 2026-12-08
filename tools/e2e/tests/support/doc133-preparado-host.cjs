@@ -4,14 +4,15 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const shared=require('./doc111-importacion-carpetas.cjs'),scenario=require('./doc133-preparado.cjs');
 const {createBudget}=require('./doc131-egresos.cjs');
 const {queryRows}=require('../../scripts/support/doc32-e2e-odbc.cjs');
+const runtimeDll=path.resolve(__dirname,'../../../../bin/GestionDocumental-Docuarchi.net.dll');
+function assertRuntime(m,{readFile=fs.readFileSync}={}){if(crypto.createHash('sha256').update(readFile(runtimeDll)).digest('hex')!==m.dllSha256)throw Error('DOC111_PREPARED_RUNTIME_CHANGED');}
 async function runConfigured({browser,environment=process.env}){
  const p=shared.validateProfile(JSON.parse(environment.DOC111_E2E_PROFILE));
  const m=scenario.validateWindow(JSON.parse(environment.DOC111_E2E_PREPARED_WINDOW),p);
  const a={...Object.fromEntries(['environment','account','select','effects','discardable'].map(k=>[k,environment['DOC111_AUTH_'+k.toUpperCase()]==='true'])),preparedWindow:m,existingPrepared:environment.DOC111_AUTH_EXISTING_PREPARED};
  scenario.assertAuthorization(a,p);
  if(environment.DOC111_E2E_SCENARIO!==p.mode||environment.DOC111_E2E_AUTHORIZED!=='true')throw Error('DOC111_PREPARED_AUTHORIZATION_REQUIRED');
- const active=path.resolve(__dirname,'../../../bin/GestionDocumental-Docuarchi.net.dll');
- const assertRuntime=()=>{if(crypto.createHash('sha256').update(fs.readFileSync(active)).digest('hex')!==m.dllSha256)throw Error('DOC111_PREPARED_RUNTIME_CHANGED');};assertRuntime();
+ const verifyRuntime=()=>assertRuntime(m);verifyRuntime();
  await scenario.consumeWindow(m,p); // Incluso un SELECT fallido consume esta ventana.
  const started=Number(environment.DOC111_PREPARED_STARTED);
  if(!Number.isSafeInteger(started)||started>Date.now()||Date.now()-started>=900000)throw Error('DOC111_PREPARED_TIME_LIMIT');
@@ -21,9 +22,9 @@ async function runConfigured({browser,environment=process.env}){
   if(owners.length!==1||String(owners[0].company)!==m.ambitoRef||String(owners[0].active)!=='1'||String(owners[0].allowed)!=='1')throw Error('DOC111_PREPARED_ACCOUNT_CHANGED');
   auth=await shared.openSession(budget.browser,p,environment,a);
   const base=shared.createDriver(auth,p,a,{readOnly:m.action==='INSPECT'});await base.refreshToken();
-  const driver={request:async(...args)=>{budget.assertActive();assertRuntime();return base.request(...args);}};
+  const driver={request:async(...args)=>{budget.assertActive();verifyRuntime();return base.request(...args);}};
   const result=await scenario.runWindow({driver,controls:scenario.createControls(budget.query,m,p),manifest:m,profile:p,authorization:a});
-  budget.assertActive();assertRuntime();console.log('DOC111_PREPARED_RESULT='+JSON.stringify(result));return result;
+  budget.assertActive();verifyRuntime();console.log('DOC111_PREPARED_RESULT='+JSON.stringify(result));return result;
  }finally{budget.dispose();if(auth)await auth.context.close().catch(()=>{});}
 }
-module.exports={runConfigured};
+module.exports={runConfigured,assertRuntime};

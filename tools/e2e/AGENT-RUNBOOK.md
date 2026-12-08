@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: paquete principal preparado; congelamiento pendiente — 2026-12-08
+
+42/47. Paquete fe9f126d3278b21bd840d26df09dd277 en .tmp: seis archivos, copia del estado actual, candidato y retorno compatible certificado; 1.000 inputs conservados y ACL capturadas. IIS sólo leído: sitio principal apunta al repositorio y usa DefaultAppPool; no activar ni reiniciar ese pool. ICWork todavía no existe y no se acreditó exclusión de actividad ni permisos efectivos. El paquete queda PREPARED_BLOCKED_NOT_AUTHORIZED.
+
+El guard D-RI-07 sigue FAIL. Control complementario de procedencia demuestra que la única diferencia del escritor son las siete líneas del observador DOC-132 d6fe8b46; no cambia escritor, baseline ni guard original y no concede aceptación/despliegue. Excepción histórica propuesta pendiente de decisión explícita. Conductor EXISTING_PREPARED corregido para verificar bin/ de la aplicación en vez de tools/bin; 121 regresiones PASS. [Corte 15 y propuesta](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/15-PreparacionOperativaYCongelamiento.md).
+
+Control 417dd7ee488f25cf32f0331bcf354445 preparado sólo SELECT para LOCAL 141/empresa 2/nivel 7, 76/99/10213: máximo 20 SELECT/diez minutos desde entrada privada, cero HTTP/sesión de aplicación/efectos. Al redactar, espera credenciales y no aporta estado ni revisiones nuevas. Un PREPARADO o marcador genérico leído no acredita cierre; conservar bloqueos, sin limpiar flags ni repetir efectos. No ejecutar E2E autenticada, cierre o continuidad de ese recurso sin su ventana propia. Laboratorio 77/10589 completado: no repetirlo.
+
 ## DOC133: E2E integrada acreditada; lote 77 COMPLETADO — 2026-12-08 UTC
 
 **42/47; 7.7 completa por cadena de evidencias.** 20db3e5b002db27ed99a25a936978c26 autorizada almacenó únicamente 10589: intento 20170, documento **19277**, inventario **33394**. STOPPED en comparación final porque la huella del hermano incluía ORDEN_INDICE/ULTIMA_PAGINA_INDICE del expediente, incrementados legítimamente por el escritor. Se conserva ese STOPPED; huella adicional corregida sin cambiar producto ni baseline, 115 regresiones PASS.

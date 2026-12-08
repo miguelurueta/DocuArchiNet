@@ -8,6 +8,11 @@ const manifest={version:1,issueKey:'DOC-133',kind:'EXISTING_PREPARED',windowId:'
 const grant=(m=manifest)=>({environment:true,account:true,select:true,effects:m.action==='CLOSE',discardable:false,existingPrepared:m.windowId,preparedWindow:m});
 const request={loteId:'76',intentoId:'20163',revisionLoteEsperada:8,revisionArchivoEsperada:4};
 const ack={loteId:'76',intentoId:'20163',fase:'ALMACENAR',estado:'RECHAZADO',codigo:'EJECUCION_CERRADA_SIN_INVOCACION',resuelta:true,repeticion:false,cierreSinInvocacion:true,documentoConfirmado:false,expedienteId:'200',relacionNivelId:'201',gabineteId:'10',documentoId:null,inventarioId:null};
+
+test('EXISTING_PREPARED binds the application DLL instead of a tools/bin path before authentication',()=>{
+ const host=require('../tools/e2e/tests/support/doc133-preparado-host.cjs'),active=path.resolve(__dirname,'../bin/GestionDocumental-Docuarchi.net.dll'),bytes=Buffer.from('synthetic-application-dll'),sha=require('node:crypto').createHash('sha256').update(bytes).digest('hex'),readFile=file=>{assert.equal(file,active);return bytes;};
+ assert.doesNotThrow(()=>host.assertRuntime({...manifest,dllSha256:sha},{readFile}));assert.throws(()=>host.assertRuntime({...manifest,dllSha256:'0'.repeat(64)},{readFile}),/RUNTIME_CHANGED/);
+});
 test('EXISTING_PREPARED uses exact IDs without a discardable grant and permits one closure',async()=>{
  let calls=0;const auth={page:{locator:()=>({getAttribute:async()=> 'synthetic-csrf'})},context:{request:{post:async()=>{calls++;return{status:()=>200,json:async()=>({ok:true,codigo:ack.codigo,datos:ack})};}}}};
  const d=shared.createDriver(auth,profile,grant());await d.refreshToken();
