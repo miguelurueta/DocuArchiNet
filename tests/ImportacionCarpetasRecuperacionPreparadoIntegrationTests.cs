@@ -42,6 +42,35 @@ public static partial class ImportacionCarpetasBehaviorTests {
       }catch{return false;}
     }
     sealed class Doc133LabResult {public int Writes;public bool Blocked;}
+    // Sólo prepara el archivo nuevo de la fixture compartida; no autoriza ni
+    // invoca al escritor. El conductor consume su ventana antes de llamarlo.
+    public static Dictionary<string,object> PrepareDoc133Laboratory(bool authorized,string connection,string scopeJson){
+      if(!authorized)throw new Exception("DOC133_MYSQL_AUTHORIZATION_REQUIRED");
+      Doc133PreparedLabScope s;try{s=PerfilImportacionJson.Leer<Doc133PreparedLabScope>(scopeJson);}catch{throw new Exception("DOC133_MYSQL_SCOPE_INVALID");}
+      if(s==null||s.Version!=1||!s.Discardable||!s.PreserveResources||!Regex.IsMatch(s.WindowId??"",@"\A[a-f0-9]{32}\z")||!Regex.IsMatch(s.FixtureRunId??"",@"\A[a-f0-9]{32}\z")||!Doc133RuntimeRoot(s)||s.IntentoId!=null||s.RevisionLote!=0||s.RevisionArchivo!=0)throw new Exception("DOC133_MYSQL_SCOPE_INVALID");
+      var builder=new MySqlConnectionStringBuilder(connection);builder.Pooling=false;builder.ConnectionTimeout=5;
+      var repo=new MySqlImportacionCarpetasRepository(builder.ConnectionString);
+      var context=repo.ObtenerContextoLote(new ContextoImportacionCarpetas{UsuarioRef="141",AmbitoRef="2",PuedeImportar=true},s.LoteId);
+      Check(context.UsuarioRef=="141"&&context.AmbitoRef=="2"&&context.NivelRef=="7"&&context.PuedeImportar,"DOC133_MYSQL_ACCOUNT_CHANGED");
+      var lot=repo.ObtenerLote(context,s.LoteId);var root=repo.ConsultarRaices(context,s.LoteId,new FiltroConsultaImportacion{Pagina=1,TamanoPagina=10}).Elementos.Single();
+      var files=repo.ConsultarArchivos(context,s.LoteId,new FiltroConsultaImportacion{Pagina=1,TamanoPagina=10}).Elementos;
+      var file=files.Single(f=>f.ArchivoId==s.ArchivoId);
+      Check(lot.TotalRaices==1&&lot.TotalArchivos==2&&!lot.DetencionSolicitada&&root.RaizId==s.RaizId&&root.NombreOriginal=="DOC120-"+s.FixtureRunId+"-RES"&&lot.Snapshot.PerfilId=="24"&&lot.Snapshot.VersionId=="38"&&files.Count==2&&files.Single(f=>f.ArchivoId!=s.ArchivoId).EstadoEfecto=="COMPLETADO"&&file.EstadoRecepcion=="RECIBIDO"&&file.EstadoEfecto=="NO_INICIADO"&&file.IntentoActivoId==null&&file.BytesPrevistos=="677"&&file.NombreAlmacenamiento==null&&file.IndicesAlmacenamiento==null,"DOC133_MYSQL_FIXTURE_CHANGED");
+      var request=new ReclamacionImportacionCarpetas{LoteId=s.LoteId,RecursoId=s.ArchivoId,RecursoTipo="ARCHIVO",Fase="ALMACENAR",RevisionEsperada=file.Revision,TokenReclamacion=Guid.NewGuid().ToString("N"),EjecutorRef="WEB_DOCUMENTO",SolicitudHash=Guid.NewGuid().ToString("N")+Guid.NewGuid().ToString("N")};
+      if(file.ObjetivoNombreListado!=null){request.ObjetivoNombreListado=file.ObjetivoNombreListado;request.SolicitudNombreBaseHash=request.SolicitudHash;request.SolicitudHash=(string)typeof(PerfilImportacionJson).Assembly.GetType("NombreListadoDocumentalImportacion",true).GetMethod("HashReclamacion",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{file,request.SolicitudHash});}
+      var attempt=repo.ReservarIntento(context,request);Check(attempt.EsNuevaReserva&&attempt.Estado=="RESERVADO","DOC133_MYSQL_RESERVATION_CHANGED");s.IntentoId=attempt.IntentoId;
+      lot=repo.ObtenerLote(context,s.LoteId);root=repo.ObtenerBarreraDocumental(context,s.LoteId,s.RaizId).Raiz;file=repo.ObtenerArchivo(context,s.LoteId,s.ArchivoId);
+      var command=ComandoAlmacenamientoCarpetas.Preparar(context,root,file,lot.Snapshot,attempt);
+      var limits=new LimitesImportacionCarpetas(2,4,2097152UL,16777216UL,262144,TimeSpan.FromMinutes(1),TimeSpan.FromHours(1));
+      var store=new AlmacenStagingImportacion(s.RuntimeRoot,limits,lot,file,10,200);
+      using(var retained=(IDisposable)StagingV2(store,"ConservarOriginalV2",context)){
+        var document=V2("Preparar",command,OriginalV2(retained),lot.Revision);
+        try{typeof(MySqlImportacionCarpetasRepository).GetMethod("EjecutarPasoDocumentoV2",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(repo,new object[]{command,document,"INICIO",null});}catch(TargetInvocationException e){throw e.InnerException;}
+      }
+      lot=repo.ObtenerLote(context,s.LoteId);lot=repo.SolicitarDetencion(context,s.LoteId,lot.Revision);file=repo.ObtenerArchivo(context,s.LoteId,s.ArchivoId);
+      s.RevisionLote=lot.Revision;s.RevisionArchivo=file.Revision;s.EnvironmentHash=Doc133TargetHash(builder);
+      return new Dictionary<string,object>{{"status","PREPARED_PAUSED"},{"scope",s},{"writerCalls",0}};
+    }
     public static Dictionary<string,object> RunDoc133PreparedRepositoryIntegration(bool authorized,string connection,ContextoImportacionCarpetas context,string scopeJson){
         if(!authorized)throw new Exception("DOC133_MYSQL_AUTHORIZATION_REQUIRED");
         Doc133PreparedLabScope scope;
@@ -94,6 +123,8 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }catch(PerfilImportacionException){throw;}catch{throw new Exception("DOC133_MYSQL_REAL_FAILED_RESULT_UNCERTAIN");}
     }
     public static void RunPreparedIntegrationGuards(){
+        bool preparationDenied=false;try{PrepareDoc133Laboratory(false,"PRIVATE",null);}catch(Exception e){preparationDenied=e.Message=="DOC133_MYSQL_AUTHORIZATION_REQUIRED";}Check(preparationDenied,"Real laboratory preparation has no authorization guard");
+        foreach(var input in new[]{"{}","null"}){preparationDenied=false;try{PrepareDoc133Laboratory(true,"PRIVATE",input);}catch(Exception e){preparationDenied=e.Message=="DOC133_MYSQL_SCOPE_INVALID";}Check(preparationDenied,"Real preparation accepted an unscoped input");}
         bool denied=false;try{RunDoc133PreparedRepositoryIntegration(false,"PRIVATE",null,null);}catch(Exception e){denied=e.Message=="DOC133_MYSQL_AUTHORIZATION_REQUIRED";}Check(denied,"Real integration has no authorization guard");
         foreach(var input in new[]{"{}","null","{\"Version\":1,\"password\":\"PRIVATE\"}"}){denied=false;try{RunDoc133PreparedRepositoryIntegration(true,"PRIVATE",null,input);}catch(Exception e){denied=e.Message=="DOC133_MYSQL_SCOPE_INVALID";}Check(denied,"Real integration accepted an unscoped input");}
         Console.WriteLine("DOC133 real integration entry guards: passed; no connection opened; real MySQL cases NOT_EXECUTED");

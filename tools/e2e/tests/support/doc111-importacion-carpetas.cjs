@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarRecuperacionDocumentoV2', 'ConsultarDiagnosticosImportacion']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'ReanudarLote', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarRecuperacionDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -244,9 +244,12 @@ function createDriver(auth, profile, authorization, options = {}) {
     const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
     const receptionScope=authorization.receptionStorage;
     const receptionStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&receptionScope?.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(receptionScope.windowId||'')&&authorization.receptionWindow===receptionScope.windowId&&payload.loteId===receptionScope.loteId&&payload.recursoId===receptionScope.archivoId;
+    const lab=authorization.doc133Laboratory;
+    const labUrl=new URL(profile.baseUrl),labPort=Number(labUrl.port);
+    const labStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&lab?.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(lab.windowId||'')&&labUrl.hostname==='localhost'&&labUrl.protocol==='http:'&&labPort>=8133&&labPort<=8199&&labUrl.pathname==='/GestionDocumental-Docuarchi.net/'&&payload.loteId===lab.loteId&&Array.isArray(lab.archivoIds)&&lab.archivoIds.includes(payload.recursoId);
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait||labStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});

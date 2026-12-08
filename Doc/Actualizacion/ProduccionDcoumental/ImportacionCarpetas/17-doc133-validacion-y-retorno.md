@@ -2,6 +2,8 @@
 
 Fecha: 2026-12-07. Estado: implementación parcial, no habilitada para aceptación operativa. Fuente: openspec/changes/doc-133-correcion-rutas-temporales. La continuación del usuario habilitó código y pruebas locales; no hubo SQL operativo, login, despliegue de DLL ni reinicio IIS en esta etapa.
 
+Actualización posterior autorizada: se instaló el retorno compatible en un sitio/pool LOCAL nuevo. La ejecución se detuvo en LOGIN por bindingIPv4 frente a resoluciónIPv6 de localhost:1HTTP/2SELECT/1contexto, cero autenticación exitosa o recursos nuevos. Paquete compatible restaurado, secretos liberados. Se corrigió el binding y verificaron las tres rutas públicas antes de preparar otra ventana offline; todavía sin ejecución autorizada propia. Ver [evidencia09](../../../Tecnica/Opsxj/doc-133-correcion-rutas-temporales/09-LaboratorioAutorizado.md). No reutilizar la ventana consumida ni actuar sobre76/10213.
+
 ## Comportamiento implementado
 
 Las copias V2 usan App_Data/ICWork/GUID32/nombre-efectivo. El GUID ocupa 32 caracteres; no crece con el nombre. Los nombres no se recortan, el original .bin permanece retenido y los límites completos son archivo menor de 260 y directorio menor de 248 caracteres. El rechazo RUTA_TRABAJO_NO_ADMITIDA ocurre antes de reservar. Cada lease conserva exclusión y sólo retira sus archivos propios; los huérfanos requieren GUID explícito, antigüedad, identidad y hash concordantes. No hay limpieza recursiva ni programada.

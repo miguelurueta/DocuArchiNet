@@ -26,6 +26,10 @@ test.describe.configure({mode:'serial',retries:0,timeout:900000});
 for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) => {
   test.skip(process.env.DOC111_E2E_AUTHORIZED !== 'true' || process.env.DOC111_E2E_SCENARIO !== mode,
     'NO_EJECUTADO: requiere autorizacion DOC-111 especifica de ambiente, cuenta, efectos, descartables y SELECT.');
+  if(process.env.DOC133_LAB_MANIFEST){
+    if(mode!=='EXPEDIENTE'||process.env.DOC111_E2E_PREPARED_WINDOW||process.env.DOC132_RECEPTION_MANIFEST||['LISTING_PROFILE','EGRESOS_PROFILE','NAME_PROFILE','HISTORY_PROFILE','RESUME_LOT','VERIFY_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]))throw Error('DOC133_LAB_AMBIGUOUS_WINDOW');
+    await require('./support/doc133-laboratory-host.cjs').runConfigured({browser});return;
+  }
   if(process.env.DOC111_E2E_PREPARED_WINDOW){
     if(process.env.DOC132_RECEPTION_MANIFEST||['LISTING_PROFILE','EGRESOS_PROFILE','NAME_PROFILE','HISTORY_PROFILE','RESUME_LOT','VERIFY_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]))throw Error('DOC111_PREPARED_AMBIGUOUS_WINDOW');
     await require('./support/doc133-preparado-host.cjs').runConfigured({browser});return;

@@ -1,0 +1,105 @@
+'use strict';
+// Runs inside the existing DOC111 spec/login/transport/SELECT platform.
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto'),{promisify}=require('node:util');
+const execute=promisify(cp.execFile),shared=require('./doc111-importacion-carpetas.cjs'),prepared=require('./doc133-preparado.cjs'),runtime=require('../../scripts/support/doc133-laboratory-runtime.cjs');
+const {createBudget}=require('./doc131-egresos.cjs'),{queryRows}=require('../../scripts/support/doc32-e2e-odbc.cjs');
+const check=(v,c)=>{if(!v)throw Error('DOC133_LAB_'+c);},read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+function scopeFor(m,fixture){return{Version:1,WindowId:m.windowId,FixtureRunId:m.fixtureRunId,EnvironmentHash:null,RuntimeRoot:m.runtimeRoot,LoteId:fixture.lotId,RaizId:fixture.rootId,ArchivoId:fixture.files[0],IntentoId:null,RevisionLote:0,RevisionArchivo:0,Discardable:true,PreserveResources:true};}
+function recoveryWindow(m,s){return{version:1,issueKey:'DOC-133',kind:'EXISTING_PREPARED',windowId:m.windowId,action:'CLOSE',actorRef:'141',ambitoRef:'2',nivelRef:'7',loteId:s.LoteId,raizId:s.RaizId,archivoId:s.ArchivoId,intentoId:s.IntentoId,revisionLoteEsperada:s.RevisionLote,revisionArchivoEsperada:s.RevisionArchivo,dllSha256:sha(fs.readFileSync(path.join(m.runtimeRoot,runtime.assets[0]))),maximumPages:10};}
+function createUiGate(m,getTarget,onOperation){let armed;
+ return{arm(action){check(!armed,'UI_PREVIOUS_ACTION_PENDING');armed=action;},pending:()=>!!armed,allow(request){
+  const t=getTarget(),u=new URL(request.url());let p;try{p=request.postDataJSON()?.solicitud;}catch{return false;}
+  if(!armed||u.origin!==new URL(m.baseUrl).origin||request.method()!=='POST'||!u.pathname.startsWith(new URL(m.baseUrl).pathname+'webservice/WebServiceImportacionCarpetas.asmx/'))return false;
+  const op=u.pathname.split('/').pop();if(op!==armed.operation||!p||p.loteId!==t.LoteId)return false;
+  const keys=Object.keys(p).sort().join(',');
+  if(op==='RecuperarDocumentoV2'&&(keys!=='intentoId,loteId,revisionArchivoEsperada,revisionLoteEsperada'||p.intentoId!==t.IntentoId||p.revisionLoteEsperada!==t.RevisionLote||p.revisionArchivoEsperada!==t.RevisionArchivo))return false;
+  if(op==='ReanudarLote'&&(keys!=='loteId,revisionEsperada'||!Number.isInteger(p.revisionEsperada)||p.revisionEsperada!==armed.revision))return false;
+  if(op==='AvanzarLote'&&(keys!=='claveOperacion,fase,loteId,recursoId,revisionEsperada'||p.fase!=='ALMACENAR'||p.recursoId!==t.ArchivoId||p.revisionEsperada!==armed.revision||typeof p.claveOperacion!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(p.claveOperacion)))return false;
+  armed=null;onOperation(op);return true;
+ }};
+}
+async function native(m,step){
+ const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','ComSpec','PATHEXT'].includes(k)));
+ try{const r=await execute('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(runtime.ROOT,'tools/e2e/scripts/invoke-doc133-laboratory-native.ps1'),'-WindowId',m.windowId,'-Step',step],{cwd:runtime.ROOT,env,windowsHide:true,timeout:120000,maxBuffer:65536});return JSON.parse(r.stdout.trim());}catch{throw Error('DOC133_LAB_NATIVE_'+step+'_STOPPED');}
+}
+async function uiAction(page,action,target,{operation,accept=true}={}){
+ await page.waitForFunction(({action,target})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&!b.disabled),{action,target},{timeout:30000});
+ const buttons=page.locator('[data-doc111-action="'+action+'"]'),index=await buttons.evaluateAll((bs,t)=>bs.findIndex(b=>b.doc111Value?.id===t&&!b.disabled),target);check(index>=0,'UI_TARGET_MISSING');
+ let confirmed=false;const needsConfirm=['cerrar-preparado','reanudar-seleccion','guardar-seleccion'].includes(action);
+ if(needsConfirm)page.once('dialog',async d=>{confirmed=d.type()==='confirm';if(confirmed&&accept)await d.accept();else await d.dismiss();});
+ const response=operation?page.waitForResponse(r=>r.url().endsWith('/'+operation)&&r.request().method()==='POST',{timeout:180000}):null;
+ await buttons.nth(index).click();
+ if(needsConfirm)check(confirmed,'UI_CONFIRMATION_MISSING');
+ if(!response)return;
+ const r=await response;let body;try{body=await r.json();}catch{throw Error('DOC133_LAB_UI_RESPONSE_INVALID');}body=body.d??body;
+ check(r.status()===200&&body.ok===true,'UI_OPERATION_NOT_CONFIRMED');return body.datos;
+}
+async function runConfigured({browser,environment=process.env}){
+ const file=path.resolve(environment.DOC133_LAB_MANIFEST||''),m=runtime.manifest(file),dir=path.dirname(file),profile=shared.validateProfile(read(path.join(dir,'profile.json')));
+ check(environment.DOC133_LAB_AUTHORIZED===m.windowId&&environment.DOC111_E2E_SCENARIO==='EXPEDIENTE'&&profile.baseUrl===m.baseUrl&&profile.nivelRef==='7'&&profile.versionId==='38','AUTHORIZATION_REQUIRED');
+ const grant=Object.fromEntries(['environment','account','select','effects','discardable'].map(k=>[k,environment['DOC111_AUTH_'+k.toUpperCase()]==='true']));shared.assertAuthorizations(grant);
+ check(['USER','PASSWORD','MYSQL_USER','MYSQL_PASSWORD'].every(k=>environment['DOC111_E2E_'+k]),'PRIVATE_INPUT_REQUIRED');
+ const appcmd=path.join(process.env.windir||'C:\\Windows','system32/inetsrv/appcmd.exe');
+ try{
+  const mapping=(await execute(appcmd,['list','vdir',m.siteName+'/GestionDocumental-Docuarchi.net/','/text:physicalPath'],{windowsHide:true})).stdout.trim();
+  const pool=(await execute(appcmd,['list','app',m.siteName+'/GestionDocumental-Docuarchi.net','/text:applicationPool'],{windowsHide:true})).stdout.trim();
+  const binding=(await execute(appcmd,['list','site',m.siteName,'/text:bindings'],{windowsHide:true})).stdout.trim();
+  const expected=['http/'+m.binding,'http/[::1]:'+new URL(m.baseUrl).port+':localhost'].sort();
+  check(path.resolve(mapping)===m.runtimeRoot&&pool===m.poolName&&binding.split(',').map(x=>x.trim()).sort().join(',')===expected.join(','),'IIS_MAPPING_CHANGED');
+ }catch{throw Error('DOC133_LAB_IIS_MAPPING_CHANGED');}
+ const store=require('../../scripts/support/e2e-test-resource-lifecycle.cjs').createLocalLeaseStore();const lease=await store.acquire({contractId:'doc133-laboratory-window',scope:'local',role:'two-files',resourceKey:m.windowId,generation:m.windowId});await store.consume(lease,m.windowId);
+ fs.writeFileSync(path.join(dir,'window.claim.json'),JSON.stringify({windowId:m.windowId,startedUtc:new Date().toISOString()}),{flag:'wx'});
+ let target,active,auth,stage='PRECHECK',result={status:'STOPPED',windowId:m.windowId},failure;const operations=[],started=Date.now();
+ const ui=createUiGate(m,()=>target,op=>operations.push(op));
+ const budget=createBudget(browser,(origin,sql,args)=>queryRows(sql,args,environment,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E'),{maximumSessions:2,maximumSelect:180,assertBrowserRequest:r=>{const u=new URL(r.url());return u.origin===new URL(m.baseUrl).origin?u.pathname.startsWith(new URL(m.baseUrl).pathname):!['localhost','127.0.0.1','docuarchi.local'].includes(u.hostname)&&r.method()==='GET';},allowBrowserMutation:r=>{budget.assertActive();active.assertReady();return ui.allow(r);}});
+ const progress=s=>{stage=s;fs.writeFileSync(path.join(dir,'progress.json'),JSON.stringify({stage,windowId:m.windowId,updatedUtc:new Date().toISOString(),budget:budget.snapshot()}));console.log('DOC133_LAB_PROGRESS='+s);};
+ const admit=()=>{budget.assertActive();active.assertReady();};
+ const makeDriver=()=>{const base=shared.createDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();return fn(...args);} ]));};
+ const nativeStep=async step=>{admit();check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
+ try{
+  const owners=await budget.query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',['141',environment.DOC111_E2E_USER]);
+  check(owners.length===1&&String(owners[0].actor)==='141'&&String(owners[0].company)==='2'&&String(owners[0].active)==='1'&&String(owners[0].allowed)==='1','ACCOUNT_CHANGED');
+  const roots=await budget.query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',['DOC120-'+m.fixtureRunId+'-RES','141','2']);check(roots.length===1&&String(roots[0].total)==='0','FIXTURE_ALREADY_PRESENT');
+  progress('ACTIVATING_LAB_PACKAGE');active=await runtime.start(file);
+  progress('LOGIN');auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');
+  let driver=makeDriver();const references=[];
+  progress('PROVISIONING');const fixture=await shared.prepareFileReservationFixture(driver,profile,shared.readFixture(profile),m.fixtureRunId,(kind,id)=>{references.push({kind,id});fs.appendFileSync(path.join(dir,'references.ndjson'),JSON.stringify({kind,id})+'\n');},async id=>{
+   const p=await budget.query('RA','SELECT usuario_ref,ambito_ref,nivel_ref,version_id,estado FROM ra_integracion_plan WHERE plan_id=? LIMIT 2',[id]);check(p.length===1&&String(p[0].usuario_ref)==='141'&&String(p[0].ambito_ref)==='2'&&String(p[0].nivel_ref)==='7'&&String(p[0].version_id)==='38'&&p[0].estado==='REVISABLE','PLAN_CHANGED');
+  });fixture.rootId=references.find(x=>x.kind==='raiz').id;fs.writeFileSync(path.join(dir,'fixture.json'),JSON.stringify(fixture));
+  grant.doc133Laboratory={issueKey:'DOC-133',windowId:m.windowId,loteId:fixture.lotId,archivoIds:fixture.files};
+  progress('STORING_SIBLING');let rows=await driver.pages(fixture.lotId,'ARCHIVOS');let sibling=rows.find(x=>x.recursoId===fixture.files[1]);
+  const stored=await driver.request('AvanzarLote',{loteId:fixture.lotId,recursoId:sibling.recursoId,fase:'ALMACENAR',revisionEsperada:sibling.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});check(stored.estado==='CONFIRMADO','SIBLING_STORAGE_UNCONFIRMED');
+  const controls=shared.createSelectControls(budget.query),expected={...profile.expectations[0],nombre:'DOC120-'+m.fixtureRunId+'-RES',codigo:'DOC120-'+m.fixtureRunId+'-RES'};
+  let view=await controls.snapshot(fixture.lotId),siblingFile=view.files.find(x=>String(x.archivo_id)===fixture.files[1]),siblingResult=JSON.parse(siblingFile.resultado_doc);
+  const siblingProof=await controls.verifySelectedDocument(view,fixture.rootId,siblingResult,expected,'DOC111 Ordenes 0008.pdf');
+  const saveScope=s=>fs.writeFileSync(path.join(dir,'native-scope.json'),JSON.stringify(s));
+  progress('PREPARING_FIRST_ATTEMPT');saveScope(scopeFor(m,fixture));const first=await nativeStep('PREPARE');check(first.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=first.scope;saveScope(target);
+  let protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile),before=await protectedControls.snapshot();
+  progress('MYSQL_ROLLBACK_AND_CONCURRENCY');const integration=await nativeStep('INTEGRATE');check(integration.status==='PASS','INTEGRATION_FAILED');const after=await protectedControls.snapshot();check(before.protectedHash===after.protectedHash,'INTEGRATION_CHANGED_SIBLING');
+  result.integration=integration;
+  progress('PREPARING_HTTP_CLOSURE');await driver.request('ReanudarLote',{loteId:fixture.lotId,revisionEsperada:Number(after.lot.revision)});saveScope(scopeFor(m,fixture));const second=await nativeStep('PREPARE2');check(second.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=second.scope;saveScope(target);
+  // Close the first session, restart only this own pool, then authenticate again.
+  await auth.context.close();auth=null;progress('RESTARTING_OWN_LAB_POOL');
+  try{await execute(path.join(process.env.windir||'C:\\Windows','system32/inetsrv/appcmd.exe'),['recycle','apppool',m.poolName],{windowsHide:true,timeout:30000});}catch{throw Error('DOC133_LAB_RESTART_UNCONFIRMED');}
+  progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=makeDriver();await driver.refreshToken();await driver.reopen(fixture.lotId);
+  protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
+  progress('UI_QUALIFICATION');const candidate=await uiAction(auth.page,'consultar-cierre-preparado',target.ArchivoId,{operation:'ConsultarRecuperacionDocumentoV2'});check(candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO','NOT_ELIGIBLE_AFTER_RESTART');
+  progress('UI_CANCEL');await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{accept:false});check(operations.length===0,'CANCEL_MUTATED');
+  progress('UI_CLOSE');ui.arm({operation:'RecuperarDocumentoV2'});const closed=await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{operation:'RecuperarDocumentoV2'});check(!ui.pending()&&closed.cierreSinInvocacion===true&&closed.documentoConfirmado===false&&closed.codigo==='EJECUCION_CERRADA_SIN_INVOCACION','HTTP_CLOSURE_UNCONFIRMED');
+  const closedView=await protectedControls.snapshot();check(before.protectedHash===closedView.protectedHash&&String(closedView.lot.detencion_solicitada)==='1'&&closedView.file.estado_efecto==='NO_INICIADO','CLOSURE_CHANGED_PROTECTED_DATA');
+  progress('UI_RESUME_SELECTED');ui.arm({operation:'ReanudarLote',revision:Number(closedView.lot.revision)});await uiAction(auth.page,'reanudar-seleccion',target.ArchivoId,{operation:'ReanudarLote'});check(operations.join(',')==='RecuperarDocumentoV2,ReanudarLote','RESUME_STARTED_OTHER_EFFECT');
+  rows=await driver.pages(fixture.lotId,'ARCHIVOS');const chosen=rows.find(x=>x.recursoId===target.ArchivoId);check(chosen.estadoEfecto==='NO_INICIADO'&&!chosen.intentoActivoId,'RESUME_STORED_AUTOMATICALLY');
+  progress('UI_STORE_SELECTED');ui.arm({operation:'AvanzarLote',revision:chosen.revision});const saved=await uiAction(auth.page,'guardar-seleccion',target.ArchivoId,{operation:'AvanzarLote'});check(saved.estado==='CONFIRMADO'&&!ui.pending()&&operations.join(',')==='RecuperarDocumentoV2,ReanudarLote,AvanzarLote','SELECTED_STORAGE_UNCONFIRMED');
+  progress('POSTFLIGHT');view=await controls.snapshot(fixture.lotId);const finalFile=view.files.find(x=>String(x.archivo_id)===target.ArchivoId),documentResult=JSON.parse(finalFile.resultado_doc);
+  await controls.verifySelectedDocument(view,fixture.rootId,documentResult,expected,shared.FILE_NAME);
+  const siblingAfter=await controls.verifySelectedDocument(view,fixture.rootId,siblingResult,expected,'DOC111 Ordenes 0008.pdf');check(siblingProof.fingerprint===siblingAfter.fingerprint&&view.files.every(f=>f.estado_efecto==='COMPLETADO')&&view.lot.estado==='COMPLETADO','POSTFLIGHT_CHANGED_SIBLING');
+  budget.assertActive();active.assertReady();result={...result,status:'PASS',loteId:fixture.lotId,archivoId:target.ArchivoId,intentoId:target.IntentoId,expedienteId:fixture.expedientId,documentoId:documentResult.DocumentoId,inventarioId:documentResult.InventarioId,httpClosure:true,restart:true,cancelPreserved:true,selectedResume:true,selectedStorage:true,siblingPreserved:true,resourcesPreserved:true,mainResourcesTouched:false};
+ }catch(e){failure=e;budget.stop('UNEXPECTED_FAILURE');result={...result,status:'STOPPED',stage,code:/^(?:DOC133|DOC111|DOC119)_[A-Z0-9_]+$/.test(e.message)?e.message:'DOC133_LAB_FAILED_RESULT_UNCERTAIN',operation:e.operation??null,httpStatus:e.httpStatus??null,serverCode:e.serverCode??null};}
+ finally{
+  if(auth)await auth.context.close().catch(()=>{});try{if(active)result.runtimeRestored=active.restore();}catch{result.status='STOPPED';result.runtimeRestored=false;result.code='DOC133_LAB_RESTORATION_UNCONFIRMED';}
+  budget.dispose();result.budget=budget.snapshot();result.finishedUtc=new Date().toISOString();fs.writeFileSync(path.join(dir,'e2e-result.json'),JSON.stringify(result,null,2));console.log('DOC133_LAB_RESULT='+JSON.stringify(result));
+ }
+ if(failure||result.status!=='PASS')throw Error(result.code||'DOC133_LAB_STOPPED');return result;
+}
+module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate};
