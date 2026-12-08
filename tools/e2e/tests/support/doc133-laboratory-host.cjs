@@ -21,6 +21,7 @@ function createUiGate(m,getTarget,onOperation){let armed;
   const t=getTarget(),u=new URL(request.url());let p;try{p=request.postDataJSON()?.solicitud;}catch{return false;}
   if(!armed||u.origin!==new URL(m.baseUrl).origin||request.method()!=='POST'||!u.pathname.startsWith(new URL(m.baseUrl).pathname+'webservice/WebServiceImportacionCarpetas.asmx/'))return false;
   const op=u.pathname.split('/').pop();if(op!==armed.operation||!p||p.loteId!==t.LoteId)return false;
+  if(m.selectedStorageProof&&op!=='AvanzarLote')return false;
   const keys=Object.keys(p).sort().join(',');
   if(op==='RecuperarDocumentoV2'&&(keys!=='intentoId,loteId,revisionArchivoEsperada,revisionLoteEsperada'||p.intentoId!==t.IntentoId||p.revisionLoteEsperada!==t.RevisionLote||p.revisionArchivoEsperada!==t.RevisionArchivo))return false;
   if(op==='ReanudarLote'&&(keys!=='loteId,revisionEsperada'||!Number.isInteger(p.revisionEsperada)||p.revisionEsperada!==armed.revision))return false;
@@ -32,13 +33,24 @@ async function native(m,step){
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','ComSpec','PATHEXT'].includes(k)));
  try{const r=await execute('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(runtime.ROOT,'tools/e2e/scripts/invoke-doc133-laboratory-native.ps1'),'-WindowId',m.windowId,'-Step',step],{cwd:runtime.ROOT,env,windowsHide:true,timeout:120000,maxBuffer:65536});return JSON.parse(r.stdout.trim());}catch{throw Error('DOC133_LAB_NATIVE_'+step+'_STOPPED');}
 }
-async function locateUiControl(page,action,target){
- await page.waitForFunction(({action,target})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&!b.disabled&&b.getClientRects().length>0&&getComputedStyle(b).visibility!=='hidden'),{action,target},{timeout:30000});
- const buttons=page.locator('[data-doc111-action="'+action+'"]').filter({visible:true}),index=await buttons.evaluateAll((bs,t)=>bs.findIndex(b=>b.doc111Value?.id===t&&!b.disabled),target);check(index>=0,'UI_TARGET_MISSING');
+async function locateUiControl(page,action,target,phase=null){
+ await page.waitForFunction(({action,target,phase})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&(!phase||b.doc111Value.fase===phase)&&!b.disabled&&b.getClientRects().length>0&&getComputedStyle(b).visibility!=='hidden'),{action,target,phase},{timeout:30000});
+ const buttons=page.locator('[data-doc111-action="'+action+'"]').filter({visible:true}),index=await buttons.evaluateAll((bs,{target,phase})=>bs.findIndex(b=>b.doc111Value?.id===target&&(!phase||b.doc111Value.fase===phase)&&!b.disabled),{target,phase});check(index>=0,'UI_TARGET_MISSING');
  return buttons.nth(index);
 }
-async function uiAction(page,action,target,{operation,accept=true}={}){
- const button=await locateUiControl(page,action,target);
+function assertSelectedPending(rows,target){
+ const chosen=rows.find(x=>x.recursoId===target.ArchivoId);
+ check(chosen&&chosen.raizId===target.RaizId&&chosen.estado==='NO_INICIADO'&&chosen.tieneIntentoActivo===false&&chosen.intentoActivoId==null&&chosen.documentoId==null,'RESUME_SELECTED_STATE_NOT_PENDING');return chosen;
+}
+function assertStoredTransition(before,after,target){
+ const equal=require('node:util').isDeepStrictEqual;
+ check(before.attempts.every(a=>after.attempts.some(b=>String(b.intento_id)===String(a.intento_id)&&equal(a,b)))&&before.events.every(a=>after.events.some(b=>String(b.evento_id)===String(a.evento_id)&&equal(a,b))),'STORAGE_CHANGED_HISTORY');
+ check(before.files.filter(f=>String(f.archivo_id)!==target.ArchivoId).every(a=>after.files.some(b=>String(b.archivo_id)===String(a.archivo_id)&&equal(a,b))),'STORAGE_CHANGED_SIBLING');
+ const added=after.attempts.filter(a=>!before.attempts.some(b=>String(b.intento_id)===String(a.intento_id)));
+ check(added.length===1&&String(added[0].archivo_id)===target.ArchivoId&&added[0].fase==='ALMACENAR'&&added[0].estado==='CONFIRMADO'&&added[0].fin_utc!=null,'STORAGE_ATTEMPT_NOT_UNIQUE');return String(added[0].intento_id);
+}
+async function uiAction(page,action,target,{operation,accept=true,phase=null}={}){
+ const button=await locateUiControl(page,action,target,phase);
  let confirmed=false;const needsConfirm=['cerrar-preparado','reanudar-seleccion','guardar-seleccion'].includes(action);
  if(needsConfirm)page.once('dialog',async d=>{confirmed=d.type()==='confirm';if(confirmed&&accept)await d.accept();else await d.dismiss();});
  const response=operation?page.waitForResponse(r=>r.url().endsWith('/'+operation)&&r.request().method()==='POST',{timeout:180000}).then(value=>({ok:true,value}),()=>({ok:false})):null;
@@ -104,8 +116,11 @@ async function runConfigured({browser,environment=process.env}){
    const proof=read(path.join(runtime.ROOT,'.tmp','doc133-lab-'+m.integrationProof.sourceWindowId,'native-integrate-result.json'));result.integration=proof;result.integrationSourceWindowId=m.integrationProof.sourceWindowId;result.integrationExecutedHere=false;
    if(m.preparedProof){
     target=read(path.join(runtime.ROOT,'.tmp','doc133-lab-'+m.preparedProof.sourceWindowId,'native-prepare-result.json')).scope;
-    const selected=view.files.find(f=>String(f.archivo_id)===target.ArchivoId);check(Number(view.lot.revision)===target.RevisionLote&&Number(selected.revision)===target.RevisionArchivo,'PREPARED_REVISIONS_CHANGED');
-    progress('VERIFY_EXISTING_PREPARED');const candidate=await driver.request('ConsultarRecuperacionDocumentoV2',{loteId:target.LoteId,intentoId:target.IntentoId,revisionLoteEsperada:target.RevisionLote,revisionArchivoEsperada:target.RevisionArchivo});check(candidate.loteId===target.LoteId&&candidate.archivoId===target.ArchivoId&&candidate.raizId===target.RaizId&&candidate.intentoId===target.IntentoId&&candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO'&&candidate.motivo==='PREPARADO_CANDIDATO','EXISTING_PREPARED_NOT_ELIGIBLE');result.preparationExecutedHere=false;result.preparationSourceWindowId=m.preparedProof.sourceWindowId;result.restartSourceWindowId=m.preparedProof.sourceWindowId;
+    const selected=view.files.find(f=>String(f.archivo_id)===target.ArchivoId);
+    if(m.selectedStorageProof)target={...target,RevisionLote:Number(view.lot.revision),RevisionArchivo:Number(selected.revision)};
+    else check(Number(view.lot.revision)===target.RevisionLote&&Number(selected.revision)===target.RevisionArchivo,'PREPARED_REVISIONS_CHANGED');
+    progress(m.selectedStorageProof?'VERIFY_EXISTING_HTTP_CLOSURE':'VERIFY_EXISTING_PREPARED');const candidate=await driver.request('ConsultarRecuperacionDocumentoV2',{loteId:target.LoteId,intentoId:target.IntentoId,revisionLoteEsperada:target.RevisionLote,revisionArchivoEsperada:target.RevisionArchivo});check(candidate.loteId===target.LoteId&&candidate.archivoId===target.ArchivoId&&candidate.raizId===target.RaizId&&candidate.intentoId===target.IntentoId&&candidate.creacionConfirmada===true&&(m.selectedStorageProof?candidate.cierreDisponible===false&&candidate.faseObservada==='RESULTADO'&&candidate.motivo==='INTENTO_CERRADO':candidate.cierreDisponible===true&&candidate.faseObservada==='PREPARADO'&&candidate.motivo==='PREPARADO_CANDIDATO'),'EXISTING_PREPARED_NOT_ELIGIBLE');result.preparationExecutedHere=false;result.preparationSourceWindowId=m.preparedProof.sourceWindowId;result.restartSourceWindowId=m.preparedProof.sourceWindowId;
+    if(m.selectedStorageProof){result.closureExecutedHere=false;result.closureSourceWindowId=m.selectedStorageProof.sourceWindowId;result.resumeExecutedHere=false;result.resumeSourceWindowId=m.selectedStorageProof.sourceWindowId;}
    }else{target=await prepareAfterVerifiedIntegration({m,fixture,view,driver,nativeStep,saveScope,progress});saveScope(target);}
   }else{
   progress('PREPARING_FIRST_ATTEMPT');saveScope(scopeFor(m,fixture));const first=await nativeStep('PREPARE');check(first.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=first.scope;saveScope(target);
@@ -120,14 +135,18 @@ async function runConfigured({browser,environment=process.env}){
   progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=await makeDriver();}
   await driver.reopen(fixture.lotId);
   protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
+  if(!m.selectedStorageProof){
   progress('UI_QUALIFICATION');const candidate=await uiAction(auth.page,'consultar-cierre-preparado',target.ArchivoId,{operation:'ConsultarRecuperacionDocumentoV2'});check(candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO','NOT_ELIGIBLE_AFTER_RESTART');
   progress('UI_CANCEL');await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{accept:false});check(operations.length===0,'CANCEL_MUTATED');
   progress('UI_CLOSE');ui.arm({operation:'RecuperarDocumentoV2'});const closed=await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{operation:'RecuperarDocumentoV2'});check(!ui.pending()&&closed.cierreSinInvocacion===true&&closed.documentoConfirmado===false&&closed.codigo==='EJECUCION_CERRADA_SIN_INVOCACION','HTTP_CLOSURE_UNCONFIRMED');
   const closedView=await protectedControls.snapshot();check(before.protectedHash===closedView.protectedHash&&String(closedView.lot.detencion_solicitada)==='1'&&closedView.file.estado_efecto==='NO_INICIADO','CLOSURE_CHANGED_PROTECTED_DATA');
   progress('UI_RESUME_SELECTED');ui.arm({operation:'ReanudarLote',revision:Number(closedView.lot.revision)});await uiAction(auth.page,'reanudar-seleccion',target.ArchivoId,{operation:'ReanudarLote'});check(operations.join(',')==='RecuperarDocumentoV2,ReanudarLote','RESUME_STARTED_OTHER_EFFECT');
-  rows=await driver.pages(fixture.lotId,'ARCHIVOS');const chosen=rows.find(x=>x.recursoId===target.ArchivoId);check(chosen.estadoEfecto==='NO_INICIADO'&&!chosen.intentoActivoId,'RESUME_STORED_AUTOMATICALLY');
-  progress('UI_STORE_SELECTED');ui.arm({operation:'AvanzarLote',revision:chosen.revision});const saved=await uiAction(auth.page,'guardar-seleccion',target.ArchivoId,{operation:'AvanzarLote'});check(saved.estado==='CONFIRMADO'&&!ui.pending()&&operations.join(',')==='RecuperarDocumentoV2,ReanudarLote,AvanzarLote','SELECTED_STORAGE_UNCONFIRMED');
+  }
+  rows=await driver.pages(fixture.lotId,'ARCHIVOS');const chosen=assertSelectedPending(rows,target),beforeStore=await controls.snapshot(fixture.lotId),originalBefore=await controls.snapshotNombre(fixture.lotId,target.ArchivoId);
+  if(m.selectedStorageProof)await uiAction(auth.page,'ver-accion',target.ArchivoId);
+  progress('UI_STORE_SELECTED');ui.arm({operation:'AvanzarLote',revision:chosen.revision});const saved=await uiAction(auth.page,m.selectedStorageProof?'fase':'guardar-seleccion',target.ArchivoId,{operation:'AvanzarLote',phase:m.selectedStorageProof?'ALMACENAR':null});check(saved.estado==='CONFIRMADO'&&!ui.pending()&&operations.join(',')===(m.selectedStorageProof?'AvanzarLote':'RecuperarDocumentoV2,ReanudarLote,AvanzarLote'),'SELECTED_STORAGE_UNCONFIRMED');
   progress('POSTFLIGHT');view=await controls.snapshot(fixture.lotId);const finalFile=view.files.find(x=>String(x.archivo_id)===target.ArchivoId),documentResult=JSON.parse(finalFile.resultado_doc);
+  result.storageAttemptId=assertStoredTransition(beforeStore,view,target);const originalAfter=await controls.snapshotNombre(fixture.lotId,target.ArchivoId);check(require('node:util').isDeepStrictEqual(originalBefore.original,originalAfter.original)&&require('node:util').isDeepStrictEqual(originalBefore.correcciones,originalAfter.correcciones),'STORAGE_CHANGED_ORIGINAL');
   await controls.verifySelectedDocument(view,fixture.rootId,documentResult,expected,shared.FILE_NAME);
   const siblingAfter=await controls.verifySelectedDocument(view,fixture.rootId,siblingResult,expected,'DOC111 Ordenes 0008.pdf');check(siblingProof.fingerprint===siblingAfter.fingerprint&&view.files.every(f=>f.estado_efecto==='COMPLETADO')&&view.lot.estado==='COMPLETADO','POSTFLIGHT_CHANGED_SIBLING');
   budget.assertActive();active.assertReady();result={...result,status:'PASS',loteId:fixture.lotId,archivoId:target.ArchivoId,intentoId:target.IntentoId,expedienteId:fixture.expedientId,documentoId:documentResult.DocumentoId,inventarioId:documentResult.InventarioId,httpClosure:true,restart:true,cancelPreserved:true,selectedResume:true,selectedStorage:true,siblingPreserved:true,resourcesPreserved:true,mainResourcesTouched:false};
@@ -138,4 +157,4 @@ async function runConfigured({browser,environment=process.env}){
  }
  if(failure||result.status!=='PASS')throw Error(result.code||'DOC133_LAB_STOPPED');return result;
 }
-module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration,locateUiControl};
+module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration,locateUiControl,assertSelectedPending,assertStoredTransition};

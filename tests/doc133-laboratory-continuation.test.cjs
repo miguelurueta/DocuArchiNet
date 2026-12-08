@@ -50,3 +50,16 @@ test('DOC133 active existing preparation requires only its exact open attempt an
  assert.equal(continuation.assertView(m,current),fixture);
  for(const alter of [v=>v.files[0].intento_activo_id='20170',v=>v.attempts[2].estado='CONFIRMADO',v=>v.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20170'}),v=>v.files[0].estado_efecto='COMPLETADO']){const candidate=clone(current);alter(candidate);assert.throws(()=>continuation.assertView(m,candidate));}
 });
+test('DOC133 storage-only continuation binds the exact acknowledged close/resume window and no other stop',()=>{
+ const source={...manifest,integrationProof:{sourceWindowId:'d'.repeat(32),intentoId:'20168'},preparedProof:{sourceWindowId:'e'.repeat(32),intentoId:'20169'}},m={...source,windowId:'f'.repeat(32),selectedStorageProof:{sourceWindowId:source.windowId,intentoId:'20169'}};
+ const result={status:'STOPPED',windowId:source.windowId,stage:'UI_RESUME_SELECTED',code:'DOC133_LAB_RESUME_STORED_AUTOMATICALLY',runtimeRestored:true,budget:{sessions:1},integrationExecutedHere:false,preparationExecutedHere:false,integrationSourceWindowId:source.integrationProof.sourceWindowId,preparationSourceWindowId:source.preparedProof.sourceWindowId,restartSourceWindowId:source.preparedProof.sourceWindowId};
+ assert.equal(continuation.validateStorage(m,source,result),m.selectedStorageProof);
+ for(const change of [{stage:'UI_STORE_SELECTED'},{runtimeRestored:false},{preparationExecutedHere:true},{code:'OTHER'}])assert.throws(()=>continuation.validateStorage(m,source,{...result,...change}));
+ assert.throws(()=>continuation.validateStorage(m,{...source,preparedProof:{...source.preparedProof,intentoId:'20170'}},result));
+});
+test('DOC133 resumed storage-only fixture requires both durable negative closures and no new attempt or stored result',()=>{
+ const m={...manifest,integrationProof:{sourceWindowId:'d'.repeat(32),intentoId:'20168'},preparedProof:{sourceWindowId:'e'.repeat(32),intentoId:'20169'},selectedStorageProof:{sourceWindowId:'f'.repeat(32),intentoId:'20169'}},current=view();
+ current.attempts.push(...['20168','20169'].map(id=>({archivo_id:'10589',fase:'ALMACENAR',intento_id:id,estado:'RECHAZADO',fin_utc:'2026-12-08'})));current.events=['20168','20169'].map(id=>({intento_id:id,accion:'RECUPERAR_PREPARADO_V1',codigo:'EJECUCION_CERRADA_SIN_INVOCACION'}));
+ assert.equal(continuation.assertView(m,current),fixture);
+ for(const alter of [v=>v.lot.detencion_solicitada=1,v=>v.files[0].intento_activo_id='20170',v=>v.files[0].resultado_doc='{}',v=>v.events.pop(),v=>v.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20170'}),v=>v.attempts[2].estado='EN_CURSO']){const candidate=clone(current);alter(candidate);assert.throws(()=>continuation.assertView(m,candidate));}
+});

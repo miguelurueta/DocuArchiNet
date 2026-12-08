@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {createUiGate}=require('../tools/e2e/tests/support/doc133-laboratory-host.cjs');
+const {createUiGate,assertStoredTransition}=require('../tools/e2e/tests/support/doc133-laboratory-host.cjs');
 const {createBudget}=require('../tools/e2e/tests/support/doc131-egresos.cjs');
 const m={baseUrl:'http://localhost:8133/GestionDocumental-Docuarchi.net/'},target={LoteId:'900',ArchivoId:'901',IntentoId:'902',RevisionLote:7,RevisionArchivo:4};
 const request=(operation,payload,base=m.baseUrl)=>({url:()=>base+'webservice/WebServiceImportacionCarpetas.asmx/'+operation,method:()=>'POST',postDataJSON:()=>({solicitud:payload})});
@@ -23,6 +23,18 @@ async function routeHarness(options={}){
  const budget=createBudget({newContext:async()=>context},()=>{throw Error('Unexpected SQL');},options);await budget.browser.newContext({});
  return{budget,run:async r=>{await handler({request:()=>r,continue:async()=>{continued++;},abort:async()=>{aborted++;}});return{continued,aborted};}};
 }
+test('DOC133 storage-only gate rejects repeated closure and resume even when armed',()=>{
+ const seen=[],gate=createUiGate({...m,selectedStorageProof:{intentoId:'902'}},()=>target,x=>seen.push(x));
+ gate.arm({operation:'RecuperarDocumentoV2'});assert.equal(gate.allow(request('RecuperarDocumentoV2',close)),false);
+ const resume=createUiGate({...m,selectedStorageProof:{intentoId:'902'}},()=>target,()=>{});resume.arm({operation:'ReanudarLote',revision:8});assert.equal(resume.allow(request('ReanudarLote',{loteId:'900',revisionEsperada:8})),false);
+ assert.deepEqual(seen,[]);
+});
+test('DOC133 selected storage preserves prior closed attempts, history and sibling, with exactly one new confirmed attempt',()=>{
+ const clone=x=>JSON.parse(JSON.stringify(x)),before={attempts:[{intento_id:'902',archivo_id:'901',estado:'RECHAZADO'}],events:[{evento_id:'1',codigo:'EJECUCION_CERRADA_SIN_INVOCACION'}],files:[{archivo_id:'903',estado_efecto:'COMPLETADO'}]},after=clone(before);
+ after.attempts.push({intento_id:'904',archivo_id:'901',fase:'ALMACENAR',estado:'CONFIRMADO',fin_utc:'2026-12-08'});
+ assert.equal(assertStoredTransition(before,after,target),'904');
+ for(const alter of [v=>v.attempts[0].estado='EN_CURSO',v=>v.events[0].codigo='OTHER',v=>v.files[0].estado_efecto='NO_INICIADO',v=>v.attempts.push({...v.attempts[1],intento_id:'905'}),v=>v.attempts[1].archivo_id='903']){const candidate=clone(after);alter(candidate);assert.throws(()=>assertStoredTransition(before,candidate,target));}
+});
 test('DOC133 explicit UI exception preserves shared default mutation rejection',async()=>{
  const h=await routeHarness();try{assert.deepEqual(await h.run(request('RecuperarDocumentoV2',close)),{continued:0,aborted:1});assert.equal(h.budget.snapshot().stopped,true);}finally{h.budget.dispose();}
 });

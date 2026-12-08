@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture,consult}=require('./support/doc120-importacion-browser.cjs');
-const {locateUiControl}=require('../tools/e2e/tests/support/doc133-laboratory-host.cjs');
+const {locateUiControl,assertSelectedPending}=require('../tools/e2e/tests/support/doc133-laboratory-host.cjs');
 const control=(page,action)=>page.locator('[data-doc111-action="'+action+'"]').filter({visible:true}).first();
 async function setup(page,outcome='success'){
  await page.evaluate(outcome=>{
@@ -32,7 +32,7 @@ async function setup(page,outcome='success'){
       d.revisionLectura=preparedRevision;
       if(r.tipo==='RAICES')d.elementos=[{recursoId:'99',nombre:'AGOSTO 2025',estado:active?'INCIERTO':'EXPEDIENTE_CONFIRMADO',expedienteId:'60',relacionNivelId:'70',tieneIntentoActivo:false,revision:3}];
       else d.elementos=[{recursoId:'10213',raizId:'99',idCliente:'a1',nombre:'225-documento.pdf',rutaRelativa:'AGOSTO 2025/225-documento.pdf',estadoRecepcion:'RECIBIDO',bytesPrevistos:'44886',bytesRecibidos:'44886',revision:active?5:6,estado:active?'EN_CURSO':preparedState==='stored'?'COMPLETADO':'NO_INICIADO',tieneIntentoActivo:active,intentoActivoId:active?'20163':null,valoresEfectivosFijados:true,documentoId:preparedState==='stored'?'12900':null},{recursoId:'10212',raizId:'99',idCliente:'a2',nombre:'anterior.pdf',estadoRecepcion:'RECIBIDO',estado:'COMPLETADO',revision:4,tieneIntentoActivo:false,documentoId:'11989',valoresEfectivosFijados:true}];
-      d.totalOriginal=d.totalFiltrado=d.elementos.length;
+      d.totalOriginal=d.totalFiltrado=d.elementos.length;if(r.tipo==='ARCHIVOS')window.preparedListedFiles=structuredClone(d.elementos);
      }
      this.responseText=JSON.stringify(envelope);callback();
     };
@@ -55,6 +55,9 @@ test('DOC133 UI: cerrar, reanudar y guardar sólo10213 son tres decisiones',()=>
  assert.deepEqual((await mutations(page)).map(c=>c.operation),['RecuperarDocumentoV2']);
  await control(page,'reanudar-seleccion').click();await control(page,'guardar-seleccion').waitFor();
  assert.deepEqual((await mutations(page)).map(c=>c.operation),['RecuperarDocumentoV2','ReanudarLote']);
+ const rows=await page.evaluate(()=>preparedListedFiles),target={ArchivoId:'10213',RaizId:'99'};
+ assert.equal(assertSelectedPending(rows,target).recursoId,'10213');
+ for(const update of [{estado:'COMPLETADO'},{tieneIntentoActivo:true},{intentoActivoId:'20164'},{documentoId:'12900'},{raizId:'100'},{estado:undefined,estadoEfecto:'NO_INICIADO'}])assert.throws(()=>assertSelectedPending(rows.map(r=>r.recursoId==='10213'?{...r,...update}:r),target));
  await control(page,'guardar-seleccion').click();await page.waitForFunction(()=>preparedState==='stored');
  const effect=await mutations(page);assert.equal(effect.length,3);assert.equal(effect[2].operation,'AvanzarLote');assert.equal(effect[2].request.recursoId,'10213');
  assert.equal(await page.evaluate(()=>calls.filter(c=>c.operation==='AvanzarLote'&&c.request.recursoId!=='10213').length),0);
@@ -89,4 +92,12 @@ test('DOC133 E2E actor selects the visible action instead of the same action ins
  await button.click({timeout:3000});
  await page.waitForFunction(()=>calls.some(c=>c.operation==='ConsultarRecuperacionDocumentoV2'));
  assert.equal((await page.evaluate(()=>calls.filter(c=>c.operation==='ConsultarRecuperacionDocumentoV2'))).length,1);
+}));
+test('DOC133 reopened resumed lot exposes only the selected storage action without replaying closure or resume',()=>fixture(async page=>{
+ await setup(page);await page.evaluate(()=>{preparedState='resumed';preparedRevision=12;});await consult(page,'76');
+ const rows=await page.evaluate(()=>preparedListedFiles);assertSelectedPending(rows,{ArchivoId:'10213',RaizId:'99'});
+ await (await locateUiControl(page,'ver-accion','10213')).click();
+ const button=await locateUiControl(page,'fase','10213','ALMACENAR');assert.equal(await button.evaluate(b=>b.doc111Value.fase),'ALMACENAR');
+ await button.click();await page.waitForFunction(()=>preparedState==='stored');
+ assert.deepEqual((await mutations(page)).map(c=>[c.operation,c.request.recursoId]),[['AvanzarLote','10213']]);
 }));
