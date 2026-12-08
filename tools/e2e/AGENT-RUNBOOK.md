@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: excepción histórica aceptada; 43/47 — 2026-12-08
+
+Usuario «aceptado»: D-12-EXC-DOC132-01 admite exclusivamente las siete líneas históricas del observador DOC-132 d6fe8b46, manteniendo escritor/baseline intactos. Registro cerrado en Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json. Guard D-RI-07 conserva su mismo FAIL antes/después; control complementario acredita excepción exacta y rechaza cambios adicionales, ampliación de permisos y retiro del observador. No etiquetar el guard original como PASS. Build nuevo aislado: cero errores/309 advertencias; 124 regresiones y node --check PASS. 9.2 completa bajo el criterio aceptado. [Evidencia](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/17-AceptacionHistoricaYBuildVerificado.md).
+
+La aceptación **no autoriza despliegue, IIS, ACL ni efectos de negocio**. Paquete fe9 preparado, pendiente de ventana propia/exclusión/ICWork. 8.3–8.6 abiertas. Control 417 de 76 consumido por OWNER_CHANGED: identificar contexto real antes de otra inspección; no repetirlo ni asumir 141/2/7. Laboratorio 77 completado: conservar y no repetir efectos. Los apartados inferiores son históricos.
+
 ## DOC133: paquete principal preparado; congelamiento pendiente — 2026-12-08
 
 42/47. Paquete fe9f126d3278b21bd840d26df09dd277 en .tmp: seis archivos, copia del estado actual, candidato y retorno compatible certificado; 1.000 inputs conservados y ACL capturadas. IIS sólo leído: sitio principal apunta al repositorio y usa DefaultAppPool; no activar ni reiniciar ese pool. ICWork todavía no existe y no se acreditó exclusión de actividad ni permisos efectivos. El paquete queda PREPARED_BLOCKED_NOT_AUTHORIZED.

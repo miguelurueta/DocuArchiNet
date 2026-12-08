@@ -1,5 +1,7 @@
 # DOC-133 — Pruebas y evidencia
 
+Disposición posterior aceptada: **43/47**, 9.2 completa con D-12-EXC-DOC132-01. Escritor y baseline intactos, FAIL original idéntico antes/después y control estricto de la excepción histórica aceptado. Build nuevo aislado cero errores/309 advertencias, node --check y **124 regresiones PASS**. [Registro y evidencia](17-AceptacionHistoricaYBuildVerificado.md). Permanecen 8.3–8.6; no se autoriza despliegue ni efectos.
+
 Corte 15: **42/47**, paquete principal preparado sin activar, control estricto de la diferencia preexistente DOC-132 y ruta de DLL del conductor corregida. **121 regresiones PASS**; congelamiento original sigue FAIL y la excepción propuesta no está aceptada. Relectura SQL 76/10213 detenida tras un SELECT por OWNER_CHANGED del contexto propuesto 141/2/7; cero efectos, secretos liberados, sin intento/diario/revisiones actuales. Identificar el contexto real antes de otra ventana. [Preparación, hashes y decisión pendiente](15-PreparacionOperativaYCongelamiento.md).
 
 Último corte: **42/47; integración MySQL 7.5 y E2E integrada 7.7 acreditadas**. 10589 quedó almacenado por el intento 20170 como documento 19277/inventario 33394; lote 77 COMPLETADO y hermano 10590/19276/33393 conservado. El control físico independiente sólo SELECT pasó con ambos cierres previos durables; 115 regresiones PASS. [Corte 14, resultados y límites](14-E2EIntegradaYDocumento19277.md). No repetir efectos del laboratorio ni intervenir 76/10213. Los apartados siguientes conservan la historia de los cortes anteriores.

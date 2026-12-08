@@ -1,5 +1,7 @@
 # DOC-133: preparación operativa y decisión pendiente del congelamiento
 
+Actualización posterior: el usuario aceptó la excepción histórica exacta como D-12-EXC-DOC132-01. La disposición de 9.2 está verificada, con FAIL original conservado y escritor/baseline intactos; **43/47**. [Registro y build nuevo](17-AceptacionHistoricaYBuildVerificado.md). Lo siguiente conserva el corte previo a la aceptación.
+
 Fecha: 2026-12-08. **42/47 tareas verificadas**. Este corte prepara 8.3/8.4 y aclara el bloqueo de 9.2; no activa backend, cambia IIS ni interviene el intento de 10213. La aceptación de laboratorio de 7.7 se conserva; no repetir sus efectos.
 
 ## Congelamiento: diferencia exacta y procedencia

@@ -111,6 +111,8 @@ La misma restricción aplica a CONSOLIDAR_CAUSAS_V1. La variante de retorno se c
 
 Antes de implementar registrar cada nuevo archivo en GestionDocumental-Docuarchi.net.vbproj. No tocar workflow/ClassAlmacenamiento.vb ni el baseline congelado. Verificar congelamiento antes/después, compilar la aplicación con MSBuild a salida aislada y comprobar JS mediante node --check; el arnés aislado no sustituye ese build. Conservar V1, codec/snapshot/nombres DOC132 y recuperación positiva.
 
+**Excepción histórica aceptada por el usuario el 2026-12-08, D-12-EXC-DOC132-01:** se conserva exclusivamente el bloque de siete líneas de diagnóstico incorporado antes de DOC-133 por el commit DOC-132 `d6fe8b464b581f35a0d9df44d34b4408df53d99a`. No se modifica el escritor ni la baseline para aplicar esta decisión. El verificador D-RI-07 mantiene su FAIL original visible; la disposición de 9.2 admite ese fallo únicamente si el control complementario acredita origen exacto del bloque, igualdad del escritor con DOC-132, baseline original por commit/huella y resto de fuentes congeladas intactas. El registro cerrado `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json` documenta la aceptación; cualquier diferencia adicional o aceptación ampliada se rechaza. La disposición aceptada no es un PASS del congelamiento original ni concede permisos de despliegue o efectos.
+
 El manifiesto exige evidencia unit, manual_qa, e2e, build y documentation antes de cerrar. La integración MySQL real se documenta explícitamente dentro de la evidencia de laboratorio/QA y no se reemplaza por el rótulo de una prueba con dobles. No registrar evidencia de esos tipos como ejecutada por completar este refinamiento.
 
 ### Archivos nuevos propuestos

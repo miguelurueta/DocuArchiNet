@@ -284,6 +284,11 @@ El sistema SHALL satisfacer D-12 del diseño y los siguientes escenarios verific
 - **WHEN** se implementa la corrección en las capas de importación
 - **THEN** workflow/ClassAlmacenamiento.vb y su baseline SHALL permanecer idénticos y las interfaces históricas SHALL conservar compatibilidad
 
+#### Scenario: RQ-12 Excepción histórica explícita de DOC-132
+
+- **WHEN** se evalúa la diferencia previa de las siete líneas de diagnóstico del commit DOC-132 d6fe8b464b581f35a0d9df44d34b4408df53d99a, aceptada por el usuario el 2026-12-08 como D-12-EXC-DOC132-01
+- **THEN** la disposición de 9.2 SHALL admitir sólo esa excepción exacta con el escritor conservado, baseline original intacta por commit y huella y demás fuentes congeladas sin cambios; SHALL mantener visible el FAIL original antes/después y SHALL rechazar diferencias adicionales, ampliaciones de la aceptación o permisos de despliegue/efectos inferidos de esta decisión
+
 #### Scenario: RQ-12 Archivos y build
 
 - **WHEN** se agregan o cambian archivos VB/ASMX/JS

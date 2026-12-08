@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Actualización de D-12 aceptada por el usuario el 2026-12-08: `D-12-EXC-DOC132-01`, exclusivamente las siete líneas históricas de diagnóstico del commit DOC-132 d6fe8b46. Se conservan escritor, baseline y FAIL original; el control estricto de procedencia permite documentar la disposición de 9.2. No autoriza desplegar ni intervenir datos. El registro de aceptación queda en `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json`; esta decisión no altera RQ-01–RQ-11 ni la prohibición de diferencias adicionales.
+
 - Ticket: DOC-133 — CORRECION-RUTAS-TEMPORALES.
 - Cambio: doc-133-correcion-rutas-temporales; perfil legacy-webforms-vb; impacto cross_cutting.
 - Fuente local: [prompt 16](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/16-prompt-correccion-ruta-temporal-recuperacion.md), commit 4f961184; revisión estructural PASS con cero bloqueantes/mayores/menores y aviso informativo.
