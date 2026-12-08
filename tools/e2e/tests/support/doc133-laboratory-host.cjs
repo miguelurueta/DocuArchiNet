@@ -5,8 +5,17 @@ const execute=promisify(cp.execFile),shared=require('./doc111-importacion-carpet
 const {createBudget}=require('./doc131-egresos.cjs'),{queryRows}=require('../../scripts/support/doc32-e2e-odbc.cjs');
 const check=(v,c)=>{if(!v)throw Error('DOC133_LAB_'+c);},read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+async function createInitializedDriver(auth,profile,grant){const driver=shared.createDriver(auth,profile,grant);await driver.refreshToken();return driver;}
 function scopeFor(m,fixture){return{Version:m.version,WindowId:m.windowId,...(m.version===2?{RuntimeWindowId:m.runtimeWindowId}:{}),FixtureRunId:m.fixtureRunId,EnvironmentHash:null,RuntimeRoot:m.runtimeRoot,LoteId:fixture.lotId,RaizId:fixture.rootId,ArchivoId:fixture.files[0],IntentoId:null,RevisionLote:0,RevisionArchivo:0,Discardable:true,PreserveResources:true};}
 function recoveryWindow(m,s){return{version:1,issueKey:'DOC-133',kind:'EXISTING_PREPARED',windowId:m.windowId,action:'CLOSE',actorRef:'141',ambitoRef:'2',nivelRef:'7',loteId:s.LoteId,raizId:s.RaizId,archivoId:s.ArchivoId,intentoId:s.IntentoId,revisionLoteEsperada:s.RevisionLote,revisionArchivoEsperada:s.RevisionArchivo,dllSha256:sha(fs.readFileSync(path.join(m.runtimeRoot,runtime.assets[0]))),maximumPages:10};}
+async function prepareAfterVerifiedIntegration({m,fixture,view,driver,nativeStep,saveScope,progress}){
+ const file=view.files.find(f=>String(f.archivo_id)===fixture.files[0]),reference=m.integrationProof;
+ const request={loteId:fixture.lotId,intentoId:reference.intentoId,revisionLoteEsperada:Number(view.lot.revision),revisionArchivoEsperada:Number(file.revision)};
+ progress('VERIFY_EXISTING_CLOSURE');const closed=await driver.request('ConsultarRecuperacionDocumentoV2',request);
+ check(closed.loteId===fixture.lotId&&closed.raizId===fixture.rootId&&closed.archivoId===fixture.files[0]&&closed.intentoId===reference.intentoId&&closed.faseObservada==='RESULTADO'&&closed.motivo==='INTENTO_CERRADO'&&closed.creacionConfirmada===true&&closed.cierreDisponible===false,'EXISTING_CLOSURE_NOT_VERIFIED');
+ progress('RESUME_FOR_HTTP_PREPARATION');await driver.request('ReanudarLote',{loteId:fixture.lotId,revisionEsperada:Number(view.lot.revision)});
+ saveScope(scopeFor(m,fixture));progress('PREPARING_HTTP_CLOSURE');const prepared=await nativeStep('PREPARE');check(prepared.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');return prepared.scope;
+}
 function createUiGate(m,getTarget,onOperation){let armed;
  return{arm(action){check(!armed,'UI_PREVIOUS_ACTION_PENDING');armed=action;},pending:()=>!!armed,allow(request){
   const t=getTarget(),u=new URL(request.url());let p;try{p=request.postDataJSON()?.solicitud;}catch{return false;}
@@ -56,14 +65,15 @@ async function runConfigured({browser,environment=process.env}){
  const progress=s=>{stage=s;fs.writeFileSync(path.join(dir,'progress.json'),JSON.stringify({stage,windowId:m.windowId,updatedUtc:new Date().toISOString(),budget:budget.snapshot()}));console.log('DOC133_LAB_PROGRESS='+s);};
  const admit=()=>{budget.assertActive();active.assertReady();};
  let controlResumeCount=0;
- const makeDriver=()=>{const base=shared.createDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();
+ const makeDriver=async()=>{const base=await createInitializedDriver(auth,profile,grant);return Object.fromEntries(Object.entries(base).map(([k,fn])=>[k,async(...args)=>{admit();
   if(m.version===2){
    const c=m.continuation;check(k!=='receive','CONTINUATION_RECEIPT_FORBIDDEN');
    if(k==='request'){check(['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2','ReanudarLote'].includes(args[0])&&args[1]?.loteId===c.lotId,'CONTINUATION_OPERATION_FORBIDDEN');if(args[0]==='ReanudarLote'){check(controlResumeCount++===0,'CONTINUATION_RESUME_BUDGET');}}
    if(k==='pages'||k==='reopen')check(args[0]===c.lotId,'CONTINUATION_LOT_CHANGED');
   }
   return fn(...args);} ]));};
- const nativeStep=async step=>{admit();check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
+ let httpPreparationCount=0;
+ const nativeStep=async step=>{admit();if(m.integrationProof)check(step==='PREPARE'&&httpPreparationCount++===0,'INTEGRATION_REPLAY_FORBIDDEN');check(Date.now()-started<780000,'NATIVE_TIME_RESERVE_REQUIRED');const r=await native(m,step);admit();return r;};
  try{
   const owners=await budget.query('RA','SELECT u.id_Remit_Dest_Int AS actor,u.Empresa_Gestion_Documental_id_empresa AS company,u.Estado_Usuario AS active,p.IMPORTAR_CARPETAS AS allowed FROM remit_dest_interno u LEFT JOIN remit_dest_interno_perfil_produccion p ON p.remit_dest_interno_idremit_dest_interno=u.id_Remit_Dest_Int WHERE u.id_Remit_Dest_Int=? AND u.Login_Usuario=? LIMIT 2',['141',environment.DOC111_E2E_USER]);
   check(owners.length===1&&String(owners[0].actor)==='141'&&String(owners[0].company)==='2'&&String(owners[0].active)==='1'&&String(owners[0].allowed)==='1','ACCOUNT_CHANGED');
@@ -72,7 +82,7 @@ async function runConfigured({browser,environment=process.env}){
   else{const roots=await budget.query('RA','SELECT COUNT(*) AS total FROM expediente_archivo WHERE CODIGO_UNICO=? AND ID_USUARIO_GESTION=? AND ID_EMPRESA_EXPEDIENTE=?',['DOC120-'+m.fixtureRunId+'-RES','141','2']);check(roots.length===1&&String(roots[0].total)==='0','FIXTURE_ALREADY_PRESENT');}
   progress('ACTIVATING_LAB_PACKAGE');active=await runtime.start(file);
   progress('LOGIN');auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');
-  let driver=makeDriver();const references=[];
+  let driver=await makeDriver();const references=[];
   if(m.version!==2){progress('PROVISIONING');fixture=await shared.prepareFileReservationFixture(driver,profile,shared.readFixture(profile),m.fixtureRunId,(kind,id)=>{references.push({kind,id});fs.appendFileSync(path.join(dir,'references.ndjson'),JSON.stringify({kind,id})+'\n');},async id=>{
    const p=await budget.query('RA','SELECT usuario_ref,ambito_ref,nivel_ref,version_id,estado FROM ra_integracion_plan WHERE plan_id=? LIMIT 2',[id]);check(p.length===1&&String(p[0].usuario_ref)==='141'&&String(p[0].ambito_ref)==='2'&&String(p[0].nivel_ref)==='7'&&String(p[0].version_id)==='38'&&p[0].estado==='REVISABLE','PLAN_CHANGED');
   });fixture.rootId=references.find(x=>x.kind==='raiz').id;}
@@ -85,15 +95,21 @@ async function runConfigured({browser,environment=process.env}){
   let view=await controls.snapshot(fixture.lotId),siblingFile=view.files.find(x=>String(x.archivo_id)===fixture.files[1]),siblingResult=JSON.parse(siblingFile.resultado_doc);
   const siblingProof=await controls.verifySelectedDocument(view,fixture.rootId,siblingResult,expected,'DOC111 Ordenes 0008.pdf');
   const saveScope=s=>fs.writeFileSync(path.join(dir,'native-scope.json'),JSON.stringify(s));
+  let protectedControls,before;
+  if(m.integrationProof){
+   const proof=read(path.join(runtime.ROOT,'.tmp','doc133-lab-'+m.integrationProof.sourceWindowId,'native-integrate-result.json'));result.integration=proof;result.integrationSourceWindowId=m.integrationProof.sourceWindowId;result.integrationExecutedHere=false;
+   target=await prepareAfterVerifiedIntegration({m,fixture,view,driver,nativeStep,saveScope,progress});saveScope(target);
+  }else{
   progress('PREPARING_FIRST_ATTEMPT');saveScope(scopeFor(m,fixture));const first=await nativeStep('PREPARE');check(first.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=first.scope;saveScope(target);
-  let protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile),before=await protectedControls.snapshot();
+  protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
   progress('MYSQL_ROLLBACK_AND_CONCURRENCY');const integration=await nativeStep('INTEGRATE');check(integration.status==='PASS','INTEGRATION_FAILED');const after=await protectedControls.snapshot();check(before.protectedHash===after.protectedHash,'INTEGRATION_CHANGED_SIBLING');
   result.integration=integration;
   progress('PREPARING_HTTP_CLOSURE');await driver.request('ReanudarLote',{loteId:fixture.lotId,revisionEsperada:Number(after.lot.revision)});saveScope(scopeFor(m,fixture));const second=await nativeStep('PREPARE2');check(second.status==='PREPARED_PAUSED','PREPARE_NOT_CONFIRMED');target=second.scope;saveScope(target);
+  }
   // Close the first session, restart only this own pool, then authenticate again.
   await auth.context.close();auth=null;progress('RESTARTING_OWN_LAB_POOL');
   try{await execute(path.join(process.env.windir||'C:\\Windows','system32/inetsrv/appcmd.exe'),['recycle','apppool',m.poolName],{windowsHide:true,timeout:30000});}catch{throw Error('DOC133_LAB_RESTART_UNCONFIRMED');}
-  progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=makeDriver();await driver.refreshToken();await driver.reopen(fixture.lotId);
+  progress('LOGIN_AFTER_RESTART');admit();auth=await shared.openSession(budget.browser,profile,environment,grant);auth.page.removeAllListeners('dialog');driver=await makeDriver();await driver.reopen(fixture.lotId);
   protectedControls=prepared.createControls(budget.query,recoveryWindow(m,target),profile);before=await protectedControls.snapshot();
   progress('UI_QUALIFICATION');const candidate=await uiAction(auth.page,'consultar-cierre-preparado',target.ArchivoId,{operation:'ConsultarRecuperacionDocumentoV2'});check(candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO','NOT_ELIGIBLE_AFTER_RESTART');
   progress('UI_CANCEL');await uiAction(auth.page,'cerrar-preparado',target.ArchivoId,{accept:false});check(operations.length===0,'CANCEL_MUTATED');
@@ -113,4 +129,4 @@ async function runConfigured({browser,environment=process.env}){
  }
  if(failure||result.status!=='PASS')throw Error(result.code||'DOC133_LAB_STOPPED');return result;
 }
-module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate};
+module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration};

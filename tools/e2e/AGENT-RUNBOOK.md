@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: integración real7.5 PASS; no repetir20168 — 2026-12-07 local
+
+42bcd03e3e25768e86383d93741ec42b autorizada:77/10589/20168, LOCAL141/empresa2. Cinco rollbacks MySQL reales y un único ganador concurrente PASS; historia durable, cero writer/documentos/recepciones nuevos y pausa/hermano/original preservados. Se conserva7.5 completa,41/47. Después ReanudarLote403/SOLICITUD_NO_VERIFICADA detuvo la ventana:243HTTP/50SELECT/una sesión, sin segunda preparación. Driver omitía refreshToken al saltar productor; factoría inicializada corregida,82 regresiones PASS. Retorno compatible6/12 verificado, secretos liberados, sitio/pool propio detenido.10589 quedó NO_INICIADO/sin claim/resultado,20168 cerrado, lote pausado; revalidar antes de otros efectos. No repetir integración20168, productor, recepción o guardado10590.
+
+948977790370559cf9254cecfa659fd1 preparada **sin autorización de ejecución**, sólo E2E sobre77/10589: mismo718/100/1142/sitio-pool8134/staging e991; cero nuevos planes/lotes/expedientes/PDF/recepciones/guardados10590; máximo un PREPARADO y un documento10589,600HTTP/180SELECT/dos sesiones/15min. Antes de efectos exigir pausa, cierre durable20168 y ausencia de cualquier intento posterior; consulta autenticada INTENTO_CERRADO y hermano físico. integrationProof sólo refiere el PASS anterior, no lo reejecuta; INTEGRATE/PREPARE2 prohibidos. Nuevo lease/respaldos/journals/consola y aprobación propios; primer fallo detiene sin retry. No actuar76/10213. [Corte11](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/11-IntegracionMySqlYE2EPendiente.md). Los apartados inferiores conservan cortes históricos.
+
 ## DOC133: lote77 conservado; puente corregido — 2026-12-07 local
 
 e991938a769c4396bc7f4fff430999d2 fue autorizada por «continua» y terminó CONSUMED_STOPPED en PREPARING_FIRST_ATTEMPT:263HTTP/17SELECT/una sesión. Creó135/77/100/expediente718/relación1142, recibió10589/10590 y almacenó/verificó10590 una vez. No repetir productor, recepción ni almacenamiento del hermano. Puente falló por PSObject→String antes de entrar al método nativo; no reservó/inició por esa entrada. Retorno seis archivos/doce respaldos compatible confirmado y secretos liberados; sitio/pool propio detenido, originales/negocio conservados. No actuar76/10213.

@@ -23,3 +23,17 @@ test('DOC133 native scopes keep execution identity distinct from the physical st
  const current=scopeFor(manifest,fixture);assert.equal(current.Version,2);assert.equal(current.WindowId,manifest.windowId);assert.equal(current.RuntimeWindowId,owner.windowId);assert.equal(current.RuntimeRoot,owner.runtimeRoot);assert.equal(current.ArchivoId,'10589');
  const original=scopeFor(owner,fixture);assert.equal(original.Version,1);assert.equal(Object.hasOwn(original,'RuntimeWindowId'),false);
 });
+test('DOC133 E2E-only continuation requires the real prior integration PASS and exact acknowledged stop',()=>{
+ const source=clone(manifest),current={...clone(manifest),windowId:'d'.repeat(32),integrationProof:{sourceWindowId:source.windowId,intentoId:'20168'}};
+ const proof={status:'PASS',windowId:source.windowId,loteId:'77',archivoId:'10589',intentoId:'20168',rollbackPoints:5,concurrentWriteWinners:1,writerCalls:0,newDocuments:0,newReceipts:0,pausePreserved:true,siblingPreserved:true,originalPreserved:true,durableHistoryVerified:true};
+ const result={status:'STOPPED',windowId:source.windowId,stage:'PREPARING_HTTP_CLOSURE',operation:'ReanudarLote',httpStatus:403,serverCode:'SOLICITUD_NO_VERIFICADA',runtimeRestored:true,integration:clone(proof)};
+ assert.deepEqual(continuation.validateIntegration(current,source,result,proof),proof);
+ for(const alter of [p=>p.rollbackPoints=4,p=>p.concurrentWriteWinners=2,p=>p.writerCalls=1,p=>p.siblingPreserved=false,p=>p.intentoId='20169']){const candidate=clone(proof);alter(candidate);assert.throws(()=>continuation.validateIntegration(current,source,{...result,integration:candidate},candidate));}
+ assert.throws(()=>continuation.validateIntegration(current,source,{...result,httpStatus:500},proof));
+ assert.throws(()=>continuation.validateIntegration(current,{...source,runtimeRoot:'ANOTHER_ROOT'},result,proof));
+});
+test('DOC133 E2E-only continuation accepts only the paused durable negative closure and no subsequent attempt',()=>{
+ const m={...manifest,integrationProof:{sourceWindowId:'e'.repeat(32),intentoId:'20168'}},current=view();current.lot.detencion_solicitada=1;current.lot.estado='DETENIDO';current.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20168',estado:'RECHAZADO',fin_utc:'2026-12-08'});current.events=[{intento_id:'20168',accion:'RECUPERAR_PREPARADO_V1',codigo:'EJECUCION_CERRADA_SIN_INVOCACION'}];
+ assert.equal(continuation.assertView(m,current),fixture);
+ for(const alter of [v=>v.attempts.push({archivo_id:'10589',fase:'ALMACENAR',intento_id:'20169'}),v=>v.events[0].accion='CONSOLIDAR_ESTADO',v=>v.attempts[1].estado='EN_CURSO',v=>v.lot.detencion_solicitada=0]){const candidate=clone(current);alter(candidate);assert.throws(()=>continuation.assertView(m,candidate));}
+});
