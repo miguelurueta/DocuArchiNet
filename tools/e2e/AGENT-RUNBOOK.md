@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:225 PASS;20163 candidato; cierre255 preparado — 2026-12-09
+
+**45/47**,8.4 completa.225ce01b74d14021cda1e797f1d48bcc autorizada **PASS**:23SELECT/241HTTP/una sesión, lectura focal antes/después igual, pausa conservada, credenciales liberadas y cero cierre/recepción/documento. Contexto141/2/223,76/99/10213/20163, revisiones5489/5. API:PREPARADO_CANDIDATO/cierreDisponible/creacionConfirmada. No adquiere guardas físicas ni certifica historial completo/hermanos. Otra causa9678/19093 INCIERTO y marcador genérico123447 previo continúan; no prometer continuidad ni actuar9678.
+
+Cierre **25562022ff8dfccb2028b2d4677416b7 PREPARED_NOT_AUTHORIZED**, version3/CLOSE, mismos recursos/revisiones/DLLdf036095. Máximo un cierre sin writer, cero reanudación/guardado/recepción/productores/IIS. Lote pausado obligatorio; revalidar elegibilidad/guardas físicas/CAS. Controles completos antes/después:80páginas compartidas de500filas+lookahead por snapshot,180SELECT/600HTTP/una sesión/900s. No ampliar silenciosamente ni retirar huellas de hermanos/historial. Version1 mantiene límites anteriores y version2 sóloconsulta.41 pruebas locales y --check PASS; ningún cierre real ejecutado. Fallo/acuse ambiguo detiene sin retry; no restaurar DLL anterior incompatible tras historia nueva. [Corte21 y alcance de aprobación](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/21-Elegibilidad20163YCierrePreparado.md). Lo siguiente es histórico.
+
 ## DOC133: 49a consumida por límite; consulta focal225 preparada — 2026-12-09
 
 **44/47**. 49a22bc05eb57def8646bcbc44dadd79 autorizada: **STOPPED/DOC111_PREPARED_HISTORY_BUDGET** al agotar50 páginas del snapshot inicial, antes del API de elegibilidad. Login/token precedieron al control; no cierre/reanudación/guardado ni SELECT de escritura. Credenciales liberadas; no hay contadores finales ni comparación completa de hermanos. No repetir49a, ampliar sus límites o convertir el resultado en PASS.

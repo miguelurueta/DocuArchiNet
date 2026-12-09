@@ -53,14 +53,33 @@ function controlsFixture(m=manifest,large=false){
   if(sql.startsWith('SELECT NOMBRE FROM'))return [{NOMBRE:'synthetic_cabinet'}];
   if(sql.includes('information_schema.STATISTICS'))return [{COLUMN_NAME:'id_indice'}];
   if(sql.startsWith('SELECT (SELECT COUNT(*)')){assert.match(sql,/ra_integracion_plan WHERE usuario_ref=/);return [{planes:1,lotes:1,expedientes:1}];}
-  const matched=/SELECT \* FROM `([^`]+)`.* AND `([^`]+)`>\?/.exec(sql);assert.ok(matched,'Unexpected SELECT');assert.match(sql,/LIMIT 101$/);
-  return tables[matched[1]].filter(r=>BigInt(r[matched[2]])>BigInt(args.at(-1))).slice(0,101).map(r=>structuredClone(r));
+  const matched=/SELECT \* FROM `([^`]+)`.* AND `([^`]+)`>\?/.exec(sql);assert.ok(matched,'Unexpected SELECT');const limit=(m.version===3?m.historyPageRows:100)+1;assert.ok(sql.endsWith('LIMIT '+limit));
+  return tables[matched[1]].filter(r=>BigInt(r[matched[2]])>BigInt(args.at(-1))).slice(0,limit).map(r=>structuredClone(r));
  };
  return {controls:prepared.createControls(query,m,profile),state,tables,seen};
 }
 test('focal controls paginate over 1000 rows and fail on an exhausted explicit budget',async()=>{
  const f=controlsFixture(manifest,true);const s=await f.controls.snapshot();assert.equal(s.pages,17);assert.equal(f.seen.filter(q=>q.sql.includes('FROM `ra_integracion_archivo`')).length,12);assert.match(s.protectedHash,/^[a-f0-9]{64}$/);
  await assert.rejects(controlsFixture({...manifest,maximumPages:1},true).controls.snapshot(),/HISTORY_BUDGET/);
+});
+test('explicit version3 closes with full protection over large history without widening version1 or focal INSPECT',async()=>{
+ const m={...manifest,version:3,maximumPages:80,historyPageRows:500};assert.doesNotThrow(()=>prepared.validateWindow(m,profile));
+ for(const patch of [{version:1},{version:2},{action:'INSPECT'},{maximumPages:81},{historyPageRows:1000},{inspectionMode:'FOCAL'}])assert.throws(()=>prepared.validateWindow({...m,...patch},profile),/WINDOW_INVALID/);
+ const f=controlsFixture(m,true);f.state.root.estado='INCIERTO';f.tables.ra_integracion_evento=Array.from({length:6001},(_,i)=>({evento_id:i+1,accion:'SYNTHETIC_PROTECTED_EVENT'}));
+ const d=driverFixture(f,m),result=await prepared.runWindow({...d,controls:f.controls,manifest:m,profile,authorization:grant(m)});
+ assert.deepEqual(d.calls,['ConsultarRecuperacionDocumentoV2','RecuperarDocumentoV2']);assert.equal(result.siblingsUnchanged,true);assert.equal(result.closures,1);assert.equal(result.newDocuments,0);
+ assert.equal(f.seen.filter(q=>q.sql.includes('FROM `ra_integracion_evento`')).length,26);assert.ok(f.seen.length<=178);assert.deepEqual(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify(result),m),result);
+ assert.equal(result.postflight.estadoRaiz,'INCIERTO');assert.equal(result.postflight.revisionArchivo,5);assert.equal(result.postflight.pausa,true);
+ assert.equal(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify({...result,postflight:{...result.postflight,pausa:false}}),m),null);
+ const old=controlsFixture(manifest,true);old.tables.ra_integracion_evento=f.tables.ra_integracion_evento;await assert.rejects(old.controls.snapshot(),/HISTORY_BUDGET/);
+ const exhausted=controlsFixture({...m,maximumPages:1},true);await assert.rejects(exhausted.controls.snapshot(),/HISTORY_BUDGET/);
+ const unpaused=controlsFixture(m);unpaused.state.lot.detencion_solicitada=0;await assert.rejects(prepared.runWindow({driver:{request:()=>assert.fail('Unpaused closure sent')},controls:unpaused.controls,manifest:m,profile,authorization:grant(m)}),/PAUSE_REQUIRED/);
+});
+test('version3 detects a change late in protected history and never sends another closure',async()=>{
+ const m={...manifest,version:3,maximumPages:80,historyPageRows:500},f=controlsFixture(m),d=driverFixture(f,m),original=d.driver.request;
+ f.tables.ra_integracion_evento=Array.from({length:6001},(_,i)=>({evento_id:i+1,accion:'SYNTHETIC_PROTECTED_EVENT'}));
+ d.driver.request=async(...args)=>{const response=await original(...args);if(args[0]==='RecuperarDocumentoV2')f.tables.ra_integracion_evento[5500].accion='CHANGED';return response;};
+ await assert.rejects(prepared.runWindow({...d,controls:f.controls,manifest:m,profile,authorization:grant(m)}),/SIBLING_OR_BUSINESS_CHANGED/);assert.equal(d.calls.filter(v=>v==='RecuperarDocumentoV2').length,1);
 });
 function driverFixture(f,m=manifest,{changeSibling=false,ambiguous=false}={}){
  const calls=[];const driver={request:async(op,req)=>{calls.push(op);assert.deepEqual(req,request);

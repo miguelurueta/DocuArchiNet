@@ -9,10 +9,12 @@ const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');re
 function validateWindow(m,p){
  const fields=['version','issueKey','kind','windowId','action','actorRef','ambitoRef','nivelRef','loteId','raizId','archivoId','intentoId','revisionLoteEsperada','revisionArchivoEsperada','dllSha256','maximumPages'];
  if(m?.version===2)fields.push('inspectionMode');
+ if(m?.version===3)fields.push('historyPageRows');
  check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k)),'WINDOW_INVALID');
- check([1,2].includes(m.version)&&m.issueKey==='DOC-133'&&m.kind==='EXISTING_PREPARED'&&['INSPECT','CLOSE'].includes(m.action)&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
+ check([1,2,3].includes(m.version)&&m.issueKey==='DOC-133'&&m.kind==='EXISTING_PREPARED'&&['INSPECT','CLOSE'].includes(m.action)&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
  check(m.version!==2||(m.action==='INSPECT'&&m.inspectionMode==='FOCAL'),'WINDOW_INVALID');
- check(['actorRef','ambitoRef','nivelRef','loteId','raizId','archivoId','intentoId'].every(k=>id(m[k]))&&['revisionLoteEsperada','revisionArchivoEsperada'].every(k=>revision(m[k]))&&Number.isInteger(m.maximumPages)&&m.maximumPages>=1&&m.maximumPages<=50,'WINDOW_INVALID');
+ check(m.version!==3||(m.action==='CLOSE'&&m.historyPageRows===500),'WINDOW_INVALID');
+ check(['actorRef','ambitoRef','nivelRef','loteId','raizId','archivoId','intentoId'].every(k=>id(m[k]))&&['revisionLoteEsperada','revisionArchivoEsperada'].every(k=>revision(m[k]))&&Number.isInteger(m.maximumPages)&&m.maximumPages>=1&&m.maximumPages<=(m.version===3?80:50),'WINDOW_INVALID');
  check(p&&m.nivelRef===p.nivelRef&&['LOTE','EXPEDIENTE'].includes(p.mode),'DESTINATION_CHANGED');
  return Object.freeze({...m});
 }
@@ -24,7 +26,7 @@ function assertAuthorization(a,p){
 }
 function assertScope(a,p,operation,request){
  const m=assertAuthorization(a,p);check(request&&request.loteId===m.loteId,'SCOPE_REQUIRED');
- const allowed=m.version===2?['ConsultarRecuperacionDocumentoV2']:['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2',...(m.action==='CLOSE'?['RecuperarDocumentoV2']:[])];check(allowed.includes(operation),'SCOPE_REQUIRED');
+ const allowed=m.version===2?['ConsultarRecuperacionDocumentoV2']:m.version===3?['ConsultarRecuperacionDocumentoV2','RecuperarDocumentoV2']:['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2',...(m.action==='CLOSE'?['RecuperarDocumentoV2']:[])];check(allowed.includes(operation),'SCOPE_REQUIRED');
  if(operation==='ConsultarLote')check(Object.keys(request).length===1,'SCOPE_REQUIRED');
  else if(operation==='ConsultarRecursosLote')check(Object.keys(request).every(k=>['loteId','tipo','pagina','tamanoPagina'].includes(k))&&['RAICES','ARCHIVOS'].includes(request.tipo)&&Number.isInteger(request.pagina)&&request.pagina>=1&&request.pagina<=m.maximumPages&&Number.isInteger(request.tamanoPagina)&&request.tamanoPagina>=1&&request.tamanoPagina<=100,'PAGE_BUDGET');
  else check(Object.keys(request).length===4&&Object.keys(request).every(k=>['loteId','intentoId','revisionLoteEsperada','revisionArchivoEsperada'].includes(k))&&request.intentoId===m.intentoId&&request.revisionLoteEsperada===m.revisionLoteEsperada&&request.revisionArchivoEsperada===m.revisionArchivoEsperada,'SCOPE_REQUIRED');
@@ -40,11 +42,11 @@ function createControls(query,m,p){
  const rows=async(origin,sql,args)=>{check(['RA','DA'].includes(origin)&&/^SELECT\b/.test(sql)&&!/;|\b(?:FOR UPDATE|INTO OUTFILE|INTO DUMPFILE)\b/i.test(sql),'SELECT_REQUIRED');return query(origin,sql,args);};
  async function digest(origin,table,key,where,args){
   check(/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(table)&&/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(key),'PHYSICAL_IDENTIFIER_INVALID');
-  const sha=crypto.createHash('sha256');let cursor='0',count=0;
-  for(;;){check(++used<=m.maximumPages,'HISTORY_BUDGET');const page=await rows(origin,'SELECT * FROM `'+table+'` WHERE '+where+' AND `'+key+'`>? ORDER BY `'+key+'` LIMIT 101',[...args,cursor]);
-   check(Array.isArray(page)&&page.length<=101,'PAGE_INVALID');const selected=page.slice(0,100);
+  const sha=crypto.createHash('sha256'),pageRows=m.version===3?m.historyPageRows:100;let cursor='0',count=0;
+  for(;;){check(++used<=m.maximumPages,'HISTORY_BUDGET');const page=await rows(origin,'SELECT * FROM `'+table+'` WHERE '+where+' AND `'+key+'`>? ORDER BY `'+key+'` LIMIT '+(pageRows+1),[...args,cursor]);
+   check(Array.isArray(page)&&page.length<=pageRows+1,'PAGE_INVALID');const selected=page.slice(0,pageRows);
    for(const row of selected){const next=String(row[key]);check(id(next)&&BigInt(next)>BigInt(cursor),'CURSOR_INVALID');cursor=next;sha.update(JSON.stringify(row)+'\n');count++;}
-   if(page.length<=100)return {count,sha256:sha.digest('hex')};
+   if(page.length<=pageRows)return {count,sha256:sha.digest('hex')};
   }
  }
  async function snapshot(){
@@ -90,8 +92,14 @@ function eligibility(value,m){
  check((value.cierreDisponible||value.motivo!=='PREPARADO_CANDIDATO')&&(value.motivo!=='INTENTO_CERRADO'||value.faseObservada==='RESULTADO')&&(value.motivo!=='INVOCACION_AUTORIZADA_SIN_RETORNO'||value.faseObservada==='AUTORIZADO'),'QUERY_INVALID');
  return Object.fromEntries(fields.map(k=>[k,value[k]]));
 }
+function closurePostflight(value,m){
+ const fields=['revisionLote','revisionArchivo','estadoLote','estadoRaiz','estadoArchivo','estadoIntento','intentoActivo','pausa'];
+ check(value&&typeof value==='object'&&Object.keys(value).length===fields.length&&Object.keys(value).every(k=>fields.includes(k))&&revision(value.revisionLote)&&value.revisionLote>m.revisionLoteEsperada&&revision(value.revisionArchivo)&&value.revisionArchivo===m.revisionArchivoEsperada+1&&['EN_CURSO','PENDIENTE_VERIFICACION','PARCIAL','COMPLETADO'].includes(value.estadoLote)&&['INCIERTO','EXPEDIENTE_CONFIRMADO','PARCIAL','COMPLETADA'].includes(value.estadoRaiz)&&value.estadoArchivo==='NO_INICIADO'&&value.estadoIntento==='RECHAZADO'&&value.intentoActivo===null&&value.pausa===true,'CLOSURE_POSTFLIGHT_FAILED');
+ return Object.fromEntries(fields.map(k=>[k,value[k]]));
+}
 async function runWindow({driver,controls,manifest:m,profile:p,authorization:a}){
  assertAuthorization(a,p);if(m.version===2)return require('./doc133-focal-inspection.cjs').runWindow({driver,controls,manifest:m,validateEligibility:eligibility});const before=await controls.snapshot();
+ if(m.version===3)check(String(before.lot.detencion_solicitada)==='1','PAUSE_REQUIRED');
  const active=String(before.file.intento_activo_id)===m.intentoId&&before.file.estado_efecto==='EN_CURSO'&&before.attempt.estado==='EN_CURSO';
  const historical=m.action==='INSPECT'&&before.attempt.estado==='RECHAZADO'&&before.attempt.fin_utc!=null;
  check(Number(before.lot.revision)===m.revisionLoteEsperada&&Number(before.file.revision)===m.revisionArchivoEsperada&&before.file.estado_recepcion==='RECIBIDO'&&(active||historical)&&before.attempt.fase==='ALMACENAR','TARGET_CHANGED');
@@ -108,7 +116,9 @@ async function runWindow({driver,controls,manifest:m,profile:p,authorization:a})
   check(after.lot.detencion_solicitada===before.lot.detencion_solicitada&&after.file.estado_efecto==='NO_INICIADO'&&after.file.intento_activo_id==null&&after.file.resultado_doc==null&&after.attempt.estado==='RECHAZADO'&&after.attempt.fin_utc!=null,'CLOSURE_POSTFLIGHT_FAILED');
   check(after.journal.length===before.journal.length+1&&hash(after.journal.slice(0,-1))===hash(before.journal)&&after.journal.at(-1).accion==='RECUPERAR_PREPARADO_V1'&&after.journal.at(-1).codigo==='EJECUCION_CERRADA_SIN_INVOCACION','CLOSURE_JOURNAL_INVALID');
  }
- return {status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true,eligibility:candidate};
+ const result={status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true,eligibility:candidate};
+ if(m.version===3)result.postflight=closurePostflight({revisionLote:Number(after.lot.revision),revisionArchivo:Number(after.file.revision),estadoLote:after.lot.estado,estadoRaiz:after.root.estado,estadoArchivo:after.file.estado_efecto,estadoIntento:after.attempt.estado,intentoActivo:after.file.intento_activo_id,pausa:String(after.lot.detencion_solicitada)==='1'},m);
+ return result;
 }
 function safeResult(line,m){
  line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
@@ -117,7 +127,7 @@ function safeResult(line,m){
  const expected={status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true};
  if(m.version===2){delete expected.siblingsUnchanged;Object.assign(expected,{verificationScope:'FOCAL_STATE_AND_CAUSES',focalStateUnchanged:true,protectedHistoryVerified:false,siblingsVerified:false});}
  if(!Object.keys(expected).every(k=>r?.[k]===expected[k]))return null;
- try{return {...expected,...(m.version===2?{evidence:require('./doc133-focal-inspection.cjs').safeEvidence(r.evidence,m)}:{}),eligibility:eligibility(r.eligibility,m)};}catch{return null;}
+ try{return {...expected,...(m.version===2?{evidence:require('./doc133-focal-inspection.cjs').safeEvidence(r.evidence,m)}:{}),...(m.version===3?{postflight:closurePostflight(r.postflight,m)}:{}),eligibility:eligibility(r.eligibility,m)};}catch{return null;}
 }
 function safeControl(line,m){
  line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!m||!line.startsWith('DOC111_PREPARED_CONTROL='))return null;
