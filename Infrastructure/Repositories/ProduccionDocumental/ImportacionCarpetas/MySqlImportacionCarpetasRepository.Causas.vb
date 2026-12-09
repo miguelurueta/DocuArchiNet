@@ -77,6 +77,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 Dim accion = Texto(fila, "accion"), codigo = Texto(fila, "codigo"), detalle = Texto(fila, "detalle_doc")
                 If detalle Is Nothing OrElse detalle.Length > CausasConsolidacionImportacion.MaximoDocumento Then Return False
                 Select Case accion
+                    Case ContinuidadSeguraImportacion.Accion
+                        If codigo <> ContinuidadSeguraImportacion.Codigo OrElse Texto(fila, "recurso_tipo") <> "LOTE" OrElse Texto(fila, "recurso_id") <> lote.LoteId OrElse Not fila.IsNull("intento_id") Then Return False
+                        Dim control = ContinuidadSeguraImportacion.LeerAuditoria(detalle, lote)
+                        If control.RevisionNueva > lote.Revision Then Return False
                     Case "RESERVAR_INTENTO", "INICIAR_CREACION", "INICIAR_ALMACENAMIENTO"
                         If fila.IsNull("intento_id") OrElse Not {"RAIZ", "ARCHIVO"}.Contains(Texto(fila, "recurso_tipo")) Then Return False
                         Dim resultado = PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(detalle)

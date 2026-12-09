@@ -370,6 +370,28 @@
         if (!camposRecuperacion(v,["loteId","intentoId","revisionEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
         return {loteId:v.loteId,intentoId:v.intentoId,revisionEsperada:v.revisionEsperada};
     }
+    function solicitudContinuidad(op,v){
+        var resultQuery=op==='ConsultarResultadoContinuidad',mutation=op==='ContinuarPendientesSeguros',fields=resultQuery?['loteId','claveOperacion']:['loteId','revisionEsperada','pagina','tamanoPagina'];
+        if(!resultQuery&&v&&Object.prototype.hasOwnProperty.call(v,'archivoId'))fields.push('archivoId');
+        if(mutation)fields=fields.concat(['observacion','claveOperacion']);
+        if(!camposRecuperacion(v,fields)||!idRecuperacion(v.loteId)||(resultQuery||mutation)&&!(/^[a-f0-9]{32}$/.test(v.claveOperacion||''))){throw fallo('SOLICITUD_INVALIDA');}
+        if(resultQuery)return {loteId:v.loteId,claveOperacion:v.claveOperacion};
+        if(!revisionRecuperacion(v.revisionEsperada)||v.revisionEsperada>=4294967294||!Number.isInteger(v.pagina)||v.pagina<1||!Number.isInteger(v.tamanoPagina)||v.tamanoPagina<1||v.tamanoPagina>25||(v.pagina-1)*v.tamanoPagina>4294967295||v.archivoId!=null&&(!idRecuperacion(v.archivoId)||v.pagina!==1)||mutation&&(typeof v.observacion!=='string'||!v.observacion||v.observacion.length>8192)){throw fallo('SOLICITUD_INVALIDA');}
+        var copy={loteId:v.loteId,revisionEsperada:v.revisionEsperada,pagina:v.pagina,tamanoPagina:v.tamanoPagina,archivoId:v.archivoId==null?null:v.archivoId};if(mutation){copy.observacion=v.observacion;copy.claveOperacion=v.claveOperacion;}return copy;
+    }
+    function respuestaContinuidad(op,d,r){
+        var query=op==='ConsultarContinuidadSegura',history=op==='ConsultarResultadoContinuidad',invalid=function(){return fallo('RESPUESTA_INVALIDA',200,!query&&!history);};
+        if(history&&d===null)return null;
+        if(query){
+            if(!d||['RECIBIENDO','LISTO','EN_CURSO','DETENIDO','PARCIAL','PENDIENTE_VERIFICACION','COMPLETADO','FALLIDO'].indexOf(d.estado)===-1||typeof d.caducaUtc!=='string'||d.puedeContinuar!==(d.motivo===null)){throw invalid();}
+            if(!camposRecuperacion(d,['loteId','revisionLote','estado','detencionSolicitada','pagina','tamanoPagina','hayMas','puedeContinuar','motivo','excluidos','recursos','observacion','caducaUtc'])||d.loteId!==r.loteId||d.revisionLote!==r.revisionEsperada||d.pagina!==r.pagina||d.tamanoPagina!==r.tamanoPagina||typeof d.detencionSolicitada!=='boolean'||typeof d.hayMas!=='boolean'||typeof d.puedeContinuar!=='boolean'||typeof d.estado!=='string'||d.motivo!==null&&(typeof d.motivo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.motivo))||!Array.isArray(d.excluidos)||d.excluidos.length>32||d.excluidos.some(function(id){return !idRecuperacion(id);})||new Set(d.excluidos).size!==d.excluidos.length||!Array.isArray(d.recursos)||d.recursos.length>r.tamanoPagina||typeof d.observacion!=='string'||!d.observacion||d.observacion.length>8192||!Number.isFinite(Date.parse(d.caducaUtc))){throw invalid();}
+            var seen=new Set();d.recursos.forEach(function(item){if(!camposRecuperacion(item,['archivoId','raizId','revisionArchivo','revisionRaiz','elegible','motivo'])||!idRecuperacion(item.archivoId)||!idRecuperacion(item.raizId)||!revisionRecuperacion(item.revisionArchivo)||!revisionRecuperacion(item.revisionRaiz)||typeof item.elegible!=='boolean'||item.elegible!==(item.motivo===null)||!item.elegible&&(typeof item.motivo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(item.motivo))||seen.has(item.archivoId)||r.archivoId!==null&&item.archivoId!==r.archivoId||item.elegible&&d.excluidos.indexOf(item.archivoId)!==-1){throw invalid();}seen.add(item.archivoId);});
+            if(d.puedeContinuar&&(!d.detencionSolicitada||d.motivo!==null||['EN_CURSO','PARCIAL','PENDIENTE_VERIFICACION'].indexOf(d.estado)===-1||!d.recursos.some(function(x){return x.elegible;}))){throw invalid();}
+        }else{
+            if(!camposRecuperacion(d,['loteId','claveOperacion','revisionLote','estado','detencionSolicitada','repeticion'])||d.loteId!==r.loteId||d.claveOperacion!==r.claveOperacion||!revisionRecuperacion(d.revisionLote)||['EN_CURSO','PARCIAL','PENDIENTE_VERIFICACION'].indexOf(d.estado)===-1||d.detencionSolicitada!==false||typeof d.repeticion!=='boolean'||history&&!d.repeticion||!history&&d.revisionLote!==r.revisionEsperada+1){throw invalid();}
+        }
+        return JSON.parse(JSON.stringify(d));
+    }
     function respuestaRevisionDocumento(d,r) {
         var invalid=function(){return fallo("RESPUESTA_INVALIDA",200,false);};
         var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionRaiz","revisionArchivo","completa","coincide","codigo","capacidadMetadatos","motivoCapacidad","diferencias","observacion","caducaUtc"];
@@ -465,8 +487,10 @@
             var recuperacion=["RecuperarDocumentoV2","ConsultarRecuperacionDocumentoV2"].indexOf(operation)!==-1;
             if(recuperacion){try{request=solicitudRecuperacion(request);}catch(e){return Promise.reject(e);}}
             var revisionDocumento=operation==="ConsultarRevisionDocumento";
+            var continuidad=['ConsultarContinuidadSegura','ContinuarPendientesSeguros','ConsultarResultadoContinuidad'].indexOf(operation)!==-1;
+            if(continuidad){try{request=solicitudContinuidad(operation,request);}catch(e){return Promise.reject(e);}}
             if(revisionDocumento){try{request=solicitudRevisionDocumento(request);}catch(e){return Promise.reject(e);}}
-            if (operations.indexOf(operation) === -1 && !revisionDocumento || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
+            if (operations.indexOf(operation) === -1 && !revisionDocumento && !continuidad || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             var body;
             try { body = JSON.stringify({solicitud:request}); } catch (_) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             function contextoError(error) {
@@ -481,8 +505,8 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["RecuperarDocumentoV2", "CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
-            var result = transport.then(function(data){return recuperacion?respuestaRecuperacion(operation,data,request):revisionDocumento?respuestaRevisionDocumento(data,request):data;}).catch(function (error) { throw contextoError(error); });
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, operation==='ContinuarPendientesSeguros'||["RecuperarDocumentoV2", "CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var result = transport.then(function(data){return recuperacion?respuestaRecuperacion(operation,data,request):revisionDocumento?respuestaRevisionDocumento(data,request):continuidad?respuestaContinuidad(operation,data,request):data;}).catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }
         function recibir(request, file, progress) {

@@ -1,5 +1,7 @@
 # DOC-133 — Servicios y reglas
 
+Corte33: continuidad segura por recurso, control CAS/idempotente y editor independiente implementados y verificados localmente;58/71 tareas,13 pendientes.16 casos nativos,6 browser, regresiones y build/lectores compilados PASS. Pausa/revisión/evento propios conservan inciertos y marcadores; sin almacenamiento automático. Reparación del documento existente e integración/E2E reales siguen pendientes. No hubo SQL real, despliegue ni efectos sobre76. [Comportamiento, evidencia y límites](33-ContinuidadSeguraYEditor.md). Los cortes inferiores son históricos.
+
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
 - Clasificación: cross_cutting (Transversal).

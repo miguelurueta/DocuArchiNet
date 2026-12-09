@@ -5,6 +5,29 @@ using System.Data;
 using Newtonsoft.Json.Linq;
 
 public static partial class ImportacionCarpetasBehaviorTests {
+    public static int RunContinuityReturnReaders(string[] args){
+        try{
+            if(args.Length!=4)return 2;var root=Path.GetFullPath(Environment.CurrentDirectory);var old=Assembly.LoadFile(Path.GetFullPath(args[1]));
+            Check(old.GetType("GestionDocumental_Docuarchi.net.ContinuidadSeguraImportacion",false)==null,"Observed old runtime already has the new reader; requalify it");
+            using(var f=new ContinuityControlFixture())using(var prepared=new RecoveryV2Fixture())using(var causes=new CausalFixture()){
+                prepared.EnablePrepared();prepared.Run();
+                f.Service.Continuar(f.Request());var suffix=CausalSuffix(f.Lot,"CONTINUAR_SEGURO_V1","PAUSA_LEVANTADA_SEGURA",f.Audit);
+                foreach(var file in new[]{args[2],args[3]}){
+                    Check(Path.GetFullPath(file).StartsWith(Path.Combine(root,".tmp")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase),"Reader target outside isolated builds");
+                    var binary=Assembly.LoadFile(Path.GetFullPath(file));var lotType=ReturnBinaryType(binary,"LoteImportacionCarpetas");var lot=DecodeReturnModel(binary,lotType,f.Lot);
+                    var closed=ReadWithBinary(binary,"LeerHistorialPreparado",prepared.View());Check(closed!=null&&JToken.DeepEquals(JToken.Parse(PerfilImportacionJson.Escribir(closed)),JToken.Parse(PerfilImportacionJson.Escribir(prepared.Sql.State.Attempt.Resultado))),"Compiled continuity return lost existing prepared history");
+                    var causesReader=ReturnBinaryType(binary,"CausasConsolidacionImportacion").GetMethod("Leer",BindingFlags.Static|BindingFlags.NonPublic);Check(causesReader.Invoke(null,new object[]{PerfilImportacionJson.Escribir(causes.RootCertificate)})!=null,"Compiled return lost existing causal codec");
+                    var codec=ReturnBinaryType(binary,"ContinuidadSeguraImportacion").GetMethod("LeerAuditoria",BindingFlags.Static|BindingFlags.NonPublic);
+                    var read=codec.Invoke(null,new[]{(object)f.Audit,lot});Check(JToken.DeepEquals(JToken.Parse(PerfilImportacionJson.Escribir(read)),JToken.Parse(f.Audit)),"Compiled continuity codec rewrites durable audit");
+                    var causal=ReturnBinaryType(binary,"MySqlImportacionCarpetasRepository").GetMethod("SufijoCausalAdmitido",BindingFlags.Static|BindingFlags.NonPublic);
+                    Check((bool)causal.Invoke(null,new object[]{suffix.Copy(),lot,"2"}),"Compiled causal reader rejects the new control");
+                    var forged=suffix.Copy();forged.Rows[0]["detalle_doc"]=f.Audit.Replace("\"Version\":1","\"Version\":2");Check(!(bool)causal.Invoke(null,new object[]{forged,lot,"2"}),"Compiled return accepts unknown continuity codec");
+                }
+                Check(f.Source.Sql.Flow.Writers==0,"Return qualification invoked writer");
+            }
+            Console.WriteLine("DOC133 compiled continuity readers: old incompatible; candidate and return retain canonical audit and reject unknown version; no SQL/HTTP/writer");return 0;
+        }catch(Exception e){Console.Error.WriteLine("DOC133_CONTINUITY_READER_"+e.GetType().Name);return 1;}
+    }
     static Type ReturnBinaryType(Assembly a,string name){return a.GetType("GestionDocumental_Docuarchi.net."+name,true);}
     static object DecodeReturnModel(Assembly a,Type type,object source){return ReturnBinaryType(a,"PerfilImportacionJson").GetMethod("Leer",BindingFlags.Static|BindingFlags.Public).MakeGenericMethod(type).Invoke(null,new object[]{PerfilImportacionJson.Escribir(source)});}
     static object ReadWithBinary(Assembly assembly,string method,object view){

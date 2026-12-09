@@ -19,9 +19,11 @@ test('DOC133 A grant preserves existing ICWork and acknowledges the preserved ob
 });
 test('DOC133 A binds its own full source snapshot and detects source edits or a changed proof before IIS access',()=>{
  const root=path.resolve(__dirname,'..'),dir=fs.mkdtempSync(path.join(root,'.tmp/doc133-deploy-source-test-')),digest=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex'),inputs={};
- for(let i=0;i<1000;i++){const file=path.join(dir,`input-${i}.vb`);fs.writeFileSync(file,'frozen');inputs[path.relative(root,file)]=digest(file);}
+ Object.assign(inputs,require('../tools/e2e/scripts/support/doc133-source-inputs.cjs').collectSourceInputs(root));
  const snapshot=path.join(dir,'source-inputs.json');fs.writeFileSync(snapshot,JSON.stringify(inputs));const m={version:2,directory:dir,sourceInputsSha256:digest(snapshot)};
- assert.equal(Object.keys(sourceInputs(m)).length,1000);
- const changed=path.join(dir,'input-999.vb');fs.writeFileSync(changed,'changed');assert.throws(()=>sourceInputs(m),/PRODUCT_INPUT_CHANGED/);fs.writeFileSync(changed,'frozen');
+ assert.deepEqual(sourceInputs(m),inputs);
+ const source=Object.keys(inputs).find(name=>name.endsWith('.vb'));const original=inputs[source];inputs[source]='0'.repeat(64);fs.writeFileSync(snapshot,JSON.stringify(inputs));m.sourceInputsSha256=digest(snapshot);assert.throws(()=>sourceInputs(m),/PRODUCT_INPUT_CHANGED/);inputs[source]=original;
+ const missing={...inputs};delete missing[source];fs.writeFileSync(snapshot,JSON.stringify(missing));m.sourceInputsSha256=digest(snapshot);assert.throws(()=>sourceInputs(m),/PRODUCT_INPUT_CHANGED/);
+ fs.writeFileSync(snapshot,JSON.stringify(inputs));m.sourceInputsSha256=digest(snapshot);
  fs.appendFileSync(snapshot,' ');assert.throws(()=>sourceInputs(m),/SOURCE_PROOF_CHANGED/);
 });

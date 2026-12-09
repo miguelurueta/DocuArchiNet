@@ -65,5 +65,6 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }
         using(var f=new RecoveryV2Fixture()) {f.Sql.Gate();ContinuityRefused(()=>RecoveryRepo("ClasificarRetornoInciertoContinuidad",ContinuityView(f)));}
         Console.WriteLine("DOC-133 continuity proof: canonical return, current NTFS exclusion, live holder and replacement guards passed; seals/creation/SQL doubles; zero real database or writer");
+        RunContinuidadControl();
     }
 }

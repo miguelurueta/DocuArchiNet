@@ -40,7 +40,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Autorizar(contexto)
         Dim estadoValido = If(permitirRetornoIncierto,
             esperado IsNot Nothing AndAlso epocaHistorica IsNot Nothing AndAlso _lote.ControlArchivos IsNot Nothing AndAlso {"EN_CURSO", "PARCIAL", "PENDIENTE_VERIFICACION"}.Contains(_lote.Estado) AndAlso _archivo.EstadoEfecto = "INCIERTO",
-            _lote.Estado = "EN_CURSO" AndAlso _archivo.EstadoEfecto = "EN_CURSO")
+            ContinuidadSeguraImportacion.EstadoDocumentalActivo(_lote) AndAlso _archivo.EstadoEfecto = "EN_CURSO")
         If Not estadoValido OrElse Not ValidadorPerfilImportacion.ReferenciaValida(_archivo.IntentoActivoId) OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.StagingRef, 32) OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse _archivo.ValoresEfectivos Is Nothing Then Throw Invalida()
         Dim bytes = ExigirArchivo(), entrada As FileStream = Nothing, bloqueo As FileStream = Nothing
         Dim directorios As List(Of SafeFileHandle) = Nothing

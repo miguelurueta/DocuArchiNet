@@ -13,6 +13,7 @@ Public NotInheritable Class ComposicionDocumentoImportacion
         Dim validarOrigen = ComposicionReconciliacionImportacion.GuardiaOrigenRecuperacionV2(http, ra, da)
         Dim repositorio As New MySqlImportacionCarpetasRepository(ra)
         Dim raiz = http.Server.MapPath("~/")
+        ComposicionContinuidadSeguraImportacion.ConfigurarExclusion(repositorio, http)
         Dim catalogos As New PerfilImportacionCatalogAdapter(ra, da)
         Dim coordinador = New CoordinadorImportacionCarpetas(
             Function()

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 public static partial class ImportacionCarpetasBehaviorTests {
     sealed class SqlV2State {
         public LoteImportacionCarpetas Lot;public RaizImportacionCarpetas Root;public ArchivoImportacionCarpetas File;public IntentoImportacionCarpetas Attempt;public string Evidence;public DataTable Journal;
-        public SqlV2State Copy(){return new SqlV2State{Lot=ReceiptClone(Lot),Root=ReceiptClone(Root),File=NombreListadoDocumentalImportacion.ClonarArchivo(File),Attempt=ReceiptClone(Attempt),Evidence=Evidence,Journal=Journal.Copy()};}
+        public SqlV2State Copy(){var lot=ReceiptClone(Lot);if(Lot.ControlArchivos!=null)lot.ControlArchivos=ReceiptClone(Lot.ControlArchivos);return new SqlV2State{Lot=lot,Root=ReceiptClone(Root),File=NombreListadoDocumentalImportacion.ClonarArchivo(File),Attempt=ReceiptClone(Attempt),Evidence=Evidence,Journal=Journal.Copy()};}
         public string Snapshot(){return PerfilImportacionJson.Escribir(new {Lot,Root,File,Attempt,Evidence,Events=Journal.Rows.Cast<DataRow>().Select(r=>String.Join("|",r.ItemArray.Select(v=>Convert.ToString(v,CultureInfo.InvariantCulture)))).ToArray()});}
     }
     sealed class SqlV2Fixture:IDisposable {

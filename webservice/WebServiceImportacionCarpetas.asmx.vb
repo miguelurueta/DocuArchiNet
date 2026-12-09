@@ -104,6 +104,23 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
+    Friend Property ContinuidadSeguraOperativa As Func(Of HttpContext, String, ServicioContinuidadSeguraImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarContinuidadSegura(solicitud As ConsultarContinuidadSeguraSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "CONSULTAR").Consultar(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoContinuidad(solicitud As ConsultarResultadoContinuidadSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "CONSULTAR").ConsultarResultado(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ContinuarPendientesSeguros(solicitud As ContinuarPendientesSegurosSolicitud) As RespuestaPerfilImportacion
+        'El control tiene auditoría durable propia en su misma transacción.
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "REANUDAR_LOTE").Continuar(r), False)
+    End Function
+    Private Function ServicioContinuidad(http As HttpContext, accion As String) As ServicioContinuidadSeguraImportacion
+        Return If(ContinuidadSeguraOperativa, AddressOf ComposicionContinuidadSeguraImportacion.Crear)(http, accion)
+    End Function
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function ConsultarRevisionDocumento(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativaNucleo(solicitud,

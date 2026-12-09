@@ -11,4 +11,5 @@ test('DOC133 complete native documentary review (SELECT doubles; no database)',(
   const output=execFileSync(exe,['--doc133-review-only'],{encoding:'utf8',windowsHide:true});
   fs.writeFileSync(path.join(directory,'result.log'),output);
   assert.match(output,/DOC-133 full documentary comparison: 27 pure cases and native SELECT adapter matrix passed/);
+  assert.match(output,/DOC-133 continuity control cases: 16 passed/);
 });

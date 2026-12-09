@@ -56,9 +56,10 @@ Public Partial Class ServicioConsultaImportacion
             If Not lote.DetencionSolicitada Then acciones.Add("SOLICITAR_DETENCION")
             If lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_VERIFICACION")
             If lectura.HayIncertidumbre Then acciones.Add("CONSULTAR_REVISION_DOCUMENTAL")
-            If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos Then acciones.Add("CONSULTAR_RECUPERACION_DOCUMENTAL")
+            If lectura.ProcesamientoIndependiente AndAlso lectura.HayIncertidumbre Then acciones.Add("CONSULTAR_CONTINUIDAD_SEGURA")
+            If ContinuidadSeguraImportacion.EstadoDocumentalActivo(lote) AndAlso lectura.HayIntentosActivos Then acciones.Add("CONSULTAR_RECUPERACION_DOCUMENTAL")
             If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos AndAlso Not lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_REANUDACION")
-            If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos AndAlso Not lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_CIERRE_SIN_INICIO")
+            If ContinuidadSeguraImportacion.EstadoDocumentalActivo(lote) AndAlso lectura.HayIntentosActivos AndAlso (Not lectura.HayIncertidumbre OrElse lote.ControlArchivos IsNot Nothing) Then acciones.Add("SOLICITAR_CIERRE_SIN_INICIO")
             If Not lote.DetencionSolicitada AndAlso lote.Estado <> "DETENIDO" AndAlso If(lectura.ProcesamientoIndependiente, Not lectura.EscritorVivo, Not lectura.HayIncertidumbre AndAlso Not lectura.HayIntentosActivos AndAlso lote.Estado <> "PENDIENTE_VERIFICACION") Then acciones.Add("SOLICITAR_AVANCE")
         End If
         Return New EstadoLoteImportacionResultado With {.procesamientoIndependiente = lectura.ProcesamientoIndependiente, .escritorVivo = lectura.EscritorVivo, .motivoBloqueo = motivo, .maximoTamanoPagina = _maximoPagina, .loteId = lote.LoteId, .nivelRef = lote.Contexto.NivelRef, .rutaCanonica = lote.Contexto.RutaCanonica,

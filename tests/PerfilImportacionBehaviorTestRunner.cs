@@ -6,6 +6,7 @@ public static class PerfilImportacionBehaviorTestRunner {
             try{ImportacionCarpetasBehaviorTests.RunRevisionDocumento();ImportacionCarpetasBehaviorTests.RunCierreCanonico();ImportacionCarpetasBehaviorTests.RunContinuidadSegura();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
         }
         if(args.Length>0&&args[0]=="--doc133-readers")return ImportacionCarpetasBehaviorTests.RunReturnReaders(args);
+        if(args.Length>0&&args[0]=="--doc133-continuity-readers")return ImportacionCarpetasBehaviorTests.RunContinuityReturnReaders(args);
         if(args.Length==1&&args[0]=="--doc133-integration-guards"){
             try{ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
         }

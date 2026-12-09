@@ -3,6 +3,7 @@
 // Reutiliza MSBuild/overlay del laboratorio existente. No instala ni activa archivos.
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
 const {sha}=require('./support/laboratory-runtime-lease.cjs');
+const {collectSourceInputs}=require('./support/doc133-source-inputs.cjs');
 const ROOT=path.resolve(__dirname,'../../..'),PROJECT='GestionDocumental-Docuarchi.net.vbproj';
 const BINDING='Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionReconciliacionImportacion.vb';
 const check=(v,c)=>{if(!v)throw Error('DOC133_RETURN_'+c);};
@@ -19,8 +20,7 @@ function generate(directory){
 }
 function build(directory){
  const live=path.join(ROOT,'bin/GestionDocumental-Docuarchi.net.dll'),originalSha256=sha(fs.readFileSync(live));
- const files=[PROJECT,...[...fs.readFileSync(path.join(ROOT,PROJECT),'utf8').matchAll(/<(?:Compile|EmbeddedResource) Include="([^"]+)"/g)].map(x=>x[1].replaceAll('\\','/'))];
- const inputs=Object.fromEntries([...new Set(files)].map(file=>{check(!file.includes('$(')&&!path.isAbsolute(file)&&!path.relative(ROOT,path.resolve(ROOT,file)).startsWith('..'),'INPUT_INVALID');return [file,sha(fs.readFileSync(path.join(ROOT,file)))];}));
+ const inputs=collectSourceInputs(ROOT);
  const generated=generate(directory);let status=0,log='';
  try{log=cp.execFileSync('C:/Program Files/Microsoft Visual Studio/18/Enterprise/MSBuild/Current/Bin/MSBuild.exe',[path.join(ROOT,PROJECT),'/t:Build','/nologo','/v:minimal','/m:1','/p:Configuration=Debug','/p:UseSharedCompilation=false','/p:OutputPath='+path.join(generated.dir,'bin')+'\\','/p:IntermediateOutputPath='+path.join(generated.dir,'obj')+'\\','/p:CustomAfterMicrosoftCommonTargets='+generated.targets],{cwd:ROOT,encoding:'utf8',windowsHide:true,maxBuffer:32*1024*1024,timeout:180000});}catch(e){status=Number.isInteger(e.status)?e.status:1;log=String(e.stdout||'')+'\n'+String(e.stderr||'');}
  fs.writeFileSync(path.join(generated.dir,'build.log'),log,{flag:'wx'});

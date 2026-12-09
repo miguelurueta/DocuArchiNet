@@ -60,7 +60,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Private Function ReservarIntentoDocumental(contexto As ContextoImportacionCarpetas, solicitud As ReclamacionImportacionCarpetas) As IntentoImportacionCarpetas
         ValidarSolicitudDocumental(solicitud)
-        Return Operar(Function(conexion, tx)
+        Return OperarConContinuidad(contexto, solicitud.LoteId, Function(conexion, tx)
                           'Orden comun con recepcion/detencion: lote, raiz, archivo.
                           Dim lote = BloquearLoteRecepcion(conexion, tx, contexto, solicitud.LoteId)
                           Dim archivo As ArchivoImportacionCarpetas = Nothing
@@ -120,7 +120,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                               End Using
                           End If
                           If _observadorConfirmacion IsNot Nothing Then _observadorConfirmacion("RECLAMACION_RECURSO_RESERVADO", conexion, tx)
-                          Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_lote SET estado='EN_CURSO',revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND detencion_solicitada=0", "@ahora", instante, "@lote", IdOperacion(lote.LoteId), "@revision", lote.Revision)
+                          Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_lote SET estado=@estado,revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anteriorEstadoLote AND detencion_solicitada=0", "@estado", ContinuidadSeguraImportacion.EstadoTrasReserva(lote), "@anteriorEstadoLote", lote.Estado, "@ahora", instante, "@lote", IdOperacion(lote.LoteId), "@revision", lote.Revision)
                               UnaFila(cmd.ExecuteNonQuery())
                           End Using
                           RegistrarEventoControl(conexion, tx, contexto, lote.LoteId, solicitud.RecursoTipo, solicitud.RecursoId, intentoId, "RESERVAR_INTENTO", "INTENTO_RESERVADO", instante)
@@ -128,6 +128,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                           If reservado Is Nothing Then Throw NoDisponible()
                           reservado.EsNuevaReserva = True
                           Return reservado
+                      End Function,
+                      Function(cn, tx)
+                          Dim raizId = If(solicitud.RecursoTipo = "RAIZ", solicitud.RecursoId, CargarArchivoRecepcion(cn, tx, contexto, solicitud.LoteId, solicitud.RecursoId, False).RaizId)
+                          Return CargarRepeticionDocumental(cn, tx, solicitud, raizId) IsNot Nothing
                       End Function)
     End Function
 

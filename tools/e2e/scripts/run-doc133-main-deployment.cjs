@@ -2,7 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),{isDeepStrictEqual}=require('node:util');
 const {ASSETS,createSession,watch}=require('./support/doc133-main-deployment.cjs'),{sha,isAlive}=require('./support/laboratory-runtime-lease.cjs'),{verify}=require('../../diagnostico/verify-doc133-storage-provenance.cjs');
 const ROOT=path.resolve(__dirname,'../../..'),read=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')),check=(v,c)=>{if(!v)throw Error('DOC133_DEPLOY_'+c);},digest=file=>sha(fs.readFileSync(file));
-const EXECUTION_FILES=Object.freeze(['tools/e2e/scripts/run-doc133-main-deployment.cjs','tools/e2e/scripts/support/doc133-main-deployment.cjs','tools/e2e/scripts/support/doc133-main-iis.ps1','tools/e2e/scripts/support/doc133-main-request-control.ps1','tools/e2e/scripts/support/doc133-main-icwork.ps1','tools/e2e/scripts/support/laboratory-runtime-lease.cjs','tools/e2e/scripts/run-doc133-laboratory.cjs','tools/e2e/tests/support/doc133-retorno.cjs','tools/diagnostico/verify-doc133-storage-provenance.cjs','Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json']);
+const {sourceFiles}=require('./support/doc133-source-inputs.cjs');
+const EXECUTION_FILES=Object.freeze(['tools/e2e/scripts/run-doc133-main-deployment.cjs','tools/e2e/scripts/support/doc133-source-inputs.cjs','tools/e2e/scripts/support/doc133-main-deployment.cjs','tools/e2e/scripts/support/doc133-main-iis.ps1','tools/e2e/scripts/support/doc133-main-request-control.ps1','tools/e2e/scripts/support/doc133-main-icwork.ps1','tools/e2e/scripts/support/laboratory-runtime-lease.cjs','tools/e2e/scripts/run-doc133-laboratory.cjs','tools/e2e/tests/support/doc133-retorno.cjs','tools/diagnostico/verify-doc133-storage-provenance.cjs','Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json']);
 function assertStrictProof(m,proof){
  check(m.variant==='STRICT_A'&&proof.status==='STRICT_A_BINARIES_VERIFIED_NOT_DEPLOYED'&&proof.strictCandidateVerified===true&&proof.strictReturnVerified===true&&proof.bothReadersVerified===true&&proof.candidateSha256===m.entries[0].candidateSha256&&proof.compatibleReturnSha256===m.entries[0].compatibleSha256,'STRICT_A_NOT_CERTIFIED');
  check(m.icWorkPolicy?.mode==='PRESERVE_EXISTING'&&m.icWorkPolicy.snapshot?.status==='EXISTING_VERIFIED'&&m.icWorkPolicy.snapshot.modifyRule===true&&m.icWorkPolicy.snapshot.noDenyRules===true,'ICWORK_POLICY_INVALID');
@@ -10,7 +11,7 @@ function assertStrictProof(m,proof){
 function sourceInputs(m){
  const file=m.version===2?path.join(m.directory,'source-inputs.json'):path.join(ROOT,'.tmp/doc133-compatible-return-final/source-inputs.json');
  if(m.version===2)check(digest(file)===m.sourceInputsSha256,'SOURCE_PROOF_CHANGED');
- const inputs=read(file);check(Object.keys(inputs).length===1000&&Object.entries(inputs).every(([name,hash])=>!path.isAbsolute(name)&&!name.split(/[\\/]/).includes('..')&&/^[a-f0-9]{64}$/.test(hash)&&digest(path.join(ROOT,name))===hash),'PRODUCT_INPUT_CHANGED');return inputs;
+ const inputs=read(file);check(inputs&&typeof inputs==='object'&&!Array.isArray(inputs)&&isDeepStrictEqual(Object.keys(inputs).sort(),sourceFiles(ROOT))&&Object.entries(inputs).every(([name,hash])=>/^[a-f0-9]{64}$/.test(hash)&&digest(path.join(ROOT,name))===hash),'PRODUCT_INPUT_CHANGED');return inputs;
 }
 function assertExecution(m){check(Array.isArray(m.executionFiles)&&m.executionFiles.length===EXECUTION_FILES.length&&m.executionFiles.every((f,i)=>f.file===EXECUTION_FILES[i]&&digest(path.join(ROOT,f.file))===f.sha256),'EXECUTION_CODE_CHANGED');}
 function load(file){

@@ -10,7 +10,7 @@ Actualización de D-12 aceptada por el usuario el 2026-12-08: `D-12-EXC-DOC132-0
 - Cambio: doc-133-correcion-rutas-temporales; perfil legacy-webforms-vb; impacto cross_cutting.
 - Fuente local: [prompt 16](../../../Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/16-prompt-correccion-ruta-temporal-recuperacion.md), commit 4f961184; revisión estructural PASS con cero bloqueantes/mayores/menores y aviso informativo.
 - Fuente Jira original: [jira-context.md](specs/correcion-rutas-temporales/jira-context.md), conservada sin reescribir.
-- Estado approved se refiere al refinamiento técnico solicitado y su trazabilidad. No representa aceptación E2E ni autorización para implementar o intervenir datos.
+- Estado approved se refiere al refinamiento técnico solicitado y su trazabilidad. La continuación posterior al corte30 autoriza implementación y pruebas locales; no equivale a aceptación E2E ni concede efectos operativos.
 
 ## Contexto inspeccionado
 
@@ -38,6 +38,11 @@ Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-
 | D-10 | Exigir matriz nativa, transaccional, browser y E2E con evidencia diferenciada y regresión. | Pruebas StagingV2/RecuperacionV2/PersistenciaV2; suites DOC118/DOC120/DOC131/DOC132. | D-10 | RQ-10 | Origen: D-10, RQ-10 |
 | D-11 | Desplegar en ventana propia y probar retorno compatible; el downgrade no deshace commits documentales. | Runbook E2E; doc117-runtime-lease.test.cjs; diario cerrado de recuperación. | D-11 | RQ-11 | Origen: D-11, RQ-11 |
 | D-12 | Mantener escritor congelado, compatibilidad histórica, documentación y compilación de aplicación. | workflow/ClassAlmacenamiento.vb; GestionDocumental-Docuarchi.net.vbproj; documentación técnica DOC133. | D-12 | RQ-12 | Origen: D-12, RQ-12 |
+| D-13 | Comparar todos los campos documentales y capacidad física con consulta autorizada sin mutaciones. | RevisionDocumentoImportacion.vb; ServicioRevisionDocumentoImportacion.vb; PerfilImportacionCatalogAdapter.RevisionDocumento.vb; corte31/32. | D-13 | RQ-13 | Origen: D-13, RQ-13 |
+| D-14 | Levantar sólo la pausa con CAS/idempotencia y exclusiones actuales; preservar incertidumbre y decidir avance por recurso. | ServicioContinuidadSeguraImportacion.vb; repositorio.ContinuidadSegura.vb; control/editor/UI y pruebas del corte33. | D-14 | RQ-14 | Origen: D-14, RQ-14 |
+| D-15 | Restaurar sólo textos acreditados del documento existente y verificar/reconciliar en una transacción con PDF estable. | Diseño D-15 y tareas13.1–13.6; destinos ReparacionDocumento.vb y guardas documentales. Operación aún no implementada. | D-15 | RQ-15 | Origen: D-15, RQ-15 |
+| D-16 | Compartir ambos cierres canónicos y habilitar overlay independiente exclusivamente sobre recurso elegible sin guardado automático. | ClasificarCierreSinInvocacion; CorreccionNombreImportacion.MotivoBloqueo; repositorios de nombre/índices; cortes31/33. | D-16 | RQ-16 | Origen: D-16, RQ-16 |
+| D-17 | Distinguir pruebas locales/reales y exigir codecs, fuentes derivadas y retorno compatible para la entrega completa. | Arnés DOC110; doc133-continuidad-return.test.cjs; doc133-source-inputs.cjs; tareas14–15 y runbook17. | D-17 | RQ-17 | Origen: D-17, RQ-17 |
 
 ## Requisitos verificables
 
@@ -55,6 +60,11 @@ Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-
 | RQ-10 | Ningún PASS local sustituye MySQL real o aceptación autenticada no ejecutados. | Escenarios RQ-10 de spec.md y verificaciones atómicas en tasks.md. | Aplicar D-10; conservar negativas y compatibilidad histórica. |
 | RQ-11 | Restauración no pierde datos; tras consumir el nuevo evento se mantiene lector compatible o se hace forward fix. | Escenarios RQ-11 de spec.md y verificaciones atómicas en tasks.md. | Aplicar D-11; conservar negativas y compatibilidad histórica. |
 | RQ-12 | Sin DDL ni cambios al escritor; sólo artefactos en este refinamiento y evidencia de build exigida al implementar. | Escenarios RQ-12 de spec.md y verificaciones atómicas en tasks.md. | Aplicar D-12; conservar negativas y compatibilidad histórica. |
+| RQ-13 | Diagnóstico autorizado completo y exacto, con capacidad/observación, sin escrituras o fuga técnica de valores. | Escenarios RQ-13 y tareas10/14.1. | NULL/Unicode/longitud/charset/identidad y obsolescencia. |
+| RQ-14 | Un hermano seguro continúa sin borrar el incierto o confirmado; nuevo control no dispara almacenamiento. | Escenarios RQ-14 y tareas11/14.2. | Writer/gate inseguro deniega; CAS, clave durable y pausa posterior preservada. |
+| RQ-15 | Restauración textual conserva PDF e IDs y revierte metadatos/control/eventos ante fallos antes del commit. | Escenarios RQ-15 y tareas13/14.3. | Una conexión/transacción; sin writer, transformación inventada ni SQL del cliente. |
+| RQ-16 | El cierre PREPARADO canónico admite corrección previa del recurso elegible; un código aislado no la concede. | Escenarios RQ-16 y tareas12/14.2. | Original/manifiesto/huellas conservados; incierto bloqueado. |
+| RQ-17 | Integración/E2E de tres archivos, codecs/retorno y casos reales acreditados en sus propios alcances. | Escenarios RQ-17 y tareas14–15. | Sin reutilizar ventanas consumidas, hashes antiguos o PASS de dobles como resultado real. |
 
 ## Reglas de trazabilidad y límites
 
@@ -64,4 +74,4 @@ El alcance de recursos existentes en E2E exige permiso propio, distinto del ensa
 
 ## Resultado del refinamiento
 
-Diseño técnico definido sin marcadores vacíos. La implementación permanece sin iniciar en tasks.md. Validar con `npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-133 --sync` y `openspec.cmd validate doc-133-correcion-rutas-temporales --strict`. La aplicación se construirá y la aceptación real se evaluará sólo en sus etapas autorizadas.
+Diseño técnico definido y trazable. Corte33:58/71 tareas verificadas localmente; reparación D-15 y aceptación integral continúan sin completar. Validar con `npm.cmd --prefix tools/opsxj run opsxj:refine -- DOC-133` y `openspec.cmd validate doc-133-correcion-rutas-temporales --strict`. La aceptación operativa exige sus etapas autorizadas; la trazabilidad no certifica efectos o despliegue.

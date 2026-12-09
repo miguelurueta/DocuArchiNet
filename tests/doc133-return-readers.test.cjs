@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const build=require('../tools/e2e/scripts/build-doc133-compatible-return.cjs');
 const {createRuntimeLease,watchRuntimeLease,sha}=require('../tools/e2e/scripts/support/laboratory-runtime-lease.cjs');
 const policy=require('../tools/e2e/tests/support/doc133-retorno.cjs');
+const legacyProtocols=policy.PROTOCOLS.filter(p=>p!=='CONTINUAR_SEGURO_V1');
 test('DOC133 compiled return readers and restoration gate preserve history after either new event',async()=>{
  const root=build.ROOT,dir=fs.mkdtempSync(path.join(root,'.tmp/doc133-readers-'));
  const returnDir=process.env.DOC133_RETURN_BUILD?path.resolve(process.env.DOC133_RETURN_BUILD):path.join(dir,'compatible');
@@ -23,14 +24,14 @@ test('DOC133 compiled return readers and restoration gate preserve history after
  };
  const bad=makeLease('incompatible',previous,feature);
  for(const protocol of policy.PROTOCOLS)assert.throws(()=>policy.restoreCompatible(bad.lease,proof,[protocol]),/INCOMPATIBLE_READER/);
- const badGuard=policy.withCompatibleReturn(bad.lease,proof,()=>[...policy.PROTOCOLS]);
+ const badGuard=policy.withCompatibleReturn(bad.lease,proof,()=>[...legacyProtocols]);
  await assert.rejects(watchRuntimeLease({...bad.m,maximumRuntimeSeconds:60},String(process.pid),badGuard,{errorPrefix:'DOC133_RETURN_',alive:()=>false}),/INCOMPATIBLE_READER/);
  assert.equal(sha(fs.readFileSync(bad.target)),featureHash);assert.equal(sha(fs.readFileSync(history)),historyHash);
  assert.throws(()=>policy.restoreCompatible(bad.lease,proof,null),/DURABLE_STATE_UNKNOWN/);
  // Corrección hacia adelante sólo en este sitio temporal; el lease anterior
  // ve un cambio externo y no puede sobreescribir el lector compatible.
  fs.copyFileSync(compatible,bad.target);assert.throws(()=>bad.lease.restore(),/EXTERNAL_CHANGE/);assert.equal(sha(fs.readFileSync(history)),historyHash);
- const good=makeLease('compatible',compatible,feature);const goodGuard=policy.withCompatibleReturn(good.lease,proof,()=>[...policy.PROTOCOLS]);await watchRuntimeLease({...good.m,maximumRuntimeSeconds:60},String(process.pid),goodGuard,{errorPrefix:'DOC133_RETURN_',alive:()=>false});assert.equal(sha(fs.readFileSync(good.target)),returnBuild.candidateSha256);
+ const good=makeLease('compatible',compatible,feature);assert.throws(()=>policy.restoreCompatible(good.lease,proof,['CONTINUAR_SEGURO_V1']),/INCOMPATIBLE_READER/);const goodGuard=policy.withCompatibleReturn(good.lease,proof,()=>[...legacyProtocols]);await watchRuntimeLease({...good.m,maximumRuntimeSeconds:60},String(process.pid),goodGuard,{errorPrefix:'DOC133_RETURN_',alive:()=>false});assert.equal(sha(fs.readFileSync(good.target)),returnBuild.candidateSha256);
  const before=makeLease('before-event',previous,feature);policy.restoreCompatible(before.lease,null,[]);assert.equal(sha(fs.readFileSync(before.target)),originalHash);
  assert.equal(sha(fs.readFileSync(previous)),originalHash);assert.equal(sha(fs.readFileSync(history)),historyHash);
  fs.writeFileSync(path.join(dir,'result.json'),JSON.stringify({issueKey:'DOC-133',status:'PASS',compiledReadersVerified:true,previousReaderIncompatible:true,incompatibleRestoreBlocked:true,compatibleRestoreVerified:true,forwardFixRetainsHistory:true,activeDllUnchanged:true,sql:false,iis:false,returnDllSha256:returnBuild.candidateSha256,featureDllSha256:featureHash},null,2));

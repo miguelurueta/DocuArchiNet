@@ -37,6 +37,16 @@ Public Partial Class MySqlImportacionCarpetasRepository
         vista.HistorialSinInicio = HistorialNombreSinInicio(conexion, tx, contexto, loteId, archivoId)
         archivo.NombreAlmacenamiento = If(vista.Vigente Is Nothing, Nothing, vista.Vigente.Nombre)
         CompletarIndicesArchivo(conexion, tx, contexto, loteId, archivo, Nothing)
+        If lote.ControlArchivos IsNot Nothing Then
+            Try
+                Dim seguridad = CargarSeguridadContinuidad(conexion, tx, contexto, loteId)
+                VerificarArchivoFocal(conexion, tx, lote, raiz, archivo)
+                vista.CapacidadIndependiente = seguridad.Motivo Is Nothing AndAlso MotivoRecursoContinuidad(lote, raiz, archivo) Is Nothing AndAlso vista.HistorialSinInicio
+                If vista.CapacidadIndependiente Then vista.SeguridadIndependienteHash = ContinuidadSeguraImportacion.Huella(seguridad)
+            Catch ex As PerfilImportacionException
+                vista.CapacidadIndependiente = False
+            End Try
+        End If
         Return vista
     End Function
 
@@ -77,7 +87,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Public Function CorregirNombre(contexto As ContextoImportacionCarpetas, esperada As VistaCorreccionNombreImportacion, solicitud As CorregirNombreArchivoSolicitud, camposNombre As List(Of String), reautorizar As Action) As CorreccionNombreRegistroImportacion Implements ICorreccionNombreImportacionRepository.CorregirNombre
         AutorizarOperacion(contexto) : CorreccionNombreImportacion.ValidarSolicitud(solicitud)
         If esperada Is Nothing OrElse reautorizar Is Nothing Then Throw SolicitudInvalida()
-        Return Operar(Function(conexion, tx)
+        Return OperarConContinuidad(contexto, solicitud.loteId, Function(conexion, tx)
             Dim actual = CargarVistaCorreccionNombre(conexion, tx, contexto, solicitud.loteId, solicitud.archivoId, solicitud.claveOperacion)
             reautorizar()
             Dim instante = Ahora()
@@ -91,7 +101,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 UnaFila(cmd.ExecuteNonQuery())
             End Using
             Return registro
-        End Function)
+        End Function, Function(conexion, tx) CargarVistaCorreccionNombre(conexion, tx, contexto, solicitud.loteId, solicitud.archivoId, solicitud.claveOperacion).ResultadoOperacion IsNot Nothing, True)
     End Function
 
     Private Sub PersistirCorreccionNombre(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, registro As CorreccionNombreRegistroImportacion, instante As DateTime)

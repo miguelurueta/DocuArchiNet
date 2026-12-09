@@ -94,8 +94,10 @@ Public Partial Class CoordinadorImportacionCarpetas
     Friend Shared Function CopiarVistaRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion) As VistaRecuperacionDocumentoV2Importacion
         If vista Is Nothing OrElse vista.Operacion Is Nothing OrElse vista.Operacion.Diario Is Nothing Then Throw Denegado()
         Dim o = vista.Operacion
+        Dim lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Lote))
+        If o.Lote.ControlArchivos IsNot Nothing Then lote.ControlArchivos = PerfilImportacionJson.Leer(Of CabeceraControlArchivosImportacion)(PerfilImportacionJson.Escribir(o.Lote.ControlArchivos))
         Return New VistaRecuperacionDocumentoV2Importacion With {.CreacionVerificada = vista.CreacionVerificada, .Plan = PlanSegmentadoImportacionJson.ClonarCompatible(vista.Plan), .Operacion = New VistaPersistenciaDocumentoV2Importacion With {
-            .Lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Lote)), .Raiz = PerfilImportacionJson.Leer(Of RaizImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Raiz)), .Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(o.Archivo), .Intento = PerfilImportacionJson.Leer(Of IntentoImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Intento)), .Evidencia = o.Evidencia, .Diario = o.Diario.Copy()}}
+            .Lote = lote, .Raiz = PerfilImportacionJson.Leer(Of RaizImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Raiz)), .Archivo = NombreListadoDocumentalImportacion.ClonarArchivo(o.Archivo), .Intento = PerfilImportacionJson.Leer(Of IntentoImportacionCarpetas)(PerfilImportacionJson.Escribir(o.Intento)), .Evidencia = o.Evidencia, .Diario = o.Diario.Copy()}}
     End Function
     Friend Shared Function HuellaVistaRecuperacionV2(vista As VistaRecuperacionDocumentoV2Importacion) As String
         Dim o = vista.Operacion

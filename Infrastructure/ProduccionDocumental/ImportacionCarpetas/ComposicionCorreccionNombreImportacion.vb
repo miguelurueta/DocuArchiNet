@@ -11,6 +11,7 @@ Public NotInheritable Class ComposicionCorreccionNombreImportacion
         Dim validarOrigen = ComposicionReconciliacionImportacion.GuardiaOrigenRecuperacionV2(http, ra, da)
         Dim autoridad As New ImportacionCarpetasContextAdapter(), repositorio As New MySqlImportacionCarpetasRepository(ra), catalogo As New PerfilImportacionCatalogAdapter(ra, da)
         Dim limites = LimitesImportacionCarpetas.DesdeContexto(http), raiz = http.Server.MapPath("~/")
+        ComposicionContinuidadSeguraImportacion.ConfigurarExclusion(repositorio, http)
         Return New CoordinadorImportacionCarpetas(
             Function()
                 validarOrigen()

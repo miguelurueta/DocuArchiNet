@@ -28,7 +28,8 @@ Public Partial Class AdaptadorDocumentoImportacion
             Dim obtenido = _obtenerLote(Copiar(comando.Contexto), comando.Intento.LoteId)
             If obtenido Is Nothing Then Throw LoteIncompatible()
             Dim lote = Copiar(obtenido)
-            If lote.LoteId <> comando.Intento.LoteId OrElse lote.Estado <> "EN_CURSO" OrElse lote.DetencionSolicitada OrElse lote.Revision = 0 OrElse lote.Revision >= UInteger.MaxValue - 1UI OrElse PerfilImportacionJson.Escribir(lote.Contexto) <> PerfilImportacionJson.Escribir(comando.Contexto) OrElse PerfilImportacionJson.Escribir(lote.Snapshot) <> PerfilImportacionJson.Escribir(comando.Snapshot) Then Throw LoteIncompatible()
+            If obtenido.ControlArchivos IsNot Nothing Then lote.ControlArchivos = Copiar(obtenido.ControlArchivos)
+            If lote.LoteId <> comando.Intento.LoteId OrElse Not ContinuidadSeguraImportacion.EstadoDocumentalActivo(lote) OrElse lote.DetencionSolicitada OrElse lote.Revision = 0 OrElse lote.Revision >= UInteger.MaxValue - 1UI OrElse PerfilImportacionJson.Escribir(lote.Contexto) <> PerfilImportacionJson.Escribir(comando.Contexto) OrElse PerfilImportacionJson.Escribir(lote.Snapshot) <> PerfilImportacionJson.Escribir(comando.Snapshot) Then Throw LoteIncompatible()
             Return _adaptador.AlmacenarV2(contexto, raiz, archivo, snapshot, intento, lote.Revision, _persistencia)
         End Function
         Private Shared Function LoteIncompatible() As PerfilImportacionException
