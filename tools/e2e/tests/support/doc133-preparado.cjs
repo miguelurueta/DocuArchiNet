@@ -76,14 +76,25 @@ function createControls(query,m,p){
  }
  return {snapshot};
 }
+// Proyección cerrada del DTO de consulta; sólo IDs, revisiones y códigos públicos.
+// PREPARADO_CANDIDATO es indicativo: las guardas físicas se adquieren al cerrar.
+function eligibility(value,m){
+ const fields=['loteId','raizId','archivoId','intentoId','revisionLote','revisionArchivo','faseObservada','creacionConfirmada','cierreDisponible','motivo'];
+ const phases=['PREPARADO','AUTORIZADO','RETORNO_OBSERVADO','RESULTADO','DESCONOCIDA'];
+ const reasons=['PREPARADO_CANDIDATO','INTENTO_CERRADO','EVIDENCIA_INSUFICIENTE','INVOCACION_AUTORIZADA_SIN_RETORNO','OPERACION_ACTIVA','REVISION_DESACTUALIZADA','CAPACIDAD_NO_DISPONIBLE'];
+ check(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===fields.length&&Object.keys(value).every(k=>fields.includes(k)),'QUERY_INVALID');
+ check(['loteId','raizId','archivoId','intentoId'].every(k=>value[k]===m[k])&&value.revisionLote===m.revisionLoteEsperada&&value.revisionArchivo===m.revisionArchivoEsperada&&typeof value.creacionConfirmada==='boolean'&&typeof value.cierreDisponible==='boolean'&&phases.includes(value.faseObservada)&&reasons.includes(value.motivo),'QUERY_INVALID');
+ check(!value.cierreDisponible||(value.faseObservada==='PREPARADO'&&value.creacionConfirmada&&value.motivo==='PREPARADO_CANDIDATO'),'QUERY_INVALID');
+ check((value.cierreDisponible||value.motivo!=='PREPARADO_CANDIDATO')&&(value.motivo!=='INTENTO_CERRADO'||value.faseObservada==='RESULTADO')&&(value.motivo!=='INVOCACION_AUTORIZADA_SIN_RETORNO'||value.faseObservada==='AUTORIZADO'),'QUERY_INVALID');
+ return Object.fromEntries(fields.map(k=>[k,value[k]]));
+}
 async function runWindow({driver,controls,manifest:m,profile:p,authorization:a}){
  assertAuthorization(a,p);const before=await controls.snapshot();
  const active=String(before.file.intento_activo_id)===m.intentoId&&before.file.estado_efecto==='EN_CURSO'&&before.attempt.estado==='EN_CURSO';
  const historical=m.action==='INSPECT'&&before.attempt.estado==='RECHAZADO'&&before.attempt.fin_utc!=null;
  check(Number(before.lot.revision)===m.revisionLoteEsperada&&Number(before.file.revision)===m.revisionArchivoEsperada&&before.file.estado_recepcion==='RECIBIDO'&&(active||historical)&&before.attempt.fase==='ALMACENAR','TARGET_CHANGED');
  const request=Object.fromEntries(['loteId','intentoId','revisionLoteEsperada','revisionArchivoEsperada'].map(k=>[k,m[k]]));
- const candidate=await driver.request('ConsultarRecuperacionDocumentoV2',request);
- check(candidate?.loteId===m.loteId&&candidate.raizId===m.raizId&&candidate.archivoId===m.archivoId&&candidate.intentoId===m.intentoId&&candidate.revisionLote===m.revisionLoteEsperada&&candidate.revisionArchivo===m.revisionArchivoEsperada&&typeof candidate.cierreDisponible==='boolean','QUERY_INVALID');
+ const candidate=eligibility(await driver.request('ConsultarRecuperacionDocumentoV2',request),m);
  if(m.action==='CLOSE'){
   check(candidate.cierreDisponible===true&&candidate.creacionConfirmada===true&&candidate.faseObservada==='PREPARADO'&&candidate.motivo==='PREPARADO_CANDIDATO','NOT_ELIGIBLE');
   const result=await driver.request('RecuperarDocumentoV2',request);
@@ -95,12 +106,14 @@ async function runWindow({driver,controls,manifest:m,profile:p,authorization:a})
   check(after.lot.detencion_solicitada===before.lot.detencion_solicitada&&after.file.estado_efecto==='NO_INICIADO'&&after.file.intento_activo_id==null&&after.file.resultado_doc==null&&after.attempt.estado==='RECHAZADO'&&after.attempt.fin_utc!=null,'CLOSURE_POSTFLIGHT_FAILED');
   check(after.journal.length===before.journal.length+1&&hash(after.journal.slice(0,-1))===hash(before.journal)&&after.journal.at(-1).accion==='RECUPERAR_PREPARADO_V1'&&after.journal.at(-1).codigo==='EJECUCION_CERRADA_SIN_INVOCACION','CLOSURE_JOURNAL_INVALID');
  }
- return {status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true};
+ return {status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true,eligibility:candidate};
 }
 function safeResult(line,m){
- if(!m||!String(line).startsWith('DOC111_PREPARED_RESULT='))return null;
- let r;try{r=JSON.parse(String(line).slice('DOC111_PREPARED_RESULT='.length));}catch{return null;}
+ line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();
+ if(!m||!line.startsWith('DOC111_PREPARED_RESULT='))return null;
+ let r;try{r=JSON.parse(line.slice('DOC111_PREPARED_RESULT='.length));}catch{return null;}
  const expected={status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true};
- return Object.keys(expected).every(k=>r?.[k]===expected[k])?expected:null;
+ if(!Object.keys(expected).every(k=>r?.[k]===expected[k]))return null;
+ try{return {...expected,eligibility:eligibility(r.eligibility,m)};}catch{return null;}
 }
-module.exports={validateWindow,assertAuthorization,assertScope,consumeWindow,createControls,runWindow,safeResult};
+module.exports={validateWindow,assertAuthorization,assertScope,consumeWindow,createControls,runWindow,safeResult,eligibility};

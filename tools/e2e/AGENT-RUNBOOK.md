@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: principal activado; consulta indicativa pendiente — 2026-12-09 UTC
+
+**44/47**, 8.3 completa. Ventana autorizada e9b84079ff7b3dea4f2fc368d5831332 **PASS/COMMITTED**: seis hashes/ACL y respaldos originales/compatibles comprobados, ICWork/Modify verificado, tres muestras WMI AppDomain cero bajo mantenimiento propio y tres GET públicos 200. Sin mantenimiento residual, reinicio de pool, SQL del ejecutor, login ni efectos documentales. No hubo ensayo de escritura del runtime. DLL principal activa df036095ec6436b063cd9b37a4b67bce1b1ee7988cc6a699a7d620c3854ba820. No repetir e9 ni restaurar la DLL anterior incompatible.
+
+Consulta **49a22bc05eb57def8646bcbc44dadd79 PREPARED_NOT_AUTHORIZED**, EXISTING_PREPARED/INSPECT, LOCAL principal/141/2/223, 76/99/10213/20163, revisiones5489/5. Sólo lectura, máximo180SELECT/600HTTP/una sesión/900s, 50 páginas compartidas por snapshot. Cambio de revisión/DLL, límite o fallo detiene; cero cierre/reanudación/recepción/almacenamiento/IIS. Manifest/perfil en .tmp; --check no ejecuta red ni consume ventana. Login real requiere autorización propia de ambiente/cuenta según AGENTS.md; e9 lo excluía. Conservar motivo/fase del DTO cerrado saneado. PREPARADO_CANDIDATO es indicativo, no adquiere guardas físicas ni autoriza CLOSE. 9678/19093 y marcador123447 conservan su bloqueo; no prometer continuidad. [Corte 19, evidencia y comando](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/19-ActivacionPrincipalYConsultaPreparada.md). Lo siguiente es histórico.
+
 ## DOC133: contexto real 141/2/223; activación principal preparada — 2026-12-08
 
 43/47. Metadata af8668e55829a815b0f2b3b69d30edca confirmó 76 en **141/2/223**, un SELECT. Focal 8d825872ba90b2ed1644310b9a9b3867: once SELECT/cero HTTP/sesiones de aplicación/efectos, secretos liberados. 76 EN_CURSO revisión5489 pausado; 99 INCIERTO revisión4 con creación717/1141 confirmada; 10213 revisión5/intento20163 PREPARADO, diario130394/130395. También 9678/intento19093 INCIERTO; marcador genérico123447 anterior y sin atribución. Inventarios acotados completos, **elegibilidad física/autenticada pendiente**. No limpiar otras causas ni guardar por leer PREPARADO. No asumir nivel7, repetir 417 ni actuar9678.

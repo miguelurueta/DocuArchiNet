@@ -79,6 +79,26 @@ test('sibling changes and ambiguous closure stop without another mutation',async
 });
 test('inspection window only queries and keeps all observed state unchanged',async()=>{
  const m={...manifest,action:'INSPECT'},f=controlsFixture(m),d=driverFixture(f,m);const result=await prepared.runWindow({...d,controls:f.controls,manifest:m,profile,authorization:grant(m)});assert.deepEqual(d.calls,['ConsultarRecuperacionDocumentoV2']);assert.equal(result.closures,0);
+ assert.equal(result.eligibility.motivo,'PREPARADO_CANDIDATO');assert.equal(result.eligibility.cierreDisponible,true);
+ assert.deepEqual(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify({...result,privateText:'synthetic-private'}),m),result);
+ assert.deepEqual(prepared.safeResult('\x1b[32m  DOC111_PREPARED_RESULT='+JSON.stringify(result)+'  \x1b[0m',m),result);
+ assert.equal(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify({...result,eligibility:undefined}),m),null);
+});
+
+test('inspection preserves a valid negative decision without attempting closure',async()=>{
+ const m={...manifest,action:'INSPECT'},f=controlsFixture(m),d=driverFixture(f,m),original=d.driver.request;
+ d.driver.request=async(...args)=>({...await original(...args),cierreDisponible:false,faseObservada:'AUTORIZADO',motivo:'INVOCACION_AUTORIZADA_SIN_RETORNO'});
+ const result=await prepared.runWindow({...d,controls:f.controls,manifest:m,profile,authorization:grant(m)});
+ assert.deepEqual(d.calls,['ConsultarRecuperacionDocumentoV2']);assert.equal(result.eligibility.cierreDisponible,false);assert.equal(result.eligibility.motivo,'INVOCACION_AUTORIZADA_SIN_RETORNO');
+ assert.deepEqual(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify(result),m),result);
+ for(const patch of [{privateText:'synthetic-private'},{motivo:'synthetic-private'},{creacionConfirmada:'true'},{raizId:'100'},{revisionArchivo:5},{motivo:'PREPARADO_CANDIDATO'},{motivo:'INTENTO_CERRADO'},{cierreDisponible:true}])assert.equal(prepared.safeResult('DOC111_PREPARED_RESULT='+JSON.stringify({...result,eligibility:{...result.eligibility,...patch}}),m),null);
+});
+
+test('malformed eligibility stops before closure even when availability is true',async()=>{
+ for(const patch of [{motivo:'unexpected'},{creacionConfirmada:false},{faseObservada:'AUTORIZADO'},{privateText:'synthetic-private'},{revisionLote:9}]){
+  const f=controlsFixture(),d=driverFixture(f),original=d.driver.request;d.driver.request=async(...args)=>({...await original(...args),...patch});
+  await assert.rejects(prepared.runWindow({...d,controls:f.controls,manifest,profile,authorization:grant()}),/QUERY_INVALID/);assert.deepEqual(d.calls,['ConsultarRecuperacionDocumentoV2']);
+ }
 });
 test('a fresh inspection window can read an already closed attempt without another closure',async()=>{
  const m={...manifest,action:'INSPECT'},f=controlsFixture(m);f.state.attempt.estado='RECHAZADO';f.state.attempt.fin_utc='synthetic-date';f.state.file.estado_efecto='NO_INICIADO';f.state.file.intento_activo_id=null;
