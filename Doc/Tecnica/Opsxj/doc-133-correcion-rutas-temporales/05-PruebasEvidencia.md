@@ -1,5 +1,7 @@
 # DOC-133 — Pruebas y evidencia
 
+Corte 18: **43/47**, contexto actual de 76 confirmado en **141/2/223** y lectura focal de once SELECT completada sin efectos. Se conserva 20163 PREPARADO y se identifica 9678/19093 INCIERTO más el marcador genérico previo; elegibilidad física pendiente. Activador principal permanente y guardián de retorno compatible ensayados, ventana e9 preparada sin autorización. **138 regresiones PASS**, --check y WMI/identidad IIS por lectura PASS. [Estado, alcance y límites](18-Contexto223YActivacionPreparada.md).
+
 Disposición posterior aceptada: **43/47**, 9.2 completa con D-12-EXC-DOC132-01. Escritor y baseline intactos, FAIL original idéntico antes/después y control estricto de la excepción histórica aceptado. Build nuevo aislado cero errores/309 advertencias, node --check y **124 regresiones PASS**. [Registro y evidencia](17-AceptacionHistoricaYBuildVerificado.md). Permanecen 8.3–8.6; no se autoriza despliegue ni efectos.
 
 Corte 15: **42/47**, paquete principal preparado sin activar, control estricto de la diferencia preexistente DOC-132 y ruta de DLL del conductor corregida. **121 regresiones PASS**; congelamiento original sigue FAIL y la excepción propuesta no está aceptada. Relectura SQL 76/10213 detenida tras un SELECT por OWNER_CHANGED del contexto propuesto 141/2/7; cero efectos, secretos liberados, sin intento/diario/revisiones actuales. Identificar el contexto real antes de otra ventana. [Preparación, hashes y decisión pendiente](15-PreparacionOperativaYCongelamiento.md).

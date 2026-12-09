@@ -23,6 +23,8 @@ Corte 15: 42/47. Paquete principal fe9f126d3278b21bd840d26df09dd277 preparado si
 
 Corte 16: 43/47. El usuario aceptó explícitamente D-12-EXC-DOC132-01; se conserva sólo la diferencia histórica exacta, con escritor/baseline intactos y FAIL original visible. Registro cerrado y control complementario rechazan ampliaciones o retiro del observador. Build nuevo aislado: cero errores/309 advertencias; node --check y 124 regresiones PASS. 9.2 completa bajo el criterio aceptado; despliegue y datos no autorizados por esta decisión. Paquete preparado pendiente de ventana propia; 8.3–8.6 abiertas. Evidencia: `17-AceptacionHistoricaYBuildVerificado.md`.
 
+Corte 18: 43/47. Contexto real de 76 confirmado por un SELECT: 141/2/223. Ventana focal nueva de once SELECT confirma 20163 PREPARADO, 10213 revisión 5/lote 5489, creación 717/1141 y otro bloqueo 9678/19093 INCIERTO; marcador genérico previo sin atribución. No autoriza cierre ni elimina causas. Activador principal permanente y recuperación compatible ensayados, ventana e9b84079ff7b3dea4f2fc368d5831332 preparada sin autorizar. 8.3–8.6 siguen abiertas; ver `18-Contexto223YActivacionPreparada.md`.
+
 
 ## 1. Ruta privada y preflight
 

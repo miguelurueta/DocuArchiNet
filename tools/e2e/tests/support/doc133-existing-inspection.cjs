@@ -4,6 +4,14 @@ const check=(v,c)=>{if(!v)throw Error('DOC133_INSPECT_'+c);};
 const id=x=>typeof x==='string'&&/^[1-9][0-9]{0,9}$/.test(x)&&BigInt(x)<=4294967295n;
 const parse=x=>{try{return typeof x==='string'?JSON.parse(x):x;}catch{return null;}};
 const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');return rows[0];};
+async function identifyContext({query,loteId}){
+ check(id(loteId),'SCOPE_INVALID');const lot=one(await query('RA','SELECT lote_id,solicitante_ref,ambito_ref,nivel_ref,contexto_doc FROM ra_integracion_lote WHERE lote_id=? LIMIT 2',[loteId])),context=parse(lot.contexto_doc);
+ check(String(lot.lote_id)===loteId,'LOT_CHANGED');
+ const reference=value=>value!=null&&id(String(value))?String(value):null;
+ const columns={actorRef:reference(lot.solicitante_ref),ambitoRef:reference(lot.ambito_ref),nivelRef:reference(lot.nivel_ref)},document={actorRef:reference(context?.UsuarioRef),ambitoRef:reference(context?.AmbitoRef),nivelRef:reference(context?.NivelRef)};
+ const mismatches=Object.keys(columns).filter(key=>!columns[key]||!document[key]||columns[key]!==document[key]);
+ return{status:mismatches.length?'CONTEXT_INCONSISTENT':'CONTEXT_IDENTIFIED',loteId,columnReferences:columns,documentReferences:document,mismatches,scopeAuthorized:false,closureAuthorized:false,select:1,http:0,applicationSessions:0,mutations:0};
+}
 async function inspect({query,scope:s}){
  check(['loteId','raizId','archivoId','actorRef','ambitoRef','nivelRef'].every(k=>id(s[k])),'SCOPE_INVALID');
  const lot=one(await query('RA','SELECT lote_id,plan_id,solicitante_ref,ambito_ref,nivel_ref,contexto_doc,estado,revision,detencion_solicitada FROM ra_integracion_lote WHERE lote_id=? LIMIT 2',[s.loteId])),context=parse(lot.contexto_doc);
@@ -28,4 +36,4 @@ async function inspect({query,scope:s}){
   rootCause:{status:root.estado!=='INCIERTO'?'NOT_CURRENTLY_UNCERTAIN':!causal?'UNKNOWN_LEGACY_OR_MISSING':'STRUCTURE_READ_NOT_REVALIDATED',latestEvent:marker?String(marker.evento_id):null,latestAction:marker?.accion||null,firstUncertaintyEvent:firstUnknown[0]?String(firstUnknown[0].evento_id):null,predatesCurrentJournal:!!(firstUnknown[0]&&journal[0]&&BigInt(firstUnknown[0].evento_id)<BigInt(journal[0].evento_id)),referencedAttemptIds:causes.slice(0,128).map(c=>c.IntentoId).filter(id)},
   unresolvedAttempts:unresolved.slice(0,128).map(a=>({id:String(a.intento_id),archivoId:a.archivo_id==null?null:String(a.archivo_id),fase:a.fase,estado:a.estado})),blockedFiles:blockedFiles.slice(0,128).map(f=>({id:String(f.archivo_id),recepcion:f.estado_recepcion,estado:f.estado_efecto,activeAttempt:f.intento_activo_id==null?null:String(f.intento_activo_id)})),uncertainRootIds:uncertainRoots.slice(0,128).map(r=>String(r.raiz_id)),boundedInventoryComplete:complete,closureAuthorized:false,closureEligibility:'UNPROVEN_RUNTIME_GUARDS_REQUIRED',mutations:0,http:0,applicationSessions:0};
 }
-module.exports={inspect};
+module.exports={inspect,identifyContext};

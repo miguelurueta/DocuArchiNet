@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),{inspect}=require('../tools/e2e/tests/support/doc133-existing-inspection.cjs');
+const test=require('node:test'),assert=require('node:assert/strict'),{inspect,identifyContext}=require('../tools/e2e/tests/support/doc133-existing-inspection.cjs');
 const scope={loteId:'76',raizId:'99',archivoId:'10213',actorRef:'141',ambitoRef:'2',nivelRef:'7'};
 function fixture({owner='141',many=false,gate=false,causal=false}={}){
  const seen=[],identity={ExpedienteId:'717',RelacionNivelId:'1141'},query=async(origin,sql,args)=>{
@@ -27,4 +27,11 @@ test('DOC133 inspection stops on owner mismatch and reports lookahead overflow w
 });
 test('DOC133 inspection preserves authorization evidence and does not certify causal JSON by structure alone',async()=>{
  const r=await inspect({query:fixture({gate:true,causal:true}).query,scope});assert.equal(r.attempt.observedPhase,'AUTORIZADO');assert.equal(r.rootCause.status,'STRUCTURE_READ_NOT_REVALIDATED');assert.deepEqual(r.rootCause.referencedAttemptIds,['20160']);assert.equal(r.closureEligibility,'UNPROVEN_RUNTIME_GUARDS_REQUIRED');
+});
+test('DOC133 context discovery uses one metadata SELECT and does not inherit scope or expose private context fields',async()=>{
+ let reads=0;const r=await identifyContext({loteId:'76',query:async(origin,sql,args)=>{reads++;assert.equal(origin,'RA');assert.match(sql,/^SELECT lote_id,solicitante_ref,ambito_ref,nivel_ref,contexto_doc /);assert.deepEqual(args,['76']);return[{lote_id:'76',solicitante_ref:'142',ambito_ref:'2',nivel_ref:'8',contexto_doc:JSON.stringify({UsuarioRef:'142',AmbitoRef:'2',NivelRef:'8',Private:'PRIVATE_SECRET'})}];}});
+ assert.equal(reads,1);assert.equal(r.status,'CONTEXT_IDENTIFIED');assert.equal(r.columnReferences.nivelRef,'8');assert.equal(r.scopeAuthorized,false);assert.equal(r.closureAuthorized,false);assert.ok(!JSON.stringify(r).includes('PRIVATE_SECRET'));
+});
+test('DOC133 context discovery retains a discrepancy between stored columns and context instead of choosing an authority',async()=>{
+ const r=await identifyContext({loteId:'76',query:async()=>[{lote_id:76,solicitante_ref:141,ambito_ref:2,nivel_ref:7,contexto_doc:JSON.stringify({UsuarioRef:'142',AmbitoRef:'2',NivelRef:'8'})}]});assert.equal(r.status,'CONTEXT_INCONSISTENT');assert.deepEqual(r.mismatches,['actorRef','nivelRef']);assert.equal(r.scopeAuthorized,false);
 });
