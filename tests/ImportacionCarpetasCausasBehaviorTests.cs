@@ -37,8 +37,54 @@ public static partial class ImportacionCarpetasBehaviorTests {
         var closed=V2Callback(method.GetParameters()[2].ParameterType,args=>{throw new Exception("Unexpected history read");});
         RepositoryHelper("CompletarCausasConsolidacion",f.View,query,closed);
     }
+    public static void RunReconciliationBinary(string dll,bool strict){
+        var assembly=Assembly.LoadFrom(System.IO.Path.GetFullPath(dll));const string prefix="GestionDocumental_Docuarchi.net.";var repo=assembly.GetType(prefix+"MySqlImportacionCarpetasRepository",true);var viewType=assembly.GetType(prefix+"VistaReconciliacionImportacion",true);var resultType=assembly.GetType(prefix+"ResultadoEfectoImportacion",true);
+        using(var f=new ReconciliationFixture(false)){
+            var before=ReceiptClone(f.View());var confirmed=f.Verifier().Verificar(before);
+            Func<object,Type,object> convert=(value,type)=>Newtonsoft.Json.JsonConvert.DeserializeObject(PerfilImportacionJson.Escribir(value),type);
+            var method=repo.GetMethod("PersistirReconciliacion",BindingFlags.NonPublic|BindingFlags.Static);Check(method!=null,"Compiled reconciliation helper missing");var commands=new List<string>();int events=0;
+            Action<object> observed=value=>events++;var observer=Delegate.CreateDelegate(method.GetParameters()[5].ParameterType,observed.Target,observed.Method);
+            try{method.Invoke(null,new object[]{convert(before,viewType),convert(before,viewType),convert(confirmed,resultType),DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{commands.Add(sql);return 1;}),observer});}
+            catch(TargetInvocationException e){throw e.InnerException;}
+            var root=commands.Any(sql=>sql.StartsWith("UPDATE ra_integracion_raiz "));var lot=commands.Single(sql=>sql.StartsWith("UPDATE ra_integracion_lote "));
+            Check(events==1&&commands.Count==(strict?3:4)&&root==!strict,"Compiled reconciliation has unexpected writes");
+            Check(strict?!lot.Contains("SET estado=")&&lot.Contains("estado=@anterior"):lot.Contains("SET estado="),"Compiled reconciliation changed aggregate marker policy");
+            Check(f.Source.Phase.Source.Writers==1,"Compiled probe invoked a writer");
+        }
+        Console.WriteLine("DOC133 compiled reconciliation "+(strict?"strict":"legacy")+": passed; SQL delegates only; no database or runtime mutation");
+    }
     public static void RunCausasConsolidacion(){
         int count=0;Action<string,Action> run=(name,body)=>{body();count++;Console.WriteLine("DOC133 causal: "+name+": passed");};
+        run("document reconciliation must not erase aggregate markers before consolidation",()=>{using(var f=new ReconciliationFixture()){
+            var expected=ReceiptClone(f.View());var result=f.Verifier().Verificar(expected);var commands=new List<string>();
+            RepositoryHelper("PersistirReconciliacion",expected,f.View(),result,DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{commands.Add(sql);return 1;}),new Action<ResultadoEfectoImportacion>(r=>{}));
+            Check(!commands.Any(sql=>sql.StartsWith("UPDATE ra_integracion_raiz ")),"Document reconciliation clears the unknown root before the causal evaluator");
+            Check(commands.Count==3&&commands.Count(sql=>sql.StartsWith("UPDATE ra_integracion_lote SET revision=revision+1,")&&sql.Contains("estado=@anterior")&&!sql.Contains("SET estado="))==1,"Document reconciliation clears or fails to fence the lot marker");
+        }});
+        run("document confirmation preserves unknown root and lot with either pause value",()=>{foreach(var paused in new[]{false,true})using(var f=new ReconciliationFixture(false)){
+            var state=f.Source.Phase.Source;state.Lot.DetencionSolicitada=paused;var rootRevision=state.Root.Revision;var writers=state.Writers;var r=f.Run();
+            Check(r.Resuelta&&state.FileRecord.EstadoEfecto=="COMPLETADO"&&state.Attempt.Estado=="CONFIRMADO"&&state.FileRecord.IntentoActivoId==null,"Known document did not confirm");
+            Check(state.Root.Estado=="INCIERTO"&&state.Root.Revision==rootRevision&&state.Lot.Estado=="PENDIENTE_VERIFICACION"&&state.Lot.DetencionSolicitada==paused&&state.Writers==writers,"Unknown markers cleared or pause/writer changed");
+        }});
+        run("document confirmation with an explained root cannot certify an unknown lot",()=>{using(var f=new ReconciliationFixture()){
+            f.Source.CausalCertificates=new[]{f.RootCertificate};Check(f.Run().Resuelta,"Document confirmation failed");var s=f.Source.Phase.Source;
+            Check(s.Root.Estado=="COMPLETADA"&&s.Lot.Estado=="PENDIENTE_VERIFICACION","Unknown lot marker cleared by root confirmation");
+        }});
+        run("document confirmation with an explained lot cannot certify an unknown root",()=>{using(var f=new ReconciliationFixture()){
+            f.Source.CausalCertificates=new[]{f.LotCertificate};Check(f.Run().Resuelta,"Document confirmation failed");var s=f.Source.Phase.Source;
+            Check(s.Root.Estado=="INCIERTO"&&s.Lot.Estado=="PENDIENTE_VERIFICACION","Unknown root marker cleared by lot confirmation");
+        }});
+        run("document confirmation with valid causes keeps a remaining file paused and unprocessed",()=>{using(var f=new ReconciliationFixture()){
+            f.Source.AddFile();var s=f.Source.Phase.Source;s.Lot.DetencionSolicitada=true;var writers=s.Writers;
+            Check(f.Run().Resuelta&&s.Root.Estado=="EXPEDIENTE_CONFIRMADO"&&s.Lot.Estado=="DETENIDO"&&s.Lot.DetencionSolicitada&&f.Source.Phase.Files["31"].EstadoEfecto=="NO_INICIADO"&&s.Writers==writers,"Explained reconciliation resumed or processed the sibling");
+        }});
+        run("document reconciliation replay preserves the unknown markers without additional writes",()=>{using(var f=new ReconciliationFixture(false)){
+            var revision=f.Source.Phase.Source.Lot.Revision;Check(f.Run().Resuelta,"Initial confirmation failed");var before=PerfilImportacionJson.Escribir(f.Source.View());var writes=f.Writes;var verifies=f.Verifies;
+            Check(f.Coordinator.ReconciliarIntento("20","50",revision).Repeticion&&writes==f.Writes&&verifies==f.Verifies&&before==PerfilImportacionJson.Escribir(f.Source.View()),"Replay changed an unresolved aggregate or repeated verification");
+        }});
+        run("document reconciliation CAS failure cannot publish the target or erase markers",()=>{foreach(var failAt in new[]{1,2,3})using(var f=new ReconciliationFixture(false)){
+            f.FailAt=failAt;var before=PerfilImportacionJson.Escribir(f.Source.View());Rejected("CONFLICTO_REVISION",()=>f.Run());Check(f.Events==0&&before==PerfilImportacionJson.Escribir(f.Source.View()),"Failed document CAS published changes");
+        }});
         run("attributed positive resolution lifts both markers without executing a writer",()=>{using(var f=new CausalFixture()){
             var writers=f.Source.Phase.Source.Writers;f.Attach();var before=PerfilImportacionJson.Escribir(f.View);var r=f.Evaluate();Check(!r.HayIncertidumbre&&r.Estado=="COMPLETADO"&&r.Raices[0].Estado=="COMPLETADA","Known cause stayed sticky");Check(writers==f.Source.Phase.Source.Writers&&before==PerfilImportacionJson.Escribir(f.View),"Pure cause evaluation mutated state");
         }});
@@ -111,6 +157,6 @@ public static partial class ImportacionCarpetasBehaviorTests {
         run("a confirmed root label without identity or creation proof remains a contradiction",()=>{using(var f=new CausalFixture()){
             f.Source.AddRoot();f.Source.Roots[1].Estado="EXPEDIENTE_CONFIRMADO";f.View.Archivos=f.Source.Phase.Files.Values.ToList();f.View.Intentos=f.Source.View().Intentos;f.Attach();Check(f.Evaluate().HayIncertidumbre,"Confirmed label substituted for identity and proof");
         }});
-        Check(count==21,"Causal test count");Console.WriteLine("DOC133 causal consolidation cases: 21 passed; pure evaluator and bounded SQL doubles; no real SQL or writer");
+        Check(count==28,"Causal test count");Console.WriteLine("DOC133 causal consolidation cases: 28 passed; pure evaluator and bounded SQL doubles; no real SQL or writer");
     }
 }

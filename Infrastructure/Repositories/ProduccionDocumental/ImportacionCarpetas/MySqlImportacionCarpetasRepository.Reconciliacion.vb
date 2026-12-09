@@ -140,16 +140,18 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Else
             CoordinadorImportacionCarpetas.ValidarTransicion("EFECTO", archivo.EstadoEfecto, "COMPLETADO")
             UnaFila(ejecutar("UPDATE ra_integracion_archivo SET estado_efecto='COMPLETADO',resultado_doc=@resultado,intento_activo_id=NULL,revision=revision+1,actualizado_utc=@ahora WHERE archivo_id=@archivo AND raiz_id=@raiz AND revision=@revision AND estado_efecto='INCIERTO' AND intento_activo_id=@intento", New Object() {"@resultado", PerfilImportacionJson.Escribir(normal), "@ahora", instante, "@archivo", IdOperacion(archivo.ArchivoId), "@raiz", IdOperacion(raiz.RaizId), "@revision", archivo.Revision, "@intento", IdOperacion(i.IntentoId)}))
-            If raiz.Estado = "INCIERTO" Then
-                CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ", raiz.Estado, "EXPEDIENTE_CONFIRMADO")
-                UnaFila(ejecutar("UPDATE ra_integracion_raiz SET estado='EXPEDIENTE_CONFIRMADO',revision=revision+1,actualizado_utc=@ahora WHERE raiz_id=@raiz AND lote_id=@lote AND revision=@revision AND estado='INCIERTO' AND intento_activo_id IS NULL", New Object() {"@ahora", instante, "@raiz", IdOperacion(raiz.RaizId), "@lote", IdOperacion(i.LoteId), "@revision", raiz.Revision}))
-            End If
         End If
-        'Esto habilita solo el calculo de agregados, nunca una nueva invocacion.
-        'Otras incertidumbres volveran a conservar PENDIENTE_VERIFICACION.
-        Dim estadoLote = If(actual.Lote.DetencionSolicitada OrElse actual.Lote.Estado = "DETENIDO", "DETENIDO", "LISTO")
-        If estadoLote <> actual.Lote.Estado Then CoordinadorImportacionCarpetas.ValidarTransicion("LOTE", actual.Lote.Estado, estadoLote)
-        UnaFila(ejecutar("UPDATE ra_integracion_lote SET estado=@estado,revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@estado", estadoLote, "@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        If archivo Is Nothing Then
+            'La creación conserva su transición propia, acreditada por el claim de raíz.
+            Dim estadoLote = If(actual.Lote.DetencionSolicitada OrElse actual.Lote.Estado = "DETENIDO", "DETENIDO", "LISTO")
+            If estadoLote <> actual.Lote.Estado Then CoordinadorImportacionCarpetas.ValidarTransicion("LOTE", actual.Lote.Estado, estadoLote)
+            UnaFila(ejecutar("UPDATE ra_integracion_lote SET estado=@estado,revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@estado", estadoLote, "@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        Else
+            'D-06: confirmar un documento no acredita los antecedentes de raíz/lote.
+            'Conservar estado y revisión de raíz; la consolidación común decide ambos
+            'agregados dentro de esta misma transacción y preserva la pausa.
+            UnaFila(ejecutar("UPDATE ra_integracion_lote SET revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        End If
         evento(normal)
         Return normal
     End Function

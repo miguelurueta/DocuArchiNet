@@ -2385,6 +2385,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
 
     sealed class ConsolidationFixture : IDisposable {
         public DocumentPhaseFixture Phase=new DocumentPhaseFixture();public List<RaizImportacionCarpetas> Roots=new List<RaizImportacionCarpetas>();public List<IntentoImportacionCarpetas> Proofs=new List<IntentoImportacionCarpetas>();public int Writes,Events,FailAt;
+        public object[] CausalCertificates=new object[0];
         public ConsolidationFixture(){Roots.Add(Phase.Source.Root);CreationProof(Phase.Source.Root,"49");Elements();}
         public void CreationProof(RaizImportacionCarpetas root,string id){Proofs.Add(new IntentoImportacionCarpetas{IntentoId=id,LoteId="20",RaizId=root.RaizId,Fase="CREAR_EXPEDIENTE",Estado="CONFIRMADO",FinUtc="2026-10-30T12:00:00Z",TokenReclamacion=new string('a',32),SolicitudHash=new string('b',64),Resultado=new ResultadoEfectoImportacion{Estado="CONFIRMADO",Codigo="EXPEDIENTE_CONFIRMADO",Expediente=ReceiptClone(root.IdentidadExpediente),Creacion=new EvidenciaCreacionExpedienteImportacion{IntentoId=id,CicloArchivoId="13",CicloArchivoNombre="Archivo Gestión"}}});}
         public void Elements(){
@@ -2392,7 +2393,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             foreach(var root in Roots)Phase.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="RAIZ",RaizIdCliente=root.ClienteRaizId,Valores=ReceiptClone(root.ValoresPlan)});
             foreach(var file in Phase.Files.Values){var root=Roots.Single(r=>r.RaizId==file.RaizId);Phase.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="ARCHIVO",RaizIdCliente=root.ClienteRaizId,ArchivoIdCliente=file.ClienteArchivoId,Valores=ReceiptClone(file.ValoresPlan)});}
         }
-        public VistaConsolidacionImportacion View(){var attempts=Proofs.ToList();if(Phase.Source.Attempt!=null)attempts.Add(Phase.Source.Attempt);return new VistaConsolidacionImportacion{Lote=Phase.Source.Lot,Plan=Phase.Plan,Raices=Roots,Archivos=Phase.Files.Values.ToList(),Intentos=attempts};}
+        public VistaConsolidacionImportacion View(){var attempts=Proofs.ToList();if(Phase.Source.Attempt!=null)attempts.Add(Phase.Source.Attempt);var view=new VistaConsolidacionImportacion{Lote=Phase.Source.Lot,Plan=Phase.Plan,Raices=Roots,Archivos=Phase.Files.Values.ToList(),Intentos=attempts};CausalAttach(view,CausalCertificates);return view;}
         public ConsolidacionImportacion Evaluate(){return Consolidation(View());}
         public ConsolidacionImportacion Save(){
             var result=(ConsolidacionImportacion)RepositoryHelper("PersistirConsolidacion",View(),DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{
@@ -2422,9 +2423,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
     sealed class ReconciliationFixture : IDisposable {
         public ConsolidationFixture Source=new ConsolidationFixture();
         public int Reads,Verifies,Saves,Writes,Events,FailAt;public bool Verify=true,ThrowVerify,ThrowSave,LoseResponse,Allowed=true,RevokeAfterVerify;
+        public object RootCertificate,LotCertificate;
         public CoordinadorImportacionCarpetas Coordinator;
-        public ReconciliationFixture(){
-            Source.Phase.Source.VerifyResult=false;Source.Phase.Run();Source.Save();
+        public ReconciliationFixture(bool knownHistory=true){
+            Source.Phase.Source.VerifyResult=false;Source.Phase.Run();
+            // Simular la propagación nueva con procedencia, antes de marcar el lote.
+            // El caso knownHistory=false conserva después los marcadores sin prueba.
+            Source.Phase.Source.Lot.Estado="EN_CURSO";
+            Source.Phase.Plan.Huella=Hex(PerfilImportacionJson.HuellaPlan(Source.Phase.Plan));
+            var initial=Source.View();RootCertificate=CausalCall("CrearAntecedenteConsolidacion",initial,"RAIZ",initial.Raices[0].RaizId,initial.Raices[0].Revision+1);LotCertificate=CausalCall("CrearAntecedenteConsolidacion",initial,"LOTE",initial.Lote.LoteId,initial.Lote.Revision+1);
+            Check(RootCertificate!=null&&LotCertificate!=null,"Reconciliation fixture cannot attribute its new uncertainty");Source.Save();
+            if(knownHistory)Source.CausalCertificates=new[]{RootCertificate,LotCertificate};
             var p=Source.Phase;var s=p.Source;
             Coordinator=new CoordinadorImportacionCarpetas(()=>ReceiptClone(s.Lot.Contexto),p,n=>ReceiptClone(s.Lot.Contexto),
                 (c,config)=>{if(!Allowed)throw new PerfilImportacionException("ACCESO_DENEGADO","fixture");},
@@ -2435,8 +2444,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
                     var normal=Save(expected,View(),result);
                     s.Attempt.Estado="CONFIRMADO";s.Attempt.Resultado=ReceiptClone(normal);s.Attempt.FinUtc="2026-10-30T12:00:00Z";
                     s.FileRecord.EstadoEfecto="COMPLETADO";s.FileRecord.Resultado=ReceiptClone(normal);s.FileRecord.IntentoActivoId=null;s.FileRecord.Revision++;
-                    if(s.Root.Estado=="INCIERTO"){s.Root.Estado="EXPEDIENTE_CONFIRMADO";s.Root.Revision++;}
-                    s.Lot.Estado=s.Lot.DetencionSolicitada||s.Lot.Estado=="DETENIDO"?"DETENIDO":"LISTO";s.Lot.Revision++;Source.Save();
+                    s.Lot.Revision++;Source.Save();
                     if(LoseResponse)throw new Exception("PRIVATE_RECON_LOST_RESPONSE");return normal;
                 });
         }
@@ -2536,9 +2544,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
         CloseUnstartedReservationCases();
         using(var f=new ReconciliationFixture()){
             var original=ReceiptClone(f.View());var revision=f.Source.Phase.Source.Lot.Revision;var result=f.Run();var s=f.Source.Phase.Source;
-            Check(result.Resuelta&&!result.Repeticion&&f.Verifies==1&&f.Saves==1&&f.Writes==4&&f.Events==1&&s.Lot.Estado=="COMPLETADO"&&s.Root.Estado=="COMPLETADA"&&s.Writers==1,"Reconciliation did not durably confirm and consolidate known document");
+            Check(result.Resuelta&&!result.Repeticion&&f.Verifies==1&&f.Saves==1&&f.Writes==3&&f.Events==1&&s.Lot.Estado=="COMPLETADO"&&s.Root.Estado=="COMPLETADA"&&s.Writers==1,"Reconciliation did not durably confirm and consolidate known document");
             var replay=f.Coordinator.ReconciliarIntento("20","50",revision);Check(replay.Resuelta&&replay.Repeticion&&f.Verifies==1&&f.Saves==1&&s.Writers==1,"Reconciliation replay rechecks or repeats effects");
-            f.Save(original,f.View(),s.Attempt.Resultado);Check(f.Writes==4&&f.Events==1,"Repeated reconciliation checkpoint writes/events again");
+            f.Save(original,f.View(),s.Attempt.Resultado);Check(f.Writes==3&&f.Events==1,"Repeated reconciliation checkpoint writes/events again");
         }
         foreach(var fail in new Action<ReconciliationFixture>[] {f=>f.Verify=false,f=>f.ThrowVerify=true,f=>f.ThrowSave=true})using(var f=new ReconciliationFixture()){
             fail(f);var before=PerfilImportacionJson.Escribir(f.View());var r=f.Run();Check(!r.Resuelta&&r.Resultado.Estado=="INCIERTO"&&PerfilImportacionJson.Escribir(f.View())==before&&f.Events==0&&f.Source.Phase.Source.Writers==1&&!PerfilImportacionJson.Escribir(r).Contains("PRIVATE_"),"Failed reconciliation changed durable evidence or leaked error");
@@ -2565,7 +2573,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             f.Source.AddFile();var other=ReceiptClone(f.Source.Phase.Source.Attempt);other.IntentoId="53";other.ArchivoId="31";f.Source.Proofs.Add(other);var file=f.Source.Phase.Files["31"];file.EstadoEfecto="INCIERTO";file.IntentoActivoId="53";
             Check(f.Run().Resuelta&&f.Source.Phase.Source.Lot.Estado=="PENDIENTE_VERIFICACION"&&file.IntentoActivoId=="53","One reconciliation cleared another uncertain effect");
         }
-        foreach(var failAt in new[]{1,2,3,4})using(var f=new ReconciliationFixture()){
+        foreach(var failAt in new[]{1,2,3})using(var f=new ReconciliationFixture()){
             f.FailAt=failAt;var expected=ReceiptClone(f.View());var result=f.Verifier().Verificar(expected);var before=PerfilImportacionJson.Escribir(f.View());Rejected("CONFLICTO_REVISION",()=>f.Save(expected,f.View(),result));Check(f.Events==0&&PerfilImportacionJson.Escribir(f.View())==before,"Failed CAS emits confirmation or mutates input");
         }
         using(var f=new ReconciliationFixture()){

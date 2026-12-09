@@ -155,6 +155,16 @@ El sistema SHALL satisfacer D-06 del diseño y los siguientes escenarios verific
 - **WHEN** la raíz tiene expedienteId pero no creación confirmada concordante
 - **THEN** la consolidación SHALL no considerar demostrada la creación ni liberar su incertidumbre
 
+#### Scenario: RQ-06 Reconciliación documental y antecedente desconocido
+
+- **WHEN** la reconciliación acredita un resultado documental y la raíz o el lote tienen marcadores de incertidumbre sin antecedente atribuible
+- **THEN** la persistencia SHALL confirmar sólo el recurso documental y conservar los marcadores para que el evaluador común decida dentro de la misma transacción, sin desmarcarlos antes de consolidar, sin reanudar ni ejecutar otro escritor
+
+#### Scenario: RQ-06 Reconciliación documental con causa acreditada
+
+- **WHEN** la reconciliación confirma la causa documental y los antecedentes versionados de los agregados son concordantes y quedan resueltos
+- **THEN** la consolidación común SHALL poder liberar únicamente esos agregados, manteniendo causas ajenas, pausa, CAS y replay sin escrituras adicionales
+
 ### Requirement: RQ-07 Consulta focal de elegibilidad
 
 El sistema SHALL satisfacer D-07 del diseño y los siguientes escenarios verificables.

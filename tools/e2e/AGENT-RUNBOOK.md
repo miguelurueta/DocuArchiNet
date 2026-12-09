@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:opción A elegida, corregida y compilada sin activar — 2026-12-09
+
+Usuario «continua con la A»: mantener D-06, sin excepción causal. Persistencia documental confirma intento/archivo e incrementa CAS de lote conservando su estado; raíz conserva estado/revisión hasta consolidación común en la misma transacción. Creación conserva rama propia. RED reproduce desbloqueo previo;28 casos causales, suite nativa completa,112 regresiones y sondas sobre DLL completas PASS. Build aislado0errores/309advertencias/1000inputs estables; escritor/baseline intactos y excepción histórica D-12 sin ampliar.
+
+Candidato A **4bf075d19271740bfe8401cc3327a7a6da17f89a2fc60a0f89c0083acdd04360**, retorno A **395f043e8d89261539f1bfa3029100bc2f2ffc3b894b2f25d7d2c69f255c1915**, ambos lectores/semántica estricta acreditados, no instalados. Bin en disco observado **f15834c0cceaa78b4e914eec9a09d7e7fd2536a38b67c0d0c2f87033dfe97f4e** con fecha13:51:46UTC anterior a A, origen consultado al usuario; sonda conserva política anterior. No afirmar DLLdf036095 intacta actualmente, no sobreescribir ese cambio ni confundir build aislado con despliegue.
+
+**45/47** para código vigente:8.3 reabierta para activar A y8.6 pendiente; e9 mantiene PASS histórico. Sin SQL/HTTP real/reconciliación/reanudación/guardado de esta corrección. No repetir ventanas. Nuevo paquete requiere baseline/IIS/ACL/ICWork existente revalidados; aún no hay ventana de efectos preparada/autorizada. A conserva raíz incierta si123447 no se acredita; no promete liberarla. [Corte25, artefactos y evidencias](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/25-OpcionAEstrictaImplementada.md). Los apartados inferiores son históricos.
+
 ## DOC133:a776 relaciones coinciden; decisión causal pendiente — 2026-12-09
 
 **46/47**.a776fc620f636a4592c7829d719e1c6a autorizada **READ_COMPLETE_RELATIONS_MATCH**:12SELECT, ceroHTTP/login de aplicación/mutaciones, credenciales liberadas. Documento11455/inventario32858 presentes, enlaces a717/1141/141/2/223 e índice únicos coherentes;14 comprobaciones parciales true, cero fallos. No certifica catálogo completo/PDF/causalidad ni concede reconciliación. Se conserva marcador123447;20163 cerrado y10213 sin reprocesar. Verificación local posterior READ_EVIDENCE_VERIFIED sin más conexiones.

@@ -19,7 +19,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     public static int RunReturnReaders(string[] args){
         try{
             if(args.Length!=4)return 2;var root=Path.GetFullPath(Environment.CurrentDirectory);var previous=Path.GetFullPath(args[1]);
-            if(previous!=Path.Combine(root,"bin","GestionDocumental-Docuarchi.net.dll"))return 2;
+            if(previous!=Path.Combine(root,"bin","GestionDocumental-Docuarchi.net.dll")&&(!previous.StartsWith(Path.Combine(root,".tmp")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||Path.GetFileName(previous)!="GestionDocumental-Docuarchi.net.dll"))return 2;
             foreach(var file in new[]{args[2],args[3]})if(!Path.GetFullPath(file).StartsWith(Path.Combine(root,".tmp")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)||Path.GetFileName(file)!="GestionDocumental-Docuarchi.net.dll")return 2;
             var old=Assembly.LoadFile(previous);Check(ReturnBinaryType(old,"MySqlImportacionCarpetasRepository").GetMethod("LeerHistorialPreparado",BindingFlags.Static|BindingFlags.NonPublic)==null,"Previous runtime unexpectedly supports prepared closure; requalify it");
             using(var f=new RecoveryV2Fixture())using(var causal=new CausalFixture()){

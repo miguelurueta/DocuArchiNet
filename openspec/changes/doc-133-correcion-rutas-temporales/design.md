@@ -65,6 +65,8 @@ La proyección focal sin antecedente v1 conserva el marcador con el mismo evalua
 
 Después de un cierre, otros intentos activos mantienen EN_CURSO; incertidumbre ajena mantiene PENDIENTE_VERIFICACION; sin esas causas y con pausa se obtiene DETENIDO. No ofrecer reanudación hasta que las reglas existentes lo permitan.
 
+Decisión A del usuario, «continua con la A»,2026-12-09: en reconciliación documental positiva no desmarcar raíz ni lote antes de la consolidación común. Persistir sólo intento/archivo confirmados y el incremento CAS de revisión del lote, conservando su estado y la revisión/estado de raíz. GuardarReconciliacion continúa consolidando dentro de la misma transacción. Un marcador genérico o no atribuible conserva su incertidumbre; causas versionadas acreditadas pueden resolverse mediante el evaluador común, respetando pausa y recursos ajenos. La reconciliación de creación conserva su transición propia vinculada al claim de raíz. No se acepta excepción causal para76/99/19093 y confirmar9678 no concede reanudación/almacenamiento de10213.
+
 ## D-07 — Consulta focal operativa
 
 Añadir ConsultarRecuperacionDocumentoV2 al mismo WebServiceImportacionCarpetas.asmx, como consulta de producto para mostrar una acción fundada, no endpoint de pruebas. Request cerrado con los cuatro campos ya usados en recuperación; reusar validadores canónicos de IDs/revisiones. Aplicar sesión, CSRF, permiso y propietario/contexto del recurso. Leer estado/diario por intento con presupuesto focal; no escribir auditoría de negocio, crear directorios, tomar un claim ni invocar original/escritor.

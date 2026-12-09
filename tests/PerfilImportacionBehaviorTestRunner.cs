@@ -8,6 +8,9 @@ public static class PerfilImportacionBehaviorTestRunner {
         if(args.Length==1&&args[0]=="--doc133-causal-only"){
             try{ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
         }
+        if(args.Length==3&&args[0]=="--doc133-reconciliation-binary"&&(args[2]=="STRICT"||args[2]=="LEGACY")){
+            try{ImportacionCarpetasBehaviorTests.RunReconciliationBinary(args[1],args[2]=="STRICT");return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length>0&&args[0]=="--doc133-prepared-child")return ImportacionCarpetasBehaviorTests.RunPreparadoChild(args);
         if(args.Length==1&&args[0]=="--doc133-prepared-only"){
             try{ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
@@ -64,7 +67,7 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunTrabajoPrivado();
             ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();
             ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();
-            ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();
+            // Los guards que resuelven el workspace usan --doc133-integration-guards.
             ImportacionCarpetasBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             ImportacionCarpetasBehaviorTests.RunIndicesCorreccion();
