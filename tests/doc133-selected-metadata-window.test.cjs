@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),test=require('node:test'),assert=require('node:assert/strict');
-const {validate,load,main,assertAuthorization,safeComparison,COMPARISON_FIELDS,MAXIMUM,SOURCE_FILES}=require('../tools/e2e/scripts/inspect-doc133-selected-metadata.cjs');
+const {validate,load,main,assertAuthorization,safeComparison,COMPARISON_FIELDS,MAXIMUM,SCHEMA_MAXIMUM,SOURCE_FILES}=require('../tools/e2e/scripts/inspect-doc133-selected-metadata.cjs');
 const root=path.resolve(__dirname,'..'),sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 function fixture(){
  const localRoot=fs.mkdtempSync(path.join(root,'.tmp/doc133-selected-window-test-'));fs.mkdirSync(path.join(localRoot,'bin'));fs.writeFileSync(path.join(localRoot,'bin/GestionDocumental-Docuarchi.net.dll'),'synthetic-dll');
@@ -12,6 +12,14 @@ function fixture(){
 }
 test('selected metadata --check validates a closed unconsumed window without credentials, SQL or claim',async()=>{
  const f=fixture(),r=await main(['--check',f.file],f.options);assert.equal(r.status,'CHECK_PASS');assert.equal(r.realExecution,false);for(const name of ['claim.json','authorization.json','state.json','result.json'])assert.equal(fs.existsSync(path.join(f.dir,name)),false);
+});
+test('recovery schema uses its own exact kind and 64 SELECT authorization, never the metadata budget',async()=>{
+ const f=fixture();f.m.kind='SQL_READ_ONLY_RECOVERY_SCHEMA';f.m.maximum={...SCHEMA_MAXIMUM};f.save();const checked=await main(['--check',f.file],f.options);assert.deepEqual(checked.maximum,SCHEMA_MAXIMUM);assert.equal(checked.realExecution,false);
+ assert.throws(()=>validate({...f.m,maximum:{...MAXIMUM}}),/MANIFEST_INVALID/);
+ const authorization={version:1,authorized:true,windowId:f.m.windowId,kind:f.m.kind,environment:'LOCAL',manifestSha256:sha(f.file),scope:f.m.scope,maximum:{...SCHEMA_MAXIMUM}};
+ assert.doesNotThrow(()=>assertAuthorization(f.m,authorization,sha(f.file)));
+ assert.throws(()=>assertAuthorization(f.m,{...authorization,kind:'SQL_READ_ONLY_SELECTED_METADATA'},sha(f.file)),/AUTHORIZATION_REQUIRED/);
+ assert.equal(fs.existsSync(path.join(f.dir,'claim.json')),false);
 });
 test('selected metadata comparison reporting is closed to thirteen booleans and never accepts raw values',()=>{
  const flags=Object.fromEntries(COMPARISON_FIELDS.map(k=>[k,true]));flags.listingName=false;assert.deepEqual(safeComparison(flags).failedChecks,['listingName']);

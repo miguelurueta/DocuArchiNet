@@ -39,3 +39,4 @@ test('a cabinet identifier from metadata is validated before interpolating it in
 test('known references and revisions must be canonical before any SQL',async()=>{
  for(const patch of [{documentoId:'011455'},{revisionLote:0},{intentoId:19093}]){let reads=0;await assert.rejects(inspect({query:()=>{reads++;},scope:{...scope,...patch}}),/SCOPE_INVALID/);assert.equal(reads,0);}
 });
+module.exports={fixture,scope};

@@ -22,6 +22,8 @@ El arnés local previo aprobó 118 casos de protocolo/browser simulado/lease y 2
 
 ## Decisiones aprobadas
 
+Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-17 en design/spec y tareas10–15. Se autoriza implementación y verificación local; no efectos operativos. D-13: comparación completa y diagnóstico sólo lectura; D-14: continuidad independiente con exclusión acreditada; D-15: reparación textual transaccional del mismo documento; D-16: editor y cierre canónico compartido; D-17: integración/retorno y aceptación por interfaz. Las47 tareas anteriores conservan su evidencia histórica.
+
 | ID | Decisión verificable | Evidencia de código | Design | Requirement | Tasks |
 |---|---|---|---|---|---|
 | D-01 | Copias V2 privadas en App_Data/ICWork/<GUID>/<nombre efectivo>, con lease exclusivo y retiro acotado. | AlmacenStagingImportacion.CrearCopiaTrabajo; AdaptadorDocumentoImportacion.AlmacenarV2. | D-01 | RQ-01 | Origen: D-01, RQ-01 |

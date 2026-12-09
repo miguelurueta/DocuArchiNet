@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
 ## ADDED Requirements
 
 ### Requirement: RQ-01 Copia de trabajo V2 privada e íntegra
@@ -313,3 +313,88 @@ El sistema SHALL satisfacer D-12 del diseño y los siguientes escenarios verific
 
 - **WHEN** el usuario solicita sólo refinamiento
 - **THEN** la ejecución SHALL modificar únicamente artefactos/documentación y SHALL no implementar, desplegar ni modificar el lote
+
+### Requirement: RQ-13 Diagnóstico documental completo y capacidad comprobada
+
+El sistema SHALL satisfacer D-13 sin modificar datos mediante la consulta.
+
+#### Scenario: RQ-13 Diferencias completas
+
+- **WHEN** una lectura autorizada encuentra más de una diferencia de nombre, listado, formato o índices
+- **THEN** el mismo comparador de producto SHALL devolver todas las diferencias tipadas y conservar la decisión Boolean histórica, distinguiendo NULL, espacios, Unicode y equivalencia decimal
+
+#### Scenario: RQ-13 Capacidad insuficiente
+
+- **WHEN** falta una relación única, evidencia de esperados, permisos, origen/esquema compatible o motor transaccional
+- **THEN** la revisión SHALL devolver capacidad denegada con causa concreta, sin asignar listado, modificar control, emitir un certificado favorable o ejecutar DDL
+
+#### Scenario: RQ-13 Protección de valores
+
+- **WHEN** la UI presenta actual/esperado
+- **THEN** SHALL comprobar propietario/contexto/permiso, renderizar texto seguro y no exponer SQL, rutas, tokens o conexiones; logs y evidencias públicas SHALL conservar sólo códigos/huellas
+
+### Requirement: RQ-14 Continuidad de pendientes independientes
+
+El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.
+
+#### Scenario: RQ-14 Lote pausado con incidencia aislable
+
+- **WHEN** hay un documento incierto con retorno canónico/exclusión acreditados y otro pendiente con procedencia y creación comprobadas
+- **THEN** la nueva acción SHALL poder levantar sólo la pausa con CAS/evento e iniciar el recorrido autorizado de elegibles, conservando estados, claim e IDs del incierto y el marcador histórico
+
+#### Scenario: RQ-14 Incertidumbre no aislable
+
+- **WHEN** hay ejecutor/handle vivo, gate sin retorno, diario adulterado, creación no acreditada o procedencia inválida
+- **THEN** SHALL bloquear el ámbito afectado, no deducir disponibilidad por tiempo/conteo y no liberar la pausa mediante una capacidad insuficiente
+
+#### Scenario: RQ-14 Concurrencia y selección
+
+- **WHEN** hay dos pestañas, una pausa nueva, acuse perdido o recarga
+- **THEN** SHALL producir un solo control durable, consultar antes de reenviar y usar capacidades por recurso también para el archivo recuperado, sin procesar confirmados o inciertos como pendientes
+
+### Requirement: RQ-15 Restauración acreditada de metadatos
+
+El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.
+
+#### Scenario: RQ-15 Nombre técnico y listado independientes
+
+- **WHEN** el índice técnico difiere y el listado coincide con su objetivo
+- **THEN** SHALL restaurar sólo los destinos textuales acreditados en la allowlist y conservar listado, PDF, IDs, tipología, originales, plan y hermanos
+
+#### Scenario: RQ-15 Atomicidad y verificación
+
+- **WHEN** falla cualquier escritura, comprobación, auditoría o confirmación antes de commit
+- **THEN** SHALL revertir metadatos/control/eventos en la misma transacción; una ejecución completa SHALL verificar y confirmar el mismo documento con cero invocaciones de almacenamiento y sin borrar marcadores desconocidos
+
+#### Scenario: RQ-15 Prueba física y replay
+
+- **WHEN** falta/cambia el PDF original, motor/origen no permite atomicidad, la observación caduca, hay una fila ambigua o cambia el valor anterior
+- **THEN** SHALL denegar la operación sin efectos; una repetición/acuse perdido SHALL consultar el resultado durable sin duplicar reparación o documento
+
+### Requirement: RQ-16 Corrección previa al guardado tras cierre PREPARADO
+
+El sistema SHALL satisfacer D-16 reutilizando el editor conjunto.
+
+#### Scenario: RQ-16 Cierre nuevo acreditado
+
+- **WHEN** el historial valida RECUPERAR_PREPARADO_V1 y ausencia de invocación junto con original/claim/revisiones elegibles
+- **THEN** SHALL ofrecer corrección auditada de nombre/índices por recurso sin alterar el original y sin guardar automáticamente
+
+#### Scenario: RQ-16 Evidencia parcial
+
+- **WHEN** sólo coincide Estado/Codigo o el diario acredita invocación, es incompleto o pertenece a otro recurso
+- **THEN** SHALL rechazar la corrección y conservar historia, archivo y originales
+
+### Requirement: RQ-17 Entrega y aceptación integral de recuperación operativa
+
+El sistema SHALL satisfacer D-17 con evidencia diferenciada.
+
+#### Scenario: RQ-17 Tres archivos y retorno
+
+- **WHEN** la entrega se acepta en laboratorio autorizado con un confirmado, un incierto y un pendiente
+- **THEN** SHALL acreditar continuidad del pendiente, reparación del incierto sin writer, conservación del confirmado, carreras/rollbacks/recarga y lector compatible con los eventos nuevos
+
+#### Scenario: RQ-17 Caso existente y límites
+
+- **WHEN** se prepara una intervención posterior sobre76
+- **THEN** SHALL revalidar binario/datos actuales, obtener alcance propio y no presentar pruebas locales o promoción de requisitos como recuperación operativa real

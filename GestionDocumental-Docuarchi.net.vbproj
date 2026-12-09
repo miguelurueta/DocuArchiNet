@@ -8788,6 +8788,13 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasStagingV2Interfaces.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ImportacionCarpetasTrabajoInterfaces.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionPreparadoImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.ExclusionRetorno.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ContinuidadSegura.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRevisionDocumentoImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacionDtos.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionRevisionDocumentoImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionCatalogAdapter.RevisionDocumento.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.RecuperacionPreparado.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.RecuperacionPreparado.vb" />

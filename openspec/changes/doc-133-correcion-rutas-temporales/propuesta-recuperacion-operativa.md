@@ -1,6 +1,6 @@
 # Propuesta de ampliación: recuperación operativa desde la interfaz
 
-Estado: **propuesta arquitectónica pendiente de promoción a requisitos/tareas normativos**. Solicitud del usuario: analizar quirúrgicamente y plantear una solución completa tras los casos10213 y9678. No es implementación, cierre de8.6 ni autorización para modificar recursos existentes.
+Estado: **promovida a D-13–D-17/RQ-13–RQ-17 para implementación local**, por la continuación del usuario posterior al corte30. El documento30 conserva el análisis original; design/spec/tasks registran el alcance normativo y su avance. No concede cierre de8.6 ni autorización para modificar recursos operativos existentes.
 
 Fuente de diseño y plan de trabajo: [30-PropuestaRecuperacionOperativa.md](../../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/30-PropuestaRecuperacionOperativa.md).
 
@@ -29,4 +29,4 @@ El procesamiento independiente ya admite reservar un pendiente seguro aunque otr
 
 El documento técnico define P01–P18 con dependencias, alcance y complejidad, y A01–A13 con aceptación observable. Primero se implementa la continuidad para revisión local; la misma entrega integra reparación, codec/auditoría y pruebas reales. No se marcan estas18 tareas como parte de los46/47 ya verificados ni se da por cumplida8.6 mediante una expectativa nueva.
 
-Antes de implementar, promover la decisión a requisitos/escenarios/tareas del cambio con su trazabilidad, revisando especialmente política de pausa independiente, permisos de reparación y protocolos nuevos. Este paso conserva lo desplegado y no altera la aceptación histórica. El trabajo de este turno es el análisis/propuesta que pidió el usuario.
+La promoción conserva lo desplegado y la aceptación histórica. La implementación local debe acreditar cada tarea adicional; las pruebas reales, el despliegue y el caso76 mantienen ventanas propias. Ningún porcentaje histórico acredita estas capacidades nuevas.

@@ -36,9 +36,12 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         If inicio.ContextoHash <> HuellaStagingV2(New With {contexto.UsuarioRef, contexto.AmbitoRef, contexto.NivelRef, contexto.RutaCanonica, contexto.SelloDestino}) OrElse inicio.SnapshotHash <> _lote.Snapshot.Huella OrElse inicio.RecepcionHash <> HuellaStagingV2(New With {_archivo.StagingRef, _archivo.BytesRecibidos, _archivo.ContenidoHash}) OrElse inicio.ValoresHash <> HuellaStagingV2(ProyeccionValoresAlmacenamientoImportacion.Valores(_archivo)) Then Throw Incierto()
     End Sub
 
-    Private Function AbrirOriginalV2(contexto As ContextoImportacionCarpetas, esperado As OriginalAlmacenamientoV2Importacion, Optional epocaHistorica As String = Nothing) As RetencionStagingV2
+    Private Function AbrirOriginalV2(contexto As ContextoImportacionCarpetas, esperado As OriginalAlmacenamientoV2Importacion, Optional epocaHistorica As String = Nothing, Optional permitirRetornoIncierto As Boolean = False) As RetencionStagingV2
         Autorizar(contexto)
-        If _lote.Estado <> "EN_CURSO" OrElse _archivo.EstadoEfecto <> "EN_CURSO" OrElse Not ValidadorPerfilImportacion.ReferenciaValida(_archivo.IntentoActivoId) OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.StagingRef, 32) OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse _archivo.ValoresEfectivos Is Nothing Then Throw Invalida()
+        Dim estadoValido = If(permitirRetornoIncierto,
+            esperado IsNot Nothing AndAlso epocaHistorica IsNot Nothing AndAlso _lote.ControlArchivos IsNot Nothing AndAlso {"EN_CURSO", "PARCIAL", "PENDIENTE_VERIFICACION"}.Contains(_lote.Estado) AndAlso _archivo.EstadoEfecto = "INCIERTO",
+            _lote.Estado = "EN_CURSO" AndAlso _archivo.EstadoEfecto = "EN_CURSO")
+        If Not estadoValido OrElse Not ValidadorPerfilImportacion.ReferenciaValida(_archivo.IntentoActivoId) OrElse _archivo.EstadoRecepcion <> "RECIBIDO" OrElse _archivo.BytesRecibidos <> _archivo.BytesPrevistos OrElse Not HexadecimalValido(_archivo.StagingRef, 32) OrElse Not HexadecimalValido(_archivo.ContenidoHash, 64) OrElse _archivo.ValoresEfectivos Is Nothing Then Throw Invalida()
         Dim bytes = ExigirArchivo(), entrada As FileStream = Nothing, bloqueo As FileStream = Nothing
         Dim directorios As List(Of SafeFileHandle) = Nothing
         Try

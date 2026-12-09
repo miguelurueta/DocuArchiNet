@@ -1,6 +1,10 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length>0&&args[0]=="--doc133-continuity-child")return ImportacionCarpetasBehaviorTests.RunContinuidadChild(args);
+        if(args.Length==1&&args[0]=="--doc133-review-only"){
+            try{ImportacionCarpetasBehaviorTests.RunRevisionDocumento();ImportacionCarpetasBehaviorTests.RunCierreCanonico();ImportacionCarpetasBehaviorTests.RunContinuidadSegura();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length>0&&args[0]=="--doc133-readers")return ImportacionCarpetasBehaviorTests.RunReturnReaders(args);
         if(args.Length==1&&args[0]=="--doc133-integration-guards"){
             try{ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
@@ -67,6 +71,9 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunTrabajoPrivado();
             ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();
             ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();
+            ImportacionCarpetasBehaviorTests.RunRevisionDocumento();
+            ImportacionCarpetasBehaviorTests.RunCierreCanonico();
+            ImportacionCarpetasBehaviorTests.RunContinuidadSegura();
             // Los guards que resuelven el workspace usan --doc133-integration-guards.
             ImportacionCarpetasBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();

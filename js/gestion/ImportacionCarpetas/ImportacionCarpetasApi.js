@@ -366,6 +366,22 @@
         if (!camposRecuperacion(v,["loteId","intentoId","revisionLoteEsperada","revisionArchivoEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionLoteEsperada) || !revisionRecuperacion(v.revisionArchivoEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
         return {loteId:v.loteId,intentoId:v.intentoId,revisionLoteEsperada:v.revisionLoteEsperada,revisionArchivoEsperada:v.revisionArchivoEsperada};
     }
+    function solicitudRevisionDocumento(v) {
+        if (!camposRecuperacion(v,["loteId","intentoId","revisionEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
+        return {loteId:v.loteId,intentoId:v.intentoId,revisionEsperada:v.revisionEsperada};
+    }
+    function respuestaRevisionDocumento(d,r) {
+        var invalid=function(){return fallo("RESPUESTA_INVALIDA",200,false);};
+        var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionRaiz","revisionArchivo","completa","coincide","codigo","capacidadMetadatos","motivoCapacidad","diferencias","observacion","caducaUtc"];
+        if(!camposRecuperacion(d,fields)||d.loteId!==r.loteId||d.intentoId!==r.intentoId||!idRecuperacion(d.raizId)||!idRecuperacion(d.archivoId)||d.revisionLote!==r.revisionEsperada||!revisionRecuperacion(d.revisionRaiz)||!revisionRecuperacion(d.revisionArchivo)||typeof d.completa!=="boolean"||typeof d.coincide!=="boolean"||typeof d.capacidadMetadatos!=="boolean"||typeof d.codigo!=="string"||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.codigo)||typeof d.motivoCapacidad!=="string"||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.motivoCapacidad)||!Array.isArray(d.diferencias)||d.diferencias.length>256||typeof d.observacion!=="string"||d.observacion.length<1||d.observacion.length>8192||typeof d.caducaUtc!=="string"||!Number.isFinite(Date.parse(d.caducaUtc))){throw invalid();}
+        if(!d.completa&&(d.coincide||d.capacidadMetadatos||d.diferencias.length)||d.coincide&&d.diferencias.length||d.completa&&!d.coincide&&!d.diferencias.length){throw invalid();}
+        var seen=Object.create(null);
+        d.diferencias.forEach(function(c){
+            if(!camposRecuperacion(c,["clave","campo","actual","esperado"])||typeof c.clave!=="string"||!/^[a-z][a-z0-9_]{0,79}$/.test(c.clave)||seen[c.clave]||typeof c.campo!=="string"||!/^[A-Z][A-Z0-9_]*:[A-Z0-9_]{1,64}$/.test(c.campo)||[c.actual,c.esperado].some(function(v){return v!==null&&(typeof v!=="string"||v.length>4096);})){throw invalid();}
+            seen[c.clave]=true;
+        });
+        return JSON.parse(JSON.stringify(d));
+    }
     function respuestaRecuperacion(op, d, r) {
         var consulta=op==="ConsultarRecuperacionDocumentoV2", invalid=function(){return fallo("RESPUESTA_INVALIDA",200,!consulta);};
         if (!d || d.loteId!==r.loteId || d.intentoId!==r.intentoId) {throw invalid();}
@@ -448,7 +464,9 @@
         function invocar(operation, request) {
             var recuperacion=["RecuperarDocumentoV2","ConsultarRecuperacionDocumentoV2"].indexOf(operation)!==-1;
             if(recuperacion){try{request=solicitudRecuperacion(request);}catch(e){return Promise.reject(e);}}
-            if (operations.indexOf(operation) === -1 || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
+            var revisionDocumento=operation==="ConsultarRevisionDocumento";
+            if(revisionDocumento){try{request=solicitudRevisionDocumento(request);}catch(e){return Promise.reject(e);}}
+            if (operations.indexOf(operation) === -1 && !revisionDocumento || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             var body;
             try { body = JSON.stringify({solicitud:request}); } catch (_) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             function contextoError(error) {
@@ -464,7 +482,7 @@
                 return Promise.reject(contextoError(oversized));
             }
             var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["RecuperarDocumentoV2", "CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
-            var result = transport.then(function(data){return recuperacion?respuestaRecuperacion(operation,data,request):data;}).catch(function (error) { throw contextoError(error); });
+            var result = transport.then(function(data){return recuperacion?respuestaRecuperacion(operation,data,request):revisionDocumento?respuestaRevisionDocumento(data,request):data;}).catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }
         function recibir(request, file, progress) {

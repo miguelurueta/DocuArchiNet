@@ -43,6 +43,13 @@ End Namespace\n`);
     const source = [
       'Modelo/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasTrabajoInterfaces.vb',
       'Modelo/ProduccionDocumental/ImportacionCarpetas/RecuperacionPreparadoImportacion.vb',
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/RevisionDocumentoImportacion.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.ExclusionRetorno.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ContinuidadSegura.vb',
+      'Services/ProduccionDocumental/ImportacionCarpetas/ServicioRevisionDocumentoImportacion.vb',
+      'DTOs/ProduccionDocumental/ImportacionCarpetas/RevisionDocumentoImportacionDtos.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionRevisionDocumentoImportacion.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionCatalogAdapter.RevisionDocumento.vb',
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionPreparado.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.RecuperacionPreparado.vb',
@@ -192,6 +199,9 @@ End Namespace\n`);
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
     run(compiler('csc.exe'), ['/nologo','/target:exe',...(laboratory.mainType ? ['/main:'+laboratory.mainType] : []),...(laboratory.testSources || []),`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       'tests/ImportacionCarpetasCausasBehaviorTests.cs',
+      'tests/ImportacionCarpetasRevisionDocumentoBehaviorTests.cs',
+      'tests/ImportacionCarpetasCierreCanonicoBehaviorTests.cs',
+      'tests/ImportacionCarpetasContinuidadSeguraBehaviorTests.cs',
       'tests/ImportacionCarpetasReturnReaderTests.cs',
       'tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs',
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',

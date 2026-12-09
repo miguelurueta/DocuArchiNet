@@ -34,27 +34,44 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim bloqueo = LeerTablaConsulta(conexion, tx,
             "SELECT EXISTS(SELECT 1 FROM ra_integracion_intento WHERE lote_id=@lote AND estado IN ('RESERVADO','EN_CURSO','INCIERTO')) OR EXISTS(SELECT 1 FROM ra_integracion_raiz WHERE lote_id=@lote AND (intento_activo_id IS NOT NULL OR estado IN ('CREANDO','INCIERTO'))) OR EXISTS(SELECT 1 FROM ra_integracion_archivo a INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE r.lote_id=@lote AND (a.intento_activo_id IS NOT NULL OR a.estado_efecto IN ('EN_CURSO','INCIERTO') OR a.estado_recepcion IN ('RECIBIENDO','INCIERTO'))) AS bloqueo", New Object() {"@lote", IdOperacion(loteId)})
         vista.HayEscritoresOIncertidumbre = bloqueo.Rows.Count <> 1 OrElse Convert.ToBoolean(bloqueo.Rows(0)("bloqueo"), CultureInfo.InvariantCulture)
-        vista.HistorialSinInicio = HistorialNombreSinInicio(conexion, tx, loteId, archivoId)
+        vista.HistorialSinInicio = HistorialNombreSinInicio(conexion, tx, contexto, loteId, archivoId)
         archivo.NombreAlmacenamiento = If(vista.Vigente Is Nothing, Nothing, vista.Vigente.Nombre)
         CompletarIndicesArchivo(conexion, tx, contexto, loteId, archivo, Nothing)
         Return vista
     End Function
 
-    Private Shared Function HistorialNombreSinInicio(conexion As MySqlConnection, tx As MySqlTransaction, loteId As String, archivoId As String) As Boolean
-        Dim intentos = LeerTablaConsulta(conexion, tx, "SELECT intento_id,estado,fin_utc,evidencia_doc,ejecutor_ref FROM ra_integracion_intento WHERE lote_id=@lote AND archivo_id=@archivo AND fase IN ('ALMACENAR','INCORPORAR')", New Object() {"@lote", IdOperacion(loteId), "@archivo", IdOperacion(archivoId)})
+    Private Shared Function HistorialNombreSinInicio(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, archivoId As String) As Boolean
+        Dim intentos = LeerTablaConsulta(conexion, tx, "SELECT intento_id,fase FROM ra_integracion_intento WHERE lote_id=@lote AND archivo_id=@archivo AND fase IN ('ALMACENAR','INCORPORAR') ORDER BY intento_id LIMIT 201", New Object() {"@lote", IdOperacion(loteId), "@archivo", IdOperacion(archivoId)})
+        If intentos.Rows.Count > 200 Then Return False
         For Each fila As DataRow In intentos.Rows
-            If CStr(fila("estado")) <> "RECHAZADO" OrElse fila.IsNull("fin_utc") OrElse fila.IsNull("evidencia_doc") OrElse CStr(fila("ejecutor_ref")) <> "WEB_DOCUMENTO" Then Return False
-            Dim resultado = PerfilImportacionJson.Leer(Of ResultadoEfectoImportacion)(CStr(fila("evidencia_doc")))
-            If resultado.Estado <> "RECHAZADO" OrElse resultado.Codigo <> "RESERVA_CERRADA_SIN_INICIO" OrElse resultado.DocumentoId IsNot Nothing OrElse resultado.InventarioId IsNot Nothing Then Return False
-            Dim eventos = LeerTablaConsulta(conexion, tx, "SELECT accion,codigo,recurso_tipo,recurso_id,detalle_doc FROM ra_integracion_evento WHERE lote_id=@lote AND intento_id=@intento ORDER BY evento_id", New Object() {"@lote", IdOperacion(loteId), "@intento", Convert.ToUInt32(fila("intento_id"), CultureInfo.InvariantCulture)})
-            If eventos.Rows.Count <> 2 Then Return False
-            Dim reserva = eventos.Rows(0), cierre = eventos.Rows(1)
-            If CStr(reserva("accion")) <> "RESERVAR_INTENTO" OrElse CStr(reserva("codigo")) <> "INTENTO_RESERVADO" OrElse CStr(cierre("accion")) <> "CERRAR_RESERVA_SIN_INICIO" OrElse CStr(cierre("codigo")) <> "RESERVA_CERRADA_SIN_INICIO" OrElse CStr(cierre("detalle_doc")) <> CStr(fila("evidencia_doc")) Then Return False
-            For Each evento As DataRow In eventos.Rows
-                If CStr(evento("recurso_tipo")) <> "ARCHIVO" OrElse Convert.ToString(evento("recurso_id"), CultureInfo.InvariantCulture) <> archivoId Then Return False
-            Next
+            If Texto(fila, "fase") <> "ALMACENAR" Then Return False
+            Dim vista = CargarRecuperacionDocumentoV2(conexion, tx, contexto, loteId, Texto(fila, "intento_id"))
+            If Not ClasificarCierreSinInvocacion(vista) Then Return False
         Next
         Return True
+    End Function
+
+    'Compartido por el editor de nombre y el editor de índices (que carga esta
+    'misma vista). Un código final aislado nunca acredita ausencia de invocación.
+    Friend Shared Function ClasificarCierreSinInvocacion(vista As VistaRecuperacionDocumentoV2Importacion) As Boolean
+        If vista Is Nothing OrElse vista.Operacion Is Nothing OrElse vista.Operacion.Intento Is Nothing OrElse vista.Operacion.Diario Is Nothing OrElse vista.Operacion.Lote Is Nothing OrElse vista.Operacion.Lote.Contexto Is Nothing OrElse vista.Operacion.Archivo Is Nothing OrElse vista.Operacion.Raiz Is Nothing Then Return False
+        If Not {"accion", "codigo", "detalle_doc", "recurso_tipo", "recurso_id", "lote_id", "intento_id", "actor_ref"}.All(Function(c) vista.Operacion.Diario.Columns.Contains(c)) Then Return False
+        Dim o = vista.Operacion, i = o.Intento, resultado = i.Resultado
+        If resultado Is Nothing OrElse i.Estado <> "RECHAZADO" OrElse i.FinUtc Is Nothing OrElse i.EjecutorRef <> "WEB_DOCUMENTO" OrElse i.Fase <> "ALMACENAR" OrElse resultado.Estado <> "RECHAZADO" OrElse resultado.DocumentoId IsNot Nothing OrElse resultado.InventarioId IsNot Nothing OrElse o.Evidencia <> PerfilImportacionJson.Escribir(resultado) Then Return False
+        Try
+            CoordinadorImportacionCarpetas.ValidarVistaRecuperacionV2(vista, o.Lote.Contexto, o.Lote.LoteId, i.IntentoId)
+            If resultado.Codigo = "EJECUCION_CERRADA_SIN_INVOCACION" Then Return vista.CreacionVerificada AndAlso LeerHistorialPreparado(vista) IsNot Nothing
+            If resultado.Codigo <> "RESERVA_CERRADA_SIN_INICIO" OrElse o.Diario.Rows.Count <> 2 Then Return False
+            If PerfilImportacionJson.Escribir(resultado.Expediente) <> PerfilImportacionJson.Escribir(o.Raiz.IdentidadExpediente) OrElse resultado.OrigenGabinete <> o.Lote.Snapshot.Configuracion.OrigenGabinete OrElse resultado.GabineteId <> o.Lote.Snapshot.Configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) OrElse PerfilImportacionJson.Escribir(resultado.ValoresEfectivos) <> PerfilImportacionJson.Escribir(o.Archivo.ValoresEfectivos) Then Return False
+            Dim reserva = o.Diario.Rows(0), cierre = o.Diario.Rows(1)
+            If Texto(reserva, "accion") <> "RESERVAR_INTENTO" OrElse Texto(reserva, "codigo") <> "INTENTO_RESERVADO" OrElse Texto(cierre, "accion") <> "CERRAR_RESERVA_SIN_INICIO" OrElse Texto(cierre, "codigo") <> resultado.Codigo OrElse Texto(cierre, "detalle_doc") <> o.Evidencia Then Return False
+            For Each evento As DataRow In o.Diario.Rows
+                If Texto(evento, "recurso_tipo") <> "ARCHIVO" OrElse Texto(evento, "recurso_id") <> o.Archivo.ArchivoId OrElse Texto(evento, "lote_id") <> o.Lote.LoteId OrElse Texto(evento, "intento_id") <> i.IntentoId OrElse Texto(evento, "actor_ref") <> o.Lote.Contexto.UsuarioRef Then Return False
+            Next
+            Return True
+        Catch ex As PerfilImportacionException
+            Return False
+        End Try
     End Function
 
     Public Function CorregirNombre(contexto As ContextoImportacionCarpetas, esperada As VistaCorreccionNombreImportacion, solicitud As CorregirNombreArchivoSolicitud, camposNombre As List(Of String), reautorizar As Action) As CorreccionNombreRegistroImportacion Implements ICorreccionNombreImportacionRepository.CorregirNombre

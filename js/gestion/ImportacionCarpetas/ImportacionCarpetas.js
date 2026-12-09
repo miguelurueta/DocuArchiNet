@@ -499,6 +499,7 @@
         }
         function consultar(session, page) {
             if (active !== session) { return Promise.resolve(); }
+            session.model.revisionDocumento = null;
             session.model.avisoArbol = null;
             session.model.ultimaConsulta = null;
             function consultaCompleta() { if(host.getAttribute("data-diagnostico-persistente")==="1"){consultarDiagnosticos(session,null,false);} invalidarCoordinacion(session); session.model.coordinacion = null; session.model.ultimaConsulta = Date.now(); session.model.consultasCompletadas = (session.model.consultasCompletadas || 0) + 1; }
@@ -944,6 +945,17 @@
                 var snapshot=session.lecturaCoordinada,knownRoot=model.raices&&model.raices.elementos.some(function(row){return row.recursoId===value;})||snapshot&&snapshot.estado.loteId===model.loteId&&snapshot.raices.some(function(row){return row.recursoId===value;});
                 if(!model.reseleccionCarpetaDisponible || model.mutacionIncierta || !validId(value) || !knownRoot){return;}
                 session.expectedRootId=value;session.view.reselectorCarpeta.setAttribute('webkitdirectory','');session.view.reselectorCarpeta.setAttribute('multiple','');session.view.reselectorCarpeta.value='';session.view.reselectorCarpeta.click();return;
+            }
+            if(name==="cerrar-revision-documento"){model.revisionDocumento=null;refresh(session);return;}
+            if(name==="revisar-documento"){
+                var reviewRow=model.resultados&&value&&model.resultados.elementos.filter(function(r){return r.recursoId===value;})[0];
+                if(!reviewRow||!model.estado||model.estado.accionesPermitidas.indexOf("CONSULTAR_REVISION_DOCUMENTAL")===-1||reviewRow.estado!=="INCIERTO"||!validId(reviewRow.intentoActivoId)){return;}
+                model.revisionDocumento=null;model.faseSolicitud="CONSULTA";
+                run(session,function(){return session.api.invocar("ConsultarRevisionDocumento",{loteId:model.loteId,intentoId:reviewRow.intentoActivoId,revisionEsperada:model.estado.revision}).then(function(result){
+                    if(active!==session){return;}
+                    if(result.archivoId!==reviewRow.recursoId||result.raizId!==reviewRow.raizId||result.revisionArchivo!==reviewRow.revision){throw new Error("RESPUESTA_INVALIDA");}
+                    model.revisionDocumento=result;model.mensaje="Revisión del documento consultada.";
+                });});return;
             }
             if(name==="consultar-cierre-preparado"||name==="cerrar-preparado"){
                 var preparedRow=model.resultados&&value&&model.resultados.elementos.filter(function(r){return r.recursoId===value.id;})[0];

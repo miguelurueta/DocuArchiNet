@@ -28,6 +28,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         _raiz = Path.GetFullPath(Path.Combine(raizAplicacion, "App_Data", "ImportacionCarpetas"))
         _limites = limites : _maximoPaginasPdf = maximoPaginasPdf : _maximoObjetosPdf = maximoObjetosPdf
         _lote = PerfilImportacionJson.Leer(Of LoteImportacionCarpetas)(PerfilImportacionJson.Escribir(lote))
+        If lote.ControlArchivos IsNot Nothing Then _lote.ControlArchivos = PerfilImportacionJson.Leer(Of CabeceraControlArchivosImportacion)(PerfilImportacionJson.Escribir(lote.ControlArchivos))
         _archivo = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(PerfilImportacionJson.Escribir(archivo))
         If archivo.NombreAlmacenamiento IsNot Nothing Then _archivo.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento))
         If archivo.IndicesAlmacenamiento IsNot Nothing Then _archivo.IndicesAlmacenamiento = PerfilImportacionJson.Leer(Of IndicesAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento))

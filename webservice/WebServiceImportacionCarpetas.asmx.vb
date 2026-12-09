@@ -103,6 +103,16 @@ Public Partial Class WebServiceImportacionCarpetas
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").ReconciliarRecurso(r))
     End Function
 
+    Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRevisionDocumento(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud,
+            Function(http, limites, r)
+                Dim servicio = If(RevisionDocumentoOperativa, AddressOf ComposicionRevisionDocumentoImportacion.Crear)
+                Return servicio(http).Consultar(r)
+            End Function, registrarDiagnostico:=False)
+    End Function
+
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function CerrarReservaSinInicio(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").CerrarReservaSinInicio(r))
@@ -186,6 +196,10 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     Private Function EjecutarEntradaOperativa(Of T As Class)(solicitud As T, accion As Func(Of HttpContext, LimitesImportacionCarpetas, T, Object)) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, accion, True)
+    End Function
+
+    Private Function EjecutarEntradaOperativaNucleo(Of T As Class)(solicitud As T, accion As Func(Of HttpContext, LimitesImportacionCarpetas, T, Object), registrarDiagnostico As Boolean) As RespuestaPerfilImportacion
         Dim salida As New RespuestaPerfilImportacion With {.operacionId = Guid.NewGuid().ToString("N")}
         Dim http = HttpContext.Current
         DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
@@ -200,7 +214,7 @@ Public Partial Class WebServiceImportacionCarpetas
             Dim contexto = _autoridadOperativa.Resolver(http)
             Dim limites = _politicaOperativa()
             Dim entrada = ImportacionCarpetasRequestGuard.LeerJson(Of T)(http, contexto, limites)
-            If _capturaOperativa IsNot Nothing Then
+            If registrarDiagnostico AndAlso _capturaOperativa IsNot Nothing Then
                 Try
                     captura = _capturaOperativa(http, salida.operacionId, entrada)
                     DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)

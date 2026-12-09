@@ -55,6 +55,7 @@ Public Partial Class ServicioConsultaImportacion
         If Not {"COMPLETADO", "FALLIDO"}.Contains(lote.Estado) Then
             If Not lote.DetencionSolicitada Then acciones.Add("SOLICITAR_DETENCION")
             If lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_VERIFICACION")
+            If lectura.HayIncertidumbre Then acciones.Add("CONSULTAR_REVISION_DOCUMENTAL")
             If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos Then acciones.Add("CONSULTAR_RECUPERACION_DOCUMENTAL")
             If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos AndAlso Not lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_REANUDACION")
             If lote.Estado = "EN_CURSO" AndAlso lectura.HayIntentosActivos AndAlso Not lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_CIERRE_SIN_INICIO")

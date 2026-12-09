@@ -36,7 +36,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Return New DetencionLoteImportacionResultado With {.loteId = detenido.LoteId, .estado = detenido.Estado, .revision = detenido.Revision, .detencionSolicitada = detenido.DetencionSolicitada}
     End Function
 
-    Private Shared Function MismoContextoControl(a As ContextoImportacionCarpetas, b As ContextoImportacionCarpetas) As Boolean
+    Friend Shared Function MismoContextoControl(a As ContextoImportacionCarpetas, b As ContextoImportacionCarpetas) As Boolean
         Return a IsNot Nothing AndAlso b IsNot Nothing AndAlso a.UsuarioRef = b.UsuarioRef AndAlso a.AmbitoRef = b.AmbitoRef AndAlso a.NivelRef = b.NivelRef AndAlso a.RutaCanonica = b.RutaCanonica AndAlso a.SelloDestino = b.SelloDestino AndAlso b.PuedeImportar
     End Function
 

@@ -359,7 +359,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         repository.HasConfirmation=false;confirmation=service.ConsultarConfirmacion(confirmationRequest);Check(!confirmation.confirmada&&confirmation.loteId==null,"DOC111 absent confirmation fabricates a lot");repository.HasConfirmation=true;
         confirmationRequest.planId="19";Rejected("ACCESO_DENEGADO",()=>service.ConsultarConfirmacion(confirmationRequest));confirmationRequest.planId="17";
         resources.CabinetAllowed=false;Rejected("ACCESO_DENEGADO",()=>service.ConsultarConfirmacion(confirmationRequest));resources.CabinetAllowed=true;
-        Check(state.accionesPermitidas.SequenceEqual(new[]{"CONSULTAR","EXPORTAR_PAGINA","CONSULTAR_RAICES","SOLICITAR_DETENCION","SOLICITAR_VERIFICACION"})&&!state.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"DOC111 query advertises advance while uncertain/active or omits bounded controls");
+        Check(state.accionesPermitidas.SequenceEqual(new[]{"CONSULTAR","EXPORTAR_PAGINA","CONSULTAR_RAICES","SOLICITAR_DETENCION","SOLICITAR_VERIFICACION","CONSULTAR_REVISION_DOCUMENTAL"})&&!state.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"DOC111 query advertises advance while uncertain/active or omits bounded controls");
         repository.Lot.Estado="EN_CURSO";repository.Uncertain=false;
         var recovery=service.Consultar(request);Check(recovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!recovery.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"Recovery does not announce bounded reserve check or starts another phase");
         repository.Lot.DetencionSolicitada=true;var stoppedRecovery=service.Consultar(request);Check(stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_AVANCE")&&!stoppedRecovery.accionesPermitidas.Contains("REANUDAR_LOTE"),"Stopped active lot must allow checking a reserve without enabling storage or resume");repository.Lot.DetencionSolicitada=false;
@@ -2757,6 +2757,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var result=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",command);result.DocumentoId="90";result.InventarioId="100";
             Func<bool> verify=()=>(bool)DocumentCatalogHelper("LeerAlmacenamiento",command,f.Data,result,query);
             Check(verify()&&reads==3,"DOC111 exact documentary relations not verified");
+            Func<RevisionDocumentoImportacion> review=()=>(RevisionDocumentoImportacion)DocumentCatalogHelper("LeerRevisionAlmacenamiento",command,f.Data,result,query,true);
+            var report=review();Check(report.Completa&&report.Coincide&&report.Campos.Count==21,"DOC133 native projection incomplete");
+            var savedIndex=da.Rows[0]["nombre_indice"];var savedListing=da.Rows[0]["segundo_nombre"];
+            da.Rows[0]["nombre_indice"]="PRIVATE_INDEX";da.Rows[0]["segundo_nombre"]="PRIVATE_LISTING";
+            report=review();Check(report.Completa&&!report.Coincide&&report.Diferencias.Count==2&&report.Diferencias.Any(d=>d.Clave=="nombre_indice"&&d.Actual=="PRIVATE_INDEX")&&report.Diferencias.Any(d=>d.Clave=="segundo_nombre"&&d.Actual=="PRIVATE_LISTING"),"DOC133 native review hides subsequent mismatch");
+            da.Rows[0]["nombre_indice"]=savedIndex;da.Rows[0]["segundo_nombre"]=savedListing;
             foreach(var key in new[]{"segundo_nombre","nombre","formato_inventario","valor_0","usuario","tipologia"}){
                 var saved=da.Rows[0][key];da.Rows[0][key]="PRIVATE_DIFFERENT_VALUE";
                 var row=CapturarDiagnostico(c,()=>{Check(!verify(),"DOC132 discrepant document accepted");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});da.Rows[0][key]=saved;
@@ -2779,7 +2785,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             // Escala numerica fisica frente a texto con ceros y fechas DATE.
             var rule=f.Lot.Snapshot.Reglas.Single(x=>x.DestinoRef=="91");rule.TipoValor="DECIMAL";rule.ValorConstante="1.2";f.FileRecord.ValoresEfectivos[1].TipoValor="DECIMAL";f.FileRecord.ValoresEfectivos[1].Valor="1.2";f.Data.Campos[0].Valor="1.2";f.Rehash();command=f.Prepare();result.ValoresEfectivos=command.Archivo.ValoresEfectivos;da.Rows[0]["valor_0"]="1.20";Check(verify(),"DOC111 decimal physical scale causes false uncertainty");da.Rows[0]["valor_0"]="2.20";Check(!verify(),"DOC111 changed decimal accepted");
             rule.TipoValor="FECHA";rule.FormatoFecha="yyyy-MM-dd";rule.ValorConstante="2026-10-30";f.FileRecord.ValoresEfectivos[1].TipoValor="FECHA";f.FileRecord.ValoresEfectivos[1].Valor="2026-10-30";f.Data.Campos[0].Valor="2026-10-30";f.Rehash();command=f.Prepare();result.ValoresEfectivos=command.Archivo.ValoresEfectivos;da.Rows[0]["valor_0"]="2026-10-30";Check(verify(),"DOC111 canonical DATE not verified");
-            var record=da.Rows[0].ItemArray;da.Clear();Check(!verify(),"DOC111 missing document accepted");da.Rows.Add(record);da.Columns.Remove("valor_0");Rejected("SOLICITUD_INVALIDA",()=>verify());
+            var record=da.Rows[0].ItemArray;da.Clear();Check(!verify()&&!review().Completa,"DOC111 missing document accepted");da.Rows.Add(record);da.Columns.Remove("valor_0");Check(!review().Completa&&!review().Coincide,"DOC133 missing field produced complete review");Rejected("SOLICITUD_INVALIDA",()=>verify());
         }
         Console.WriteLine("DOC-111 documentary verification checks cabinet inventory incorporation names and fixed indices (synthetic SELECT): passed");
     }

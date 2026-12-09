@@ -1,5 +1,7 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
 ## Context
+
+Continuación del usuario posterior al corte30: promover e implementar localmente la ampliación de recuperación operativa. Las decisiones D-13–D-17 siguientes y RQ-13–RQ-17 desarrollan la propuesta; no conceden despliegue, consultas operativas o efectos sobre76. D-06/D-12 se conservan. Los párrafos que califican la propuesta como pendiente son el antecedente de esta promoción.
 
 Corte30: análisis/propuesta de recuperación operativa solicitado por el usuario. [Documento de ampliación pendiente](propuesta-recuperacion-operativa.md) y corte técnico30 detallan continuidad independiente conservando incertidumbre, diagnóstico único, reparación textual del documento existente y compatibilidad del editor con cierre PREPARADO. No sustituyen D-06/D-08/D-11 ni son decisión de implementación aceptada;18 tareas y13 escenarios propuestos, estado desplegado46/47 sin cambios.
 
@@ -177,3 +179,29 @@ La recuperación histórica puede seguir denegada aunque el diseño sea correcto
 ## Delivery boundary
 
 Este refinamiento entrega decisiones, requisitos y tareas. Los estados checked de planificación no son pruebas de implementación. No cambiar ni validar como ejecutado lo que exige IIS/MySQL/cuentas operativas. La implementación, despliegue y operación se mantienen como tareas sin iniciar, con autorización propia para efectos reales.
+
+## D-13 — Revisión documental de sólo lectura
+
+Promoción del corte30 por «continua». Extraer un comparador puro del verificador documental que conserve sus reglas y devuelva diferencias completas y tipadas: campo, actual/esperado, coincidencia y motivo. Usarlo desde la comprobación Boolean histórica y desde la consulta nueva, sin mantener un comparador de producción paralelo. No devolver valores privados a logs; la UI autorizada recibe únicamente los valores pertinentes al documento seleccionado. Nombre técnico, nombre de índice y listado son campos separados. NULL, espacio, mayúscula y Unicode se comparan ordinalmente; DECIMAL conserva la equivalencia numérica existente. Esquema/fila/identidad no verificables producen reporte incompleto y ninguna capacidad de reparación.
+
+La consulta nueva obtiene esperados de proyección nativa de nombre/índices, plan y objetivo sellado; no llama CompletarNombreListado ni GuardarReconciliacion. Su contrato versionado liga contexto/recurso/revisiones/huellas/esquema y observación protegida de breve vigencia. Una lectura de capacidad de reparación verifica mismo origen/DB, motores InnoDB y representabilidad de cada destino de la allowlist mediante SELECT; ausencia de capacidad se informa sin DDL automático.
+
+## D-14 — Continuidad independiente con incidencias conservadas
+
+Añadir ContinuarPendientesSeguros, distinto de ReanudarLote legacy. Exige controles independientes íntegros, autorización, lote pausado/no terminal, revisión y observación concordantes, creación acreditada para cada ámbito elegible y exclusión actual de escritores. Clasificar diario V2 completo, identidad y claim de cada incierto; conteos de eventos, ID no nulo o antigüedad no bastan. Conservar las barreras de reserva de cada recurso y el estado incierto de los apartados. Antecedente histórico no explicado no se transforma en prueba; sólo avanzar ámbitos cuya independencia resulte acreditada.
+
+La mutación levanta únicamente pausa, revisión y evento versionado bajo CAS del lote, sin consolidar estados a saludables ni tocar archivo/intento/documento. Idempotencia y consulta de resultado evitan reenviar ante acuse perdido. UI y servidor comparten capacidad por recurso; la rama seleccionada tras cierre no añade una prohibición global distinta. La coordinación procesa elegibles y excluye confirmados/inciertos, conservando incidencias y respetando nuevas pausas/revisiones. No se declara COMPLETADO el lote por esta operación.
+
+## D-15 — Restauración textual del documento existente
+
+RestaurarMetadatosDocumento carece de writer. Sólo permite nombre técnico del índice, nombre físico del gabinete cuando corresponda al catálogo y listado del inventario, a sus esperados acreditados; nunca texto libre/tablas/rutas o valores elegidos por navegador. Exige identidad/propietario inequívocos, permiso documental, PDF original con lectura estable acreditada y capacidad transaccional de todas las tablas afectadas. Los componentes de streaming que permiten compartir escritura/borrado no son una retención de integridad suficiente. Una transformación del PDF exige una prueba específica, no una equivalencia inventada.
+
+En una conexión/transacción, bloquear lote→raíz→archivo→intento→filas físicas, reautorizar/releer y comparar observación/revisiones/bytes actuales. Actualizaciones parametrizadas con CAS anterior y comparación binaria tras convertir ambos operandos a utf8. Auditar anterior/nuevo en negocio; verificar con el núcleo del comparador en la misma conexión y confirmar el mismo intento/archivo con consolidación A. No anidar conexiones del coordinador actual. Cualquier fallo revierte todo. Codificación no representable, tablas no transaccionales/orígenes diferentes, identidad dudosa o campo ajeno a la allowlist deniegan; no normalizar â/—/- ni modificar originales/huellas.
+
+## D-16 — Editor compatible con cierres canónicos
+
+El editor conjunto DOC132 debe admitir reserva legacy cerrada sin inicio y cierre RECUPERAR_PREPARADO_V1 acreditado mediante sus codecs/historiales existentes, con archivo NO_INICIADO, sin efecto/documento y guardas de original. No admitir sólo Estado/Codigo ni aplicar el formato de dos eventos a V2. Elegibilidad por recurso bajo controles independientes; conservar la prohibición legacy sin prueba. La corrección sigue como overlay auditado y no almacena automáticamente.
+
+## D-17 — Aceptación integrada, codecs y retorno
+
+Reutilizar harness .NET, controles/driver/consola/reporteros E2E actuales. Ensayos locales y transaccionales reales diferenciados. La misma entrega debe demostrar continuar un pendiente manteniendo otro incierto, reparar/verificar un documento con cero writer y guardar seleccionado una vez, con carreras, fallos y acuse perdido. Nuevo codec de control/reparación debe ser leído por diagnóstico/recuperación/sufijo causal y retorno compatible; eventos desconocidos mantienen rechazo. Derivar inputs del proyecto, sin fijar1000, y no reutilizar ventanas consumidas o hashes de DLL observados anteriormente. Implantación y datos requieren sus ventanas propias; D-06/D-12 y escritor congelado no se amplían.

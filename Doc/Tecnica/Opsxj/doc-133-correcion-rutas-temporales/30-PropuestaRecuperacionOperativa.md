@@ -1,5 +1,7 @@
 # DOC-133: propuesta de recuperación operativa y continuidad
 
+Continuación posterior: promovida a D-13–D-17/RQ-13–RQ-17 para implementación local. El [corte31](31-RevisionDocumentalImplementada.md) registra seis tareas adicionales verificadas y la capacidad real pendiente de lectura autorizada. Lo siguiente conserva la propuesta original; no acredita la recuperación integral.
+
 Fecha: **2026-12-09**. Solicitud: analizar la solución como arquitecto y plantear una recuperación utilizable. **Propuesta, no implementación ni autorización de efectos.** El código desplegado y sus46/47 tareas conservan su estado. No se consultó SQL operativo, autenticó, desplegó o modificó datos durante este análisis.
 
 ## Decisión recomendada
