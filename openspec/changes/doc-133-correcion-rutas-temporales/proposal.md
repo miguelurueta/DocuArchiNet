@@ -32,3 +32,7 @@ La continuación posterior al refinamiento inició código y verificación local
 ## Non-goals
 
 No renombrar el archivo para evitar el límite; no mover originales .bin; no relajar AUTORIZADO sin retorno, ni inferir ausencia por nombre/conteo. No eliminar historia, limpiar flags mediante SQL, repetir automáticamente operaciones o declarar sano el lote por cerrar un solo intento.
+
+## Propuesta de ampliación pendiente — recuperación operativa
+
+El usuario pidió analizar y plantear una solución desde la interfaz para reparar metadatos del documento existente y continuar archivos independientes con incidencias conservadas. La revisión encuentra una incompatibilidad entre reanudación global y procesamiento independiente, un editor que no admite documentos creados ni el cierre PREPARADO nuevo, y ausencia de reparación controlada por campo. Se documenta una ampliación candidata en [propuesta-recuperacion-operativa.md](propuesta-recuperacion-operativa.md), con18 tareas y13 escenarios en el corte30. No modifica las reglas aprobadas, no cierra8.6 y no acredita implementación o efectos.

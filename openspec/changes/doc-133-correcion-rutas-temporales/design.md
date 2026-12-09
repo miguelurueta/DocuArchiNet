@@ -1,6 +1,8 @@
 <!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 ## Context
 
+Corte30: análisis/propuesta de recuperación operativa solicitado por el usuario. [Documento de ampliación pendiente](propuesta-recuperacion-operativa.md) y corte técnico30 detallan continuidad independiente conservando incertidumbre, diagnóstico único, reparación textual del documento existente y compatibilidad del editor con cierre PREPARADO. No sustituyen D-06/D-08/D-11 ni son decisión de implementación aceptada;18 tareas y13 escenarios propuestos, estado desplegado46/47 sin cambios.
+
 DOC-133 formaliza la corrección del prompt 16 revisado. La evidencia histórica y la captura Jira están separadas de este diseño. La autorización actual cubre planificación y documentos. .NET Framework 4.6.1, VB.NET, WebForms/ASMX, JavaScript y MySQL 5.1 se conservan.
 
 ## Goals / Non-Goals

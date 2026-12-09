@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: propuesta de recuperación operativa — 2026-12-09
+
+El usuario pidió análisis arquitectónico y una solución desde la interfaz. Corte30 y `openspec/changes/doc-133-correcion-rutas-temporales/propuesta-recuperacion-operativa.md` proponen diagnóstico único, continuidad independiente sin borrar incertidumbre, reparación textual acreditada del documento existente y editor compatible con RECUPERAR_PREPARADO_V1.18 tareas/13 escenarios pendientes; **no implementación ni autorización de efectos**,46/47 sigue vigente. No cambiar política D-06 por inferencia ni contar propuesta como aceptación.
+
+Usuario aporta nombres Unicode y cambios manuales de listado; no hay prueba actual byte/charset ni certeza de qué UPDATE de origen llegó a aplicarse. Toda operación futura debe observar estado actual y verificar sellos, original, capacidad/origen/motores transaccionales antes de ofrecer reparación. No reutilizar1219, a86d u otras ventanas consumidas;30c7 continúa sin autorización/ejecución. No tocar negocio durante esta propuesta. [Corte30: diagnóstico, capacidades, tareas y aceptación](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/30-PropuestaRecuperacionOperativa.md). Lo siguiente es histórico.
+
+Observación de binario: DLL en disco7ac4cd6c...con fecha16:02:48UTC, distinta de A4bf075d1...; no reemplazada ni recompilada por este análisis. --check30c7 **STOPPED/DOC133_SELECTED_WINDOW_RUNTIME_CHANGED**, sin SQL/claim. No rebind silencioso ni atribución de origen; revalidar baseline y lectores antes de cualquier ventana. El PASS de activación A se conserva histórico, no como prueba de los bytes actuales.
+
 ## DOC133:1219 detenida por valores;30c7 preparada — 2026-12-09
 
 **46/47**.121974608243a5290774250880dbadc8 autorizada **STOPPED/DOC111_DOCUMENT_VALUES_INVALID** tras34SELECT, ceroHTTP/sesiones de aplicación/mutaciones; credenciales liberadas. No hay campo exacto identificado, segundo recorrido completo, comparación final de índices o postflight de negocio completo. Verificación local posterior conserva código/contadores/fuentes originales en su momento y DLL A, sin más consultas. **No repetir1219**, alterar su evidencia o consumir presupuesto remanente.
