@@ -1,5 +1,7 @@
 # DOC-133: revisión documental implementada y capacidad real pendiente
 
+Seguimiento: la lectura66a1 fue autorizada y completada en el [corte32](32-CapacidadRealVerificada.md):50SELECT, mismo origen y ocho tablas base InnoDB, sin escrituras. Su ventana está consumida. Lo siguiente conserva el estado de preparación del corte31; no reutilizar esa propuesta como autorización nueva.
+
 Fecha: 2026-12-09. Continuación del usuario posterior a la propuesta30. Se promueven D-13–D-17/RQ-13–RQ-17 y24 tareas adicionales. Este corte implementa y verifica seis de ellas; no completa la recuperación operativa ni la tarea histórica8.6.
 
 ## Comportamiento implementado

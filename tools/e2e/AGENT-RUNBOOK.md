@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: capacidad real verificada;66a1 consumida — 2026-12-09
+
+El usuario autorizó66a127504fe1f9b634a2d378ebfa0880; terminó **READ_COMPLETE_RECOVERY_SCHEMA**,50SELECT, ceroHTTP/sesiones de aplicación/mutaciones, credenciales liberadas. Dos recorridos estables: RA/DA mismo origen, ocho tablas base InnoDB; índiceVARCHAR250/latin1/noNULL, listadoVARCHAR255/latin1/nullable, gabinete sin columna NOMBRE. Verificación local posterior **READ_SCHEMA_EVIDENCE_VERIFIED**, fuentes/perfil/DLL ligados conservados y sin otra conexión. Claim20:19:14.759Z, fin20:21:29.623Z, verificación20:22:12.643Z. Ventana **CONSUMIDA: no repetir ni modificar propuesta/autorización**. La consola privada terminó; no conservar credenciales.
+
+La lectura acredita origen/motor de D-15 en el destino consultado; no verifica nombres actuales/esperados, contenido del PDF, causalidad123447 o elegibilidad de reparación. No generar SQL sobre gabinete.NOMBRE ausente; la presencia/visibilidad seguirá siendo validada por el proyector nativo. No transcodificar por inferir corrupción a partir de latin1. Continúan52/71 verificadas y19 pendientes; sin reparación, reconciliación, levantamiento de pausa, guardado o despliegue nuevos. Sólo se agregó una regresión nativa con la forma saneada del esquema; PASS sin conexión. [Corte32 y evidencia](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/32-CapacidadRealVerificada.md). Lo siguiente conserva historia.
+
 ## DOC133: revisión implementada; capacidad real pendiente — 2026-12-09
 
 El corte31 promueve la ampliación a D-13–D-17/RQ-13–RQ-17: seis de24 tareas adicionales verificadas localmente;18 y8.6 histórica pendientes. Consulta por campo/actual/esperado separada de reconciliación, ocho motores/columnas, observación protegida, ASMX/UI sin mutaciones y lector canónico antiguo/PREPARADO. Clasificador y exclusión NTFS de retorno incierto internos, aún sin comando de levantar pausa. Suite nativa y98 regresiones PASS; prueba focal de casing de metadatos y browser de etiquetas PASS; build final aislado0errores/309advertencias, candidato343e06a5... sin activar. DLL/PDB/Web.config activos conservados, runtime observado7ac4... de origen no acreditado; no afirmar qué DLL está cargada en IIS. D-06 y FAIL original D-12 conservados.

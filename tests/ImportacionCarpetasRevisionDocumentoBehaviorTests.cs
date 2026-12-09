@@ -105,7 +105,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var command=f.Prepare();
             const string connection="Server=doc133.invalid;Database=doc133_fixture;Port=3306;User Id=fixture";
             string engine="InnoDB",tableType="BASE TABLE",charset="utf8",dataType="varchar",length="255",nullable="NO",otherDatabase="doc133_fixture",otherInstance="10";
-            bool missingTable=false,duplicateTable=false,missingColumn=false,duplicateColumn=false,omitMetadata=false,metadataCase=false;
+            bool missingTable=false,duplicateTable=false,missingColumn=false,duplicateColumn=false,omitMetadata=false,metadataCase=false,observedSchema=false;
             int reads=0;
             Func<string,string,object[],System.Data.DataTable> query=(origin,sql,args)=> {
                 reads++;Check(sql.StartsWith("SELECT ")&&!sql.Contains("FOR UPDATE")&&!sql.Contains("UPDATE "),"DOC133 capacity mutated data");
@@ -116,7 +116,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
                     if(missingTable)table.Clear();if(duplicateTable)table.ImportRow(table.Rows[0]);return table;
                 }
                 Check(sql.Contains("COLUMN_NAME=@columna"),"DOC133 column not parametrized");
-                var column=DocumentRow(new Dictionary<string,object>{{"COLUMN_NAME",metadataCase?Convert.ToString(args[3]).ToUpperInvariant():args[3]},{"DATA_TYPE",dataType},{"CHARACTER_MAXIMUM_LENGTH",length},{"CHARACTER_SET_NAME",charset},{"IS_NULLABLE",nullable}});
+                if(observedSchema)Check(Convert.ToString(args[3])!="NOMBRE","DOC133 recovery schema requested the absent optional cabinet name");
+                bool physicalIndex=Convert.ToString(args[1])=="ra_cert_indice_expediente";
+                var column=DocumentRow(new Dictionary<string,object>{{"COLUMN_NAME",metadataCase?Convert.ToString(args[3]).ToUpperInvariant():args[3]},{"DATA_TYPE",dataType},{"CHARACTER_MAXIMUM_LENGTH",observedSchema?(physicalIndex?"250":"255"):length},{"CHARACTER_SET_NAME",charset},{"IS_NULLABLE",observedSchema?(physicalIndex?"NO":"YES"):nullable}});
                 if(missingColumn)column.Clear();if(duplicateColumn)column.ImportRow(column.Rows[0]);if(omitMetadata)column.Columns.Remove("CHARACTER_SET_NAME");return column;
             };
             Func<string,RevisionDocumentoImportacion> revision=value=>CompareDocumentFields(
@@ -140,6 +142,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var nonrepairable=CompareDocumentFields(new CampoRevisionDocumentoImportacion("expediente","DOCUMENTO:IDENTIDAD","wrong","60"));
             reads=0;var denied=(CapacidadRevisionDocumentoImportacion)DocumentCatalogHelper("LeerCapacidadRevision",connection,connection,command,f.Data,nonrepairable,query);
             Check(!denied.Disponible&&reads==0,"DOC133 relation mismatch grants textual repair capacity");
+            // Shape observed by authorized read-only window66a1; synthetic
+            // SELECTs here do not repeat that window or validate document data.
+            observedSchema=true;charset="latin1";reads=0;
+            Check(capacity("a\u2014b.pdf").Disponible&&reads==12,"DOC133 observed schema requires an absent cabinet NOMBRE");
+            Check(capacity(new string('a',246)+".pdf").Disponible&&!capacity(new string('a',247)+".pdf").Disponible,"DOC133 observed index 250-character boundary not enforced");
+            Check(!capacity("a\u0416b.pdf").Disponible,"DOC133 observed latin1 schema grants an unrepresentable value");
             Console.WriteLine("DOC-133 schema capability: same-origin, eight transactional tables, allowlist columns, charset and length passed (synthetic SELECT; no database)");
         }
     }

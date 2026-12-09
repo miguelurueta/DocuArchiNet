@@ -1,6 +1,8 @@
 <!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
 ## Context
 
+Corte32: lectura LOCAL autorizada66a1 acredita mismo origen RA/DA y ocho tablas base InnoDB para el caso conservado, sin DDL o mutaciones. Índice250/latin1/noNULL, listado255/latin1/nullable; el gabinete no tiene columna NOMBRE. La reparación D-15 conserva la detección nativa de presencia/configuración y no genera SQL para columnas ausentes. Se satisface origen/motor en ese destino; no se acredita aún PDF, comparación completa o elegibilidad de reparación. Detalle y límites:32-CapacidadRealVerificada.md. No agrega excepciones ni condiciones por ID al producto.
+
 Continuación del usuario posterior al corte30: promover e implementar localmente la ampliación de recuperación operativa. Las decisiones D-13–D-17 siguientes y RQ-13–RQ-17 desarrollan la propuesta; no conceden despliegue, consultas operativas o efectos sobre76. D-06/D-12 se conservan. Los párrafos que califican la propuesta como pendiente son el antecedente de esta promoción.
 
 Corte30: análisis/propuesta de recuperación operativa solicitado por el usuario. [Documento de ampliación pendiente](propuesta-recuperacion-operativa.md) y corte técnico30 detallan continuidad independiente conservando incertidumbre, diagnóstico único, reparación textual del documento existente y compatibilidad del editor con cierre PREPARADO. No sustituyen D-06/D-08/D-11 ni son decisión de implementación aceptada;18 tareas y13 escenarios propuestos, estado desplegado46/47 sin cambios.
