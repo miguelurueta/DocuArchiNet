@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: 49a consumida por límite; consulta focal225 preparada — 2026-12-09
+
+**44/47**. 49a22bc05eb57def8646bcbc44dadd79 autorizada: **STOPPED/DOC111_PREPARED_HISTORY_BUDGET** al agotar50 páginas del snapshot inicial, antes del API de elegibilidad. Login/token precedieron al control; no cierre/reanudación/guardado ni SELECT de escritura. Credenciales liberadas; no hay contadores finales ni comparación completa de hermanos. No repetir49a, ampliar sus límites o convertir el resultado en PASS.
+
+Nueva **225ce01b74d14021cda1e797f1d48bcc PREPARED_NOT_AUTHORIZED**, version2/INSPECT/FOCAL, LOCAL principal141/2/223, 76/99/10213/20163 y revisiones5489/5, DLL df036095ec6436b063cd9b37a4b67bce1b1ee7988cc6a699a7d620c3854ba820. Reutiliza11SELECT acotados antes/después más uno de cuenta: máximo23SELECT/600HTTP/una sesión/900s. Inventarios con lookahead hasta128 y diario focal16; límite/cambio detiene. Única operación del driver: ConsultarRecuperacionDocumentoV2. Cero CLOSE/IIS/efectos; no recorre historia cerrada ni certifica hermanos físicos/historial completo. El informe lo explicita y conserva causas/pausa, hashes focales, elegibilidad indicativa y contadores públicos. Guardas físicas corresponden a CLOSE. --check y39 pruebas locales PASS; ejecución nueva exige autorización propia. [Corte20 y comando](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/20-ConsultaDetenidaYLectorFocal.md). Los apartados inferiores son históricos.
+
 ## DOC133: principal activado; consulta indicativa pendiente — 2026-12-09 UTC
 
 **44/47**, 8.3 completa. Ventana autorizada e9b84079ff7b3dea4f2fc368d5831332 **PASS/COMMITTED**: seis hashes/ACL y respaldos originales/compatibles comprobados, ICWork/Modify verificado, tres muestras WMI AppDomain cero bajo mantenimiento propio y tres GET públicos 200. Sin mantenimiento residual, reinicio de pool, SQL del ejecutor, login ni efectos documentales. No hubo ensayo de escritura del runtime. DLL principal activa df036095ec6436b063cd9b37a4b67bce1b1ee7988cc6a699a7d620c3854ba820. No repetir e9 ni restaurar la DLL anterior incompatible.

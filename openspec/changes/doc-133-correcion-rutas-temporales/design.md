@@ -91,6 +91,8 @@ Cierre real: cero perfiles/publicaciones/planes/lotes/expedientes/recepciones/co
 
 Los snapshots actuales no son utilizables sin adaptación: un control exige exactamente un documento por expediente, otro cero y el historial tiene límite de 1000 filas. Verificar nuevos resultados por DocumentoId/InventarioId y conservar las huellas de hermanos/índices; controles focales o paginados con límite explícito. Sin dumps privados ni búsquedas de ausencia por nombre.
 
+Para consulta sin efectos sobre historial grande, la variante de manifiesto version2 añade inspectionMode=FOCAL y exige INSPECT. Reutiliza el inventario SQL acotado de estado/causas antes y después, con huellas en memoria y máximo23SELECT incluida la cuenta. Su informe diferencia expresamente verificación focal de historial completo/hermanos físicos, que no acredita. Desbordes con lookahead o cambios detienen, sin ampliar ni reutilizar ventanas consumidas. Esta variante no habilita CLOSE ni sustituye las verificaciones de hermanos/índices y guardas físicas previas a efectos.
+
 ## D-10 — Verificación
 
 La matriz de spec.md incluye ruta 259/260, raíz larga/nombre máximo, aislamiento/limpieza, etapas PREPARADO/AUTORIZADO/RETORNO_OBSERVADO, guardas interproceso, época distinta, objetos reemplazados, pausa/expediente poblado, permisos/CAS, rollback por escritura, replay, incertidumbres ajenas y UI. Las pruebas .NET con SQL/tx dobles se reportan separadas del laboratorio MySQL real y de E2E IIS autenticada.

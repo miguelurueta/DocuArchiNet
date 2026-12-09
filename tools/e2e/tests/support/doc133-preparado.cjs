@@ -8,8 +8,10 @@ const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex'
 const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');return rows[0];};
 function validateWindow(m,p){
  const fields=['version','issueKey','kind','windowId','action','actorRef','ambitoRef','nivelRef','loteId','raizId','archivoId','intentoId','revisionLoteEsperada','revisionArchivoEsperada','dllSha256','maximumPages'];
+ if(m?.version===2)fields.push('inspectionMode');
  check(m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).length===fields.length&&Object.keys(m).every(k=>fields.includes(k)),'WINDOW_INVALID');
- check(m.version===1&&m.issueKey==='DOC-133'&&m.kind==='EXISTING_PREPARED'&&['INSPECT','CLOSE'].includes(m.action)&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
+ check([1,2].includes(m.version)&&m.issueKey==='DOC-133'&&m.kind==='EXISTING_PREPARED'&&['INSPECT','CLOSE'].includes(m.action)&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||''),'WINDOW_INVALID');
+ check(m.version!==2||(m.action==='INSPECT'&&m.inspectionMode==='FOCAL'),'WINDOW_INVALID');
  check(['actorRef','ambitoRef','nivelRef','loteId','raizId','archivoId','intentoId'].every(k=>id(m[k]))&&['revisionLoteEsperada','revisionArchivoEsperada'].every(k=>revision(m[k]))&&Number.isInteger(m.maximumPages)&&m.maximumPages>=1&&m.maximumPages<=50,'WINDOW_INVALID');
  check(p&&m.nivelRef===p.nivelRef&&['LOTE','EXPEDIENTE'].includes(p.mode),'DESTINATION_CHANGED');
  return Object.freeze({...m});
@@ -22,7 +24,7 @@ function assertAuthorization(a,p){
 }
 function assertScope(a,p,operation,request){
  const m=assertAuthorization(a,p);check(request&&request.loteId===m.loteId,'SCOPE_REQUIRED');
- const allowed=['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2',...(m.action==='CLOSE'?['RecuperarDocumentoV2']:[])];check(allowed.includes(operation),'SCOPE_REQUIRED');
+ const allowed=m.version===2?['ConsultarRecuperacionDocumentoV2']:['ConsultarLote','ConsultarRecursosLote','ConsultarRecuperacionDocumentoV2',...(m.action==='CLOSE'?['RecuperarDocumentoV2']:[])];check(allowed.includes(operation),'SCOPE_REQUIRED');
  if(operation==='ConsultarLote')check(Object.keys(request).length===1,'SCOPE_REQUIRED');
  else if(operation==='ConsultarRecursosLote')check(Object.keys(request).every(k=>['loteId','tipo','pagina','tamanoPagina'].includes(k))&&['RAICES','ARCHIVOS'].includes(request.tipo)&&Number.isInteger(request.pagina)&&request.pagina>=1&&request.pagina<=m.maximumPages&&Number.isInteger(request.tamanoPagina)&&request.tamanoPagina>=1&&request.tamanoPagina<=100,'PAGE_BUDGET');
  else check(Object.keys(request).length===4&&Object.keys(request).every(k=>['loteId','intentoId','revisionLoteEsperada','revisionArchivoEsperada'].includes(k))&&request.intentoId===m.intentoId&&request.revisionLoteEsperada===m.revisionLoteEsperada&&request.revisionArchivoEsperada===m.revisionArchivoEsperada,'SCOPE_REQUIRED');
@@ -34,7 +36,7 @@ async function consumeWindow(m,p,store=require('../../scripts/support/e2e-test-r
 // Cursores por PK; presupuesto explícito compartido por todas las tablas.
 // Sólo se conservan hashes, nunca filas documentales ni un dump de la historia.
 function createControls(query,m,p){
- validateWindow(m,p);let used=0;
+ validateWindow(m,p);if(m.version===2)return require('./doc133-focal-inspection.cjs').createControls(query,m);let used=0;
  const rows=async(origin,sql,args)=>{check(['RA','DA'].includes(origin)&&/^SELECT\b/.test(sql)&&!/;|\b(?:FOR UPDATE|INTO OUTFILE|INTO DUMPFILE)\b/i.test(sql),'SELECT_REQUIRED');return query(origin,sql,args);};
  async function digest(origin,table,key,where,args){
   check(/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(table)&&/^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(key),'PHYSICAL_IDENTIFIER_INVALID');
@@ -89,7 +91,7 @@ function eligibility(value,m){
  return Object.fromEntries(fields.map(k=>[k,value[k]]));
 }
 async function runWindow({driver,controls,manifest:m,profile:p,authorization:a}){
- assertAuthorization(a,p);const before=await controls.snapshot();
+ assertAuthorization(a,p);if(m.version===2)return require('./doc133-focal-inspection.cjs').runWindow({driver,controls,manifest:m,validateEligibility:eligibility});const before=await controls.snapshot();
  const active=String(before.file.intento_activo_id)===m.intentoId&&before.file.estado_efecto==='EN_CURSO'&&before.attempt.estado==='EN_CURSO';
  const historical=m.action==='INSPECT'&&before.attempt.estado==='RECHAZADO'&&before.attempt.fin_utc!=null;
  check(Number(before.lot.revision)===m.revisionLoteEsperada&&Number(before.file.revision)===m.revisionArchivoEsperada&&before.file.estado_recepcion==='RECIBIDO'&&(active||historical)&&before.attempt.fase==='ALMACENAR','TARGET_CHANGED');
@@ -113,7 +115,14 @@ function safeResult(line,m){
  if(!m||!line.startsWith('DOC111_PREPARED_RESULT='))return null;
  let r;try{r=JSON.parse(line.slice('DOC111_PREPARED_RESULT='.length));}catch{return null;}
  const expected={status:'PASS',windowId:m.windowId,action:m.action,loteId:m.loteId,archivoId:m.archivoId,intentoId:m.intentoId,closures:m.action==='CLOSE'?1:0,newDocuments:0,newReceipts:0,siblingsUnchanged:true,pausePreserved:true};
+ if(m.version===2){delete expected.siblingsUnchanged;Object.assign(expected,{verificationScope:'FOCAL_STATE_AND_CAUSES',focalStateUnchanged:true,protectedHistoryVerified:false,siblingsVerified:false});}
  if(!Object.keys(expected).every(k=>r?.[k]===expected[k]))return null;
- try{return {...expected,eligibility:eligibility(r.eligibility,m)};}catch{return null;}
+ try{return {...expected,...(m.version===2?{evidence:require('./doc133-focal-inspection.cjs').safeEvidence(r.evidence,m)}:{}),eligibility:eligibility(r.eligibility,m)};}catch{return null;}
 }
-module.exports={validateWindow,assertAuthorization,assertScope,consumeWindow,createControls,runWindow,safeResult,eligibility};
+function safeControl(line,m){
+ line=String(line).replace(/\x1b\[[0-9;]*m/g,'').trim();if(!m||!line.startsWith('DOC111_PREPARED_CONTROL='))return null;
+ let r;try{r=JSON.parse(line.slice('DOC111_PREPARED_CONTROL='.length));}catch{return null;}
+ if(r?.windowId!==m.windowId||!['PASS','STOPPED'].includes(r.status)||!['http','select','sessions'].every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=(k==='http'?600:k==='sessions'?1:m.version===2?23:180))||!(r.status==='PASS'?r.code===null:/^(?:DOC111|DOC133)_[A-Z0-9_]{3,80}$/.test(r.code||'')))return null;
+ return Object.fromEntries(['windowId','status','code','http','select','sessions'].map(k=>[k,r[k]]));
+}
+module.exports={validateWindow,assertAuthorization,assertScope,consumeWindow,createControls,runWindow,safeResult,safeControl,eligibility};
