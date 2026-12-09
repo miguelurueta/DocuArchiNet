@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:20163 cerrado PASS; continuidad pendiente — 2026-12-09
+
+**46/47**,8.5 completa.25562022ff8dfccb2028b2d4677416b7 autorizada **PASS**:65SELECT/244HTTP/una sesión, un cierre sin invocación.20163 RECHAZADO con fin/diario durable,10213 NO_INICIADO/revisión6/sin activo; lote5491/PENDIENTE_VERIFICACION pausado, raíz99 INCIERTO. Huellas completas de hermanos/intentos/eventos ajenos y documentos/inventario/índices conservadas; cero recepción/documento/plan/reanudación/guardado. Credenciales liberadas, DLLdf036095 conservada y evidencia posterior PASS_EVIDENCE_VERIFIED. No repetir255 ni restaurar DLL anterior incompatible.
+
+8.6 sigue abierta por otras causas; no prometer reproceso ni limpiar marcador123447. La última focal225 observó9678/19093 INCIERTO. Propuesta **5140685499f131397ab56c5b92878a9e PREPARED_NOT_AUTHORIZED**: ampliar diagnóstico a9678/19093, SQL_READ_ONLY_CAUSE, LOCAL141/2/223,76/99, revisión de lote5491. Máximo11SELECT/600s, ceroHTTP/sesiones de aplicación/mutaciones; reutiliza lector focal SQL, sin tocar negocio10213 o autorizar acciones sobre9678. --check PASS sin ejecución, no autorización/claim. Requiere decisión sobre incluir ese otro archivo;255 sólo autorizaba cerrar20163. [Corte22 y detalle](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/22-Cierre20163YContinuidadBloqueada.md). Los apartados inferiores son históricos.
+
 ## DOC133:225 PASS;20163 candidato; cierre255 preparado — 2026-12-09
 
 **45/47**,8.4 completa.225ce01b74d14021cda1e797f1d48bcc autorizada **PASS**:23SELECT/241HTTP/una sesión, lectura focal antes/después igual, pausa conservada, credenciales liberadas y cero cierre/recepción/documento. Contexto141/2/223,76/99/10213/20163, revisiones5489/5. API:PREPARADO_CANDIDATO/cierreDisponible/creacionConfirmada. No adquiere guardas físicas ni certifica historial completo/hermanos. Otra causa9678/19093 INCIERTO y marcador genérico123447 previo continúan; no prometer continuidad ni actuar9678.
