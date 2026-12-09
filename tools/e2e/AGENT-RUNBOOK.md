@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: activación A preparada sin autorización — 2026-12-09
+
+**45/47**. Ventana **a86d7546b99d0fd7f31a5dbd41c8b70e**, paquete **f838d77d4408091a619200297176d69b**, PREPARED_NOT_AUTHORIZED y sin claim/journal.23 pruebas locales y --check de lectura PASS. Version2/STRICT_A liga1000inputs/pruebas de ambas DLL y conserva ICWork existente por identidad NTFS/descriptor/SID Modify heredable, sin Deny/enlaces; no recrear ni cambiar ACL. Baseline f15834c0...de origen aún no confirmado preservado en dos copias con ACL. Candidato4bf075d1.../retorno395f043e...conservan A; originales son custodia, no retorno automático.
+
+Propuesta pendiente: instalar seis archivos sólo aplicación principal LOCAL, mantenimiento propio máximo900s, exclusión AppDomain acreditada, guardián/respaldos y máximo3GET públicos sin autenticación. Cero SQL del ejecutor/login/reinicio del pool/efectos documentales. No existe autorización ejecutiva; no activar por este runbook ni repetir e9.8.3 espera autorización/ejecución y8.6 mantiene bloqueo causal/decisión propia. No reconciliar19093 ni reanudar/guardar10213; A no acredita123447. [Corte26, paquete y alcance concreto](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/26-ActivacionAEstrictaPreparada.md). Los apartados inferiores son históricos.
+
 ## DOC133:opción A elegida, corregida y compilada sin activar — 2026-12-09
 
 Usuario «continua con la A»: mantener D-06, sin excepción causal. Persistencia documental confirma intento/archivo e incrementa CAS de lote conservando su estado; raíz conserva estado/revisión hasta consolidación común en la misma transacción. Creación conserva rama propia. RED reproduce desbloqueo previo;28 casos causales, suite nativa completa,112 regresiones y sondas sobre DLL completas PASS. Build aislado0errores/309advertencias/1000inputs estables; escritor/baseline intactos y excepción histórica D-12 sin ampliar.

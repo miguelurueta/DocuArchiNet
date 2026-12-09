@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][ValidateSet('Inspect','Quiescence','PrepareICWork')][string]$Operation,[Parameter(Mandatory=$true)][string]$Manifest)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'doc133-main-request-control.ps1')
+. (Join-Path $PSScriptRoot 'doc133-main-icwork.ps1')
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $m=Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json
 $directory=Join-Path $workspace ('.tmp/doc133-main-deploy-'+$m.windowId)
@@ -18,7 +19,9 @@ function Observe-AppDomain{
  $workers=if($available){-1}else{@(Get-Process -ErrorAction Stop | Where-Object {$_.ProcessName -ceq 'w3wp'}).Count}
  return Get-Doc133DomainObservation $domains $workspace $available $workers
 }
-if($Operation -ceq 'Inspect'){$domain=Observe-AppDomain;[pscustomobject]@{status='PASS';application=$m.application;pool=$pool.Trim();identityType=$identity.Trim();runtimeRoot=$workspace;appDomainObservation=$domain} | ConvertTo-Json -Depth 3 -Compress;exit}
+$existing=$null
+if($m.version -eq 2){$existing=Get-Doc133ICWorkSnapshot $workspace;Assert-Doc133ICWorkSnapshot $m.icWorkPolicy $existing}
+if($Operation -ceq 'Inspect'){$domain=Observe-AppDomain;[pscustomobject]@{status='PASS';application=$m.application;pool=$pool.Trim();identityType=$identity.Trim();runtimeRoot=$workspace;appDomainObservation=$domain;icWork=$existing} | ConvertTo-Json -Depth 3 -Compress;exit}
 $offline=Join-Path $workspace 'app_offline.htm'
 function Own-Maintenance{if(-not (Test-Path -LiteralPath $offline) -or [IO.File]::ReadAllText($offline) -cne ('DOC133 main deployment '+$m.windowId+"`r`n")){throw 'DOC133_DEPLOY_OWN_MAINTENANCE_REQUIRED'}}
 Own-Maintenance
@@ -36,6 +39,12 @@ if($Operation -ceq 'Quiescence'){
 }
 $authorization=Get-Content -LiteralPath (Join-Path $directory 'authorization.json') -Raw | ConvertFrom-Json
 if($authorization.windowId -cne $m.windowId -or $authorization.authorized -ne $true -or $authorization.allowICWorkPreparation -ne $true){throw 'DOC133_DEPLOY_ICWORK_NOT_AUTHORIZED'}
+if($m.version -eq 2){
+ if($authorization.icWorkMode -cne 'PRESERVE_EXISTING' -or $authorization.allowICWorkAclChange -ne $false){throw 'DOC133_DEPLOY_ICWORK_NOT_AUTHORIZED'}
+ $existing=Get-Doc133ICWorkSnapshot $workspace;Assert-Doc133ICWorkSnapshot $m.icWorkPolicy $existing
+ [IO.File]::WriteAllText((Join-Path $directory 'icwork-permissions.json'),($existing | ConvertTo-Json),(New-Object Text.UTF8Encoding($false)))
+ $existing | ConvertTo-Json -Compress;exit
+}
 $icwork=Join-Path $workspace 'App_Data/ICWork'
 foreach($target in @($workspace,(Join-Path $workspace 'App_Data'))){if(((Get-Item -LiteralPath $target).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0){throw 'DOC133_DEPLOY_REPARSE_PATH'}}
 if(Test-Path -LiteralPath $icwork){throw 'DOC133_DEPLOY_ICWORK_ALREADY_EXISTS_REVIEW'}
