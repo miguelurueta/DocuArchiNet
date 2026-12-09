@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: metadatos seleccionados preparados sin ejecutar — 2026-12-09
+
+**46/47**.121974608243a5290774250880dbadc8 PREPARED_NOT_AUTHORIZED, sin claim/consola/consulta real. Sólo lectura SQL LOCAL141/2/223,76/99/9678/19093 y11455/32858/717/1141, revisiones5491/6, DLL A4bf075d1...; máximo128SELECT/600s/ceroHTTP-login-mutaciones. CLI `inspect-doc133-selected-metadata.cjs` reutiliza recolector privado/ODBC y controles DOC111, compara dos lecturas y liga fuentes/perfil/DLL. Overlays, cambios o límites detienen; no publicar filas/nombres/credenciales.
+
+94 regresiones locales y --check PASS. Mantener fullCatalogVerification/pdfBytesVerified/causalAttributionVerified/reconciliationAuthorized=false; no inferir procedencia del marcador123447 ni elegibilidad por coincidir metadatos. No ejecutar sin concesión propia ni reutilizar a776/a86d; no reconciliar19093/reanudar/guardar10213 por este diagnóstico. [Corte28, comando y alcance](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/28-LecturaMetadatosSeleccionadosPreparada.md). Los apartados inferiores son históricos.
+
 ## DOC133: A activada y verificada — 2026-12-09
 
 **46/47**,8.3 completa. Usuario «autorizado», ventana **a86d7546b99d0fd7f31a5dbd41c8b70e PASS/COMMITTED**, final14:58:28UTC. DLL A **4bf075d19271740bfe8401cc3327a7a6da17f89a2fc60a0f89c0083acdd04360** instalada; retorno compatible A395f043e...y baseline f15834c0...custodiados. Tres muestras WMI AppDomain cero bajo mantenimiento y tres GET públicos200; mantenimiento retirado, sin reinicio del pool/SQL/login/efectos documentales. Postflight PASS_EVIDENCE_VERIFIED verifica seis hashes/ACL, respaldos dobles originales/compatibles, mapeo e ICWork identidad/ACL sin cambios. Sonda STRICT de DLL instalada PASS con SQL delegado, sin base/HTTP/mutación. No hay prueba de escritura IIS o nueva E2E autenticada.
