@@ -5,6 +5,18 @@ using System.Data;
 using Newtonsoft.Json.Linq;
 
 public static partial class ImportacionCarpetasBehaviorTests {
+    public static int RunRestorationReturnReaders(string[] args){
+        if(RunContinuityReturnReaders(args)!=0)return 1;
+        try{using(var f=new RestorationFixture(true)){
+            f.Service.Restaurar(f.Request());var suffix=CausalSuffix(f.Lot,"RESTAURAR_DOC_V1","METADATOS_RESTAURADOS_VERIFICADOS",f.Audit);suffix.Rows[0]["recurso_tipo"]="ARCHIVO";suffix.Rows[0]["recurso_id"]=f.Source.Sql.State.File.ArchivoId;suffix.Rows[0]["intento_id"]=f.Source.Sql.State.Attempt.IntentoId;
+            foreach(var file in new[]{args[2],args[3]}){
+                var binary=Assembly.LoadFile(Path.GetFullPath(file));var lot=DecodeReturnModel(binary,ReturnBinaryType(binary,"LoteImportacionCarpetas"),f.Lot);
+                var reader=ReturnBinaryType(binary,"RestauracionDocumentoImportacion").GetMethod("LeerAuditoria",BindingFlags.Static|BindingFlags.NonPublic);var read=reader.Invoke(null,new object[]{f.Audit,lot});Check(JToken.DeepEquals(JToken.Parse(f.Audit),JToken.Parse(PerfilImportacionJson.Escribir(read))),"Compiled restoration reader rewrites business audit");
+                var causal=ReturnBinaryType(binary,"MySqlImportacionCarpetasRepository").GetMethod("SufijoCausalAdmitido",BindingFlags.Static|BindingFlags.NonPublic);Check((bool)causal.Invoke(null,new object[]{suffix.Copy(),lot,"2"}),"Compiled causal reader rejects restoration");var changed=suffix.Copy();changed.Rows[0]["detalle_doc"]=f.Audit.Replace("\"Version\":1","\"Version\":2");Check(!(bool)causal.Invoke(null,new object[]{changed,lot,"2"}),"Compiled return accepts unknown restoration codec");
+            }
+            Check(f.Source.Sql.Flow.Writers==0,"Compiled restoration reader invoked storage");
+        }Console.WriteLine("DOC133 compiled restoration readers: candidate and return read four protocols and reject unknown restoration version; no SQL/HTTP/writer");return 0;}catch(Exception error){Console.Error.WriteLine("DOC133_RESTORATION_READER_"+error.GetType().Name);return 1;}
+    }
     public static int RunContinuityReturnReaders(string[] args){
         try{
             if(args.Length!=4)return 2;var root=Path.GetFullPath(Environment.CurrentDirectory);var old=Assembly.LoadFile(Path.GetFullPath(args[1]));

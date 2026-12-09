@@ -77,6 +77,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 Dim accion = Texto(fila, "accion"), codigo = Texto(fila, "codigo"), detalle = Texto(fila, "detalle_doc")
                 If detalle Is Nothing OrElse detalle.Length > CausasConsolidacionImportacion.MaximoDocumento Then Return False
                 Select Case accion
+                    Case RestauracionDocumentoImportacion.Accion
+                        If codigo <> RestauracionDocumentoImportacion.Codigo OrElse Texto(fila, "recurso_tipo") <> "ARCHIVO" OrElse fila.IsNull("intento_id") Then Return False
+                        Dim restaurado = RestauracionDocumentoImportacion.LeerAuditoria(detalle, lote)
+                        If restaurado.ArchivoId <> Texto(fila, "recurso_id") OrElse restaurado.IntentoId <> Texto(fila, "intento_id") OrElse restaurado.RevisionLoteNueva > lote.Revision OrElse restaurado.SnapshotHash <> lote.Snapshot.Huella Then Return False
                     Case ContinuidadSeguraImportacion.Accion
                         If codigo <> ContinuidadSeguraImportacion.Codigo OrElse Texto(fila, "recurso_tipo") <> "LOTE" OrElse Texto(fila, "recurso_id") <> lote.LoteId OrElse Not fila.IsNull("intento_id") Then Return False
                         Dim control = ContinuidadSeguraImportacion.LeerAuditoria(detalle, lote)

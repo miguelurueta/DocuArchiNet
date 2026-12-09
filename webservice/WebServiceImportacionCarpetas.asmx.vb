@@ -105,6 +105,19 @@ Public Partial Class WebServiceImportacionCarpetas
 
     Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
     Friend Property ContinuidadSeguraOperativa As Func(Of HttpContext, String, ServicioContinuidadSeguraImportacion)
+    Friend Property RestauracionDocumentoOperativa As Func(Of HttpContext, String, ServicioRestauracionDocumentoImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRestauracionDocumento(solicitud As ConsultarRestauracionDocumentoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "CONSULTAR").Consultar(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoRestauracion(solicitud As ConsultarResultadoRestauracionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "CONSULTAR").ConsultarResultado(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function RestaurarMetadatosDocumento(solicitud As RestaurarMetadatosDocumentoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "RECONCILIAR").Restaurar(r), False)
+    End Function
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function ConsultarContinuidadSegura(solicitud As ConsultarContinuidadSeguraSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "CONSULTAR").Consultar(r), False)

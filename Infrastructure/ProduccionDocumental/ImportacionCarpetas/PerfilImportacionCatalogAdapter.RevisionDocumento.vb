@@ -17,6 +17,37 @@ Public NotInheritable Class CapacidadRevisionDocumentoImportacion
 End Class
 
 Public Partial Class PerfilImportacionCatalogAdapter
+    Friend Sub ValidarRepresentacionDocumental(contexto As ContextoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, archivo As ArchivoImportacionCarpetas)
+        If snapshot Is Nothing OrElse archivo Is Nothing Then Throw Invalida()
+        Dim c = snapshot.Configuracion
+        AutorizarGabineteImportacion(contexto, c)
+        Dim gabinetes = ConsultarNucleo(ParaOperacion(contexto), "GABINETE", c, 1, 2, c.GabineteId.Value.ToString(CultureInfo.InvariantCulture))
+        If gabinetes.Count <> 1 OrElse gabinetes(0).value <> c.GabineteId.Value.ToString(CultureInfo.InvariantCulture) Then Throw Denegado()
+        Dim nombre = CorreccionNombreImportacion.NombreEfectivo(archivo), listado = nombre
+        If c.NombreListadoDocumental IsNot Nothing Then
+            Dim objetivo = archivo.ObjetivoNombreListado
+            If objetivo Is Nothing OrElse objetivo.ArchivoId <> archivo.ArchivoId OrElse objetivo.ContextoHash <> NombreListadoDocumentalImportacion.Hash(PerfilImportacionJson.Escribir(contexto)) OrElse objetivo.SnapshotDocumentoHash <> NombreListadoDocumentalImportacion.Hash(PerfilImportacionJson.Escribir(snapshot)) Then Throw Invalida()
+            listado = objetivo.Valor
+        End If
+        LeerRepresentacionDocumental(nombre, listado, c.GabineteId.Value, gabinetes(0).text, Function(origen, sql, p) LeerSinCache(If(origen = "RA", _ra, _da), sql, p))
+    End Sub
+    Friend Shared Sub LeerRepresentacionDocumental(nombre As String, listado As String, gabineteId As UInteger, gabinete As String, leer As Func(Of String, String, Object(), DataTable))
+        If leer Is Nothing OrElse String.IsNullOrEmpty(nombre) OrElse String.IsNullOrEmpty(listado) Then Throw Invalida()
+        ValidarCampoPrevio("ra_cert_indice_expediente", "segundo_nombre", nombre, Function(sql, p) leer("RA", sql, p))
+        ValidarCampoPrevio("registro_producion_documental", "SEGUNDO_NOMBRE_DOCUMENTO", listado, Function(sql, p) leer("RA", sql, p))
+        Dim metadatos = leer("DA", ConsultaNombreDocumento(), New Object() {"@gabinete", gabineteId, "@nombreGabinete", gabinete})
+        If metadatos Is Nothing OrElse metadatos.Rows.Count <> 1 OrElse Not {"tabla_presente", "DATA_TYPE", "nombre_configuraciones", "nombre_visible"}.All(Function(col) metadatos.Columns.Contains(col)) OrElse Convert.ToString(metadatos.Rows(0)("tabla_presente"), CultureInfo.InvariantCulture) <> "1" Then Throw Invalida()
+        Dim visible = NombreDocumentoVisible(metadatos.Rows(0))
+        If Not visible.HasValue OrElse (visible.Value AndAlso metadatos.Rows(0).IsNull("DATA_TYPE")) Then Throw Invalida()
+        If Not metadatos.Rows(0).IsNull("DATA_TYPE") Then ValidarCampoPrevio(gabinete, "NOMBRE", nombre, Function(sql, p) leer("DA", sql, p))
+    End Sub
+    Private Shared Sub ValidarCampoPrevio(tabla As String, columna As String, valor As String, leer As Func(Of String, Object(), DataTable))
+        Dim filas = leer("SELECT COLUMN_NAME,DATA_TYPE,CHARACTER_MAXIMUM_LENGTH,CHARACTER_SET_NAME,IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@tabla AND COLUMN_NAME=@columna LIMIT 2", New Object() {"@tabla", tabla, "@columna", columna})
+        If Not UnaFilaRevision(filas, "COLUMN_NAME", "DATA_TYPE", "CHARACTER_MAXIMUM_LENGTH", "CHARACTER_SET_NAME", "IS_NULLABLE") OrElse Not String.Equals(Convert.ToString(filas.Rows(0)("COLUMN_NAME"), CultureInfo.InvariantCulture), columna, StringComparison.OrdinalIgnoreCase) Then Throw Invalida()
+        Dim fila = filas.Rows(0), tipo = Convert.ToString(fila("DATA_TYPE"), CultureInfo.InvariantCulture), charset = Convert.ToString(fila("CHARACTER_SET_NAME"), CultureInfo.InvariantCulture), longitud As Long
+        If Not {"char", "varchar", "text", "tinytext", "mediumtext", "longtext"}.Contains(tipo) OrElse Not {"ascii", "latin1", "utf8"}.Contains(charset) OrElse Not Long.TryParse(Convert.ToString(fila("CHARACTER_MAXIMUM_LENGTH"), CultureInfo.InvariantCulture), NumberStyles.None, CultureInfo.InvariantCulture, longitud) OrElse longitud < 1 OrElse Not {"YES", "NO"}.Contains(Convert.ToString(fila("IS_NULLABLE"), CultureInfo.InvariantCulture)) Then Throw Invalida()
+        If valor.Any(Function(ch) Char.IsControl(ch) OrElse Char.IsSurrogate(ch)) OrElse (tipo = "char" AndAlso valor.EndsWith(" ", StringComparison.Ordinal)) OrElse Not ValorCompatible(New OpcionPerfilImportacion With {.Tipo = "TEXTO", .Longitud = CInt(Math.Min(Integer.MaxValue, longitud)), .Charset = charset}, valor) Then Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "El nombre no cabe o no se puede representar en los destinos documentales. Corrígelo antes de guardar.")
+    End Sub
     Public Function ConsultarCapacidadRevision(comando As ComandoAlmacenamientoCarpetas, datos As DatosAlmacenamientoImportacion, revision As RevisionDocumentoImportacion) As CapacidadRevisionDocumentoImportacion
         If comando Is Nothing Then Throw Invalida()
         AutorizarGabineteImportacion(comando.Contexto, comando.Snapshot.Configuracion)

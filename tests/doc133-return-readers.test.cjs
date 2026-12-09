@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const build=require('../tools/e2e/scripts/build-doc133-compatible-return.cjs');
 const {createRuntimeLease,watchRuntimeLease,sha}=require('../tools/e2e/scripts/support/laboratory-runtime-lease.cjs');
 const policy=require('../tools/e2e/tests/support/doc133-retorno.cjs');
-const legacyProtocols=policy.PROTOCOLS.filter(p=>p!=='CONTINUAR_SEGURO_V1');
+const legacyProtocols=policy.PROTOCOLS.filter(p=>['RECUPERAR_PREPARADO_V1','CONSOLIDAR_CAUSAS_V1'].includes(p));
 test('DOC133 compiled return readers and restoration gate preserve history after either new event',async()=>{
  const root=build.ROOT,dir=fs.mkdtempSync(path.join(root,'.tmp/doc133-readers-'));
  const returnDir=process.env.DOC133_RETURN_BUILD?path.resolve(process.env.DOC133_RETURN_BUILD):path.join(dir,'compatible');

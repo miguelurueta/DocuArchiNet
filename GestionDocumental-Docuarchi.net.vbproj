@@ -8790,6 +8790,11 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionPreparadoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ContinuidadSeguraImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RestauracionDocumentoImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.DocumentoExistente.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRestauracionDocumentoImportacion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RestauracionDocumento.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionRestauracionDocumentoImportacion.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioContinuidadSeguraImportacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionContinuidadSeguraImportacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.ExclusionRetorno.vb" />

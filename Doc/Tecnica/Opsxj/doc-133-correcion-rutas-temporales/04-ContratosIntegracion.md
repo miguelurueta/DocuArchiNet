@@ -1,5 +1,7 @@
 # DOC-133 — Contratos e integración
 
+Corte34: restauración textual del documento existente, guardas exclusivas de ambos originales, transacción única, auditoría y consulta durable, interfaz explícita y prevención por charset/longitud implementadas.66/71 verificadas localmente,5 pendientes.14 casos nativos,6 browser,58 regresiones y build/lectores v3 PASS. Paquete LOCAL9240 preparado/--check PASS sin activar; integración/E2E reales y resolución76 sin ejecutar. [Código, evidencia y límites](34-RestauracionImplementada.md). Los cortes inferiores son históricos.
+
 Corte33: continuidad segura por recurso, control CAS/idempotente y editor independiente implementados y verificados localmente;58/71 tareas,13 pendientes.16 casos nativos,6 browser, regresiones y build/lectores compilados PASS. Pausa/revisión/evento propios conservan inciertos y marcadores; sin almacenamiento automático. Reparación del documento existente e integración/E2E reales siguen pendientes. No hubo SQL real, despliegue ni efectos sobre76. [Comportamiento, evidencia y límites](33-ContinuidadSeguraYEditor.md). Los cortes inferiores son históricos.
 
 - Ticket: DOC-133.

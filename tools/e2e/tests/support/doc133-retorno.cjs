@@ -1,14 +1,14 @@
 'use strict';
 const fs=require('node:fs');
 const {sha}=require('../../scripts/support/laboratory-runtime-lease.cjs');
-const PROTOCOLS=Object.freeze(['RECUPERAR_PREPARADO_V1','CONSOLIDAR_CAUSAS_V1','CONTINUAR_SEGURO_V1']);
+const PROTOCOLS=Object.freeze(['RECUPERAR_PREPARADO_V1','CONSOLIDAR_CAUSAS_V1','CONTINUAR_SEGURO_V1','RESTAURAR_DOC_V1']);
 const check=(v,c)=>{if(!v)throw Error('DOC133_RETURN_'+c);};
 function supports(proof,dll,protocols=PROTOCOLS){
  check(Array.isArray(protocols)&&protocols.every(p=>PROTOCOLS.includes(p)),'DURABLE_STATE_UNKNOWN');
- check(proof&&Object.keys(proof).length===4&&['version','issueKey','kind','packages'].every(k=>Object.hasOwn(proof,k))&&[1,2].includes(proof.version)&&proof.issueKey==='DOC-133'&&proof.kind==='READERS_VERIFIED','PROOF_INVALID');
+ check(proof&&Object.keys(proof).length===4&&['version','issueKey','kind','packages'].every(k=>Object.hasOwn(proof,k))&&[1,2,3].includes(proof.version)&&proof.issueKey==='DOC-133'&&proof.kind==='READERS_VERIFIED','PROOF_INVALID');
  check(Array.isArray(proof.packages)&&proof.packages.length>=1&&proof.packages.length<=2,'PROOF_INVALID');
- for(const p of proof.packages)check(p&&Object.keys(p).length===(proof.version===2?4:3)&&/^[a-f0-9]{64}$/.test(p.dllSha256||'')&&p.preparedReader===true&&p.causalReader===true&&(proof.version===1||p.continuityReader===true),'PROOF_INVALID');
- if(protocols.includes('CONTINUAR_SEGURO_V1')&&proof.version!==2)return false;
+ for(const p of proof.packages)check(p&&Object.keys(p).length===proof.version+2&&/^[a-f0-9]{64}$/.test(p.dllSha256||'')&&p.preparedReader===true&&p.causalReader===true&&(proof.version===1||p.continuityReader===true)&&(proof.version<3||p.restorationReader===true),'PROOF_INVALID');
+ if(protocols.includes('CONTINUAR_SEGURO_V1')&&proof.version<2||protocols.includes('RESTAURAR_DOC_V1')&&proof.version<3)return false;
  return proof.packages.some(p=>p.dllSha256===sha(fs.readFileSync(dll)));
 }
 // El llamador declara protocolos observados O posibles antes de enviar un efecto.

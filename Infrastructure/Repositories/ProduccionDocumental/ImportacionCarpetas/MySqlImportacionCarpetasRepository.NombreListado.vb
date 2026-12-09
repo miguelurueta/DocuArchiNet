@@ -150,8 +150,19 @@ Public Partial Class MySqlImportacionCarpetasRepository
 
     Private Shared Sub ExigirResultadoNombreListado(conexion As MySqlConnection, tx As MySqlTransaction, comando As ComandoAlmacenamientoCarpetas, resultado As ResultadoEfectoImportacion)
         If comando.NombreListadoDocumental Is Nothing Then Return
+        Dim restaurados = LeerTablaConsulta(conexion, tx, "SELECT codigo,detalle_doc FROM ra_integracion_evento WHERE lote_id=@lote AND recurso_tipo='ARCHIVO' AND recurso_id=@archivo AND intento_id=@intento AND accion=@accion AND actor_ref=@actor ORDER BY evento_id LIMIT 2 FOR UPDATE", New Object() {"@lote", IdOperacion(comando.Intento.LoteId), "@archivo", IdOperacion(comando.Archivo.ArchivoId), "@intento", IdOperacion(comando.Intento.IntentoId), "@accion", RestauracionDocumentoImportacion.Accion, "@actor", comando.Contexto.UsuarioRef})
+        If restaurados.Rows.Count > 0 Then
+            ValidarNombreListadoRestaurado(comando, resultado, restaurados) : Return
+        End If
         Dim intenciones = LeerEventoNombreListado(conexion, tx, comando, NombreListadoDocumentalImportacion.AccionIntencion), resultados = LeerEventoNombreListado(conexion, tx, comando, NombreListadoDocumentalImportacion.AccionResultado)
         ValidarResultadoNombreListado(comando, resultado, intenciones, resultados)
+    End Sub
+    Friend Shared Sub ValidarNombreListadoRestaurado(comando As ComandoAlmacenamientoCarpetas, resultado As ResultadoEfectoImportacion, filas As DataTable)
+        If filas Is Nothing OrElse filas.Rows.Count <> 1 OrElse Not filas.Columns.Contains("codigo") OrElse Not filas.Columns.Contains("detalle_doc") OrElse Texto(filas.Rows(0), "codigo") <> RestauracionDocumentoImportacion.Codigo Then Throw ConflictoOperacion()
+        Dim lote As New LoteImportacionCarpetas With {.LoteId = comando.Intento.LoteId, .Contexto = comando.Contexto}
+        Dim a = RestauracionDocumentoImportacion.LeerAuditoria(Texto(filas.Rows(0), "detalle_doc"), lote)
+        Dim archivo = comando.Archivo
+        If resultado Is Nothing OrElse resultado.Estado <> "CONFIRMADO" OrElse a.ArchivoId <> archivo.ArchivoId OrElse a.RaizId <> archivo.RaizId OrElse a.IntentoId <> comando.Intento.IntentoId OrElse a.DocumentoId <> resultado.DocumentoId OrElse a.InventarioId <> resultado.InventarioId OrElse a.SnapshotHash <> comando.Snapshot.Huella OrElse a.ResultadoHash <> CorreccionNombreImportacion.Huella(resultado) OrElse archivo.ObjetivoNombreListado Is Nothing OrElse a.ObjetivoListadoHash <> archivo.ObjetivoNombreListado.Huella Then Throw ConflictoOperacion()
     End Sub
     Friend Shared Sub ValidarResultadoNombreListado(comando As ComandoAlmacenamientoCarpetas, resultado As ResultadoEfectoImportacion, intenciones As DataTable, resultados As DataTable)
         If intenciones Is Nothing OrElse resultados Is Nothing OrElse intenciones.Rows.Count <> 1 OrElse resultados.Rows.Count <> 1 OrElse Not intenciones.Columns.Contains("detalle_doc") OrElse Not resultados.Columns.Contains("detalle_doc") OrElse Texto(intenciones.Rows(0)("detalle_doc")) <> Texto(resultados.Rows(0)("detalle_doc")) Then Throw ConflictoOperacion()

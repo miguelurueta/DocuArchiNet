@@ -9,7 +9,7 @@ function fixture(){
   for(const [key,kind]of [['candidatePath','candidate'],['compatiblePath','compatible'],['fallbackPath','fallback'],['reserveFallbackPath','fallback-reserve'],['backupPath','backup'],['reserveBackupPath','backup-reserve']])e[key]=path.join(directory,kind,asset);
   for(const [file,bytes]of [[path.join(runtimeRoot,asset),original],[e.candidatePath,candidate],[e.compatiblePath,compatible]]){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,bytes);}entries.push(e);
  }
- const proof={version:1,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:[entries[0].candidateSha256,entries[0].compatibleSha256].map(dllSha256=>({dllSha256,preparedReader:true,causalReader:true}))};
+ const proof={version:3,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:[entries[0].candidateSha256,entries[0].compatibleSha256].map(dllSha256=>({dllSha256,preparedReader:true,causalReader:true,continuityReader:true,restorationReader:true}))};
  const manifest={windowId:'a'.repeat(32),runtimeRoot,directory,maximumSeconds:900,application:'Default Web Site/GestionDocumental-Docuarchi.net',entries,readerProof:proof};
  const options={allowedRoot:dir,acl:()=>{},alive:()=>true},owner=createSession(manifest,{...options,pid:101}),guard=createSession(manifest,{...options,pid:102});
  const ready=()=>{owner.stage();guard.arm(101);owner.begin();owner.quiescent({application:manifest.application,observations:[0,0,0]});};return{dir,manifest,options,owner,guard,ready};

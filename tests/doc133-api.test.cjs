@@ -12,6 +12,23 @@ function fixture(data,options={}){
 
 function documentReview(){return {loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',revisionLote:10,revisionRaiz:4,revisionArchivo:6,completa:true,coincide:false,codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',capacidadMetadatos:true,motivoCapacidad:'CAPACIDAD_DOCUMENTAL_VERIFICADA',diferencias:[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'aâb.pdf',esperado:'a—b.pdf'}],observacion:'opaque-observation',caducaUtc:'2026-12-09T20:05:00.0000000Z'};}
 const reviewRequest=()=>({loteId:'76',intentoId:'19093',revisionEsperada:10});
+const restorationQuery=()=>({loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',documentoId:'90',inventarioId:'100',revisionLote:10,revisionArchivo:6,puedeRestaurar:true,motivo:null,diferencias:[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'aâb.pdf',esperado:'a—b.pdf'}],observacion:'opaque-restoration',caducaUtc:'2099-01-01T00:00:00Z'});
+const restorationMutation=()=>({...reviewRequest(),observacion:'opaque-restoration',claveOperacion:'d'.repeat(32)});
+const restorationResult=()=>({loteId:'76',archivoId:'9678',intentoId:'19093',documentoId:'90',inventarioId:'100',revisionLote:11,revisionArchivo:7,claveOperacion:'d'.repeat(32),repeticion:false,verificado:true});
+test('DOC133 restoration API: closed scope and exact Unicode values; query/control/history are separate',async()=>{
+ for(const [op,r,d] of [['ConsultarRestauracionDocumento',reviewRequest(),restorationQuery()],['RestaurarMetadatosDocumento',restorationMutation(),restorationResult()],['ConsultarResultadoRestauracion',{loteId:'76',claveOperacion:'d'.repeat(32)},{...restorationResult(),repeticion:true}],['ConsultarResultadoRestauracion',{loteId:'76',claveOperacion:'d'.repeat(32)},null]]){const f=fixture(d);assert.deepEqual(await f.client.invocar(op,r),d);assert.equal(f.calls.length,1);assert.deepEqual(f.calls[0].body,{solicitud:r});}
+});
+test('DOC133 restoration API: browser cannot submit SQL, paths, targets, unbounded token or claim',async()=>{
+ for(const change of [r=>r.sql='forged',r=>r.ruta='forged',r=>r.esperado='forged',r=>r.documentoId='91',r=>r.tokenReclamacion='forged',r=>r.intentoId='019093',r=>r.claveOperacion='D'.repeat(32),r=>r.observacion='a'.repeat(8193),r=>r.revisionEsperada='10']){const f=fixture(restorationResult()),r=restorationMutation();change(r);await assert.rejects(f.client.invocar('RestaurarMetadatosDocumento',r),e=>e.codigo==='SOLICITUD_INVALIDA');assert.equal(f.calls.length,0);}
+});
+test('DOC133 restoration API: contradictory report or unrelated acknowledgement cannot enable repair',async()=>{
+ for(const change of [d=>d.loteId='77',d=>d.revisionLote=11,d=>d.motivo='DENEGADO',d=>d.diferencias[0].clave='tipologia',d=>d.diferencias[0].actual=d.diferencias[0].esperado,d=>d.diferencias.push(d.diferencias[0]),d=>d.observacion=null,d=>d.caducaUtc='invalid',d=>d.ruta='private']){const d=restorationQuery();change(d);const f=fixture(d);await assert.rejects(f.client.invocar('ConsultarRestauracionDocumento',reviewRequest()),e=>e.codigo==='RESPUESTA_INVALIDA'&&!e.resultadoIncierto);}
+ for(const change of [d=>d.verificado=false,d=>d.intentoId='999',d=>d.revisionLote=10,d=>d.claveOperacion='c'.repeat(32),d=>d.ruta='private']){const d=restorationResult();change(d);const f=fixture(d);await assert.rejects(f.client.invocar('RestaurarMetadatosDocumento',restorationMutation()),e=>e.codigo==='RESPUESTA_INVALIDA'&&e.resultadoIncierto);assert.equal(f.calls.length,1);}
+});
+test('DOC133 restoration API: lost response never triggers a retry; unavailable capacity has no token',async()=>{
+ const d={...restorationQuery(),puedeRestaurar:false,motivo:'ORIGINAL_DOCUMENTAL_NO_ACREDITADO',observacion:null,caducaUtc:null},f=fixture(d);assert.deepEqual(await f.client.invocar('ConsultarRestauracionDocumento',reviewRequest()),d);
+ const lost=fixture(restorationResult(),{lost:true});await assert.rejects(lost.client.invocar('RestaurarMetadatosDocumento',restorationMutation()),e=>e.resultadoIncierto);assert.equal(lost.calls.length,1);
+});
 const continuityRequest=()=>({loteId:'76',revisionEsperada:10,pagina:1,tamanoPagina:25,archivoId:null});
 const continuityQuery=()=>({loteId:'76',revisionLote:10,estado:'PENDIENTE_VERIFICACION',detencionSolicitada:true,pagina:1,tamanoPagina:25,hayMas:false,puedeContinuar:true,motivo:null,excluidos:['9678'],recursos:[{archivoId:'10213',raizId:'99',revisionArchivo:6,revisionRaiz:3,elegible:true,motivo:null}],observacion:'opaque-continuity',caducaUtc:'2099-01-01T00:00:00Z'});
 const continuityMutation=()=>({...continuityRequest(),observacion:'opaque-continuity',claveOperacion:'b'.repeat(32)});

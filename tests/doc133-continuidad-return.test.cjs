@@ -13,7 +13,7 @@ test('DOC133 compiled continuity codec and causal readers qualify candidate and 
  assert.match(log,/candidate and return retain canonical audit and reject unknown version/);
  const proof={version:2,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:dlls.map(f=>({dllSha256:sha(fs.readFileSync(f)),preparedReader:true,causalReader:true,continuityReader:true}))};
  const oldProof={...proof,version:1,packages:proof.packages.map(({continuityReader,...p})=>p)};
- for(const file of dlls){assert.equal(policy.supports(proof,file),true);assert.equal(policy.supports(oldProof,file,['CONTINUAR_SEGURO_V1']),false);assert.equal(policy.supports(oldProof,file,['RECUPERAR_PREPARADO_V1']),true);}
+ for(const file of dlls){assert.equal(policy.supports(proof,file,['CONTINUAR_SEGURO_V1']),true);assert.equal(policy.supports(proof,file,['RESTAURAR_DOC_V1']),false);assert.equal(policy.supports(oldProof,file,['CONTINUAR_SEGURO_V1']),false);assert.equal(policy.supports(oldProof,file,['RECUPERAR_PREPARADO_V1']),true);}
  assert.equal(policy.supports(proof,live),false);assert.equal(sha(fs.readFileSync(live)),before);
  fs.writeFileSync(path.join(out,'reader-proof.json'),JSON.stringify(proof,null,2));fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({status:'PASS',sql:false,http:false,installed:false,activeDllUnchanged:true,proof},null,2));
 });
