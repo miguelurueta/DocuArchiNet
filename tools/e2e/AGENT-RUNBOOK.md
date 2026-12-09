@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:19093 con invocación/retorno y referencias conocidas — 2026-12-09
+
+**46/47**.5140685499f131397ab56c5b92878a9e completada:11SELECT, ceroHTTP/login de aplicación/mutaciones, credenciales liberadas.76/99/9678/19093 en141/2/223, lote5491 pausado y archivo6 INCIERTO; resultado con documento11455/inventario32858. Diario123442–123446 registra reserva/preparación/**autorización de invocación/retorno observado**/RESULTADO_INCIERTO. observedPhase UNKNOWN no prueba ausencia de invocación. Sólo9678/19093 sigue pendiente. Marcador genérico123447 posterior al diario no acredita causalidad por proximidad. No cerrar sin invocación, repetir writer, reconciliar ni limpiar raíz por inferencia.20163 sigue cerrado.
+
+Propuesta **a776fc620f636a4592c7829d719e1c6a PREPARED_NOT_AUTHORIZED**, SQL_READ_ONLY_KNOWN_EFFECT:12SELECT RA/DA/600s, ceroHTTP/sesiones de aplicación/mutaciones, comprobar por IDs11455/32858 y717/1141, contexto141/2/223 y76/99/9678/19093, revisiones5491/6. Nuevo lector y46 pruebas locales/--check PASS; no consulta real nueva. Sólo evidencia parcial: no verifica PDF completo/catálogo/causalidad ni autoriza reconciliación. ReconciliarRecurso puede completar nombre/cambiar estados y su persistencia cambia raíz antes de consolidar: revisar interacción D-06/123447 antes de autorizar efectos. [Corte23 y alcance](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/23-Causa19093YReferenciasConocidas.md). Lo siguiente es histórico.
+
 ## DOC133:20163 cerrado PASS; continuidad pendiente — 2026-12-09
 
 **46/47**,8.5 completa.25562022ff8dfccb2028b2d4677416b7 autorizada **PASS**:65SELECT/244HTTP/una sesión, un cierre sin invocación.20163 RECHAZADO con fin/diario durable,10213 NO_INICIADO/revisión6/sin activo; lote5491/PENDIENTE_VERIFICACION pausado, raíz99 INCIERTO. Huellas completas de hermanos/intentos/eventos ajenos y documentos/inventario/índices conservadas; cero recepción/documento/plan/reanudación/guardado. Credenciales liberadas, DLLdf036095 conservada y evidencia posterior PASS_EVIDENCE_VERIFIED. No repetir255 ni restaurar DLL anterior incompatible.
