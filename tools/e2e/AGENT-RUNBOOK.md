@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: A activada y verificada — 2026-12-09
+
+**46/47**,8.3 completa. Usuario «autorizado», ventana **a86d7546b99d0fd7f31a5dbd41c8b70e PASS/COMMITTED**, final14:58:28UTC. DLL A **4bf075d19271740bfe8401cc3327a7a6da17f89a2fc60a0f89c0083acdd04360** instalada; retorno compatible A395f043e...y baseline f15834c0...custodiados. Tres muestras WMI AppDomain cero bajo mantenimiento y tres GET públicos200; mantenimiento retirado, sin reinicio del pool/SQL/login/efectos documentales. Postflight PASS_EVIDENCE_VERIFIED verifica seis hashes/ACL, respaldos dobles originales/compatibles, mapeo e ICWork identidad/ACL sin cambios. Sonda STRICT de DLL instalada PASS con SQL delegado, sin base/HTTP/mutación. No hay prueba de escritura IIS o nueva E2E autenticada.
+
+**No repetir a86d, su wrapper ni --activate**; tampoco e9 u otras ventanas consumidas.8.6 pendiente: no reconciliar19093/9678 ni reanudar/guardar10213 por esta activación. A conserva marcadores desconocidos y no acredita123447; la última lectura de negocio sigue histórica. Mantener decisión D-06 y disposición D-12 sin ampliar. No merge/archivo/cierre Jira. [Corte27 y evidencia](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/27-ActivacionAEstrictaVerificada.md). Lo siguiente conserva antecedentes históricos.
+
 ## DOC133: activación A preparada sin autorización — 2026-12-09
 
 **45/47**. Ventana **a86d7546b99d0fd7f31a5dbd41c8b70e**, paquete **f838d77d4408091a619200297176d69b**, PREPARED_NOT_AUTHORIZED y sin claim/journal.23 pruebas locales y --check de lectura PASS. Version2/STRICT_A liga1000inputs/pruebas de ambas DLL y conserva ICWork existente por identidad NTFS/descriptor/SID Modify heredable, sin Deny/enlaces; no recrear ni cambiar ACL. Baseline f15834c0...de origen aún no confirmado preservado en dos copias con ACL. Candidato4bf075d1.../retorno395f043e...conservan A; originales son custodia, no retorno automático.
