@@ -85,6 +85,8 @@ Conservar CerrarReservaSinInicio para reservas sin inicio; no redirigirlo a esta
 
 ## D-09 — Reutilización E2E
 
+Corte29: la primera lectura seleccionada1219 se detuvo por DOCUMENT_VALUES_INVALID, sin desglose de campo. El control DOC111 conserva la misma condición de rechazo pero permite un observador opcional de13booleanos; el lector/CLI conserva sólo esas claves y sus fallos en el resultado, sin valores privados. No se reescribe ni reejecuta1219. Nueva lectura30c7 requiere su concesión propia, mismos límites y contexto; la instrumentación diagnóstica no cambia causalidad ni autoriza efectos.
+
 Diagnóstico previo a8.6,corte28: lector `doc133-selected-metadata-inspection.cjs` reutiliza `doc133-known-effect-inspection.cjs` y `createSelectControls.verifySelectedDocument`, sin activar el coordinador mutable. La CLI `inspect-doc133-selected-metadata.cjs` reutiliza consola privada/ODBC existentes con manifiesto/concesión propios ligados a fuentes/perfil/DLL. Dos observaciones iguales, hasta32índices/128SELECT/600s; límites, cambios u overlays sin proyección nativa detienen. No certifica bytes PDF, catálogo nativo completo o causalidad y no concede mutaciones. La lectura propuesta121974608243a5290774250880dbadc8 sigue sin ejecutar; no reusa a776 ni autoriza inferir origen de123447.
 
 Extender el selector existente run-doc111-importacion-carpetas.cjs con --prepared-recovery-window <manifest.json>, excluyente de productores, corrección, recepción y ventanas históricas. Nuevo soporte doc133-preparado.cjs reutiliza openSession, transporte/CSRF, controles SELECT, reporteros y presupuestos existentes.

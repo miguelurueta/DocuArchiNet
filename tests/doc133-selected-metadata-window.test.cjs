@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),test=require('node:test'),assert=require('node:assert/strict');
-const {validate,load,main,assertAuthorization,MAXIMUM,SOURCE_FILES}=require('../tools/e2e/scripts/inspect-doc133-selected-metadata.cjs');
+const {validate,load,main,assertAuthorization,safeComparison,COMPARISON_FIELDS,MAXIMUM,SOURCE_FILES}=require('../tools/e2e/scripts/inspect-doc133-selected-metadata.cjs');
 const root=path.resolve(__dirname,'..'),sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 function fixture(){
  const localRoot=fs.mkdtempSync(path.join(root,'.tmp/doc133-selected-window-test-'));fs.mkdirSync(path.join(localRoot,'bin'));fs.writeFileSync(path.join(localRoot,'bin/GestionDocumental-Docuarchi.net.dll'),'synthetic-dll');
@@ -12,6 +12,10 @@ function fixture(){
 }
 test('selected metadata --check validates a closed unconsumed window without credentials, SQL or claim',async()=>{
  const f=fixture(),r=await main(['--check',f.file],f.options);assert.equal(r.status,'CHECK_PASS');assert.equal(r.realExecution,false);for(const name of ['claim.json','authorization.json','state.json','result.json'])assert.equal(fs.existsSync(path.join(f.dir,name)),false);
+});
+test('selected metadata comparison reporting is closed to thirteen booleans and never accepts raw values',()=>{
+ const flags=Object.fromEntries(COMPARISON_FIELDS.map(k=>[k,true]));flags.listingName=false;assert.deepEqual(safeComparison(flags).failedChecks,['listingName']);
+ for(const patch of [{...flags,listingName:'PRIVATE-NAME'},{...flags,raw:'PRIVATE-NAME'},{...flags,expedition:undefined}])assert.throws(()=>safeComparison(patch),/COMPARISON_INVALID/);
 });
 test('selected metadata window rejects wider budgets, another environment, unknown fields and noncanonical scope',()=>{
  const f=fixture();assert.equal(validate(f.m),f.m);

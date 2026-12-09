@@ -56,6 +56,13 @@ test('selected metadata rejects corrected overlays requiring native projection, 
 });
 test('selected metadata keeps legacy filename semantics when listing configuration is absent',async()=>{const f=fixture({listing:false}),r=await inspect({query:f.query,scope});assert.equal(r.listingChecked,false);assert.equal(r.select,52);});
 for(const patch of [{metadataName:'OTHER.pdf'},{wrongTypology:true},{badIndex:true},{omitColumn:'DBT'}])test('selected metadata rejects physical mismatch '+JSON.stringify(patch),async()=>{const f=fixture(patch);await assert.rejects(inspect({query:f.query,scope}),/^Error: DOC111_/);});
+test('selected metadata reports the failed physical field through a boolean-only observer before stopping, without a second scan',async()=>{
+ for(const [patch,key]of [[{metadataName:'PRIVATE-OTHER.pdf'},'cabinetName'],[{wrongTypology:true},'typology']]){
+  const f=fixture(patch);let comparison;
+  await assert.rejects(inspect({query:f.query,scope,onDocumentComparison:value=>{comparison=value;}}),/DOCUMENT_VALUES_INVALID/);
+  assert.equal(comparison[key],false);assert.equal(Object.keys(comparison).length,13);assert.ok(Object.values(comparison).every(v=>typeof v==='boolean'));assert.equal(JSON.stringify(comparison).includes('PRIVATE'),false);assert.equal(f.seen.filter(q=>q.sql.startsWith('SELECT solicitante_ref')).length,1);
+ }
+});
 test('selected metadata denies invalid scope, changed owner and expired read deadline before proceeding',async()=>{
  let reads=0;await assert.rejects(inspect({query:()=>{reads++;},scope:{...scope,archivoId:'09678'}}),/SCOPE_INVALID/);assert.equal(reads,0);
  const f=fixture({owner:'142'});await assert.rejects(inspect({query:f.query,scope}),/OWNER_CHANGED/);assert.equal(f.seen.length,1);

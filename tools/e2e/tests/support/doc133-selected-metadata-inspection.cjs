@@ -7,7 +7,7 @@ const check=(v,c)=>{if(!v)throw Error('DOC133_SELECTED_METADATA_'+c);};
 const json=v=>{check(typeof v==='string'&&v.length<=131072,'JSON_LIMIT');try{return JSON.parse(v);}catch{check(false,'JSON_INVALID');}};
 const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');return rows[0];};
 const hash=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
-async function inspect({query,scope,now=Date.now}){
+async function inspect({query,scope,now=Date.now,onDocumentComparison}){
  let used=0,records=[];const deadline=now()+600000;
  const read=async(origin,sql,args)=>{
   check(now()<deadline&&used<128&&['RA','DA'].includes(origin)&&/^SELECT\b/.test(sql)&&!/;|--|\/\*|\b(?:FOR UPDATE|INTO OUTFILE|INTO DUMPFILE)\b/i.test(sql),'BUDGET_OR_SELECT_REQUIRED');
@@ -40,7 +40,7 @@ async function inspect({query,scope,now=Date.now}){
    check(objective.Version===1&&objective.LoteId===scope.loteId&&objective.RaizId===scope.raizId&&objective.ArchivoId===scope.archivoId&&typeof objective.Valor==='string','LISTING_TARGET_INVALID');listing=objective.Valor;
   }
   const view={lot,roots:[{...root,raiz_id:scope.raizId}],attempts:[{...creation,raiz_id:scope.raizId,fase:'CREAR_EXPEDIENTE',estado:'CONFIRMADO'}]};
-  await createSelectControls(read).verifySelectedDocument(view,scope.raizId,json(file.resultado_doc),expected,name,listing);
+  await createSelectControls(read,{onDocumentComparison}).verifySelectedDocument(view,scope.raizId,json(file.resultado_doc),expected,name,listing);
   return{latestRootMarker:relations.latestRootMarker,indices:indices.length,listingChecked:listing!==undefined};
  }
  const before=await scan(),beforeHash=hash(records);records=[];const after=await scan();check(beforeHash===hash(records)&&equal(before,after),'STATE_CHANGED');

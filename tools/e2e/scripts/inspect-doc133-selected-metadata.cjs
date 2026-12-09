@@ -5,6 +5,8 @@ const ROOT=path.resolve(__dirname,'../../..'),MAXIMUM=Object.freeze({select:128,
 const SOURCE_FILES=Object.freeze(['tools/e2e/scripts/inspect-doc133-selected-metadata.cjs','tools/e2e/tests/support/doc133-selected-metadata-inspection.cjs','tools/e2e/tests/support/doc133-known-effect-inspection.cjs','tools/e2e/tests/support/doc111-importacion-carpetas.cjs','tools/e2e/tests/support/doc110-safe-request.cjs','tools/e2e/tests/support/authenticated-workflow-session.cjs','tools/e2e/scripts/support/interactive-e2e-console.cjs','tools/e2e/scripts/support/doc32-e2e-odbc.cjs','tools/e2e/scripts/query-doc32-odbc-fingerprint.ps1']);
 const check=(v,c)=>{if(!v)throw Error('DOC133_SELECTED_WINDOW_'+c);},read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'')),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const id=v=>typeof v==='string'&&/^[1-9][0-9]{0,9}$/.test(v)&&BigInt(v)<=4294967295n;
+const COMPARISON_FIELDS=Object.freeze(['expedition','indexedExpedition','documentActor','inventoryActor','company','typology','documentClass','cabinetFormat','cabinetName','listingName','indexName','inventoryFormat','indexFormat']);
+function safeComparison(value){check(value&&Object.keys(value).length===COMPARISON_FIELDS.length&&COMPARISON_FIELDS.every(k=>typeof value[k]==='boolean'),'COMPARISON_INVALID');return{checks:Object.fromEntries(COMPARISON_FIELDS.map(k=>[k,value[k]])),failedChecks:COMPARISON_FIELDS.filter(k=>!value[k])};}
 function validate(m){
  const keys=['version','issueKey','kind','windowId','status','environment','scope','maximum','dllSha256','profileSha256','sourceFiles'];
  check(m&&Object.keys(m).length===keys.length&&keys.every(k=>Object.hasOwn(m,k))&&m.version===1&&m.issueKey==='DOC-133'&&m.kind==='SQL_READ_ONLY_SELECTED_METADATA'&&m.status==='PREPARED_NOT_AUTHORIZED'&&m.environment==='LOCAL'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{64}$/.test(m.dllSha256||'')&&equal(m.maximum,MAXIMUM),'MANIFEST_INVALID');
@@ -28,7 +30,7 @@ async function main(args,options){
  if(mode==='--check')return{windowId:m.windowId,status:'CHECK_PASS',maximum:MAXIMUM,realExecution:false};
  assertAuthorization(m,read(path.join(directory,'authorization.json')),sha(path.resolve(file)));tty.requireInteractiveConsole();
  const save=(name,value)=>fs.writeFileSync(path.join(directory,name),JSON.stringify(value,null,2));fs.writeFileSync(path.join(directory,'claim.json'),JSON.stringify({windowId:m.windowId,startedUtc:new Date().toISOString()}),{flag:'wx'});
- const values={},state={windowId:m.windowId,status:'WAITING_PRIVATE_INPUT',select:0,http:0,applicationSessions:0,mutations:0};let environment,deadline;
+ const values={},state={windowId:m.windowId,status:'WAITING_PRIVATE_INPUT',select:0,http:0,applicationSessions:0,mutations:0};let environment,deadline,comparison=null;
  let report={windowId:m.windowId,status:'STOPPED',selectedPhysicalMetadataVerified:false,fullCatalogVerification:false,pdfBytesVerified:false,causalAttributionVerified:false,reconciliationAuthorized:false,http:0,applicationSessions:0,mutations:0};save('state.json',state);
  try{
   for(const[key,label]of [['user','Cuenta SQL de sólo lectura RA/DA'],['password','Contraseña SQL de sólo lectura']]){state.waitingFor=key;save('state.json',state);await tty.collectValue(values,key,label,{secret:true});check(typeof values[key]==='string'&&values[key].length>0,'PRIVATE_INPUT_REQUIRED');}
@@ -39,13 +41,13 @@ async function main(args,options){
    check(m.sourceFiles.every(v=>sha(path.join(root,v.file))===v.sha256)&&sha(path.join(root,'bin/GestionDocumental-Docuarchi.net.dll'))===m.dllSha256&&sha(path.join(directory,'profile.json'))===m.profileSha256&&!fs.existsSync(path.join(root,'app_offline.htm')),'RUNTIME_OR_SOURCE_CHANGED');
    state.select++;save('state.json',state);return queryRows(sql,params,environment,origin==='RA'?'DOC111_E2E':'DOC111_DA_E2E',{execute:(exe,childArgs,options)=>execute(exe,childArgs,{...options,timeout:Math.max(1,Math.min(30000,deadline-Date.now()))})});
   };
-  const result=await inspect({query,scope:m.scope});check(Date.now()<deadline,'BUDGET_EXHAUSTED');report={windowId:m.windowId,...result};
+  const result=await inspect({query,scope:m.scope,onDocumentComparison:value=>{comparison=safeComparison(value);}});check(Date.now()<deadline,'BUDGET_EXHAUSTED');report={windowId:m.windowId,...result};
  }catch(error){report.code=/^(?:DOC111|DOC133)_[A-Z0-9_]{1,100}$/.test(error.message)?error.message:'DOC133_SELECTED_WINDOW_READ_FAILED';}
  finally{
   for(const key of Object.keys(values))delete values[key];if(environment)for(const key of Object.keys(environment))if(key.startsWith('DOC111_'))delete environment[key];
-  report.select=state.select;report.finishedUtc=new Date().toISOString();save('result.json',report);delete state.waitingFor;state.status=report.status;state.credentialsCleared=true;state.finishedUtc=report.finishedUtc;save('state.json',state);
+  report.metadataComparison=comparison;report.select=state.select;report.finishedUtc=new Date().toISOString();save('result.json',report);delete state.waitingFor;state.status=report.status;state.credentialsCleared=true;state.finishedUtc=report.finishedUtc;save('state.json',state);
  }
  return{windowId:m.windowId,status:report.status,select:state.select,http:0,mutations:0,credentialsCleared:true};
 }
 if(require.main===module)main(process.argv.slice(2)).then(result=>{process.stdout.write(JSON.stringify(result)+'\n');if(!['CHECK_PASS','READ_COMPLETE_SELECTED_METADATA_MATCH'].includes(result.status))process.exitCode=2;}).catch(error=>{process.stderr.write(JSON.stringify({status:'STOPPED',code:/^DOC133_[A-Z0-9_]+$/.test(error.message)?error.message:'DOC133_SELECTED_WINDOW_PREFLIGHT_STOPPED'})+'\n');process.exitCode=2;});
-module.exports={validate,load,assertAuthorization,main,MAXIMUM,SOURCE_FILES};
+module.exports={validate,load,assertAuthorization,main,safeComparison,COMPARISON_FIELDS,MAXIMUM,SOURCE_FILES};

@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:1219 detenida por valores;30c7 preparada — 2026-12-09
+
+**46/47**.121974608243a5290774250880dbadc8 autorizada **STOPPED/DOC111_DOCUMENT_VALUES_INVALID** tras34SELECT, ceroHTTP/sesiones de aplicación/mutaciones; credenciales liberadas. No hay campo exacto identificado, segundo recorrido completo, comparación final de índices o postflight de negocio completo. Verificación local posterior conserva código/contadores/fuentes originales en su momento y DLL A, sin más consultas. **No repetir1219**, alterar su evidencia o consumir presupuesto remanente.
+
+Observador opcional de13booleanos en control DOC111 y contrato cerrado en CLI guardan sólo checks/fallos, sin valores;96 regresiones PASS. Nueva **30c7a09bf50c286c15e31ced37a6e345 PREPARED_NOT_AUTHORIZED**, sin consola/consulta real, LOCAL141/2/223,76/99/9678/19093 y11455/32858/717/1141, revisiones5491/6, DLL A4bf075d1...; máximo128SELECT/600s/ceroHTTP-login-mutaciones. --check PASS, fuentes/perfil/DLL ligados. Requiere concesión propia; primer fallo detiene. No corregir valores/listado, reconciliar19093, reanudar/guardar10213 ni atribuir123447 por este diagnóstico. [Corte29 y alcance](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/29-MetadatosDetenidosYDiagnosticoDeCampos.md). Lo siguiente es histórico.
+
 ## DOC133: metadatos seleccionados preparados sin ejecutar — 2026-12-09
 
 **46/47**.121974608243a5290774250880dbadc8 PREPARED_NOT_AUTHORIZED, sin claim/consola/consulta real. Sólo lectura SQL LOCAL141/2/223,76/99/9678/19093 y11455/32858/717/1141, revisiones5491/6, DLL A4bf075d1...; máximo128SELECT/600s/ceroHTTP-login-mutaciones. CLI `inspect-doc133-selected-metadata.cjs` reutiliza recolector privado/ODBC y controles DOC111, compara dos lecturas y liga fuentes/perfil/DLL. Overlays, cambios o límites detienen; no publicar filas/nombres/credenciales.
