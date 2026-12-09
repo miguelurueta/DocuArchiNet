@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:a776 relaciones coinciden; decisión causal pendiente — 2026-12-09
+
+**46/47**.a776fc620f636a4592c7829d719e1c6a autorizada **READ_COMPLETE_RELATIONS_MATCH**:12SELECT, ceroHTTP/login de aplicación/mutaciones, credenciales liberadas. Documento11455/inventario32858 presentes, enlaces a717/1141/141/2/223 e índice únicos coherentes;14 comprobaciones parciales true, cero fallos. No certifica catálogo completo/PDF/causalidad ni concede reconciliación. Se conserva marcador123447;20163 cerrado y10213 sin reprocesar. Verificación local posterior READ_EVIDENCE_VERIFIED sin más conexiones.
+
+Decisión solicitada: **A mantener D-06 estricto y preparar corrección del orden de reconciliación (recomendada/vigente)** o **B evaluar excepción operativa específica, todavía no aceptada**. La persistencia legacy cambia raíz INCIERTO→EXPEDIENTE_CONFIRMADO antes de consolidar; el evaluador causal no exige antecedente si recibe raíz ya desmarcada. No ejecutar ReconciliarRecurso como consulta o atajo. Puede completar nombre de listado y cambiar intento/archivo/raíz/lote. No hay nueva ventana de efectos, autorización de excepción/reanudación/guardado ni decisión registrada aún. [Corte24 y opciones concretas](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/24-RelacionesVerificadasYDecisionCausal.md). Lo siguiente es histórico.
+
 ## DOC133:19093 con invocación/retorno y referencias conocidas — 2026-12-09
 
 **46/47**.5140685499f131397ab56c5b92878a9e completada:11SELECT, ceroHTTP/login de aplicación/mutaciones, credenciales liberadas.76/99/9678/19093 en141/2/223, lote5491 pausado y archivo6 INCIERTO; resultado con documento11455/inventario32858. Diario123442–123446 registra reserva/preparación/**autorización de invocación/retorno observado**/RESULTADO_INCIERTO. observedPhase UNKNOWN no prueba ausencia de invocación. Sólo9678/19093 sigue pendiente. Marcador genérico123447 posterior al diario no acredita causalidad por proximidad. No cerrar sin invocación, repetir writer, reconciliar ni limpiar raíz por inferencia.20163 sigue cerrado.
