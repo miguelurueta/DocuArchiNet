@@ -14,13 +14,15 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public readonly ServicioRestauracionDocumentoImportacion Service;
         public readonly string Path;
         public bool Allowed=true,Capable=true,LostResponse,FailVerification,FailConsolidation,NoDifference;
-        public int Reads,Guards,Commits,FailAt,AttemptedWrites;public Action BeforeSave;public string Audit;
+        public int Reads,Guards,Commits,FailAt,AttemptedWrites;public Action BeforeSave;public Action<object> ChangeProtocol;public string Audit;
         public DateTime Now=new DateTime(2026,12,9,22,0,0,DateTimeKind.Utc);
         public Dictionary<string,string> Text=new Dictionary<string,string>();readonly Dictionary<string,string> tokens=new Dictionary<string,string>(),history=new Dictionary<string,string>();
         public LoteImportacionCarpetas Lot{get{return Source.Sql.State.Lot;}}
-        public RestorationFixture(bool caption=false){
-            Source=new RecoveryV2Fixture(true,true,caption?(Action<DocumentAdapterFixture>)ConfigurarNombreListadoDocumento:null);
-            var result=Source.Sql.Result();result.Estado="INCIERTO";Source.Sql.Step("RESULTADO",Source.Sql.Current(),result);Lot.ControlArchivos=new CabeceraControlArchivosImportacion();Lot.DetencionSolicitada=true;Source.Sql.State.File.ProcedenciaVerificada=true;Source.Sql.State.Root.Estado="INCIERTO";
+        public RestorationFixture(bool caption=false,bool uncertainObserved=false){
+            Source=new RecoveryV2Fixture(!uncertainObserved,true,caption?(Action<DocumentAdapterFixture>)ConfigurarNombreListadoDocumento:null);
+            var result=Source.Sql.Result();result.Estado="INCIERTO";
+            if(uncertainObserved){Source.Sql.Gate();Source.Sql.Step("OBSERVAR",V2("ConRetorno",Source.Sql.Current(),result));}
+            Source.Sql.Step("RESULTADO",Source.Sql.Current(),result);Lot.ControlArchivos=new CabeceraControlArchivosImportacion();Lot.DetencionSolicitada=true;Source.Sql.State.File.ProcedenciaVerificada=true;Source.Sql.State.Root.Estado="INCIERTO";
             Path=System.IO.Path.Combine(Source.Sql.Flow.Disk.Source.Stage.Receipt.Root,"stored-original.pdf");File.Copy(Source.Sql.Flow.Disk.Path,Path);
             Text["nombre_indice"]="corrupted\u00e2.pdf";Text["nombre"]=Source.Sql.State.File.NombreOriginal;Text["segundo_nombre"]=Source.Sql.State.File.ObjetivoNombreListado==null?Source.Sql.State.File.NombreOriginal:Source.Sql.State.File.ObjetivoNombreListado.Valor;
             var ctor=typeof(PerfilImportacionJson).Assembly.GetType("ServicioRestauracionDocumentoImportacion").GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single();var p=ctor.GetParameters();
@@ -36,14 +38,15 @@ public static partial class ImportacionCarpetasBehaviorTests {
         RevisionDocumentoImportacion Review(Dictionary<string,string> text){var expected=Source.Sql.State.File.NombreOriginal;return CompareDocumentFields(text.Select(p=>{var target=p.Key=="segundo_nombre"&&Source.Sql.State.File.ObjetivoNombreListado!=null?Source.Sql.State.File.ObjetivoNombreListado.Valor:expected;return new CampoRevisionDocumentoImportacion(p.Key,p.Key=="nombre"?"DOCUMENTO:NOMBRE_TECNICO":p.Key=="nombre_indice"?"DOCUMENTO:INCORPORACION":"DOCUMENTO:NOMBRE_LISTADO",NoDifference?target:p.Value,target);}).ToArray());}
         public object View(SqlV2State state=null){
             var protocol=Source.View(state);var o=Get(protocol,"Operacion");((LoteImportacionCarpetas)Get(o,"Lote")).ControlArchivos=new CabeceraControlArchivosImportacion();((ArchivoImportacionCarpetas)Get(o,"Archivo")).ProcedenciaVerificada=true;ContinuitySet(protocol,"CreacionVerificada",true);
+            if(ChangeProtocol!=null)ChangeProtocol(protocol);
             var control=new VistaReconciliacionImportacion{Lote=(LoteImportacionCarpetas)Get(o,"Lote"),Raiz=(RaizImportacionCarpetas)Get(o,"Raiz"),Archivo=(ArchivoImportacionCarpetas)Get(o,"Archivo"),Intento=(IntentoImportacionCarpetas)Get(o,"Intento"),Plan=Source.Plan};
             var view=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaRestauracionDocumentoImportacion"),true);var capacity=(CapacidadRevisionDocumentoImportacion)Activator.CreateInstance(typeof(CapacidadRevisionDocumentoImportacion),BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{Capable,Capable?"CAPACIDAD_DOCUMENTAL_VERIFICADA":"TRANSACCION_NO_DISPONIBLE",Capable?new string('a',64):null},CultureInfo.InvariantCulture);
             foreach(var pair in new Dictionary<string,object>{{"Control",control},{"Protocolo",protocol},{"Datos",Source.Sql.Flow.Disk.Source.Data},{"Revision",Review(Text)},{"Capacidad",capacity},{"RutaDocumento",Path}})ContinuitySet(view,pair.Key,pair.Value);return view;
         }
         object Open(object view){
             Guards++;var protocol=Get(view,"Protocolo");var o=Get(protocol,"Operacion");var lot=(LoteImportacionCarpetas)Get(o,"Lote");var file=(ArchivoImportacionCarpetas)Get(o,"Archivo");
-            var document=RecoveryRepo("ClasificarRetornoInciertoContinuidad",protocol);var store=new AlmacenStagingImportacion(Source.Sql.Flow.Disk.Source.Stage.Receipt.Root,Source.Sql.Flow.Disk.Source.Stage.Receipt.Limits,lot,file,10,200);
-            var exclusion=StagingV2(store,"AbrirExclusionRetorno",lot.Contexto,document);
+            var document=RecoveryRepo("ClasificarRetornoInciertoRestauracion",protocol);var store=new AlmacenStagingImportacion(Source.Sql.Flow.Disk.Source.Stage.Receipt.Root,Source.Sql.Flow.Disk.Source.Stage.Receipt.Limits,lot,file,10,200);
+            var exclusion=StagingV2(store,"AbrirExclusionRestauracion",lot.Contexto,document);
             var type=typeof(PerfilImportacionJson).Assembly.GetType("GuardiaRestauracionDocumentoImportacion");var ctor=type.GetConstructors(BindingFlags.Instance|BindingFlags.NonPublic).Single();var factory=ctor.GetParameters()[1].ParameterType;
             try{return ctor.Invoke(new object[]{exclusion,V2Callback(factory,a=>ExistingDocumentHelper("AbrirOriginalDocumental",Path,file.BytesRecibidos,file.ContenidoHash))});}catch(TargetInvocationException error){throw error.InnerException;}
         }
@@ -79,11 +82,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         run("lost_ack_and_replay_query_durable_result_without_opening_original_again",()=>{using(var f=new RestorationFixture()){
             var request=f.Request();f.LostResponse=true;bool lost=false;try{f.Service.Restaurar(request);}catch(IOException){lost=true;}var guards=f.Guards;var result=f.Service.ConsultarResultado(new ConsultarResultadoRestauracionSolicitud{loteId=request.loteId,claveOperacion=request.claveOperacion});Check(lost&&result.repeticion&&f.Commits==1&&f.Guards==guards,"DOC133 durable lookup repeats repair");Check(f.Service.Restaurar(request).repeticion&&f.Guards==guards,"DOC133 replay requires original or repeats repair");request.observacion="changed";Rejected("OPERACION_REUTILIZADA",()=>f.Service.Restaurar(request));
         }});
-        run("each_write_verification_and_consolidation_failure_rolls_back_all_changes",()=>{for(int point=1;point<=8;point++)using(var f=new RestorationFixture()){
+        run("each_write_verification_and_consolidation_failure_rolls_back_all_changes",()=>{foreach(var observed in new[]{false,true})for(int point=1;point<=8;point++)using(var f=new RestorationFixture(false,observed)){
             var request=f.Request();var before=f.Source.Sql.State.Snapshot();var text=f.Text["nombre_indice"];if(point<=6)f.FailAt=point;else if(point==7)f.FailVerification=true;else f.FailConsolidation=true;bool failed=false;try{f.Service.Restaurar(request);}catch(Exception e){if(e is IOException||e is PerfilImportacionException||e is InvalidOperationException)failed=true;else throw;}
             Check(failed&&f.Commits==0&&f.Text["nombre_indice"]==text&&f.Source.Sql.State.Snapshot()==before,"DOC133 repair partially committed at "+point);using(var released=new FileStream(f.Path,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){}
         }});
-        run("original_missing_changed_or_preview_transformation_never_grants_repair",()=>{foreach(var mode in new[]{0,1,2})using(var f=new RestorationFixture()){
+        run("original_missing_changed_or_preview_transformation_never_grants_repair",()=>{foreach(var observed in new[]{false,true})foreach(var mode in new[]{0,1,2})using(var f=new RestorationFixture(false,observed)){
             if(mode==0)File.Delete(f.Path);else if(mode==1)File.WriteAllBytes(f.Path,new byte[]{1,2,3,4,5});else{var bytes=File.ReadAllBytes(f.Path);bytes[bytes.Length-1]^=1;File.WriteAllBytes(f.Path,bytes);}var read=f.Service.Consultar(f.Query());Check(!read.puedeRestaurar&&read.observacion==null&&f.Commits==0,"DOC133 invalid original grants restoration");
         }});
         run("live_stream_compatible_with_writing_is_not_an_integrity_lease",()=>{using(var f=new RestorationFixture())using(var held=new FileStream(f.Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
@@ -125,6 +128,32 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Func<System.Web.HttpContext,string,object,DiagnosticoOperacionImportacion.Captura> capture=(h,o,s)=>{captures++;throw new Exception("Unexpected persistent capture");};var endpoint=(WebServiceImportacionCarpetas)ctor.Invoke(new object[]{resource.Adapter,(Func<LimitesImportacionCarpetas>)(()=>RequestLimits()),null,null,null,null,capture});typeof(WebServiceImportacionCarpetas).GetProperty("RestauracionDocumentoOperativa",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(endpoint,new Func<System.Web.HttpContext,string,ServicioRestauracionDocumentoImportacion>((h,a)=>f.Service),null);
             Func<string,bool,RespuestaPerfilImportacion> call=(body,csrf)=>{var worker=new ImportRequest{Body=System.Text.Encoding.UTF8.GetBytes(body)};var http=SessionFixture(worker:worker);worker.Token=ImportacionCarpetasRequestGuard.Emitir(http,RequestContext());if(!csrf)worker.Token=null;System.Web.HttpContext.Current=http;return operation=="QUERY"?endpoint.ConsultarRestauracionDocumento(new ConsultarRestauracionDocumentoSolicitud()):operation=="CONTROL"?endpoint.RestaurarMetadatosDocumento(new RestaurarMetadatosDocumentoSolicitud()):endpoint.ConsultarResultadoRestauracion(new ConsultarResultadoRestauracionSolicitud());};
             try{var body="{\"solicitud\":"+PerfilImportacionJson.Escribir(f.Query())+"}";Check(call(body,true).ok&&captures==0&&f.Commits==0,"DOC133 ASMX query mutates");var reads=f.Reads;Check(!call(body,false).ok&&f.Reads==reads,"DOC133 CSRF reached restoration");Check(!call(body.Replace("\"loteId\":","\"ruta\":\"forged\",\"loteId\":"),true).ok&&f.Reads==reads,"DOC133 ASMX accepts path");var request=f.Request();operation="CONTROL";Check(call("{\"solicitud\":"+PerfilImportacionJson.Escribir(request)+"}",true).ok&&f.Commits==1&&captures==0,"DOC133 ASMX repair rejected or writes diagnostics");operation="HISTORY";Check(call("{\"solicitud\":"+PerfilImportacionJson.Escribir(new ConsultarResultadoRestauracionSolicitud{loteId=request.loteId,claveOperacion=request.claveOperacion})+"}",true).ok&&f.Commits==1&&captures==0,"DOC133 ASMX history repeats effect");}finally{System.Web.HttpContext.Current=prior;}
+        }});
+        run("restoration_rejections_identify_the_failed_guard_without_changing_legacy_continuity",()=>{
+            var cases=new Dictionary<string,Action<object>> {
+                {"RETORNO_CONTROL_NO_ACREDITADO",v=>((LoteImportacionCarpetas)Get(Get(v,"Operacion"),"Lote")).ControlArchivos=null},
+                {"RETORNO_INTENTO_NO_ACREDITADO",v=>((IntentoImportacionCarpetas)Get(Get(v,"Operacion"),"Intento")).TokenReclamacion=""},
+                {"RETORNO_RECEPCION_NO_ACREDITADA",v=>((ArchivoImportacionCarpetas)Get(Get(v,"Operacion"),"Archivo")).BytesRecibidos="5"},
+                {"RETORNO_RESULTADO_NO_COINCIDE",v=>ContinuitySet(Get(v,"Operacion"),"Evidencia","{}")},
+                {"RETORNO_DIARIO_NO_ACREDITADO",v=>((DataTable)Get(Get(v,"Operacion"),"Diario")).Rows[4]["codigo"]="ALTERED"}
+            };
+            foreach(var pair in cases)using(var f=new RestorationFixture()){
+                f.ChangeProtocol=pair.Value;var before=f.Source.Sql.State.Snapshot();
+                Rejected(pair.Key,()=>f.Service.Consultar(f.Query()));
+                Rejected("CONFLICTO_REVISION",()=>RecoveryRepo("ClasificarRetornoInciertoContinuidad",Get(f.View(),"Protocolo")));
+                Check(f.Guards==0&&f.Commits==0&&f.Source.Sql.State.Snapshot()==before,"DOC133 rejected restoration altered state or opened physical original");
+            }
+        });
+        run("uncertain_observed_return_with_matching_ids_repairs_existing_document_without_confirming_the_return",()=>{using(var f=new RestorationFixture(false,true)){
+            var protocol=Get(f.View(),"Protocolo");var before=(DataTable)Get(Get(protocol,"Operacion"),"Diario");
+            var observed=before.Rows.Cast<DataRow>().Single(r=>(string)r["accion"]=="OBSERVAR_RETORNO_DOCUMENTAL")["detalle_doc"].ToString();Check((string)JObject.Parse(observed)["Retorno"]["Estado"]=="INCIERTO","DOC133 fixture does not reproduce uncertain observed return");
+            Rejected("CONFLICTO_REVISION",()=>RecoveryRepo("ClasificarRetornoInciertoContinuidad",protocol));
+            var result=f.Service.Restaurar(f.Request());Check(result.verificado&&f.Commits==1&&result.documentoId=="90"&&result.inventarioId=="100","DOC133 uncertain observed return cannot repair exact existing identity");
+            Check(f.Source.Sql.State.Journal.Rows.Cast<DataRow>().Single(r=>(string)r["accion"]=="OBSERVAR_RETORNO_DOCUMENTAL")["detalle_doc"].ToString()==observed,"DOC133 repair rewrote historical return");
+        }});
+        run("uncertain_observed_return_without_exact_document_and_inventory_never_grants_repair",()=>{foreach(var reference in new string[]{null,"999"})using(var f=new RestorationFixture(false,true)){
+            f.ChangeProtocol=v=>{var o=Get(v,"Operacion");var journal=(DataTable)Get(o,"Diario");var row=journal.Rows.Cast<DataRow>().Single(r=>(string)r["accion"]=="OBSERVAR_RETORNO_DOCUMENTAL");var doc=V2("Leer",row["detalle_doc"]);ContinuitySet(Get(doc,"Retorno"),"DocumentoId",reference);row["detalle_doc"]=V2("Escribir",doc);};
+            Rejected("RETORNO_DOCUMENTO_NO_COINCIDE",()=>f.Service.Consultar(f.Query()));Check(f.Guards==0&&f.Commits==0,"DOC133 uncertain return with missing/different ID grants physical guard or writes");
         }});
         Console.WriteLine("DOC-133 restoration cases: "+count+" passed; real NTFS originals and native repair/reconciliation with transaction/catalog doubles; no real SQL/HTTP/writer");
     }

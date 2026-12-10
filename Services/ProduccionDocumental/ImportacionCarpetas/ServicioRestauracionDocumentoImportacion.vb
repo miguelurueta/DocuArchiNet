@@ -37,7 +37,7 @@ Public NotInheritable Class ServicioRestauracionDocumentoImportacion
         _autorizar(contexto, v.Control.Lote.Snapshot.Configuracion)
         If v.Control.Archivo Is Nothing OrElse v.Control.Intento.Fase <> "ALMACENAR" OrElse Not CoordinadorImportacionCarpetas.PuedeReconciliar(v.Control) Then Throw RestauracionDocumentoImportacion.Fallo("OPERACION_NO_PERMITIDA")
         If v.Control.Lote.Revision <> s.revisionEsperada Then Throw RestauracionDocumentoImportacion.Fallo("CONFLICTO_REVISION")
-        MySqlImportacionCarpetasRepository.ClasificarRetornoInciertoContinuidad(v.Protocolo)
+        MySqlImportacionCarpetasRepository.ClasificarRetornoInciertoRestauracion(v.Protocolo)
         RestauracionDocumentoImportacion.ValidarVinculo(v)
         Return v
     End Function

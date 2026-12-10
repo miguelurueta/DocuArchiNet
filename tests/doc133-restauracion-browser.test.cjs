@@ -10,6 +10,7 @@ async function setup(p,outcome='success',longList=false){
   XMLHttpRequest.prototype.send=function(body){const r=JSON.parse(body).solicitud,op=this.operation;
    if(['ConsultarRevisionDocumento','ConsultarRestauracionDocumento','RestaurarMetadatosDocumento','ConsultarResultadoRestauracion'].includes(op)){
     calls.push({operation:op,request:r});let d;const diff=[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'<img src=x onerror="window.restorationXss=true">â.pdf',esperado:'a—b.pdf'}];
+    if(op==='ConsultarRestauracionDocumento'&&['conflict','diary'].includes(restorationMode)){this.status=409;this.responseText=JSON.stringify({ok:false,codigo:restorationMode==='conflict'?'CONFLICTO_REVISION':'RETORNO_DIARIO_NO_ACREDITADO',mensaje:'Raw server message must not be rendered',incidencias:[],datos:null});queueMicrotask(()=>this.onload());return;}
     if(op==='ConsultarRevisionDocumento')d={loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',revisionLote:restorationRevision,revisionRaiz:4,revisionArchivo:6,completa:true,coincide:false,codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',capacidadMetadatos:true,motivoCapacidad:'CAPACIDAD_DOCUMENTAL_VERIFICADA',diferencias:diff,observacion:'opaque-review',caducaUtc:new Date(Date.now()+300000).toISOString()};
     if(op==='ConsultarRestauracionDocumento')d={loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',documentoId:'90',inventarioId:'100',revisionLote:restorationRevision,revisionArchivo:6,puedeRestaurar:restorationMode!=='unavailable',motivo:restorationMode==='unavailable'?'ORIGINAL_DOCUMENTAL_NO_ACREDITADO':null,diferencias:diff,observacion:restorationMode==='unavailable'?null:'opaque-restoration',caducaUtc:restorationMode==='unavailable'?null:new Date(restorationMode==='expired'?0:Date.now()+300000).toISOString()};
     if(op==='RestaurarMetadatosDocumento'){
@@ -29,7 +30,7 @@ async function setup(p,outcome='success',longList=false){
     };
    }send.call(this,body);
   };
- },{outcome,longList});await consult(p,'76');await control(p,'revisar-documento').click();await control(p,'revisar-restauracion').waitFor();await control(p,'revisar-restauracion').click();try{await p.locator('.doc133-document-restoration').waitFor();}catch(e){throw Error(JSON.stringify(await p.evaluate(()=>({calls,text:document.querySelector('.doc111-dialog').textContent}))));}
+ },{outcome,longList});await consult(p,'76');await control(p,'revisar-documento').click();await control(p,'revisar-restauracion').waitFor();await control(p,'revisar-restauracion').click();if(['conflict','diary'].includes(outcome)){await message(p,'La comprobación fue rechazada.');return;}try{await p.locator('.doc133-document-restoration').waitFor();}catch(e){throw Error(JSON.stringify(await p.evaluate(()=>({calls,text:document.querySelector('.doc111-dialog').textContent}))));}
 }
 async function message(p,text){await p.waitForFunction(t=>document.querySelector('.doc111-dialog')?.textContent.includes(t),text);}
 test('DOC133 restoration UI: exact escaped differences and cancelling never writes',()=>fixture(async p=>{
@@ -54,4 +55,11 @@ test('DOC133 restoration UI: the confirmation stays visible above long lists and
  const placement=await p.evaluate(()=>{const panel=document.querySelector('.doc133-document-restoration'),heading=panel.querySelector('h4'),button=panel.querySelector('[data-doc111-action="restaurar-documento"]'),viewport=document.querySelector('.doc111-scroll').getBoundingClientRect(),h=heading.getBoundingClientRect(),b=button.getBoundingClientRect();return {focused:document.activeElement===heading,headingVisible:h.top>=viewport.top&&h.bottom<=viewport.bottom,buttonVisible:b.top>=viewport.top&&b.bottom<=viewport.bottom,beforeReview:!!(panel.compareDocumentPosition(document.querySelector('.doc133-document-review'))&Node.DOCUMENT_POSITION_FOLLOWING)};});
  assert.deepEqual(placement,{focused:true,headingVisible:true,buttonVisible:true,beforeReview:true});
  await control(p,'cerrar-restauracion').click();assert.equal(await p.locator('.doc133-document-restoration').count(),0);assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.doc133-document-review h4')),true);assert.deepEqual(await effects(p),[]);
+}));
+for(const mode of ['conflict','diary'])test('DOC133 restoration UI: '+mode+' explains rejection and prevents repeating an invalid capability',()=>fixture(async p=>{
+ await setup(p,mode);const text=await p.locator('.doc111-dialog').textContent();assert.equal(text.includes('Raw server message'),false);
+ assert.match(text,mode==='conflict'?/La revisión o el estado consultado cambió/:/El diario no acredita una única secuencia V2 completa/);
+ assert.equal(await control(p,'revisar-restauracion').isDisabled(),true);assert.equal(await p.locator('.doc133-document-restoration').count(),0);
+ await p.evaluate(()=>document.querySelector('[data-doc111-action="revisar-restauracion"]').click());assert.equal(await p.evaluate(()=>calls.filter(c=>c.operation==='ConsultarRestauracionDocumento').length),1);assert.deepEqual(await effects(p),[]);
+ await control(p,'consultar').click();await control(p,'revisar-documento').waitFor();await control(p,'revisar-documento').click();await control(p,'revisar-restauracion').waitFor();assert.equal(await control(p,'revisar-restauracion').isEnabled(),true);assert.deepEqual(await effects(p),[]);
 }));

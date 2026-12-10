@@ -12,6 +12,11 @@ function fixture(data,options={}){
 
 function documentReview(){return {loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',revisionLote:10,revisionRaiz:4,revisionArchivo:6,completa:true,coincide:false,codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',capacidadMetadatos:true,motivoCapacidad:'CAPACIDAD_DOCUMENTAL_VERIFICADA',diferencias:[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'aâb.pdf',esperado:'a—b.pdf'}],observacion:'opaque-observation',caducaUtc:'2026-12-09T20:05:00.0000000Z'};}
 const reviewRequest=()=>({loteId:'76',intentoId:'19093',revisionEsperada:10});
+test('DOC133 restoration diagnostics distinguish historical rejection from a changed current revision',()=>{
+ const api=factory({}),historical=api.describirError({codigo:'RETORNO_DIARIO_NO_ACREDITADO',mensaje:'private SQL must never appear'},{loteId:'76'});
+ assert.match(historical,/diario no acredita una única secuencia V2 completa/);assert.equal(historical.includes('La revisión o el estado consultado cambió'),false);assert.equal(historical.includes('private SQL'),false);
+ const revision=api.describirError({codigo:'CONFLICTO_REVISION'},{loteId:'76'});assert.match(revision,/La revisión o el estado consultado cambió/);
+});
 const restorationQuery=()=>({loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',documentoId:'90',inventarioId:'100',revisionLote:10,revisionArchivo:6,puedeRestaurar:true,motivo:null,diferencias:[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'aâb.pdf',esperado:'a—b.pdf'}],observacion:'opaque-restoration',caducaUtc:'2099-01-01T00:00:00Z'});
 const restorationMutation=()=>({...reviewRequest(),observacion:'opaque-restoration',claveOperacion:'d'.repeat(32)});
 const restorationResult=()=>({loteId:'76',archivoId:'9678',intentoId:'19093',documentoId:'90',inventarioId:'100',revisionLote:11,revisionArchivo:7,claveOperacion:'d'.repeat(32),repeticion:false,verificado:true});

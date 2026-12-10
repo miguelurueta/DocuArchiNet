@@ -21,7 +21,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim intento = LeerTablaConsulta(cn, tx, "SELECT intento_id FROM ra_integracion_intento WHERE lote_id=@lote AND raiz_id=@raiz AND archivo_id=@archivo AND intento_id=@intento LIMIT 2 FOR UPDATE", New Object() {"@lote", IdOperacion(loteId), "@raiz", IdOperacion(control.Raiz.RaizId), "@archivo", IdOperacion(control.Archivo.ArchivoId), "@intento", IdOperacion(intentoId)})
         If intento.Rows.Count <> 1 Then Throw ConflictoOperacion()
         Dim protocolo = CargarRecuperacionDocumentoV2(cn, tx, contexto, loteId, intentoId)
-        ClasificarRetornoInciertoContinuidad(protocolo)
+        ClasificarRetornoInciertoRestauracion(protocolo)
         Dim v As New VistaRestauracionDocumentoImportacion With {.Control = control, .Protocolo = protocolo}
         Dim consultar As Func(Of String, String, Object(), DataTable) = Function(cadena, sql, p)
                                                                          If cadena <> conexionRA AndAlso cadena <> conexionDA Then Throw AccesoDenegado()
@@ -41,11 +41,12 @@ Public Partial Class MySqlImportacionCarpetasRepository
         'Inventario → gabinete → índice. No se recupera una ruta del visor,
         'de un nombre coincidente, de HTTP o de una carpeta temporal.
         Dim fisico = LeerTablaConsulta(cn, tx, "SELECT RUTA_ARCHIVO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@gabineteNombre LIMIT 2 FOR UPDATE", ids)
-        If fisico.Rows.Count <> 1 OrElse Not fisico.Columns.Contains("RUTA_ARCHIVO") Then Throw ConflictoOperacion()
+        If fisico.Rows.Count <> 1 OrElse Not fisico.Columns.Contains("RUTA_ARCHIVO") Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INVENTARIO_NO_UNICO")
         v.RutaDocumento = If(fisico.Rows(0).IsNull("RUTA_ARCHIVO"), Nothing, CStr(fisico.Rows(0)("RUTA_ARCHIVO")))
         Dim gabinete = LeerTablaConsulta(cn, tx, "SELECT ID FROM `" & v.Datos.GabineteNombre & "` WHERE ID=@documento AND ID_INVENTARIO_DOCUMENTAL=@inventario AND ID_EXPEDIENTE=@expediente AND ID_USUARIO_GESTION=@usuario LIMIT 2 FOR UPDATE", ids)
         Dim indice = LeerTablaConsulta(cn, tx, "SELECT registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL FROM ra_cert_indice_expediente WHERE registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND expediente_archivo_ID_EXPEDIENTE=@expediente LIMIT 2 FOR UPDATE", ids)
-        If gabinete.Rows.Count <> 1 OrElse indice.Rows.Count <> 1 Then Throw ConflictoOperacion()
+        If gabinete.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_GABINETE_NO_UNICO")
+        If indice.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INDICE_NO_UNICO")
         v.Revision = catalogos.RevisarAlmacenamiento(comando, v.Datos, r)
         v.Capacidad = catalogos.ConsultarCapacidadRevision(comando, v.Datos, v.Revision)
         Return v
@@ -96,7 +97,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Friend Shared Function PersistirRestauracionDocumento(esperada As VistaRestauracionDocumentoImportacion, actual As VistaRestauracionDocumentoImportacion, s As RestaurarMetadatosDocumentoSolicitud, hash As String, guarda As IGuardiaRestauracionDocumentoImportacion, instante As DateTime, ejecutar As Func(Of String, Object(), Integer), verificar As Func(Of RevisionDocumentoImportacion), confirmar As Action(Of ResultadoEfectoImportacion), consolidar As Action, reautorizar As Action) As RestauracionDocumentoOperacionResultado
         RestauracionDocumentoImportacion.ValidarSolicitud(s)
         If esperada Is Nothing OrElse actual Is Nothing OrElse guarda Is Nothing OrElse ejecutar Is Nothing OrElse verificar Is Nothing OrElse confirmar Is Nothing OrElse consolidar Is Nothing OrElse reautorizar Is Nothing OrElse Not ContinuidadSeguraImportacion.ClaveValida(s.claveOperacion) OrElse RestauracionDocumentoImportacion.Motivo(actual) IsNot Nothing OrElse actual.Control.Lote.LoteId <> s.loteId OrElse actual.Control.Intento.IntentoId <> s.intentoId OrElse actual.Control.Lote.Revision <> s.revisionEsperada OrElse RestauracionDocumentoImportacion.Huella(esperada) <> RestauracionDocumentoImportacion.Huella(actual) Then Throw ConflictoOperacion()
-        ClasificarRetornoInciertoContinuidad(actual.Protocolo)
+        ClasificarRetornoInciertoRestauracion(actual.Protocolo)
         RestauracionDocumentoImportacion.ValidarVinculo(actual)
         RestauracionDocumentoImportacion.Comando(actual).ValidarDatos(actual.Datos)
         guarda.Validar() : reautorizar()

@@ -25,9 +25,9 @@ Public NotInheritable Class ComposicionRestauracionDocumentoImportacion
             Function(c, lote, clave, hash) repo.HistorialRestauracionDocumento(c, lote, clave, hash, Sub(cfg) autorizar(c, cfg)),
             Function(v)
                 origen()
-                Dim d = MySqlImportacionCarpetasRepository.ClasificarRetornoInciertoContinuidad(v.Protocolo), o = v.Protocolo.Operacion
+                Dim d = MySqlImportacionCarpetasRepository.ClasificarRetornoInciertoRestauracion(v.Protocolo), o = v.Protocolo.Operacion
                 Dim almacen As New AlmacenStagingImportacion(raiz, limites, o.Lote, o.Archivo)
-                Return New GuardiaRestauracionDocumentoImportacion(almacen.AbrirExclusionRetorno(o.Lote.Contexto, d), Function() AlmacenStagingImportacion.AbrirOriginalDocumental(v.RutaDocumento, o.Archivo.BytesRecibidos, o.Archivo.ContenidoHash))
+                Return New GuardiaRestauracionDocumentoImportacion(almacen.AbrirExclusionRestauracion(o.Lote.Contexto, d), Function() AlmacenStagingImportacion.AbrirOriginalDocumental(v.RutaDocumento, o.Archivo.BytesRecibidos, o.Archivo.ContenidoHash))
             End Function,
             Function(c, v, s, hash, guarda, reautorizar) repo.GuardarRestauracionDocumento(c, v, s, hash, guarda, reautorizar, da),
             Function(texto) Convert.ToBase64String(MachineKey.Protect(Encoding.UTF8.GetBytes(texto), "DOC133_RESTAURACION_DOCUMENTO_V1")),

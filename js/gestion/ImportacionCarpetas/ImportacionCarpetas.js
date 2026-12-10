@@ -521,6 +521,7 @@
             session.model.restauracionDocumento = null;
             session.model.revisionDocumentoFoco = false;
             session.model.restauracionDocumentoFoco = false;
+            session.model.revisionDocumentoBloqueada = false;
             session.model.restauracionPendiente = host.doc133RestauracionPendiente&&host.doc133RestauracionPendiente.loteId===session.model.loteId?host.doc133RestauracionPendiente:null;
             session.model.continuidadSegura = null;
             session.model.continuidadPendiente = host.doc133ContinuidadPendiente&&host.doc133ContinuidadPendiente.loteId===session.model.loteId?host.doc133ContinuidadPendiente:null;
@@ -1002,10 +1003,13 @@
             if(name==='cerrar-restauracion'){model.restauracionDocumento=null;model.restauracionDocumentoFoco=false;model.revisionDocumentoFoco=!!model.revisionDocumento;refresh(session);return;}
             if(name==='revisar-restauracion'){
                 var reviewForRestore=model.revisionDocumento;
-                if(!reviewForRestore||!model.estado||model.mutacionIncierta||!reviewForRestore.completa||!reviewForRestore.capacidadMetadatos||reviewForRestore.coincide||reviewForRestore.revisionLote!==model.estado.revision){return;}
+                if(!reviewForRestore||!model.estado||model.mutacionIncierta||model.revisionDocumentoBloqueada||!reviewForRestore.completa||!reviewForRestore.capacidadMetadatos||reviewForRestore.coincide||reviewForRestore.revisionLote!==model.estado.revision){return;}
                 run(session,function(){return session.api.invocar('ConsultarRestauracionDocumento',{loteId:model.loteId,intentoId:reviewForRestore.intentoId,revisionEsperada:model.estado.revision}).then(function(result){
                     if(active!==session){return;}if(result.archivoId!==reviewForRestore.archivoId||result.raizId!==reviewForRestore.raizId||result.revisionArchivo!==reviewForRestore.revisionArchivo){throw new Error('RESPUESTA_INVALIDA');}
                     model.restauracionDocumento=result;model.restauracionDocumentoFoco=true;model.mensaje=result.puedeRestaurar?'El original y las diferencias están acreditados. Revisa los valores antes de confirmar.':'El documento no cumple las condiciones de restauración. No se modificaron sus metadatos.';
+                }).catch(function(error){
+                    if(active===session&&error&&(error.codigo==='CONFLICTO_REVISION'||/^(RETORNO_|RESTAURACION_)/.test(error.codigo||''))){model.revisionDocumentoBloqueada=true;model.restauracionDocumento=null;model.revisionDocumentoFoco=true;}
+                    throw error;
                 });});return;
             }
             if(name==='restaurar-documento'){
@@ -1029,7 +1033,7 @@
             if(name==="revisar-documento"){
                 var reviewRow=model.resultados&&value&&model.resultados.elementos.filter(function(r){return r.recursoId===value;})[0];
                 if(!reviewRow||!model.estado||model.estado.accionesPermitidas.indexOf("CONSULTAR_REVISION_DOCUMENTAL")===-1||reviewRow.estado!=="INCIERTO"||!validId(reviewRow.intentoActivoId)){return;}
-                model.revisionDocumento=null;model.restauracionDocumento=null;model.revisionDocumentoFoco=false;model.restauracionDocumentoFoco=false;model.faseSolicitud="CONSULTA";
+                model.revisionDocumento=null;model.restauracionDocumento=null;model.revisionDocumentoFoco=false;model.restauracionDocumentoFoco=false;model.revisionDocumentoBloqueada=false;model.faseSolicitud="CONSULTA";
                 run(session,function(){return session.api.invocar("ConsultarRevisionDocumento",{loteId:model.loteId,intentoId:reviewRow.intentoActivoId,revisionEsperada:model.estado.revision}).then(function(result){
                     if(active!==session){return;}
                     if(result.archivoId!==reviewRow.recursoId||result.raizId!==reviewRow.raizId||result.revisionArchivo!==reviewRow.revision){throw new Error("RESPUESTA_INVALIDA");}

@@ -381,6 +381,16 @@ El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.
 - **WHEN** finaliza la comprobación de reparación desde la revisión documental
 - **THEN** SHALL mostrar y enfocar el panel de valores/eligibilidad antes de la revisión y las listas; cerrar la comprobación SHALL devolver el foco a la revisión sin solicitar una escritura
 
+#### Scenario: RQ-15 Retorno incierto con referencias acreditables
+
+- **WHEN** el diario V2 contiene un retorno observado INCIERTO con documento e inventario positivos idénticos al resultado del intento y se satisfacen las comprobaciones documentales, de origen, bytes, exclusión física y transacción
+- **THEN** SHALL permitir comprobar y solicitar la restauración del documento existente sin exigir que el retorno histórico ya fuera CONFIRMADO, sin modificar ese retorno ni autorizar almacenamiento o continuidad automáticamente
+
+#### Scenario: RQ-15 Rechazo distinguible y capacidad invalidada
+
+- **WHEN** la comprobación rechaza diario, identidad, recepción o contexto, o detecta una revisión actual diferente
+- **THEN** SHALL distinguir esas causas con códigos públicos cerrados y exigir actualizar/revisar antes de repetir la comprobación; referencias ausentes o distintas y AUTORIZADO sin retorno SHALL conservar su rechazo
+
 ### Requirement: RQ-16 Corrección previa al guardado tras cierre PREPARADO
 
 El sistema SHALL satisfacer D-16 reutilizando el editor conjunto.
