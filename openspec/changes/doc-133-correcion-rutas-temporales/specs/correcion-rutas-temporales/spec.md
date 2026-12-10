@@ -333,6 +333,11 @@ El sistema SHALL satisfacer D-13 sin modificar datos mediante la consulta.
 - **WHEN** la UI presenta actual/esperado
 - **THEN** SHALL comprobar propietario/contexto/permiso, renderizar texto seguro y no exponer SQL, rutas, tokens o conexiones; logs y evidencias públicas SHALL conservar sólo códigos/huellas
 
+#### Scenario: RQ-13 Resultado visible con listas largas
+
+- **WHEN** finaliza la revisión documental desde una fila de una lista larga
+- **THEN** SHALL mostrar su panel antes de las listas y enfocar su título una sola vez, dejando accesible la comprobación de reparación sin buscar el resultado al final de la página
+
 ### Requirement: RQ-14 Continuidad de pendientes independientes
 
 El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.
@@ -370,6 +375,11 @@ El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.
 
 - **WHEN** falta/cambia el PDF original, motor/origen no permite atomicidad, la observación caduca, hay una fila ambigua o cambia el valor anterior
 - **THEN** SHALL denegar la operación sin efectos; una repetición/acuse perdido SHALL consultar el resultado durable sin duplicar reparación o documento
+
+#### Scenario: RQ-15 Comprobación visible antes de decidir
+
+- **WHEN** finaliza la comprobación de reparación desde la revisión documental
+- **THEN** SHALL mostrar y enfocar el panel de valores/eligibilidad antes de la revisión y las listas; cerrar la comprobación SHALL devolver el foco a la revisión sin solicitar una escritura
 
 ### Requirement: RQ-16 Corrección previa al guardado tras cierre PREPARADO
 

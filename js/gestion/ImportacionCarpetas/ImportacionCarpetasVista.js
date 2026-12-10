@@ -611,7 +611,7 @@
                     var revisionLabels={nombre:"Nombre técnico en el gabinete",nombre_indice:"Nombre del archivo en el índice del expediente",segundo_nombre:"Nombre del listado documental",documento:"Referencia del documento",inventario:"Inventario del gabinete",expediente:"Expediente del gabinete",usuario:"Usuario del gabinete",gabinete:"Gabinete",documento_inventario:"Documento del inventario",expediente_inventario:"Expediente del inventario",empresa:"Empresa del inventario",usuario_inventario:"Usuario del inventario",gabinete_nombre:"Gabinete del inventario",tipologia:"Tipo documental",clase:"Clase de documento",expediente_indice:"Expediente del índice",inventario_indice:"Inventario del índice",tipo_archivo:"Formato del gabinete",formato_inventario:"Formato del inventario",formato_indice:"Formato del índice"};
                     if(revision.diferencias.length){panel.appendChild(table(["Campo","Valor actual","Valor esperado"],revision.diferencias.map(function(c){return [revisionLabels[c.clave]||"Índice del gabinete "+c.campo.split(":")[1],privateText(c.actual),privateText(c.esperado)];}),true));}
                     if(revision.completa&&revision.capacidadMetadatos&&!revision.coincide){panel.appendChild(button('Comprobar reparación','revisar-restauracion',null,ocupado(model)||!!model.mutacionIncierta));}
-                    add(panel,node("p","Esta revisión no modifica el documento. La reparación requiere verificar su identidad y las condiciones del servidor."),button("Cerrar revisión","cerrar-revision-documento",null,false));content.appendChild(panel);
+                    add(panel,node("p","Esta revisión no modifica el documento. La reparación requiere verificar su identidad y las condiciones del servidor."),button("Cerrar revisión","cerrar-revision-documento",null,false));content.insertBefore(panel,content.querySelector('.resource-section'));
                 }
                 if(model.restauracionPendiente){content.appendChild(button('Consultar resultado de restauración','consultar-resultado-restauracion',null,ocupado(model)));}
                 if(model.restauracionDocumento){
@@ -619,7 +619,7 @@
                     add(restorationPanel,node('h4','Restaurar el documento existente '+restoration.documentoId),node('p',restoration.puedeRestaurar?'Se conservarán el PDF y sus referencias. Sólo cambiarán los textos diferentes mostrados.':'No se acreditaron las condiciones para restaurar este documento. Actualiza la revisión; sus metadatos se conservan.'));
                     restorationPanel.appendChild(table(['Campo','Valor actual','Valor esperado'],restoration.diferencias.map(function(c){return [{nombre:'Nombre técnico del gabinete',nombre_indice:'Nombre del archivo en el índice del expediente',segundo_nombre:'Nombre del listado documental'}[c.clave]||c.campo,privateText(c.actual),privateText(c.esperado)];}),true));
                     if(restoration.puedeRestaurar){restorationPanel.appendChild(button('Restaurar y verificar','restaurar-documento',null,ocupado(model)||!!model.mutacionIncierta||Date.parse(restoration.caducaUtc)<=Date.now()));}
-                    restorationPanel.appendChild(button('Cerrar comprobación','cerrar-restauracion',null,ocupado(model)));content.appendChild(restorationPanel);
+                    restorationPanel.appendChild(button('Cerrar comprobación','cerrar-restauracion',null,ocupado(model)));content.insertBefore(restorationPanel,content.querySelector('.doc133-document-review, .resource-section'));
                 }
             }
             Array.prototype.forEach.call(footer.querySelectorAll("button"), function (b) { if (["preparar", "continuar-preparacion", "confirmar", "confirmar-importar"].indexOf(b.getAttribute("data-doc111-action")) !== -1) { b.className = "primary doc111-primary"; } });
@@ -658,6 +658,10 @@
                     historyTarget.focus({preventScroll:true});historyTarget.scrollIntoView({block:historyPending?'center':'start'});
                     if(!historyPending){model.historialDiagnostico.focus=false;}
                 }
+            }
+            if(!ocupado(model)&&!queryModal.open&&!closeModal.open&&(model.restauracionDocumentoFoco||model.revisionDocumentoFoco)){
+                var documentHeading=content.querySelector(model.restauracionDocumentoFoco?'.doc133-document-restoration h4':'.doc133-document-review h4');
+                if(documentHeading){documentHeading.tabIndex=-1;documentHeading.focus({preventScroll:true});documentHeading.parentNode.scrollIntoView({block:'start',inline:'nearest'});scroll.scrollTop=Math.max(0,scroll.scrollTop-12);model.restauracionDocumentoFoco=false;model.revisionDocumentoFoco=false;}
             }
         }
         return {render:render, confirmarCierre:confirmarCierre, picker:picker, reselector:reselector, reselectorCarpeta:reselectorCarpeta, enfocar:function () { dialog.focus(); }, destruir:function () { resolverCierre(false,true); dialog.removeEventListener("click", click); dialog.removeEventListener("change", change); dialog.removeEventListener("input", change); dialog.removeEventListener("keydown", key); if (queryModal.open) { queryModal.close(); } if(decisionModal.open){decisionModal.close();} overlay.remove(); doc.body.style.overflow = previousOverflow; if (previousFocus && previousFocus.isConnected) { previousFocus.focus(); } }};
