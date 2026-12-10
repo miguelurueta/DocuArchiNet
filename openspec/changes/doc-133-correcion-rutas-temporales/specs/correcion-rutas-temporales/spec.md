@@ -391,6 +391,11 @@ El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.
 - **WHEN** la comprobación rechaza diario, identidad, recepción o contexto, o detecta una revisión actual diferente
 - **THEN** SHALL distinguir esas causas con códigos públicos cerrados y exigir actualizar/revisar antes de repetir la comprobación; referencias ausentes o distintas y AUTORIZADO sin retorno SHALL conservar su rechazo
 
+#### Scenario: RQ-15 Ruta histórica del índice no utilizable
+
+- **WHEN** ruta_documento del índice no es canónica y el documento tiene una ubicación nativa inequívoca por raíz activa de gabinete, DISC/IDEX, formato e ID autorizado
+- **THEN** SHALL usar esa ubicación nativa bajo los mismos locks para comprobar el PDF y su identidad/bytes, conservar la ruta histórica y denegar ante ambigüedad o metadatos físicos inválidos; SHALL probar el cargador SQL contra el contrato de columnas nativo
+
 ### Requirement: RQ-16 Corrección previa al guardado tras cierre PREPARADO
 
 El sistema SHALL satisfacer D-16 reutilizando el editor conjunto.

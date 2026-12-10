@@ -4,9 +4,28 @@ Imports System
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.IO
+Imports System.Text.RegularExpressions
 Imports Microsoft.Win32.SafeHandles
 
 Public NotInheritable Partial Class AlmacenStagingImportacion
+    'Convención de Solicita_ruta_documento_gabinete: raíz activa + gabinete/disco,
+    'carpeta IDEX de cinco posiciones y DIG/ID de ocho. No usa ruta_documento.
+    Friend Shared Function ConstruirRutaDocumentoGabinete(raiz As String, gabinete As String, disco As String, carpeta As String, documento As String) As String
+        Dim numeroDisco As UInteger, numeroCarpeta As UInteger
+        If String.IsNullOrEmpty(raiz) OrElse String.IsNullOrEmpty(gabinete) OrElse Not Regex.IsMatch(gabinete, "\A[A-Za-z_][A-Za-z0-9_]{0,63}\z") OrElse Not UInteger.TryParse(disco, NumberStyles.None, CultureInfo.InvariantCulture, numeroDisco) OrElse numeroDisco.ToString(CultureInfo.InvariantCulture) <> disco OrElse Not UInteger.TryParse(carpeta, NumberStyles.None, CultureInfo.InvariantCulture, numeroCarpeta) OrElse numeroCarpeta.ToString(CultureInfo.InvariantCulture) <> carpeta OrElse Not ValidadorPerfilImportacion.ReferenciaValida(documento) Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Dim prefijo = raiz.Replace("/", "\")
+        If Not prefijo.EndsWith("\", StringComparison.Ordinal) Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Dim ruta = prefijo & gabinete & disco & "\" & carpeta.PadLeft(5, "0"c) & "\DIG" & documento.PadLeft(8, "0"c) & ".pdf"
+        If ruta.Length >= 260 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Try
+            If Not String.Equals(Path.GetFullPath(ruta), ruta, StringComparison.OrdinalIgnoreCase) Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Catch ex As ArgumentException
+            Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Catch ex As NotSupportedException
+            Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        End Try
+        Return ruta
+    End Function
     'Sólo recibe un descriptor obtenido por el repositorio autorizado, nunca
     'una URL del visor ni una ruta suministrada por HTTP.
     Friend Shared Function AbrirOriginalDocumental(ruta As String, bytes As String, hash As String) As IGuardiaOriginalV2Importacion

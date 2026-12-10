@@ -436,6 +436,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Case "RESTAURACION_INVENTARIO_NO_UNICO" : Return "La reparación no encontró una única fila de inventario con todas las referencias y el propietario esperados."
             Case "RESTAURACION_GABINETE_NO_UNICO" : Return "La reparación no encontró un único documento del gabinete con el inventario, expediente y propietario esperados."
             Case "RESTAURACION_INDICE_NO_UNICO" : Return "La reparación no encontró una única incorporación del inventario en el expediente esperado."
+            Case "RESTAURACION_RUTA_NO_UNICA" : Return "No se encontró una única raíz de almacenamiento activa para el gabinete de este documento."
+            Case "RESTAURACION_DIRECCION_NO_ACREDITADA" : Return "Los datos físicos del gabinete no permiten construir la dirección nativa del PDF existente."
             Case "ACCESO_DENEGADO" : Return "No tiene autorización vigente para esta operación."
             Case "SESION_REQUERIDA" : Return "La sesión no está vigente. Inicie sesión y consulte la referencia conservada."
             Case "SOLICITUD_NO_VERIFICADA" : Return "El contexto de seguridad no pudo verificarse. Recargue la página."

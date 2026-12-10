@@ -171,6 +171,8 @@
     "RESTAURACION_INVENTARIO_NO_UNICO": "La reparación no encontró una única fila de inventario con todas las referencias y el propietario esperados.",
     "RESTAURACION_GABINETE_NO_UNICO": "La reparación no encontró un único documento del gabinete con el inventario, expediente y propietario esperados.",
     "RESTAURACION_INDICE_NO_UNICO": "La reparación no encontró una única incorporación del inventario en el expediente esperado.",
+    "RESTAURACION_RUTA_NO_UNICA": "No se encontró una única raíz de almacenamiento activa para el gabinete de este documento.",
+    "RESTAURACION_DIRECCION_NO_ACREDITADA": "Los datos físicos del gabinete no permiten construir la dirección nativa del PDF existente.",
     "ACCESO_DENEGADO": "No tiene autorización vigente para esta operación.",
     "SESION_REQUERIDA": "La sesión no está vigente. Inicie sesión y consulte la referencia conservada.",
     "SOLICITUD_NO_VERIFICADA": "El contexto de seguridad no pudo verificarse. Recargue la página.",

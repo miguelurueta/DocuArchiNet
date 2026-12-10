@@ -34,22 +34,32 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim catalogos As New PerfilImportacionCatalogAdapter(conexionRA, conexionDA, consultar)
         Dim comando = RestauracionDocumentoImportacion.Comando(v)
         v.Datos = catalogos.PrepararDatosAlmacenamiento(comando)
-        Dim r = control.Intento.Resultado, c = control.Lote.Contexto, ids As Object() = {"@inventario", IdOperacion(r.InventarioId), "@documento", IdOperacion(r.DocumentoId), "@empresa", IdOperacion(c.AmbitoRef), "@usuario", IdOperacion(c.UsuarioRef), "@expediente", IdOperacion(control.Raiz.IdentidadExpediente.ExpedienteId), "@gabineteNombre", v.Datos.GabineteNombre}
+        Dim r = control.Intento.Resultado
         Dim patron = "%" & ChrW(34) & "InventarioId" & ChrW(34) & ":" & ChrW(34) & r.InventarioId & ChrW(34) & "%"
         Dim compartidos = LeerTablaConsulta(cn, tx, "SELECT a.archivo_id FROM ra_integracion_archivo a INNER JOIN ra_integracion_raiz r ON r.raiz_id=a.raiz_id WHERE r.lote_id=@lote AND a.archivo_id<>@archivo AND a.resultado_doc LIKE @inventarioReferencia LIMIT 1 FOR UPDATE", New Object() {"@lote", IdOperacion(loteId), "@archivo", IdOperacion(control.Archivo.ArchivoId), "@inventarioReferencia", patron})
         If compartidos.Rows.Count <> 0 Then Throw RestauracionDocumentoImportacion.Fallo("IDENTIDAD_DOCUMENTAL_COMPARTIDA")
-        'Inventario → gabinete → índice. No se recupera una ruta del visor,
-        'de un nombre coincidente, de HTTP o de una carpeta temporal.
-        Dim fisico = LeerTablaConsulta(cn, tx, "SELECT RUTA_ARCHIVO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@gabineteNombre LIMIT 2 FOR UPDATE", ids)
-        If fisico.Rows.Count <> 1 OrElse Not fisico.Columns.Contains("RUTA_ARCHIVO") Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INVENTARIO_NO_UNICO")
-        v.RutaDocumento = If(fisico.Rows(0).IsNull("RUTA_ARCHIVO"), Nothing, CStr(fisico.Rows(0)("RUTA_ARCHIVO")))
-        Dim gabinete = LeerTablaConsulta(cn, tx, "SELECT ID FROM `" & v.Datos.GabineteNombre & "` WHERE ID=@documento AND ID_INVENTARIO_DOCUMENTAL=@inventario AND ID_EXPEDIENTE=@expediente AND ID_USUARIO_GESTION=@usuario LIMIT 2 FOR UPDATE", ids)
-        Dim indice = LeerTablaConsulta(cn, tx, "SELECT registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL FROM ra_cert_indice_expediente WHERE registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND expediente_archivo_ID_EXPEDIENTE=@expediente LIMIT 2 FOR UPDATE", ids)
-        If gabinete.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_GABINETE_NO_UNICO")
-        If indice.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INDICE_NO_UNICO")
+        v.RutaDocumento = LeerRutaRestauracionDocumento(control, v.Datos, Function(sql, parametros) LeerTablaConsulta(cn, tx, sql, parametros))
         v.Revision = catalogos.RevisarAlmacenamiento(comando, v.Datos, r)
         v.Capacidad = catalogos.ConsultarCapacidadRevision(comando, v.Datos, v.Revision)
         Return v
+    End Function
+    Friend Shared Function LeerRutaRestauracionDocumento(control As VistaReconciliacionImportacion, datos As DatosAlmacenamientoImportacion, consultar As Func(Of String, Object(), DataTable)) As String
+        Dim r = control.Intento.Resultado, c = control.Lote.Contexto
+        Dim ids As Object() = {"@inventario", IdOperacion(r.InventarioId), "@documento", IdOperacion(r.DocumentoId), "@empresa", IdOperacion(c.AmbitoRef), "@usuario", IdOperacion(c.UsuarioRef), "@expediente", IdOperacion(control.Raiz.IdentidadExpediente.ExpedienteId), "@gabineteNombre", datos.GabineteNombre}
+        'Inventario → gabinete → índice. No se recupera una ruta del visor,
+        'de un nombre coincidente, de HTTP o de una carpeta temporal.
+        Dim inventario = consultar("SELECT ID_REGISTRO_PRODUCION_DOCUMENTAL FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documento AND ID_EMPRESA_DOCUMENTO=@empresa AND ID_USUARIO_GESTION=@usuario AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=@expediente AND NOMBRE_GABINETE=@gabineteNombre LIMIT 2 FOR UPDATE", ids)
+        If inventario.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INVENTARIO_NO_UNICO")
+        Dim gabinete = consultar("SELECT ID,DISC,IDEX,DBT FROM `" & datos.GabineteNombre & "` WHERE ID=@documento AND ID_INVENTARIO_DOCUMENTAL=@inventario AND ID_EXPEDIENTE=@expediente AND ID_USUARIO_GESTION=@usuario LIMIT 2 FOR UPDATE", ids)
+        If gabinete.Rows.Count <> 1 OrElse Not {"DISC", "IDEX", "DBT"}.All(Function(col) gabinete.Columns.Contains(col) AndAlso Not gabinete.Rows(0).IsNull(col)) Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_GABINETE_NO_UNICO")
+        If Convert.ToString(gabinete.Rows(0)("DBT"), CultureInfo.InvariantCulture) <> datos.TipoArchivoId Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_DIRECCION_NO_ACREDITADA")
+        Dim indice = consultar("SELECT registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL FROM ra_cert_indice_expediente WHERE registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=@inventario AND expediente_archivo_ID_EXPEDIENTE=@expediente LIMIT 2 FOR UPDATE", ids)
+        If indice.Rows.Count <> 1 Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_INDICE_NO_UNICO")
+        'La ubicación del lector nativo se deriva de SYSTEM1RUT y DISC/IDEX.
+        'La ruta histórica del índice puede contener escapes de SQL antiguos.
+        Dim ubicacion = consultar("SELECT ruta_gabi FROM SYSTEM1RUT WHERE gabinete=@gabineteNombre AND tipo_rut=1 AND Est_rut=1 LIMIT 2 FOR UPDATE", ids)
+        If ubicacion.Rows.Count <> 1 OrElse Not ubicacion.Columns.Contains("ruta_gabi") OrElse ubicacion.Rows(0).IsNull("ruta_gabi") Then Throw RestauracionDocumentoImportacion.Fallo("RESTAURACION_RUTA_NO_UNICA")
+        Return AlmacenStagingImportacion.ConstruirRutaDocumentoGabinete(CStr(ubicacion.Rows(0)("ruta_gabi")), datos.GabineteNombre, Convert.ToString(gabinete.Rows(0)("DISC"), CultureInfo.InvariantCulture), Convert.ToString(gabinete.Rows(0)("IDEX"), CultureInfo.InvariantCulture), r.DocumentoId)
     End Function
     Friend Function HistorialRestauracionDocumento(contexto As ContextoImportacionCarpetas, loteId As String, clave As String, hash As String, autorizar As Action(Of ConfiguracionPerfilImportacion)) As RestauracionDocumentoOperacionResultado
         AutorizarOperacion(contexto) : IdOperacion(loteId)

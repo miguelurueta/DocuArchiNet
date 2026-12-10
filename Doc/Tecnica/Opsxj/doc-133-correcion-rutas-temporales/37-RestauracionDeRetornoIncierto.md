@@ -1,5 +1,7 @@
 # DOC-133: reparación con retorno observado incierto
 
+Nota posterior: el corte38 corrige la carga de ubicación física de esta implementación y verifica el PDF real desde la dirección nativa del gabinete. [Corrección vigente e instalación](38-UbicacionNativaDelDocumento.md). La instalación y las pruebas siguientes conservan su carácter histórico.
+
 Fecha:2026-12-10. **LOCAL_UNCERTAIN_RETURN_FIX_INSTALLED_VERIFIED**. Activación finalizada14:00:47UTC, verificación independiente14:01:32UTC. No se ejecutó reparación ni se afirma resuelto11455.
 
 ## Evidencia real y límite de la lectura
