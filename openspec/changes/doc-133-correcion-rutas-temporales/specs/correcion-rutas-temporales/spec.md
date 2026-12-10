@@ -343,6 +343,11 @@ El sistema SHALL satisfacer D-13 sin modificar datos mediante la consulta.
 - **WHEN** una columna latin1 contiene caracteres cp1252 cuya lectura por el controlador histórico difiere de la interpretación del servidor
 - **THEN** la comparación documental SHALL proyectar Unicode explícito en el SELECT, conservar NULL, espacios y diferencias verdaderas y SHALL no modificar datos para corregir una diferencia aparente de decodificación
 
+#### Scenario: RQ-13 Verificación visible de metadatos coincidentes
+
+- **WHEN** la revisión completa coincide y el estado actual permite reconciliar el mismo archivo e intento con las mismas revisiones
+- **THEN** SHALL ofrecer Verificar intento junto al resultado, sin navegar a otra vista, y SHALL usar la operación existente con IDs/revisión del servidor; consultar la revisión SHALL no ejecutar esa operación automáticamente ni habilitarla sin permiso
+
 ### Requirement: RQ-14 Continuidad de pendientes independientes
 
 El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.
@@ -380,6 +385,11 @@ El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.
 
 - **WHEN** falta/cambia el PDF original, motor/origen no permite atomicidad, la observación caduca, hay una fila ambigua o cambia el valor anterior
 - **THEN** SHALL denegar la operación sin efectos; una repetición/acuse perdido SHALL consultar el resultado durable sin duplicar reparación o documento
+
+#### Scenario: RQ-15 Listado ya coincidente sin intención previa
+
+- **WHEN** una verificación explícita acredita retorno durable, objetivo sellado e identidad del mismo intento y la comparación documental completa coincide antes de existir intención de listado
+- **THEN** SHALL poder registrar la intención y comprobación actuales mediante el protocolo existente, conservar el texto y los eventos históricos y SHALL no ejecutar UPDATE documental o almacenamiento; texto coincidente aislado sin retorno acreditado SHALL seguir denegado
 
 #### Scenario: RQ-15 Comprobación visible antes de decidir
 

@@ -217,11 +217,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Check(method!=null,"DOC132_CAPACIDAD_AUSENTE: conditional DA assignment");
         var contract=NombreListadoType("NombreListadoDocumentalImportacion");
         using(var f=NombreListadoDocumento()){
-            f.FileRecord.NombreOriginal="225- ORDEN DE REPARACIÓN-7004123283-HILUX DIESEL 2.8.pdf";f.FileRecord.RutaRelativa="JUNIO 2025/"+f.FileRecord.NombreOriginal;ConfigurarNombreListadoDocumento(f);
+            f.FileRecord.NombreOriginal="225— ORDEN DE REPARACIÓN-7004123283-HILUX DIESEL 2.8.pdf";f.FileRecord.RutaRelativa="JUNIO 2025/"+f.FileRecord.NombreOriginal;ConfigurarNombreListadoDocumento(f);
             var result=new ResultadoEfectoImportacion{Estado="INCIERTO",Codigo="RESULTADO_INCIERTO",DocumentoId="90",InventarioId="100",Expediente=f.Root.IdentidadExpediente,OrigenGabinete="DA",GabineteId="7",ValoresEfectivos=f.Command.ValoresAlmacenamiento};
             var intention=NombreListadoCall(contract.GetMethod("CrearIntencion"),null,f.Command,result,new string('c',64));
             string current=f.Command.NombreEfectivo;int updates=0;
-            Func<string,object[],DataTable> query=(sql,args)=>DocumentRow(new Dictionary<string,object>{{"nombre",current}});
+            Func<string,object[],DataTable> query=(sql,args)=>DocumentRow(new Dictionary<string,object>{{"nombre",sql.Contains("CONVERT(r.SEGUNDO_NOMBRE_DOCUMENTO USING utf8)")?current:System.Text.Encoding.GetEncoding(28591).GetString(System.Text.Encoding.GetEncoding(1252).GetBytes(current))}});
             Func<string,object[],int> execute=(sql,args)=>{
                 var previous=(string)args[Array.IndexOf(args,"@anterior")+1];
                 // MySQL real: columna latin1, parámetro utf8. La misma tilde
@@ -354,6 +354,19 @@ public static partial class ImportacionCarpetasBehaviorTests {
         return table;
     }
     public static void RunNombreListadoPipeline(){
+        using(var f=NombreListadoDocumento()){
+            var ports=new NombreListadoPorts(f){Mode="return-ack"};ports.Attach(f.Adapter);var output=f.Run();
+            Check(output.Estado=="INCIERTO"&&ports.Intentions==0,"DOC133 caption fixture must stop before intention");
+            ports.Mode="none";ports.Current=f.Command.NombreListadoDocumental;
+            RecuperarNombreListadoV1(f,ports);
+            Check(f.Writers==1&&ports.Updates==0&&ports.Intentions==1&&ports.Outcomes==1,"DOC133 already correct caption must certify without rewriting or storing");
+        }
+        using(var f=NombreListadoDocumento()){
+            var ports=new NombreListadoPorts(f);ports.Current=f.Command.NombreListadoDocumental;
+            var result=new ResultadoEfectoImportacion{Estado="INCIERTO",Codigo="RESULTADO_INCIERTO",DocumentoId="90",InventarioId="100",Expediente=f.Root.IdentidadExpediente,OrigenGabinete="DA",GabineteId="7",ValoresEfectivos=f.Command.ValoresAlmacenamiento};
+            Rejected("CONFLICTO_REVISION",()=>ports.Complete(f.Command,result));
+            Check(ports.Intentions==0&&ports.Outcomes==0&&ports.Updates==0,"DOC133 correct text alone bypasses durable return");
+        }
         foreach(var failure in new[]{"before-assignment","foreign","verify_false","no"})using(var f=new AdapterV2Fixture(ConfigurarNombreListadoDocumento)){
             var ports=new NombreListadoPorts(f.Disk.Source){Mode=failure};if(failure=="foreign")ports.Current="NOMBRE_CAMBIADO.pdf";ports.Diary=()=>NombreListadoDiarioV2(f);ports.Attach(f.Adapter);
             if(failure=="verify_false"||failure=="no")f.Mode=failure;
@@ -424,12 +437,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Check(ports.Intentions==1&&ports.Updates==1&&ports.Outcomes==1&&f.Writers==1,"DOC132 V2 recovery duplicated documentary effect");
             f.Released();
         }
-        foreach(var revoked in new[]{false,true})using(var f=new RecoveryV2Fixture(true,true,ConfigurarNombreListadoDocumento)){
+        foreach(var revoked in new[]{false,true})foreach(var alreadyFinal in new[]{false,true})using(var f=new RecoveryV2Fixture(true,true,ConfigurarNombreListadoDocumento)){
             var ports=new NombreListadoPorts(f.Sql.Flow.Disk.Source);f.Caption=ports;
+            if(alreadyFinal)ports.Current=f.Sql.Flow.Disk.Source.Command.NombreListadoDocumental;
             ports.Diary=()=>(DataTable)RecoveryV2Fixture.Get(RecoveryV2Fixture.Get(f.View(),"Operacion"),"Diario");
             f.Port.GetType().GetProperty("CompletarNombreListado",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(f.Port,new Action<ComandoAlmacenamientoCarpetas,ResultadoEfectoImportacion>((c,r)=>{f.Authorize();ports.Complete(c,r);}),null);
             if(revoked){f.Allowed=false;Rejected("ACCESO_DENEGADO",()=>f.Run());Check(ports.Updates==0&&f.Saves==0,"DOC132 denied coordinator recovery writes");}
-            else{var output=f.Run();Check(output.Resuelta&&output.Resultado.Estado=="CONFIRMADO"&&ports.Updates==1&&ports.Intentions==1&&ports.Outcomes==1&&f.Sql.Flow.Writers==0,"DOC132 actual V2 recovery coordinator did not complete same caption");}
+            else{var output=f.Run();Check(output.Resuelta&&output.Resultado.Estado=="CONFIRMADO"&&ports.Updates==(alreadyFinal?0:1)&&ports.Intentions==1&&ports.Outcomes==1&&f.Sql.Flow.Writers==0,"DOC132 actual V2 recovery coordinator did not complete same caption");}
         }
         Console.WriteLine("DOC132 durable V1 abrupt return/reconciliation, DOC130/V2 storage and acknowledgement cuts plus V2 recovery coordinator/authority: passed; real staging, SQL and writer doubles");
     }
@@ -438,6 +452,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Func<VistaReconciliacionImportacion> view=()=>new VistaReconciliacionImportacion{Lote=f.Lot,Plan=plan,Raiz=f.Root,Archivo=f.FileRecord,Intento=f.Attempt};
         var verifier=ReconciliationVerifier(c=>{throw new Exception("DOC132 V1 recovery invoked creation");},(c,i,d)=>false,c=>f.Data,(c,d,r)=>ports.Verify(c,d,r,true));
         var service=new CoordinadorImportacionCarpetas(()=>f.Lot.Contexto,new ControlRepository{Lot=f.Lot},n=>f.Lot.Contexto,(c,cfg)=>{},(c,l,i)=>PlanSegmentadoImportacionJson.ClonarReconciliacion(view()),v=>verifier.Verificar(v),(expected,result)=>{
+            ports.FinalProof(ComandoAlmacenamientoCarpetas.PrepararVerificacion(expected.Lote.Contexto,expected.Raiz,expected.Archivo,expected.Lote.Snapshot,expected.Intento),result);
             var normal=(ResultadoEfectoImportacion)RepositoryHelper("PersistirReconciliacion",expected,view(),result,DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>1),new Action<ResultadoEfectoImportacion>(r=>{}));
             f.Attempt.Estado="CONFIRMADO";f.Attempt.Resultado=normal;f.Attempt.FinUtc=DateTime.UtcNow.ToString("o");f.FileRecord.EstadoEfecto="COMPLETADO";f.FileRecord.IntentoActivoId=null;f.FileRecord.Resultado=normal;return normal;
         });
