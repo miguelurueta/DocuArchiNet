@@ -52,6 +52,7 @@ End Namespace\n`);
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CierreLote.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCierreLoteImportacion.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/GuardiaRutaCierreLoteImportacion.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/LecturasCierreLoteImportacion.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.DocumentoExistente.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/ServicioRestauracionDocumentoImportacion.vb',
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RestauracionDocumento.vb',

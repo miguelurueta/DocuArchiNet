@@ -13,6 +13,7 @@ async function install(p,mode='success'){
    if(op==='ConsultarResultadoCierreLote')return closureHistory?{...closureHistory,repeticion:true}:null;
    if(op==='VerificarCerrarLote'){
     const finish=()=>{
+     if(closureMode==='timeout')return {loteId:'76',claveOperacion:r.claveOperacion,revisionLote:rev,estado:'PENDIENTE_VERIFICACION',cerrado:false,repeticion:false,archivosVerificados:305,totalArchivos:994,codigo:'CIERRE_TIEMPO_AGOTADO',raizId:'99',archivoId:'9900'};
      if(closureMode==='denied')return {loteId:'76',claveOperacion:r.claveOperacion,revisionLote:rev,estado:'PENDIENTE_VERIFICACION',cerrado:false,repeticion:false,archivosVerificados:619,totalArchivos:994,codigo:'ORIGINAL_DOCUMENTAL_NO_COINCIDE',raizId:'99',archivoId:'10213'};
      closureConfirmed=true;rev++;roots[0].estado='COMPLETADA';roots[0].revision++;
      if(closureMode==='read-after')window.closureFailRead=true;
@@ -62,6 +63,12 @@ test('DOC133 lot closure: contradictory counts are an uncertain response, never 
 }, {segmented:true}));
 test('DOC133 lot closure: no action is offered without the server capability',()=>fixture(async p=>{
  await install(p,'no-permission');assert.equal(await p.locator('[data-doc111-action="verificar-cerrar-lote"]').count(),0);assert.deepEqual(await effects(p),[]);
+}, {segmented:true}));
+test('DOC133 lot closure: timeout after 305 checks is a global limit and preserves completed documents',()=>fixture(async p=>{
+ await install(p,'timeout');await click(p,'verificar-cerrar-lote');await p.waitForFunction(()=>document.querySelector('.doc111-notice').textContent.includes('tiempo máximo'));
+ assert.match(await p.locator('.doc111-notice').textContent(),/305 de 994.*Última referencia en revisión: carpeta 99 · archivo 9900/);
+ assert.equal((await p.locator('.doc111-notice').textContent()).includes('Revisa el recurso indicado'),false);assert.equal((await effects(p)).length,1);
+ assert.deepEqual(await p.evaluate(()=>[closureConfirmed,rev,files.filter(f=>f.estado==='COMPLETADO').length]),[false,10,994]);
 }, {segmented:true}));
 test('DOC133 lot closure: failed consultation after a positive acknowledgement preserves its result reference',()=>fixture(async p=>{
  await install(p,'read-after');await click(p,'verificar-cerrar-lote');await p.locator('[data-doc111-action="consultar-resultado-cierre-lote"]').filter({visible:true}).first().waitFor();

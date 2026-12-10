@@ -14,6 +14,8 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Raices=v.Raices.Select(r=>new {RaizId=r.RaizId,RevisionAnterior=r.Revision,RevisionNueva=r.Revision+(r.Estado=="COMPLETADA"?0:1),EventoId="123447"}).ToArray()});}
     static string CorreccionNombreHash(object value){return (string)typeof(PerfilImportacionJson).Assembly.GetType("CorreccionNombreImportacion").GetMethod("Huella",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic).Invoke(null,new[]{value});}
     static void ClosureDenied(Action action){bool denied=false;try{action();}catch(PerfilImportacionException){denied=true;}Check(denied,"Closure admitted an invalid proof");}
+    static object ClosureReads(Func<string,object[],DataTable> query){return Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("LecturasCierreLoteImportacion",true),BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{query},System.Globalization.CultureInfo.InvariantCulture);}
+    static object ClosureReadCall(object reader,string method,params object[] args){try{return reader.GetType().GetMethod(method,BindingFlags.NonPublic|BindingFlags.Instance).Invoke(reader,args);}catch(TargetInvocationException e){throw e.InnerException;}}
     public static void RunCierreLoteReaders(string[] dlls){
         using(var f=new CausalFixture()){
             var text=PerfilImportacionJson.Escribir(ClosureAudit(f.View));f.View.Lote.Estado="COMPLETADO";f.View.Lote.Revision++;
@@ -113,6 +115,49 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var type=typeof(PerfilImportacionJson).Assembly.GetType("GuardiaRutaCierreLoteImportacion",true);int closed=0;bool denied=false;
             try{Activator.CreateInstance(type,BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{new Func<string,object>(s=>"71"),new Action<string>(s=>{if(s.StartsWith("LOCK "))throw new InvalidOperationException("DENIED");}),new Action(()=>closed++)},System.Globalization.CultureInfo.InvariantCulture);}catch(TargetInvocationException e){denied=e.InnerException is PerfilImportacionException;}
             Check(denied&&closed==1,"Unprotected MyISAM route admitted or leaked connection");
+        });
+        run("994 native capacity checks reuse shared schema but still validate each value",()=>{using(var f=new DocumentAdapterFixture()){
+            int reads=0;string length="255";var cache=ClosureReads((sql,p)=>{
+                reads++;
+                if(sql.Contains("@@hostname"))return DocumentRow(new Dictionary<string,object>{{"base_nombre","doc133_fixture"},{"servidor","fixture"},{"puerto","3306"},{"instancia","10"}});
+                if(sql.Contains("information_schema.TABLES"))return DocumentRow(new Dictionary<string,object>{{"TABLE_NAME",p[1]},{"ENGINE","InnoDB"},{"TABLE_TYPE","BASE TABLE"}});
+                return DocumentRow(new Dictionary<string,object>{{"COLUMN_NAME",p[3]},{"DATA_TYPE","varchar"},{"CHARACTER_MAXIMUM_LENGTH",length},{"CHARACTER_SET_NAME","utf8"},{"IS_NULLABLE","NO"}});
+            });
+            const string cn="Server=doc133.invalid;Database=doc133_fixture;Uid=synthetic";
+            var command=f.Prepare();Func<string,string,object[],DataTable> query=(origin,sql,p)=>(DataTable)ClosureReadCall(cache,"Leer",sql,p);
+            for(int i=0;i<994;i++){
+                var name="documento"+i+".pdf";var review=CompareDocumentFields(new CampoRevisionDocumentoImportacion("nombre_indice","DOCUMENTO:INCORPORACION",name,name),new CampoRevisionDocumentoImportacion("segundo_nombre","DOCUMENTO:NOMBRE_LISTADO","caption","caption"));
+                var cap=(CapacidadRevisionDocumentoImportacion)DocumentCatalogHelper("LeerCapacidadRevision",cn,cn,command,f.Data,review,query);Check(cap.Disponible,"Shared schema changed a per-document decision");
+            }
+            Check(reads==11,"Shared schema was fetched for every document");ClosureReadCall(cache,"Revalidar");Check(reads==22,"Final shared proof was not reread exactly once");
+            var invalid=CompareDocumentFields(new CampoRevisionDocumentoImportacion("nombre_indice","DOCUMENTO:INCORPORACION","bad\n.pdf","bad\n.pdf"),new CampoRevisionDocumentoImportacion("segundo_nombre","DOCUMENTO:NOMBRE_LISTADO","caption","caption"));
+            Check(!((CapacidadRevisionDocumentoImportacion)DocumentCatalogHelper("LeerCapacidadRevision",cn,cn,command,f.Data,invalid,query)).Disponible,"Cache bypassed value validation");
+            length="4";Rejected("CONFLICTO_REVISION",()=>ClosureReadCall(cache,"Revalidar"));
+            Console.WriteLine("DOC133 closure shared capacity: documents=994 beforeSQL=11928 afterSQL=22; native comparator/SQL doubles, no database timing claim");
+        }});
+        run("document attempts and explicit locking reads never use shared cache",()=>{
+            int reads=0;var cache=ClosureReads((sql,p)=>{reads++;return DocumentRow(new Dictionary<string,object>{{"value",reads}});});
+            foreach(var field in new[]{"@documento","@inventario","@archivo","@intento","@lote"})for(int i=0;i<2;i++)ClosureReadCall(cache,"Leer","SELECT valor FROM ejemplo LIMIT 2",new object[]{field,"1"});
+            for(int i=0;i<2;i++)ClosureReadCall(cache,"Leer","SELECT valor FROM ejemplo LIMIT 2 FOR UPDATE",new object[0]);
+            Check(reads==12,"Resource or locking read reused cached data");
+        });
+        run("shared result copies cannot alter the proof used by another document",()=>{
+            int reads=0;var cache=ClosureReads((sql,p)=>{reads++;return DocumentRow(new Dictionary<string,object>{{"value","original"}});});
+            var first=(DataTable)ClosureReadCall(cache,"Leer","SELECT valor FROM catalogo LIMIT 2",new object[]{"@nombre","tipo"});first.Rows[0]["value"]="changed";
+            var second=(DataTable)ClosureReadCall(cache,"Leer","SELECT valor FROM catalogo LIMIT 2",new object[]{"@nombre","tipo"});Check((string)second.Rows[0]["value"]=="original"&&reads==1,"Caller modified shared proof");
+        });
+        run("shared reads do not survive their operation and detect NULL or schema changes",()=>{
+            object value="first";Func<string,object[],DataTable> query=(sql,p)=>DocumentRow(new Dictionary<string,object>{{"value",value}});var first=ClosureReads(query);
+            ClosureReadCall(first,"Leer","SELECT valor FROM catalogo LIMIT 2",new object[0]);value=DBNull.Value;Rejected("CONFLICTO_REVISION",()=>ClosureReadCall(first,"Revalidar"));
+            var next=ClosureReads(query);var table=(DataTable)ClosureReadCall(next,"Leer","SELECT valor FROM catalogo LIMIT 2",new object[0]);Check(table.Rows[0].IsNull("value"),"Previous operation leaked a cached row");
+        });
+        run("route heartbeat is bounded but forced checks and disposed guards remain strict",()=>{
+            int reads=0;var type=typeof(PerfilImportacionJson).Assembly.GetType("GuardiaRutaCierreLoteImportacion",true);
+            var guard=Activator.CreateInstance(type,BindingFlags.NonPublic|BindingFlags.Instance,null,new object[]{new Func<string,object>(sql=>{reads++;return "71";}),new Action<string>(sql=>{}),new Action(()=>{})},System.Globalization.CultureInfo.InvariantCulture);
+            var maintain=type.GetMethod("MantenerVigencia",BindingFlags.NonPublic|BindingFlags.Instance);var validate=type.GetMethod("Validar",BindingFlags.NonPublic|BindingFlags.Instance);
+            for(int i=0;i<5000;i++)maintain.Invoke(guard,new object[0]);Check(reads<100,"Every local check queried route connection");
+            int before=reads;System.Threading.Thread.Sleep(300);maintain.Invoke(guard,new object[0]);Check(reads==before+1,"Heartbeat was never refreshed");validate.Invoke(guard,new object[0]);Check(reads==before+2,"Final forced check was cached");((IDisposable)guard).Dispose();
+            ClosureDenied(()=>{try{maintain.Invoke(guard,new object[0]);}catch(TargetInvocationException e){throw e.InnerException;}});
         });
         run("native PDF is pinned, corrupt bytes denied and handles released",()=>{
             var dir=System.IO.Path.Combine(Environment.CurrentDirectory,".tmp","doc133-closure-pdf-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);var path=System.IO.Path.Combine(dir,"documento.pdf");var bytes=System.Text.Encoding.ASCII.GetBytes("%PDF-closure");File.WriteAllBytes(path,bytes);string hash;using(var sha=System.Security.Cryptography.SHA256.Create())hash=BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();

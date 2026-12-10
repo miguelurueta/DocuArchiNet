@@ -95,6 +95,7 @@ Inventario previo de rutas y consumidores:
 | Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consolidacion.vb | Persistencia común de estados | Existente |
 | Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCierreLoteImportacion.vb | Autoridad/orígenes privados | Nuevo |
 | Infrastructure/ProduccionDocumental/ImportacionCarpetas/GuardiaRutaCierreLoteImportacion.vb | Exclusión READ de configuración legacy MyISAM, conexión privada sin pool | Nuevo |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/LecturasCierreLoteImportacion.vb | Reutilizar consultas compartidas dentro de la transacción y revalidarlas antes del CAS | Nuevo, corrección de rendimiento corte45 |
 | Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb y ComandoAlmacenamientoCarpetas.vb | Componer comprobaciones de resultados ya confirmados sin relajar comandos de efecto/reconciliación | Existentes |
 | webservice/WebServiceImportacionCarpetas.asmx.vb | Dos operaciones de producto | Existente |
 | Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb | Capacidad candidata del lote | Existente |
@@ -103,6 +104,8 @@ Inventario previo de rutas y consumidores:
 | tests/ImportacionCarpetasCierreLoteBehaviorTests.cs, tests/doc133-cierre-lote-browser.test.cjs | Integridad, CAS/rollback, NTFS y navegador | Nuevos |
 
 Instalar no ejecuta cierre76. E2E autenticada y mutación real requieren su alcance concreto;994/994 anterior no sustituye esa evidencia.
+
+Corte45: la prueba manual del usuario agotó300segundos con305/994 verificados, última referencia9900. No acredita un defecto de ese PDF. Se conservan presupuesto y atomicidad; se eliminan consultas repetidas de esquema/catálogos en la misma transacción. LecturasCierreLoteImportacion acota512 entradas por SQL/parámetros, devuelve copias y no reutiliza consultas de documento/inventario/archivo/intento/lote ni FOR UPDATE/LOCK IN SHARE MODE. Se relee cada entrada compartida antes del CAS y se rechazan cambios de filas, NULL o columnas/tipos. Las comprobaciones de valores siguen ejecutándose para cada archivo. MantenerVigencia limita el heartbeat SQL de la ruta a250ms; Validar sigue siendo una lectura forzada y se ejecuta antes y después de persistir, con guarda READ y PDF conservadas hasta el commit. No se conservan aprobaciones parciales ni datos entre peticiones y no se amplía el timeout. La UI describe agotamiento global y última referencia en revisión sin atribuirle corrupción.
 
 ## D-07 — Consulta focal operativa
 

@@ -56,7 +56,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Dim vigencia As Action = Sub()
                                      comprobarPeticion()
                                      If reloj.Elapsed.TotalSeconds >= CierreLoteImportacion.MaximoSegundos Then Throw CierreLoteImportacion.Fallo("CIERRE_TIEMPO_AGOTADO")
-                                     If ruta IsNot Nothing Then ruta.Validar()
+                                     If ruta IsNot Nothing Then ruta.MantenerVigencia()
                                  End Sub
         Try
             ruta = GuardiaRutaCierreLoteImportacion.Abrir(_conexion)
@@ -84,6 +84,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
                                       salida.codigo = "ORIGEN_NO_VERIFICABLE" : Return salida
                                   End If
                                   Dim tablasVerificadas As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                                  Dim consultas As New LecturasCierreLoteImportacion(Function(sql, p)
+                                                                                       vigencia()
+                                                                                       Return LeerTablaConsulta(cn, tx, ruta.ProtegerConsulta(sql), p)
+                                                                                   End Function)
                                   Dim consultar As Func(Of String, String, Object(), DataTable) = Function(cadena, sql, p)
                                                                                                    vigencia()
                                                                                                    If cadena <> _conexion AndAlso cadena <> conexionDA Then Throw AccesoDenegado()
@@ -104,7 +108,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                                                                                                            End If
                                                                                                        End If
                                                                                                    Next
-                                                                                                   Return LeerTablaConsulta(cn, tx, ruta.ProtegerConsulta(sql), p)
+                                                                                                   Return consultas.Leer(sql, p)
                                                                                                End Function
                                   Dim catalogos As New PerfilImportacionCatalogAdapter(_conexion, conexionDA, consultar)
                                   Dim auditoria As New AuditoriaCierreLoteImportacion With {.LoteId = lote.LoteId, .ClaveOperacion = s.claveOperacion, .ContextoHash = CorreccionNombreImportacion.Huella(c), .SolicitudHash = hash, .SnapshotHash = lote.Snapshot.Huella, .PlanHash = vista.Plan.Huella, .RevisionAnterior = lote.Revision, .RevisionNueva = lote.Revision + 1UI, .TotalArchivos = vista.Archivos.Count, .EventoLoteAnterior = EventoAnteriorCierre(cn, tx, lote.LoteId, "LOTE", lote.LoteId)}
@@ -142,6 +146,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                                       salida.archivosVerificados += 1
                                   Next
                                   autorizar(lote.Snapshot.Configuracion) : vigencia()
+                                  consultas.Revalidar()
                                   auditoria.IntegridadHash = pruebas
                                   auditoria.PlanId = lote.PlanId
                                   Return PersistirCierreLoteVerificado(vista, auditoria, Ahora(),
@@ -152,6 +157,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                                           End Using
                                       End Function, Sub()
                                                         autorizar(lote.Snapshot.Configuracion) : vigencia()
+                                                        ruta.Validar()
                                                         For Each guarda In guardas
                                                             vigencia() : guarda.Validar()
                                                         Next

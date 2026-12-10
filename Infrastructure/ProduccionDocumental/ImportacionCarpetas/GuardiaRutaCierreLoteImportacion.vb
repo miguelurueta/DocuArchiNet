@@ -2,6 +2,7 @@ Option Strict On
 Option Compare Binary
 Imports System
 Imports System.Globalization
+Imports System.Diagnostics
 Imports MySql.Data.MySqlClient
 
 'SYSTEM1RUT es configuración MyISAM en instalaciones legacy. Se protege con
@@ -14,6 +15,8 @@ Friend NotInheritable Class GuardiaRutaCierreLoteImportacion
     Private ReadOnly _cerrar As Action
     Private _sesion As String
     Private _cerrada As Boolean
+    Private ReadOnly _reloj As Stopwatch = Stopwatch.StartNew()
+    Private _ultimaComprobacion As Long = -1
     Friend Sub New(leer As Func(Of String, Object), ejecutar As Action(Of String), cerrar As Action)
         _leer = leer : _ejecutar = ejecutar : _cerrar = cerrar
         Try
@@ -51,9 +54,14 @@ Friend NotInheritable Class GuardiaRutaCierreLoteImportacion
         If _cerrada OrElse _sesion Is Nothing Then Throw CierreLoteImportacion.Fallo("CIERRE_RUTA_NO_BLOQUEABLE")
         Try
             If Convert.ToString(_leer("SELECT CONNECTION_ID()"), CultureInfo.InvariantCulture) <> _sesion Then Throw CierreLoteImportacion.Fallo("CIERRE_RUTA_NO_BLOQUEABLE")
+            _ultimaComprobacion = _reloj.ElapsedMilliseconds
         Catch
             Throw CierreLoteImportacion.Fallo("CIERRE_RUTA_NO_BLOQUEABLE")
         End Try
+    End Sub
+    Friend Sub MantenerVigencia()
+        If _cerrada Then Throw CierreLoteImportacion.Fallo("CIERRE_RUTA_NO_BLOQUEABLE")
+        If _ultimaComprobacion < 0 OrElse _reloj.ElapsedMilliseconds - _ultimaComprobacion >= 250 Then Validar()
     End Sub
     Friend Function ProtegerConsulta(sql As String) As String
         Const ruta As String = "SELECT ruta_gabi FROM SYSTEM1RUT WHERE gabinete=@gabineteNombre AND tipo_rut=1 AND Est_rut=1 LIMIT 2 FOR UPDATE"
