@@ -2,8 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture,consult}=require('./support/doc120-importacion-browser.cjs');
 const control=(p,a)=>p.locator('[data-doc111-action="'+a+'"]').filter({visible:true}).first();
-async function setup(page,outcome='success'){
- await page.evaluate(outcome=>{
+async function setup(page,outcome='success',longList=false){
+ await page.evaluate(({outcome,longList})=>{
   window.continuityRevision=10;window.continuityPaused=true;window.continuityStored=false;window.continuityHistory=null;window.continuityOutcome=outcome;
   const send=XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send=function(body){
@@ -25,19 +25,20 @@ async function setup(page,outcome='success'){
    if(op==='ConsultarLote'||op==='ConsultarRecursosLote'){
     const callback=this.onload;this.onload=()=>{
      const envelope=JSON.parse(this.responseText),d=envelope.datos;
-     if(op==='ConsultarLote')Object.assign(d,{estado:'PENDIENTE_VERIFICACION',revision:continuityRevision,totalRaices:1,totalArchivos:3,hayIntentosActivos:true,hayIncertidumbre:true,procesamientoIndependiente:true,escritorVivo:false,detencionSolicitada:continuityPaused,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','CONSULTAR_CONTINUIDAD_SEGURA','EXPORTAR_PAGINA',...(!continuityPaused?['SOLICITAR_AVANCE']:[])]});
+     if(op==='ConsultarLote')Object.assign(d,{estado:'PENDIENTE_VERIFICACION',revision:continuityRevision,totalRaices:1,totalArchivos:3,hayIntentosActivos:true,hayIncertidumbre:true,procesamientoIndependiente:true,escritorVivo:false,detencionSolicitada:continuityPaused,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','CONSULTAR_CONTINUIDAD_SEGURA','EXPORTAR_PAGINA',...(!continuityPaused&&continuityOutcome!=='no-storage'?['SOLICITAR_AVANCE']:[])]});
      else{
       d.revisionLectura=continuityRevision;
       if(r.tipo==='RAICES')d.elementos=[{recursoId:'99',nombre:'AGOSTO',estado:'INCIERTO',expedienteId:'60',relacionNivelId:'70',tieneIntentoActivo:false,revision:3}];
       else d.elementos=[{recursoId:'10213',raizId:'99',idCliente:'a1',nombre:'pendiente.pdf',estadoRecepcion:'RECIBIDO',estado:continuityStored?'COMPLETADO':'NO_INICIADO',revision:6,valoresEfectivosFijados:true,tieneIntentoActivo:false,documentoId:continuityStored?'12900':null},{recursoId:'9678',raizId:'99',idCliente:'a2',nombre:'incierto.pdf',estadoRecepcion:'RECIBIDO',estado:'INCIERTO',revision:9,tieneIntentoActivo:true,intentoActivoId:'19093',documentoId:'11455',valoresEfectivosFijados:true},{recursoId:'10212',raizId:'99',idCliente:'a3',nombre:'confirmado.pdf',estadoRecepcion:'RECIBIDO',estado:'COMPLETADO',revision:4,tieneIntentoActivo:false,documentoId:'11989',valoresEfectivosFijados:true}];
       d.totalOriginal=d.totalFiltrado=d.elementos.length;
      }
+     if(longList){if(op==='ConsultarLote'){d.totalArchivos=994;}else if(r.tipo==='ARCHIVOS'){const [pending,uncertain,confirmed]=d.elementos;d.elementos=Array.from({length:25},(_,i)=>i===10?pending:i===11?uncertain:{...confirmed,recursoId:i===12?'10212':String(11000+i)});d.totalOriginal=d.totalFiltrado=994;d.puedeHaberMas=true;}}
      this.responseText=JSON.stringify(envelope);callback();
     };
    }
    send.call(this,body);
   };
- },outcome);
+ },{outcome,longList});
  await consult(page,'76');
 }
 const mutations=p=>p.evaluate(()=>calls.filter(c=>['ContinuarPendientesSeguros','AvanzarLote','ReanudarLote','RecuperarDocumentoV2'].includes(c.operation)));
@@ -79,5 +80,26 @@ test('DOC133 continuity UI: remount restores only opaque operation reference and
 test('DOC133 continuity UI: reopened pending requires its own fresh capability before offering storage',()=>fixture(async p=>{
  await setup(p);await p.evaluate(()=>{continuityPaused=false;continuityRevision++;});await consult(p,'76');await p.getByLabel('Ver acciones de archivo 10213',{exact:true}).filter({visible:true}).first().click();
  assert.equal(await p.locator('[data-doc111-action="fase"]').filter({visible:true}).count(),0);await control(p,'revisar-continuidad').click();await p.locator('.doc133-continuity').waitFor();
- assert.equal(await p.locator('[data-doc111-action="fase"]').filter({visible:true}).filter({hasText:'Almacenar'}).count(),1);assert.equal((await mutations(p)).length,0);
+ assert.equal(await p.locator('.doc133-continuity [data-doc111-action="fase"]').filter({hasText:'Almacenar'}).count(),1);assert.equal((await mutations(p)).length,0);
+}));
+
+test('DOC133 continuity UI: the selected panel cannot offer storage without the current server action',()=>fixture(async p=>{
+ await setup(p,'no-storage');await p.evaluate(()=>{continuityPaused=false;continuityRevision++;});await consult(p,'76');
+ await p.locator('[data-doc111-action="revisar-continuidad"]').filter({visible:true}).filter({hasText:'10213'}).first().click();await p.locator('.doc133-continuity').waitFor();
+ assert.equal(await p.locator('.doc133-continuity [data-doc111-action="fase"]').count(),0);assert.deepEqual(await mutations(p),[]);
+}));
+
+test('DOC133 continuity UI: selected result stays visible above long lists and storage remains explicit',()=>fixture(async p=>{
+ await p.setViewportSize({width:1106,height:842});await setup(p,'success',true);
+ await p.getByLabel('Ver acciones de archivo 10213',{exact:true}).filter({visible:true}).first().scrollIntoViewIfNeeded();
+ const selected=p.locator('[data-doc111-action="revisar-continuidad"]').filter({visible:true}).filter({hasText:'10213'}).first();await selected.click();
+ const panel=p.locator('.doc133-continuity');await panel.waitFor();
+ const placement=()=>p.evaluate(()=>{const panel=document.querySelector('.doc133-continuity'),heading=panel.querySelector('h4'),action=panel.querySelector('button:not(:disabled)'),viewport=document.querySelector('.doc111-scroll').getBoundingClientRect(),h=heading.getBoundingClientRect(),a=action.getBoundingClientRect();return {focused:document.activeElement===heading,headingVisible:h.top>=viewport.top&&h.bottom<=viewport.bottom,actionVisible:a.top>=viewport.top&&a.bottom<=viewport.bottom,beforeLists:!!(panel.compareDocumentPosition(document.querySelector('.resource-section'))&Node.DOCUMENT_POSITION_FOLLOWING)};});
+ assert.deepEqual(await placement(),{focused:true,headingVisible:true,actionVisible:true,beforeLists:true});assert.match(await panel.textContent(),/10213/);
+ const query=await p.evaluate(()=>calls.filter(c=>c.operation==='ConsultarContinuidadSegura').at(-1).request);assert.equal(query.archivoId,'10213');assert.equal(query.pagina,1);assert.deepEqual(await mutations(p),[]);
+ await panel.locator('[data-doc111-action="continuar-pendientes-seguros"]').click();await feedback(p,'Pausa levantada');
+ assert.deepEqual(await placement(),{focused:true,headingVisible:true,actionVisible:true,beforeLists:true});assert.equal(await p.evaluate(()=>continuityStored),false);
+ const store=panel.locator('[data-doc111-action="fase"]');await store.waitFor();await store.click();await p.waitForFunction(()=>continuityStored);
+ assert.deepEqual((await mutations(p)).map(c=>[c.operation,c.request.recursoId||null]),[['ContinuarPendientesSeguros',null],['AvanzarLote','10213']]);
+ assert.equal(await panel.count(),0);assert.match(await p.locator('.doc111-dialog').textContent(),/PENDIENTE_VERIFICACION/);
 }));

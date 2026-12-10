@@ -367,6 +367,11 @@ El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.
 - **WHEN** hay dos pestañas, una pausa nueva, acuse perdido o recarga
 - **THEN** SHALL producir un solo control durable, consultar antes de reenviar y usar capacidades por recurso también para el archivo recuperado, sin procesar confirmados o inciertos como pendientes
 
+#### Scenario: RQ-14 Resultado de continuidad visible con listas largas
+
+- **WHEN** termina una consulta de continuidad o su consulta posterior al levantamiento explícito de pausa
+- **THEN** SHALL mostrar y enfocar una sola vez el resultado antes de editores y listas, conservar el archivo seleccionado y ofrecer su almacenamiento explícito sólo con capacidad, revisión y acción vigentes; consultar o levantar la pausa SHALL no almacenar automáticamente
+
 ### Requirement: RQ-15 Restauración acreditada de metadatos
 
 El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.

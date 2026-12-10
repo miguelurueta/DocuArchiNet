@@ -524,6 +524,7 @@
             session.model.revisionDocumentoBloqueada = false;
             session.model.restauracionPendiente = host.doc133RestauracionPendiente&&host.doc133RestauracionPendiente.loteId===session.model.loteId?host.doc133RestauracionPendiente:null;
             session.model.continuidadSegura = null;
+            session.model.continuidadSeguraFoco = false;
             session.model.continuidadPendiente = host.doc133ContinuidadPendiente&&host.doc133ContinuidadPendiente.loteId===session.model.loteId?host.doc133ContinuidadPendiente:null;
             session.model.avisoArbol = null;
             session.model.ultimaConsulta = null;
@@ -876,7 +877,7 @@
                 var previousQuery=model.consultaContinuidad;
                 var cq={loteId:model.loteId,revisionEsperada:model.estado.revision,pagina:name==='pagina-continuidad'?value:1,tamanoPagina:25,archivoId:name==='pagina-continuidad'&&previousQuery?previousQuery.archivoId:typeof value==='string'?value:null};
                 if(cq.archivoId!==null){cq.pagina=1;}
-                run(session,function(){return session.api.invocar('ConsultarContinuidadSegura',cq).then(function(r){if(active===session){model.consultaContinuidad=cq;model.continuidadSegura=r;model.mensaje=r.puedeContinuar?'Hay pendientes candidatos. Al confirmar, el servidor comprobará la exclusión de los intentos inciertos.':'Capacidad de los pendientes consultada.';}});});return;
+                run(session,function(){return session.api.invocar('ConsultarContinuidadSegura',cq).then(function(r){if(active===session){model.consultaContinuidad=cq;model.continuidadSegura=r;model.continuidadSeguraFoco=true;model.mensaje=r.puedeContinuar?'Hay pendientes candidatos. Al confirmar, el servidor comprobará la exclusión de los intentos inciertos.':'Capacidad de los pendientes consultada.';}});});return;
             }
             if(name==='continuar-pendientes-seguros'){
                 var cap=model.continuidadSegura,cquery=model.consultaContinuidad;
@@ -888,7 +889,7 @@
                 invalidarCoordinacion(session);model.faseSolicitud='CONTINUAR_PENDIENTES_SEGUROS';
                 run(session,function(){return session.api.invocar('ContinuarPendientesSeguros',continuationRequest).then(function(){
                     if(active!==session){return;}return consultar(session,model.resultados?model.resultados.pagina:1).then(function(){
-                        var query=Object.assign({},cquery,{revisionEsperada:model.estado.revision});return session.api.invocar('ConsultarContinuidadSegura',query).then(function(r){if(active===session){guardarReferenciaContinuidad(null);model.continuidadPendiente=null;model.continuidadSegura=r;model.consultaContinuidad=query;model.mensaje='Pausa levantada. Las incidencias se conservan; decide qué pendiente procesar.';}});
+                        var query=Object.assign({},cquery,{revisionEsperada:model.estado.revision});return session.api.invocar('ConsultarContinuidadSegura',query).then(function(r){if(active===session){guardarReferenciaContinuidad(null);model.continuidadPendiente=null;model.continuidadSegura=r;model.continuidadSeguraFoco=true;model.consultaContinuidad=query;model.mensaje='Pausa levantada. Las incidencias se conservan; decide qué pendiente procesar.';}});
                     });
                 }).catch(function(error){if(active===session){model.mutacionIncierta=true;model.continuidadSegura=null;}throw error;});});return;
             }
