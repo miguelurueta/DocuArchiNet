@@ -75,7 +75,7 @@
         <script src="../js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js?v=doc128-fecha-inicial-20261127-1"></script>
         <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js?v=doc133-ruta-nativa-20261210-1"></script>
         <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js?v=doc133-continuidad-visible-20261210-1"></script>
-        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc133-continuidad-visible-20261210-1"></script>
+        <script src="../js/gestion/ImportacionCarpetas/ImportacionCarpetas.js?v=doc133-continuidad-coordinada-20261210-1"></script>
         <link href="../js/gestion/ImportacionCarpetas/PerfilImportacionEditor.css?v=doc110-reglas-plegables-20261126-1" rel="stylesheet" />
         <script src="../js/gestion/ImportacionCarpetas/PerfilImportacionApi.js"></script>
         <script src="../js/gestion/ImportacionCarpetas/ProveedorAdminEditor.js?v=doc110-source-diagnostics-20261027-1"></script>

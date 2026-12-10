@@ -104,7 +104,7 @@
     }
     function capacidadContinuidad(model,resource){
         var c=model&&model.continuidadSegura,s=model&&model.estado;
-        if(!c||!s||c.loteId!==model.loteId||c.revisionLote!==s.revision||Date.parse(c.caducaUtc)<=Date.now()){return null;}
+        if(!c||!s||c.loteId!==model.loteId||c.revisionLote!==s.revision||!Number.isFinite(Date.parse(c.caducaUtc))||Date.parse(c.caducaUtc)<=Date.now()){return null;}
         var row=c.recursos.filter(function(r){return r.archivoId===resource.recursoId&&r.raizId===resource.raizId&&r.revisionArchivo===resource.revision;})[0];
         var root=model.raices&&model.raices.revisionLectura===s.revision&&model.raices.elementos.filter(function(r){return r.recursoId===resource.raizId;})[0];
         return row&&root&&root.revision===row.revisionRaiz&&row.elegible?row:null;
@@ -211,7 +211,7 @@
         }
         function read(token, affected) {
             if (!live(token)) { return Promise.resolve(null); }
-            return options.leer(consumeRead,limits,affected,latest).then(function (snapshot) { if (!live(token)) { return null; } latest = validate(snapshot); publish(); return latest; });
+            return options.leer(consumeRead,limits,affected,latest,{excluidos:Object.keys(excluded)}).then(function (snapshot) { if (!live(token)) { return null; } latest = validate(snapshot); publish(); return latest; });
         }
         function blocked(snapshot) {
             var state = snapshot.estado;
@@ -219,7 +219,7 @@
             return state.detencionSolicitada || state.hayIntentosActivos || state.hayIncertidumbre || ["DETENIDO","FALLIDO","PENDIENTE_VERIFICACION"].indexOf(state.estado) !== -1 || snapshot.raices.concat(snapshot.archivos).some(function (r) { return r.tieneIntentoActivo || ["CREANDO","EN_CURSO","INCIERTO"].indexOf(r.estado) !== -1 || ["RECIBIENDO","INCIERTO"].indexOf(r.estadoRecepcion) !== -1; });
         }
         function choose(snapshot) {
-            var state = snapshot.estado, roots = snapshot.raices, files = snapshot.archivos, model = {loteId:state.loteId,estado:state,raices:{elementos:roots}}, rootMap = Object.create(null), result = null;
+            var state = snapshot.estado, roots = snapshot.raices, files = snapshot.archivos, model = {loteId:state.loteId,estado:state,raices:{elementos:roots,revisionLectura:state.revision},continuidadSegura:snapshot.continuidadSegura}, rootMap = Object.create(null), result = null;
             roots.forEach(function (r) { rootMap[r.recursoId] = r; });
             function eligible(f) { return !excluded[f.recursoId] && ["BLOQUEADO","CANCELADA"].indexOf(rootMap[f.raizId].estado) === -1 && ["CANCELADO","RECHAZADO"].indexOf(f.estado) === -1 && ["CANCELADO","RECHAZADO"].indexOf(f.estadoRecepcion) === -1; }
             function confirmedParent(f){return id(rootMap[f.raizId].expedienteId)&&id(rootMap[f.raizId].relacionNivelId);}
@@ -650,7 +650,26 @@
                     });
                 });
             }
-            session.coordinator = crearCoordinacion({vigente:live,leer:readFocal,
+            function acreditarSiguientePendiente(snapshot,consume,selection){
+                var state=snapshot.estado;delete snapshot.continuidadSegura;
+                if(state.procesamientoIndependiente!==true||state.escritorVivo!==false||state.detencionSolicitada||!state.hayIncertidumbre||state.accionesPermitidas.indexOf('SOLICITAR_AVANCE')===-1||state.accionesPermitidas.indexOf('CONSULTAR_CONTINUIDAD_SEGURA')===-1){return Promise.resolve(snapshot);}
+                var parents=Object.create(null),excluded=Object.create(null);snapshot.raices.forEach(function(r){parents[r.recursoId]=r;});
+                ((selection&&selection.excluidos)||[]).forEach(function(id){excluded[id]=true;});
+                var candidates=snapshot.archivos.filter(function(f){var r=parents[f.raizId];return !excluded[f.recursoId]&&f.estado==='NO_INICIADO'&&f.estadoRecepcion==='RECIBIDO'&&!f.tieneIntentoActivo&&r&&!r.tieneIntentoActivo&&validId(r.expedienteId)&&validId(r.relacionNivelId)&&['EXPEDIENTE_CONFIRMADO','PARCIAL','INCIERTO'].indexOf(r.estado)!==-1;});
+                function next(index){
+                    if(!live()){return Promise.reject(fail('SOLICITUD_CANCELADA'));}if(index>=candidates.length){return Promise.resolve(snapshot);}
+                    var row=candidates[index],parent=parents[row.raizId];consume();
+                    return session.api.invocar('ConsultarContinuidadSegura',{loteId:lot,revisionEsperada:state.revision,pagina:1,tamanoPagina:25,archivoId:row.recursoId}).then(function(cap){
+                        if(!live()){throw fail('SOLICITUD_CANCELADA');}
+                        if(!cap||cap.loteId!==lot||cap.revisionLote!==state.revision||cap.estado!==state.estado||cap.detencionSolicitada!==state.detencionSolicitada||cap.pagina!==1||cap.tamanoPagina!==25||cap.hayMas||!Array.isArray(cap.recursos)||cap.recursos.length>1||!Number.isFinite(Date.parse(cap.caducaUtc))||Date.parse(cap.caducaUtc)<=Date.now()){throw fail('CONFLICTO_REVISION');}
+                        if(!cap.recursos.length){return snapshot;}
+                        var certified=cap.recursos[0];if(certified.archivoId!==row.recursoId||certified.raizId!==row.raizId||certified.revisionArchivo!==row.revision||certified.revisionRaiz!==parent.revision){throw fail('CONFLICTO_REVISION');}
+                        if(certified.elegible){snapshot.continuidadSegura=cap;return snapshot;}return next(index+1);
+                    });
+                }
+                return next(0);
+            }
+            session.coordinator = crearCoordinacion({vigente:live,leer:function(consume,limits,op,previous,selection){return readFocal(consume,limits,op,previous).then(function(snapshot){return acreditarSiguientePendiente(snapshot,consume,selection);});},
                 original:function (row) { return originalCoordinado(session,model,row,session.lecturaCoordinada.raices); },
                 ceder:function () { return new Promise(function (resolve) { (deps.setTimeout || env.setTimeout)(resolve,0); }); },
                 cambiar:function (value,snapshot) {

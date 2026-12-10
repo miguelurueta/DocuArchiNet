@@ -372,6 +372,11 @@ El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.
 - **WHEN** termina una consulta de continuidad o su consulta posterior al levantamiento explícito de pausa
 - **THEN** SHALL mostrar y enfocar una sola vez el resultado antes de editores y listas, conservar el archivo seleccionado y ofrecer su almacenamiento explícito sólo con capacidad, revisión y acción vigentes; consultar o levantar la pausa SHALL no almacenar automáticamente
 
+#### Scenario: RQ-14 Continuación global con capacidad vigente por archivo
+
+- **WHEN** Continuar importación enumera un lote independiente con incertidumbre conservada y pendientes recibidos
+- **THEN** SHALL consultar la capacidad del siguiente candidato y transmitirla al selector con las revisiones actuales de lote, archivo y raíz; SHALL renovarla después de cada fase y SHALL no extenderla a otros IDs, reutilizar una capacidad vencida o seleccionar un archivo apartado por decisión del usuario
+
 ### Requirement: RQ-15 Restauración acreditada de metadatos
 
 El sistema SHALL satisfacer D-15 mediante una operación explícita sin writer.

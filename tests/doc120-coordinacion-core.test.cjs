@@ -49,6 +49,14 @@ test('DOC120-COORD09: inventario o ámbito cambiado después de confirmar pausa 
 test('DOC120-COORD10: guardas reales de accionesRecurso impiden índices sin padre confirmado',async()=>{
  const f=fixture(1);f.files[0].estadoRecepcion='RECIBIDO';f.roots[0].recepcionListaParaCrear=false;await f.create().iniciar();assert.equal(f.calls.length,0);assert.equal(f.engine.estado().estado,'paused');
 });
+
+test('DOC133 global coordinator uses the current per-file continuity while preserving uncertain and confirmed siblings',async()=>{
+ const f=fixture(3);Object.assign(f.state,{estado:'PENDIENTE_VERIFICACION',procesamientoIndependiente:true,escritorVivo:false,hayIncertidumbre:true,hayIntentosActivos:true});f.state.accionesPermitidas.push('CONSULTAR_CONTINUIDAD_SEGURA');
+ f.roots.forEach((r,i)=>Object.assign(r,{estado:'INCIERTO',expedienteId:String(100+i),relacionNivelId:String(200+i)}));f.files.forEach(r=>Object.assign(r,{estadoRecepcion:'RECIBIDO',valoresEfectivosFijados:true}));
+ Object.assign(f.files[0],{estado:'COMPLETADO',documentoId:'300'});Object.assign(f.files[1],{estado:'INCIERTO',documentoId:'301',tieneIntentoActivo:true,intentoActivoId:'19093'});
+ const read=f.options.leer;f.options.leer=async(...args)=>{const s=await read(...args);s.continuidadSegura={loteId:s.estado.loteId,revisionLote:s.estado.revision,caducaUtc:new Date(Date.now()+300000).toISOString(),recursos:s.archivos.filter(a=>a.estado==='NO_INICIADO').map(a=>({archivoId:a.recursoId,raizId:a.raizId,revisionArchivo:a.revision,revisionRaiz:s.raices.find(r=>r.recursoId===a.raizId).revision,elegible:true}))};return s;};
+ await f.create().iniciar();assert.deepEqual(f.calls.map(c=>[c.phase,c.id]),[['ALMACENAR','80']]);assert.equal(f.files[0].documentoId,'300');assert.equal(f.files[1].estado,'INCIERTO');assert.equal(f.files[1].intentoActivoId,'19093');assert.equal(f.files[2].estado,'COMPLETADO');
+});
 test('DOC120-COORD11: consumo excesivo de lecturas corta antes del siguiente efecto',async()=>{
  const f=fixture(1);f.options.leer=async consume=>{for(let i=0;i<10001;i++)consume();};await f.create().iniciar();assert.equal(f.engine.estado().codigo,'COORDINACION_LIMITE');assert.equal(f.calls.length,0);
 });
