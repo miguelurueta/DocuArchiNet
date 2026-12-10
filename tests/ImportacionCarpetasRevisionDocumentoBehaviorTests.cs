@@ -47,9 +47,41 @@ public static partial class ImportacionCarpetasBehaviorTests {
             try{CompareDocumentFields(fields);throw new Exception("DOC133 empty or duplicate projection accepted");}catch(ArgumentException){}cases++;
         }
         DocumentVerificationCases();
+        DocumentUnicodeProjectionCases();
         DocumentRevisionCapacityCases();
         DocumentRevisionServiceCases();
         Console.WriteLine("DOC-133 full documentary comparison: "+cases+" pure cases and native SELECT adapter matrix passed; no database or writer");
+    }
+    static void DocumentUnicodeProjectionCases() {
+        var map=typeof(MySql.Data.MySqlClient.MySqlConnection).Assembly.GetType("MySql.Data.MySqlClient.CharSetMap",true);
+        var getEncoding=map.GetMethod("GetEncoding",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic);
+        var legacy=(System.Text.Encoding)getEncoding.Invoke(null,new object[]{null,"latin1"});
+        Check(legacy.GetString(new byte[]{0x97})=="\u0097","DOC133 native driver latin1 fixture changed");
+        foreach(var name in new[]{"Orden — 123.pdf","Orden € 123.pdf","Orden “œŸ” 123.pdf","Orden  niño 123.pdf","Orden 日本 123.pdf"})using(var f=new DocumentAdapterFixture(name)) {
+            var command=f.Prepare();var c=f.Lot.Contexto;var cfg=f.Lot.Snapshot.Configuracion;
+            var classification=DocumentRow(new Dictionary<string,object>{{"expediente","60"},{"relacion","70"},{"nivel",c.NivelRef},{"empresa",c.AmbitoRef},{"usuario",c.UsuarioRef},{"nivel_activo","1"},{"electronico","2"},{"empresa_nivel",c.AmbitoRef},{"autorizado","1"},{"fondo",cfg.FondoRef},{"instrumento",cfg.InstrumentoRef},{"area",cfg.AreaRef},{"serie",cfg.SerieRef},{"subserie",DBNull.Value},{"tipo",cfg.TipoExpedienteRef},{"unidad",cfg.UnidadDocumentalRef}});
+            var result=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",command);result.DocumentoId="90";result.InventarioId="100";
+            string changed=null;int reads=0;bool indexUtf8=false;
+            Func<string,string,object[],System.Data.DataTable> query=(origin,sql,p)=>{
+                reads++;Check(sql.StartsWith("SELECT ")&&sql.EndsWith("LIMIT 2")&&!sql.Contains("FOR UPDATE"),"DOC133 Unicode projection mutates/unbounds lookup");
+                if(origin=="RA")return classification;
+                if(sql.Contains("AS tabla_presente"))return DocumentRow(new Dictionary<string,object>{{"tabla_presente","1"},{"DATA_TYPE","varchar"},{"nombre_configuraciones","1"},{"nombre_visible","1"}});
+                var row=new Dictionary<string,object>{{"documento","90"},{"inventario","100"},{"expediente","60"},{"usuario",c.UsuarioRef},{"gabinete","7"},{"documento_inventario","90"},{"expediente_inventario","60"},{"empresa",c.AmbitoRef},{"usuario_inventario",c.UsuarioRef},{"gabinete_nombre",f.Data.GabineteNombre},{"tipologia","9"},{"clase","3"},{"expediente_indice","60"},{"inventario_indice","100"},{"valor_0","0007"},{"tipo_archivo","6"},{"formato_inventario",".PDF"},{"formato_indice",".PDF"},{"nombre_configuraciones","1"},{"nombre_visible","1"}};
+                foreach(var par in new Dictionary<string,string>{{"nombre","g.NOMBRE"},{"segundo_nombre","r.SEGUNDO_NOMBRE_DOCUMENTO"},{"nombre_indice","i.segundo_nombre"}}) {
+                    // The real driver decodes latin1 bytes as ISO-8859-1. The SQL port
+                    // models MySQL's cp1252 -> utf8 projection, without altering data.
+                    var value=name+(changed==par.Key?" ":"");
+                    row[par.Key]=sql.Contains("CONVERT("+par.Value+" USING utf8)")?System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(value)):legacy.GetString(System.Text.Encoding.GetEncoding(1252).GetBytes(value));
+                }
+                indexUtf8=sql.Contains("CAST(g.`CODIGO_DOC` AS CHAR CHARACTER SET utf8) AS valor_0");
+                return DocumentRow(row);
+            };
+            Func<RevisionDocumentoImportacion> review=()=>(RevisionDocumentoImportacion)DocumentCatalogHelper("LeerRevisionAlmacenamiento",command,f.Data,result,query,true);
+            Check(review().Coincide&&reads==3,"DOC133 correct native text appears different because of latin1 driver");
+            Check(indexUtf8,"DOC133 index projection depends on connection charset");
+            foreach(var key in new[]{"nombre","segundo_nombre","nombre_indice"}){changed=key;var r=review();Check(!r.Coincide&&r.Diferencias.Count==1&&r.Diferencias[0].Clave==key,"DOC133 canonical projection hides actual space difference");}
+        }
+        Console.WriteLine("DOC-133 Unicode SQL projection: native latin1 codec, five names and fifteen real differences passed; SQL doubles, no database");
     }
     static void DocumentRevisionServiceCases() {
         using(var f=new ReconciliationFixture()) {

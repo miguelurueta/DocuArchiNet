@@ -338,6 +338,11 @@ El sistema SHALL satisfacer D-13 sin modificar datos mediante la consulta.
 - **WHEN** finaliza la revisión documental desde una fila de una lista larga
 - **THEN** SHALL mostrar su panel antes de las listas y enfocar su título una sola vez, dejando accesible la comprobación de reparación sin buscar el resultado al final de la página
 
+#### Scenario: RQ-13 Codificación nativa del texto documental
+
+- **WHEN** una columna latin1 contiene caracteres cp1252 cuya lectura por el controlador histórico difiere de la interpretación del servidor
+- **THEN** la comparación documental SHALL proyectar Unicode explícito en el SELECT, conservar NULL, espacios y diferencias verdaderas y SHALL no modificar datos para corregir una diferencia aparente de decodificación
+
 ### Requirement: RQ-14 Continuidad de pendientes independientes
 
 El sistema SHALL satisfacer D-14 conservando D-06 y la reanudación legacy.

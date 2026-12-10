@@ -165,7 +165,10 @@ Public Partial Class PerfilImportacionCatalogAdapter
         Dim nombrePresente = Not metadatosNombre.Rows(0).IsNull("DATA_TYPE"), visible = NombreDocumentoVisible(metadatosNombre.Rows(0))
         If Not visible.HasValue OrElse (Not nombrePresente AndAlso visible.Value) Then Return RevisionDocumentoImportacion.Incompleta("CONFIGURACION_NOMBRE_NO_VERIFICABLE", "DOCUMENTO:NOMBRE_TECNICO")
         Dim parametrosSql As New List(Of Object) From {"@documento", resultado.DocumentoId, "@inventario", resultado.InventarioId, "@gabinete", c.GabineteId.Value}
-        Dim campos = "g.ID AS documento,g.ID_INVENTARIO_DOCUMENTAL AS inventario,g.ID_EXPEDIENTE AS expediente,g.ID_USUARIO_GESTION AS usuario," & If(nombrePresente, "g.NOMBRE", "NULL") & " AS nombre,s.id_gabinete AS gabinete,r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AS documento_inventario,r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE AS expediente_inventario,r.ID_EMPRESA_DOCUMENTO AS empresa,r.ID_USUARIO_GESTION AS usuario_inventario,r.NOMBRE_GABINETE AS gabinete_nombre,r.ID_TIPO_DOCUMENTO AS tipologia,r.ID_CLASE_DOCUMENTO AS clase,r.SEGUNDO_NOMBRE_DOCUMENTO AS segundo_nombre,i.expediente_archivo_ID_EXPEDIENTE AS expediente_indice,i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL AS inventario_indice,i.segundo_nombre AS nombre_indice"
+        'MySQL latin1 usa cp1252, pero el driver histórico lo decodifica como
+        'ISO-8859-1. Proyectar Unicode en el servidor evita diferencias falsas
+        '(97 -> U+0097 en lugar de U+2014) y conserva el valor exacto del CAS.
+        Dim campos = "g.ID AS documento,g.ID_INVENTARIO_DOCUMENTAL AS inventario,g.ID_EXPEDIENTE AS expediente,g.ID_USUARIO_GESTION AS usuario," & If(nombrePresente, "CONVERT(g.NOMBRE USING utf8)", "NULL") & " AS nombre,s.id_gabinete AS gabinete,r.ID_DOCUMENTO_DOCUARCHI_ALMACEN AS documento_inventario,r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE AS expediente_inventario,r.ID_EMPRESA_DOCUMENTO AS empresa,r.ID_USUARIO_GESTION AS usuario_inventario,r.NOMBRE_GABINETE AS gabinete_nombre,r.ID_TIPO_DOCUMENTO AS tipologia,r.ID_CLASE_DOCUMENTO AS clase,CONVERT(r.SEGUNDO_NOMBRE_DOCUMENTO USING utf8) AS segundo_nombre,i.expediente_archivo_ID_EXPEDIENTE AS expediente_indice,i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL AS inventario_indice,CONVERT(i.segundo_nombre USING utf8) AS nombre_indice"
         campos &= ",g.DBT AS tipo_archivo,r.FORMATO AS formato_inventario,i.formato AS formato_indice"
         'El wrapper legacy solo materializa los campos VISIBLE=1. El nombre
         'original siempre se conserva aparte en inventario e indice.
@@ -173,7 +176,7 @@ Public Partial Class PerfilImportacionCatalogAdapter
         campos &= ",(SELECT COUNT(*)" & configuracionNombre & ") AS nombre_configuraciones,(SELECT COALESCE(MAX(dn.VISIBLE),-1)" & configuracionNombre & ") AS nombre_visible"
         For indice = 0 To datos.Campos.Count - 1
             'CAST conserva DATE como yyyy-MM-dd sin conversion cultural .NET.
-            campos &= ",CAST(g.`" & datos.Campos(indice).Nombre & "` AS CHAR) AS valor_" & indice.ToString(CultureInfo.InvariantCulture)
+            campos &= ",CAST(g.`" & datos.Campos(indice).Nombre & "` AS CHAR CHARACTER SET utf8) AS valor_" & indice.ToString(CultureInfo.InvariantCulture)
         Next
         Dim sqlDocumento = "SELECT " & campos & " FROM `" & datos.GabineteNombre & "` g INNER JOIN system1 s ON s.id_gabinete=@gabinete AND s.NOMBRE=@nombreGabinete INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=@documento AND g.ID_INVENTARIO_DOCUMENTAL=@inventario LIMIT 2"
         parametrosSql.AddRange(New Object() {"@nombreGabinete", datos.GabineteNombre})
