@@ -187,7 +187,7 @@
                 expedientes:roots.filter(function (r) { return id(r.expedienteId) && id(r.relacionNivelId); }).length,
                 guardados:files.filter(function (f) { return id(f.documentoId) && ["ALMACENADO","COMPLETADO"].indexOf(f.estado) !== -1; }).length,
                 datos:files.filter(function (f) { return f.valoresEfectivosFijados === true; }).length,
-                completo:!!latest && latest.estado.estado === "COMPLETADO",lecturas:reads,efectos:effects,enumeracionCompleta:!!latest};
+                completo:!!latest && latest.estado.estado === "COMPLETADO",loteId:latest?latest.estado.loteId:null,revision:latest?latest.estado.revision:null,lecturas:reads,efectos:effects,enumeracionCompleta:!!latest};
         }
         function publish() { if (!disposed && options.vigente() && options.cambiar) { options.cambiar(summary(),latest); } }
         function consumeRead() { if (++reads > limits.reads) { throw fault("COORDINACION_LIMITE"); } }

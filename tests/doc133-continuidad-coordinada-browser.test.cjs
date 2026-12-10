@@ -9,6 +9,7 @@ async function install(page,mode='normal',large=false){
   window.roots=[{recursoId:'99',idCliente:'r1',nombre:'AGOSTO',estado:'INCIERTO',revision:4,expedienteId:'717',relacionNivelId:'1141',tieneIntentoActivo:false,recepcionListaParaCrear:true}];
   const row=(id,state,documentId)=>({recursoId:id,idCliente:'a'+id,raizId:'99',nombre:id+'.pdf',rutaRelativa:'AGOSTO/'+id+'.pdf',estadoRecepcion:'RECIBIDO',bytesPrevistos:'5',bytesRecibidos:'5',ultimaModificacionLocal:'0',estado:state,revision:6,valoresEfectivosFijados:true,tieneIntentoActivo:state==='INCIERTO',intentoActivoId:state==='INCIERTO'?'19093':null,documentoId:documentId,gabineteId:documentId?'10':null});
   window.files=large?Array.from({length:994},(_,i)=>row(String(9594+i),i<619?'COMPLETADO':'NO_INICIADO',i<619?String(11000+i):null)):[row('10212','COMPLETADO','11989'),row('9678','INCIERTO','11455'),row('10213','NO_INICIADO',null),row('10214','NO_INICIADO',null)];
+  if(mode==='closure-pending')files.forEach((f,i)=>Object.assign(f,{estado:'COMPLETADO',documentoId:String(11000+i),gabineteId:'10',tieneIntentoActivo:false,intentoActivoId:null}));
   const state=()=>({loteId:'76',nivelRef:'7',rutaCanonica:'PRUEBA-IMPORT',perfilId:'28',versionId:'43',estado:'PENDIENTE_VERIFICACION',revision:rev,totalRaices:1,totalArchivos:files.length,totalBytes:String(files.length*5),maximoTamanoPagina:25,procesamientoIndependiente:true,escritorVivo:false,modoIntegridad:'COMPLETO_OBLIGATORIO',ambitoIntegridad:'EXPEDIENTE',detencionSolicitada:false,hayIntentosActivos:files.some(f=>f.tieneIntentoActivo),hayIncertidumbre:true,accionesPermitidas:['CONSULTAR','CONSULTAR_RAICES','EXPORTAR_PAGINA','SOLICITAR_AVANCE','CONSULTAR_CONTINUIDAD_SEGURA']});
   const send=XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send=function(body){const request=JSON.parse(body).solicitud,op=this.operation;
@@ -30,6 +31,18 @@ async function install(page,mode='normal',large=false){
  },{mode,large});await consult(page,'76');
 }
 const writes=p=>p.evaluate(()=>calls.filter(c=>c.operation==='AvanzarLote'));
+test('DOC133 closure: 994 confirmed files and legacy uncertainty offer consultation without repeating storage or declaring completion',()=>fixture(async p=>{
+ await install(p,'closure-pending',true);await click(p,'continuar-importacion');
+ await p.getByRole('heading',{name:'Documentos guardados; cierre pendiente',exact:true}).waitFor();
+ assert.match(await p.locator('.doc111-next').textContent(),/994 de 994 documentos guardados; cero archivos pendientes/);
+ assert.equal(await p.locator('[data-doc111-action="continuar-importacion"]').filter({visible:true}).count(),0);
+ assert.equal(await p.getByRole('heading',{name:'Importación completada',exact:true}).count(),0);
+ assert.deepEqual(await writes(p),[]);
+ await click(p,'consultar');
+ assert.deepEqual(await writes(p),[]);
+ assert.equal(await p.evaluate(()=>calls.some(c=>['ContinuarPendientesSeguros','ReconciliarIntento','CerrarLote'].includes(c.operation))),false);
+ assert.deepEqual(await p.evaluate(()=>[roots[0].estado,rev,files.length]),['INCIERTO',10,994]);
+}, {segmented:true}));
 test('DOC133 global continuity: new capability precedes each phase and uncertain/confirmed siblings survive',()=>fixture(async p=>{
  await install(p);await click(p,'continuar-importacion');await p.waitForFunction(()=>files.filter(f=>f.estado==='COMPLETADO').length===3);await p.waitForFunction(()=>document.querySelector('.doc111-dialog').textContent.includes('Quedan archivos por revisar'));
  assert.deepEqual((await writes(p)).map(c=>[c.request.recursoId,c.request.fase]),[['10213','ALMACENAR'],['10214','ALMACENAR']]);
