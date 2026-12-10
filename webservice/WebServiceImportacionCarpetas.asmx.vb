@@ -104,6 +104,18 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
+    Friend Property CierreLoteOperativo As Func(Of HttpContext, ServicioCierreLoteImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function VerificarCerrarLote(solicitud As VerificarCerrarLoteSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r)
+                                                           http.Server.ScriptTimeout = 360
+                                                           Return If(CierreLoteOperativo, AddressOf ComposicionCierreLoteImportacion.Crear)(http).VerificarCerrar(r)
+                                                       End Function, False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoCierreLote(solicitud As ConsultarResultadoCierreLoteSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(CierreLoteOperativo, AddressOf ComposicionCierreLoteImportacion.Crear)(http).ConsultarResultado(r), False)
+    End Function
     Friend Property ContinuidadSeguraOperativa As Func(Of HttpContext, String, ServicioContinuidadSeguraImportacion)
     Friend Property RestauracionDocumentoOperativa As Func(Of HttpContext, String, ServicioRestauracionDocumentoImportacion)
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>

@@ -52,6 +52,7 @@ Public Partial Class ServicioConsultaImportacion
         Dim acciones As New List(Of String) From {"CONSULTAR", "EXPORTAR_PAGINA", "CONSULTAR_RAICES"}
         Dim motivo = CoordinadorImportacionCarpetas.MotivoControlLote(lote, lectura.HayIntentosActivos, lectura.HayIncertidumbre)
         If motivo = "REANUDACION_DISPONIBLE" Then acciones.Add("REANUDAR_LOTE")
+        If lote.Estado = "PENDIENTE_VERIFICACION" AndAlso Not lote.DetencionSolicitada AndAlso Not lectura.HayIntentosActivos AndAlso Not lectura.EscritorVivo AndAlso lote.TotalArchivos > 0 AndAlso lote.TotalArchivos <= CierreLoteImportacion.MaximoArchivos AndAlso lote.TotalRaices <= CierreLoteImportacion.MaximoRaices Then acciones.Add("VERIFICAR_CERRAR_LOTE")
         If Not {"COMPLETADO", "FALLIDO"}.Contains(lote.Estado) Then
             If Not lote.DetencionSolicitada Then acciones.Add("SOLICITAR_DETENCION")
             If lectura.HayIncertidumbre Then acciones.Add("SOLICITAR_VERIFICACION")

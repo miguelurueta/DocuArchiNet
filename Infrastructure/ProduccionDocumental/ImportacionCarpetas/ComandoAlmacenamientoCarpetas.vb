@@ -94,6 +94,9 @@ Public NotInheritable Class ComandoAlmacenamientoCarpetas
         If archivo Is Nothing OrElse archivo.ObjetivoNombreListado Is Nothing Then Throw Fallo()
         Return Componer(contexto, raiz, archivo, snapshot, intento, True, True, False, True)
     End Function
+    Friend Shared Function PrepararCierreVerificado(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas) As ComandoAlmacenamientoCarpetas
+        Return Componer(contexto, raiz, archivo, snapshot, intento, True, True, False, True)
+    End Function
     Friend Shared Function PrepararCierrePreparado(contexto As ContextoImportacionCarpetas, raiz As RaizImportacionCarpetas, archivo As ArchivoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa, intento As IntentoImportacionCarpetas, documento As DocumentoAlmacenamientoV2Importacion) As ComandoAlmacenamientoCarpetas
         Dim prueba = DocumentosAlmacenamientoV2Importacion.Leer(DocumentosAlmacenamientoV2Importacion.Escribir(documento))
         If prueba.Fase <> "PREPARADO" OrElse intento Is Nothing OrElse archivo Is Nothing OrElse prueba.Inicio.IntentoId <> intento.IntentoId OrElse prueba.Inicio.LoteId <> intento.LoteId OrElse prueba.Inicio.RaizId <> intento.RaizId OrElse prueba.Inicio.ArchivoId <> archivo.ArchivoId Then Throw Fallo()

@@ -370,6 +370,10 @@
         if(host.doc133ContinuidadScope!==continuityScope){host.doc133ContinuidadPendiente=null;host.doc133ContinuidadScope=continuityScope;}
         function guardarReferenciaContinuidad(value){host.doc133ContinuidadPendiente=value;try{if(storage&&continuityKey){if(value){storage.setItem(continuityKey,JSON.stringify(value));}else{storage.removeItem(continuityKey);}}}catch(_){} }
         var restorationKey=continuityKey?'DOC133_RESTORE_'+continuityScope:null;
+        var closureKey=continuityKey?'DOC133_CIERRE_'+continuityScope:null;
+        if(host.doc133CierreScope!==continuityScope){host.doc133CierrePendiente=null;host.doc133CierreScope=continuityScope;}
+        function guardarReferenciaCierre(value){host.doc133CierrePendiente=value;try{if(storage&&closureKey){if(value){storage.setItem(closureKey,JSON.stringify(value));}else{storage.removeItem(closureKey);}}}catch(_){} }
+        try{if(storage&&closureKey){var closureRaw=storage.getItem(closureKey);if(closureRaw){var closureRef=closureRaw.length<256&&JSON.parse(closureRaw);if(closureRef&&Object.keys(closureRef).sort().join('|')==='claveOperacion|loteId'&&validId(closureRef.loteId)&&/^[a-f0-9]{32}$/.test(closureRef.claveOperacion||'')){host.doc133CierrePendiente=closureRef;}else{storage.removeItem(closureKey);}}}}catch(_){}
         if(host.doc133RestauracionScope!==continuityScope){host.doc133RestauracionPendiente=null;host.doc133RestauracionScope=continuityScope;}
         function guardarReferenciaRestauracion(value){host.doc133RestauracionPendiente=value;try{if(storage&&restorationKey){if(value){storage.setItem(restorationKey,JSON.stringify(value));}else{storage.removeItem(restorationKey);}}}catch(_){} }
         try{if(storage&&restorationKey){var restorationRaw=storage.getItem(restorationKey);if(restorationRaw){var restorationRef=restorationRaw.length<256&&JSON.parse(restorationRaw);if(restorationRef&&Object.keys(restorationRef).sort().join('|')==='claveOperacion|loteId'&&typeof restorationRef.loteId==='string'&&/^[1-9][0-9]{0,9}$/.test(restorationRef.loteId)&&Number(restorationRef.loteId)<=4294967295&&typeof restorationRef.claveOperacion==='string'&&/^[a-f0-9]{32}$/.test(restorationRef.claveOperacion)){host.doc133RestauracionPendiente=restorationRef;}else{storage.removeItem(restorationKey);}}}}catch(_){}
@@ -523,6 +527,7 @@
             session.model.restauracionDocumentoFoco = false;
             session.model.revisionDocumentoBloqueada = false;
             session.model.restauracionPendiente = host.doc133RestauracionPendiente&&host.doc133RestauracionPendiente.loteId===session.model.loteId?host.doc133RestauracionPendiente:null;
+            session.model.cierreLotePendiente=host.doc133CierrePendiente&&host.doc133CierrePendiente.loteId===session.model.loteId?host.doc133CierrePendiente:null;
             session.model.continuidadSegura = null;
             session.model.continuidadSeguraFoco = false;
             session.model.continuidadPendiente = host.doc133ContinuidadPendiente&&host.doc133ContinuidadPendiente.loteId===session.model.loteId?host.doc133ContinuidadPendiente:null;
@@ -690,7 +695,7 @@
                     }
                     if (value.estado==='needs-original') { model.mensaje="Falta el original del archivo pendiente. Vincúlalo y pulsa Continuar importación; los resultados confirmados se conservan."; model.tipoMensaje="AVISO"; }
                     if (value.estado==='paused' && value.excluidos) {model.tipoMensaje='AVISO';model.mensaje=value.guardados+' de '+value.totalArchivos+' documentos guardados. '+value.pendientes+' pendientes; '+value.excluidos+' apartados solo durante esta ejecución. Puedes revisar y continuar el mismo lote.';}
-                    else if (value.estado==='paused' && !model.mutacionIncierta) { model.mensaje="Importación en pausa. La siguiente operación requiere Continuar importación."; }
+                    else if (value.estado==='paused' && !model.mutacionIncierta) { model.mensaje=value.enumeracionCompleta&&value.pendientes===0&&value.guardados===value.totalArchivos?'Documentos guardados. El cierre del lote sigue pendiente de verificación.':"Importación en pausa. La siguiente operación requiere Continuar importación."; }
                     if (value.completo) { model.mensaje="Importación completada. Revisa los expedientes y documentos confirmados o cierra el asistente."; model.tipoMensaje="EXITO"; }
                     renderAvance(value.estado==='pausing'||value.estado==='running'&&!value.actual);
                 },
@@ -875,6 +880,24 @@
             }
             if (name === "cerrar") { return cerrar(); }
             if (active !== session) { return; }
+            if(name==='verificar-cerrar-lote'){
+                if(model.busy||model.transicionPendiente||model.mutacionIncierta||host.doc133CierrePendiente||!model.estado||model.estado.accionesPermitidas.indexOf('VERIFICAR_CERRAR_LOTE')===-1||model.coordinacion&&model.coordinacion.activa){return;}
+                if(!deps.confirm('Se verificarán el expediente y los '+model.estado.totalArchivos+' documentos del lote '+model.loteId+', incluidos sus PDF. Si todo concuerda se cerrará el lote y se registrará la resolución de sus marcadores históricos. Puede tardar varios minutos. ¿Verificar y cerrar lote?')){return;}
+                if(!env.crypto||typeof env.crypto.getRandomValues!=='function'){return;}var closureNonce=new Uint8Array(16);env.crypto.getRandomValues(closureNonce);var closureOperation=Array.prototype.map.call(closureNonce,function(n){return ('0'+n.toString(16)).slice(-2);}).join('');
+                var closureRequest={loteId:model.loteId,revisionEsperada:model.estado.revision,claveOperacion:closureOperation},closureConfirmedByServer=false;
+                guardarReferenciaCierre({loteId:model.loteId,claveOperacion:closureOperation});model.cierreLotePendiente=host.doc133CierrePendiente;invalidarCoordinacion(session);model.cierreLoteEnCurso=true;model.cierreLoteResultado=null;
+                run(session,function(){model.mensaje='Verificando expediente, documentos y PDF antes de cerrar el lote. Espera la confirmación del servidor.';refresh(session);return session.api.invocar('VerificarCerrarLote',closureRequest).then(function(result){
+                    if(active!==session){return;}closureConfirmedByServer=result.cerrado;model.cierreLoteEnCurso=false;model.cierreLoteResultado=result;
+                    return consultar(session,1).then(function(){if(active!==session){return;}if(result.cerrado&&(!model.estado||model.estado.estado!=='COMPLETADO'||model.estado.revision<result.revisionLote)){var conflict=new Error('RESPUESTA_INVALIDA');conflict.resultadoIncierto=true;throw conflict;}
+                        guardarReferenciaCierre(null);model.cierreLotePendiente=null;model.mutacionIncierta=false;model.tipoMensaje=result.cerrado?'EXITO':'AVISO';
+                        model.mensaje=result.cerrado?'Lote verificado y cerrado por el servidor. Se conserva la auditoría y los documentos existentes.':'El lote conserva su estado: '+result.codigo+(result.raizId?' · carpeta '+result.raizId:'')+(result.archivoId?' · archivo '+result.archivoId:'')+'. Documentos verificados: '+result.archivosVerificados+' de '+result.totalArchivos+'. Revisa el recurso indicado antes de solicitar otra verificación.';
+                    });
+                }).catch(function(error){if(active===session){model.cierreLoteEnCurso=false;model.mutacionIncierta=closureConfirmedByServer||!!error.resultadoIncierto;if(!model.mutacionIncierta){guardarReferenciaCierre(null);model.cierreLotePendiente=null;}}throw error;});});return;
+            }
+            if(name==='consultar-resultado-cierre-lote'){
+                var pendingClosure=host.doc133CierrePendiente;if(model.busy||!pendingClosure||pendingClosure.loteId!==model.loteId){return;}
+                run(session,function(){return session.api.invocar('ConsultarResultadoCierreLote',pendingClosure).then(function(result){if(active!==session){return;}return consultar(session,1).then(function(){if(active!==session){return;}if(result&&(!model.estado||model.estado.estado!=='COMPLETADO'||model.estado.revision<result.revisionLote)){throw new Error('RESPUESTA_INVALIDA');}guardarReferenciaCierre(null);model.cierreLotePendiente=null;model.mutacionIncierta=false;model.mensaje=result?'Cierre confirmado por su auditoría. Se consultó el resultado sin repetir la operación.':'No existe un cierre confirmado con esa referencia. Se consultó el estado actual; no se volvió a ejecutar el cierre.';});});});return;
+            }
             if(name==='historial-diagnostico'){return consultarDiagnosticos(session,value,false);}
             if(name==='historial-siguiente'){return consultarDiagnosticos(session,model.historialDiagnostico&&model.historialDiagnostico.scope,true);}
             if(name==='recuperar-originales'){

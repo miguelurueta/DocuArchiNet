@@ -13,9 +13,14 @@ function generate(directory){
  const source=fs.readFileSync(path.join(ROOT,BINDING),'utf8'),pattern=/^\s*puerto\.Preparado = repositorio\.CrearRecuperacionPreparado\([^\r\n]*\)\r?$/gm;
  check([...source.matchAll(pattern)].length===1,'BINDING_CHANGED');
  const changed=source.replace(pattern,'        \' DOC133: lector compatible; sin composición del cierre especializado.');
+ const closureFile='webservice/WebServiceImportacionCarpetas.asmx.vb',closureSource=fs.readFileSync(path.join(ROOT,closureFile),'utf8');
+ const closurePattern=/^    Public Function VerificarCerrarLote\(solicitud As VerificarCerrarLoteSolicitud\) As RespuestaPerfilImportacion\r?\n[\s\S]*?^    End Function/gm;
+ check([...closureSource.matchAll(closurePattern)].length===1,'LOT_CLOSURE_BINDING_CHANGED');
+ const closureReturn=closureSource.replace(closurePattern,'    Public Function VerificarCerrarLote(solicitud As VerificarCerrarLoteSolicitud) As RespuestaPerfilImportacion\n        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) As Object\n                                                           Throw CierreLoteImportacion.Fallo("CIERRE_NO_DISPONIBLE")\n                                                       End Function, False)\n    End Function');
  fs.mkdirSync(dir,{recursive:true});const binding=path.join(dir,'ComposicionReconciliacionImportacion.Return.vb'),targets=path.join(dir,'compatible-return.targets');
  fs.writeFileSync(binding,changed,{flag:'wx'});const xml=v=>v.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
- fs.writeFileSync(targets,'<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><Target Name="Doc133CompatibleReturn" BeforeTargets="CoreCompile"><ItemGroup><Compile Remove="'+BINDING.replaceAll('/','\\')+'" /><Compile Include="'+xml(binding)+'" /></ItemGroup></Target></Project>',{flag:'wx'});
+ const closureBinding=path.join(dir,'WebServiceImportacionCarpetas.Return.vb');fs.writeFileSync(closureBinding,closureReturn,{flag:'wx'});
+ fs.writeFileSync(targets,'<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><Target Name="Doc133CompatibleReturn" BeforeTargets="CoreCompile"><ItemGroup><Compile Remove="'+BINDING.replaceAll('/','\\')+'" /><Compile Include="'+xml(binding)+'" /><Compile Remove="'+closureFile.replaceAll('/','\\')+'" /><Compile Include="'+xml(closureBinding)+'" /></ItemGroup></Target></Project>',{flag:'wx'});
  return {dir,targets,sourceBindingSha256:sha(source),returnBindingSha256:sha(changed)};
 }
 function build(directory){

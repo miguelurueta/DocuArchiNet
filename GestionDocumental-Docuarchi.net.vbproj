@@ -8791,6 +8791,12 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ContinuidadSeguraImportacion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RestauracionDocumentoImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\CierreLoteImportacionDtos.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\CierreLoteImportacion.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioCierreLoteImportacion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.CierreLote.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionCierreLoteImportacion.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\GuardiaRutaCierreLoteImportacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.DocumentoExistente.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRestauracionDocumentoImportacion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RestauracionDocumento.vb" />

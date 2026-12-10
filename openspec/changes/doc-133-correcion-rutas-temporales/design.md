@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17,D-18 -->
 ## Context
 
 Corte32: lectura LOCAL autorizada66a1 acredita mismo origen RA/DA y ocho tablas base InnoDB para el caso conservado, sin DDL o mutaciones. Índice250/latin1/noNULL, listado255/latin1/nullable; el gabinete no tiene columna NOMBRE. La reparación D-15 conserva la detección nativa de presencia/configuración y no genera SQL para columnas ausentes. Se satisface origen/motor en ese destino; no se acredita aún PDF, comparación completa o elegibilidad de reparación. Detalle y límites:32-CapacidadRealVerificada.md. No agrega excepciones ni condiciones por ID al producto.
@@ -7,7 +7,7 @@ Continuación del usuario posterior al corte30: promover e implementar localment
 
 Corte30: análisis/propuesta de recuperación operativa solicitado por el usuario. [Documento de ampliación pendiente](propuesta-recuperacion-operativa.md) y corte técnico30 detallan continuidad independiente conservando incertidumbre, diagnóstico único, reparación textual del documento existente y compatibilidad del editor con cierre PREPARADO. No sustituyen D-06/D-08/D-11 ni son decisión de implementación aceptada;18 tareas y13 escenarios propuestos, estado desplegado46/47 sin cambios.
 
-DOC-133 formaliza la corrección del prompt 16 revisado. La evidencia histórica y la captura Jira están separadas de este diseño. La autorización actual cubre planificación y documentos. .NET Framework 4.6.1, VB.NET, WebForms/ASMX, JavaScript y MySQL 5.1 se conservan.
+DOC-133 formaliza la corrección del prompt16 revisado. La evidencia histórica y la captura Jira están separadas de este diseño. El alcance inicial fue planificación/documentos; las autorizaciones posteriores cubren las implementaciones descritas y el usuario autoriza D18 con «implementa» el2026-12-10. Intervenciones reales conservan su alcance concreto. .NET Framework4.6.1, VB.NET, WebForms/ASMX, JavaScript y MySQL5.1 se conservan.
 
 ## Goals / Non-Goals
 
@@ -72,6 +72,37 @@ La proyección focal sin antecedente v1 conserva el marcador con el mismo evalua
 Después de un cierre, otros intentos activos mantienen EN_CURSO; incertidumbre ajena mantiene PENDIENTE_VERIFICACION; sin esas causas y con pausa se obtiene DETENIDO. No ofrecer reanudación hasta que las reglas existentes lo permitan.
 
 Decisión A del usuario, «continua con la A»,2026-12-09: en reconciliación documental positiva no desmarcar raíz ni lote antes de la consolidación común. Persistir sólo intento/archivo confirmados y el incremento CAS de revisión del lote, conservando su estado y la revisión/estado de raíz. GuardarReconciliacion continúa consolidando dentro de la misma transacción. Un marcador genérico o no atribuible conserva su incertidumbre; causas versionadas acreditadas pueden resolverse mediante el evaluador común, respetando pausa y recursos ajenos. La reconciliación de creación conserva su transición propia vinculada al claim de raíz. No se acepta excepción causal para76/99/19093 y confirmar9678 no concede reanudación/almacenamiento de10213.
+
+## D-18 — Verificación y cierre explícitos (autorizado 2026-12-10)
+
+El usuario solicita «implementa» tras confirmar la propuesta Verificar y cerrar lote. D06 se amplía exclusivamente mediante esta operación explícita. La consolidación automática y la reconciliación individual conservan decisión A. Se resuelve el marcador mediante evidencia integral actual y un evento nuevo, sin inventar causalidad histórica, borrar eventos, excepciones por IDs o DDL.
+
+VerificarCerrarLote(loteId,revisionEsperada,claveOperacion) y ConsultarResultadoCierreLote(loteId,claveOperacion) reutilizan ASMX/sesión/CSRF y autoridad RECONCILIAR. Confirmación explícita en UI. Presupuesto300segundos/10000documentos/128raíces, ScriptTimeout360 sólo de este método y transporte390segundos. Una transacción SERIALIZABLE bloquea los controles y verifica todo; no se certifican fragmentos de distintas peticiones. Origen RA/DA único, tablas base InnoDB, creación nativa, relaciones, correspondencia única documento/inventario, valores/nombres efectivos, recepción, resultados y ausencia de claims/duplicados/incertidumbre actual. El evaluador puro omite sólo la permanencia de marcadores históricos en esta ruta explícita; su ruta ordinaria no cambia.
+
+Cada PDF se abre por dirección nativa, con directorios fijados y FileShare.None; se compara cabecera/bytes/SHA256. Todos los handles se conservan hasta después del commit/rollback, sin recursión por documento. No hay almacenamiento ni UPDATE documental. Tras reautorizar y revalidar guardas se actualizan raíz/lote por CAS y se emite CERRAR_LOTE_VERIFICADO_V1: codec cerrado, contexto/plan/snapshot, revisiones, marcadores previos y hash incremental de pruebas ordenadas. Misma clave/solicitud devuelve historia; otra solicitud con la clave se rechaza. Consulta de resultado nunca reejecuta. Denegación señala código/raíz/archivo sin modificar estados o auditoría de cierre. Agotamiento del presupuesto conserva bloqueo.
+
+Verificación real de motores, ventana333c2f99 propia autorizada/consumida (dos SELECT, cero mutaciones):32 tablas observadas; sólo SYSTEM1RUT es MyISAM. No se migra. La operación mantiene LOCK TABLES SYSTEM1RUT READ en una conexión privada sin pool, adquirida antes de la transacción de control y liberada después de commit/rollback. SET SESSION wait_timeout360 y comprobación de CONNECTION_ID evitan vencimiento silencioso o reconexión. Esta conexión no inicia transacciones. La consulta exacta de ubicación omite su FOR UPDATE porque está protegida por el READ externo; ninguna otra consulta pierde locks. Toda otra tabla base consultada exige InnoDB. Sin privilegio de bloqueo/liveness se deniega, sin DCL automática. La consulta de resultado y el replay ya confirmado no necesitan esta guarda. El bloqueo de rutas permite lecturas y posterga cambios de configuración mientras dura la verificación, máximo300segundos.
+
+Inventario previo de rutas y consumidores:
+
+| Archivo | Responsabilidad/capa | Condición |
+|---|---|---|
+| DTOs/ProduccionDocumental/ImportacionCarpetas/CierreLoteImportacionDtos.vb | Requests y response cerrados | Nuevo |
+| Modelo/ProduccionDocumental/ImportacionCarpetas/CierreLoteImportacion.vb | Límites, auditoría y codec | Nuevo |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioCierreLoteImportacion.vb | Autoridad, ejecución e historial | Nuevo |
+| Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Consolidacion.vb | Evaluación integral explícita sin cambiar consolidación ordinaria | Existente |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CierreLote.vb | Transacción, controles nativos, guardas, CAS y evento | Nuevo |
+| Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Consolidacion.vb | Persistencia común de estados | Existente |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionCierreLoteImportacion.vb | Autoridad/orígenes privados | Nuevo |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/GuardiaRutaCierreLoteImportacion.vb | Exclusión READ de configuración legacy MyISAM, conexión privada sin pool | Nuevo |
+| Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComandoCreacionExpedienteImportacion.vb y ComandoAlmacenamientoCarpetas.vb | Componer comprobaciones de resultados ya confirmados sin relajar comandos de efecto/reconciliación | Existentes |
+| webservice/WebServiceImportacionCarpetas.asmx.vb | Dos operaciones de producto | Existente |
+| Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb | Capacidad candidata del lote | Existente |
+| js/gestion/ImportacionCarpetas/ImportacionCarpetas.js, ImportacionCarpetasApi.js, ImportacionCarpetasVista.js | Contrato, confirmación, ejecución y consulta tras pérdida de acuse | Existentes |
+| Gestion/WebFormProducionDocumental.aspx, GestionDocumental-Docuarchi.net.vbproj | Versiones y registro explícito de nuevos VB | Existentes |
+| tests/ImportacionCarpetasCierreLoteBehaviorTests.cs, tests/doc133-cierre-lote-browser.test.cjs | Integridad, CAS/rollback, NTFS y navegador | Nuevos |
+
+Instalar no ejecuta cierre76. E2E autenticada y mutación real requieren su alcance concreto;994/994 anterior no sustituye esa evidencia.
 
 ## D-07 — Consulta focal operativa
 

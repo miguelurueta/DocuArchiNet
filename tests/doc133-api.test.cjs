@@ -12,6 +12,20 @@ function fixture(data,options={}){
 
 function documentReview(){return {loteId:'76',raizId:'99',archivoId:'9678',intentoId:'19093',revisionLote:10,revisionRaiz:4,revisionArchivo:6,completa:true,coincide:false,codigo:'VALOR_DOCUMENTAL_NO_COINCIDE',capacidadMetadatos:true,motivoCapacidad:'CAPACIDAD_DOCUMENTAL_VERIFICADA',diferencias:[{clave:'nombre_indice',campo:'DOCUMENTO:INCORPORACION',actual:'aâb.pdf',esperado:'a—b.pdf'}],observacion:'opaque-observation',caducaUtc:'2026-12-09T20:05:00.0000000Z'};}
 const reviewRequest=()=>({loteId:'76',intentoId:'19093',revisionEsperada:10});
+const closureRequest=()=>({loteId:'76',revisionEsperada:10,claveOperacion:'e'.repeat(32)});
+const closureResult=()=>({loteId:'76',claveOperacion:'e'.repeat(32),revisionLote:11,estado:'COMPLETADO',cerrado:true,repeticion:false,archivosVerificados:994,totalArchivos:994,codigo:'LOTE_CERRADO_VERIFICADO',raizId:null,archivoId:null});
+test('DOC133 closure API accepts scoped mutation and read-only result query',async()=>{
+ for(const [op,r,d] of [['VerificarCerrarLote',closureRequest(),closureResult()],['ConsultarResultadoCierreLote',{loteId:'76',claveOperacion:'e'.repeat(32)},{...closureResult(),repeticion:true}],['ConsultarResultadoCierreLote',{loteId:'76',claveOperacion:'e'.repeat(32)},null]]){const f=fixture(d);assert.deepEqual(await f.client.invocar(op,r),d);assert.deepEqual(f.calls[0].body,{solicitud:r});}
+});
+test('DOC133 closure API rejects injected scope and invalid keys before transport',async()=>{
+ for(const patch of [{usuarioRef:'141'},{ruta:'D:/outside'},{revisionEsperada:'10'},{revisionEsperada:0},{claveOperacion:'unsafe-key'}]){const f=fixture(closureResult());await assert.rejects(f.client.invocar('VerificarCerrarLote',{...closureRequest(),...patch}),e=>e.codigo==='SOLICITUD_INVALIDA');assert.equal(f.calls.length,0);}
+});
+test('DOC133 closure API treats inconsistent server results as uncertain commands',async()=>{
+ for(const patch of [{loteId:'77'},{revisionLote:10},{totalArchivos:993},{estado:'PENDIENTE_VERIFICACION'},{archivoId:'10213'},{cerrado:false},{extra:true}]){const f=fixture({...closureResult(),...patch});await assert.rejects(f.client.invocar('VerificarCerrarLote',closureRequest()),e=>e.codigo==='RESPUESTA_INVALIDA'&&e.resultadoIncierto===true);assert.equal(f.calls.length,1);}
+});
+test('DOC133 closure API lost response preserves uncertainty without replay',async()=>{
+ const f=fixture(closureResult(),{lost:true});await assert.rejects(f.client.invocar('VerificarCerrarLote',closureRequest()),e=>e.resultadoIncierto===true);assert.equal(f.calls.length,1);
+});
 test('DOC133 restoration diagnostics distinguish historical rejection from a changed current revision',()=>{
  const api=factory({}),historical=api.describirError({codigo:'RETORNO_DIARIO_NO_ACREDITADO',mensaje:'private SQL must never appear'},{loteId:'76'});
  assert.match(historical,/diario no acredita una única secuencia V2 completa/);assert.equal(historical.includes('La revisión o el estado consultado cambió'),false);assert.equal(historical.includes('private SQL'),false);

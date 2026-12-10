@@ -16,7 +16,16 @@ Public Partial Class CoordinadorImportacionCarpetas
         Return EvaluarConsolidacionNucleo(vista, True)
     End Function
 
-    Private Shared Function EvaluarConsolidacionNucleo(vista As VistaConsolidacionImportacion, reanudarDetenido As Boolean) As ConsolidacionImportacion
+    'Sólo la operación explícita D18 puede evaluar la integridad actual sin
+    'perpetuar el marcador anterior. Esto aún no acredita catálogos ni PDF.
+    Friend Shared Function EvaluarIntegridadCierre(vista As VistaConsolidacionImportacion) As ConsolidacionImportacion
+        If vista Is Nothing OrElse vista.Lote Is Nothing OrElse vista.Raices Is Nothing OrElse vista.Archivos Is Nothing OrElse vista.Lote.Estado <> "PENDIENTE_VERIFICACION" OrElse vista.Lote.DetencionSolicitada OrElse vista.Raices.Count > CierreLoteImportacion.MaximoRaices OrElse vista.Archivos.Count > CierreLoteImportacion.MaximoArchivos OrElse vista.Raices.Any(Function(r) r Is Nothing OrElse Not {"INCIERTO", "EXPEDIENTE_CONFIRMADO", "PARCIAL", "COMPLETADA"}.Contains(r.Estado)) Then Throw BarreraInvalida()
+        Dim salida = EvaluarConsolidacionNucleo(vista, False, True)
+        If salida.Estado <> "COMPLETADO" OrElse salida.HayIncertidumbre OrElse salida.HayIntentosActivos OrElse salida.HayPendientes OrElse salida.ArchivosConfirmados <> vista.Lote.TotalArchivos OrElse salida.Raices.Any(Function(r) r.Estado <> "COMPLETADA") Then Throw BarreraInvalida()
+        Return salida
+    End Function
+
+    Private Shared Function EvaluarConsolidacionNucleo(vista As VistaConsolidacionImportacion, reanudarDetenido As Boolean, Optional cierreExplicito As Boolean = False) As ConsolidacionImportacion
         If vista Is Nothing OrElse vista.Lote Is Nothing OrElse vista.Plan Is Nothing OrElse vista.Raices Is Nothing OrElse vista.Archivos Is Nothing OrElse vista.Intentos Is Nothing Then Throw BarreraInvalida()
         Dim lote = vista.Lote, plan = vista.Plan
         If lote.Contexto Is Nothing OrElse lote.Snapshot Is Nothing OrElse lote.Snapshot.Configuracion Is Nothing OrElse plan.Manifiesto Is Nothing OrElse plan.Manifiesto.Raices Is Nothing OrElse plan.Manifiesto.Archivos Is Nothing OrElse plan.Resultado Is Nothing OrElse plan.Resultado.Elementos Is Nothing OrElse plan.Resultado.UnidadesElegibles Is Nothing OrElse plan.Resultado.Incidencias Is Nothing Then Throw BarreraInvalida()
@@ -123,7 +132,7 @@ Public Partial Class CoordinadorImportacionCarpetas
                 If permitido AndAlso Not RecepcionRegistradaValida(archivo) Then recibidos = False
             Next
             Dim activaPropia = raiz.IntentoActivoId IsNot Nothing OrElse intentosPropios.Any(Function(i) {"RESERVADO", "EN_CURSO"}.Contains(i.Estado)) OrElse propios.Any(Function(f) f.IntentoActivoId IsNot Nothing OrElse f.EstadoRecepcion = "RECIBIENDO" OrElse f.EstadoEfecto = "EN_CURSO")
-            incierta = EvaluarCausasConsolidacion(vista, "RAIZ", raiz.RaizId, creada, incierta, activaPropia)
+            If Not cierreExplicito Then incierta = EvaluarCausasConsolidacion(vista, "RAIZ", raiz.RaizId, creada, incierta, activaPropia)
             automaticos = automaticos OrElse pendientesAutomaticos
             salida.HayRechazados = salida.HayRechazados OrElse rechazo
             salida.HayIncertidumbre = salida.HayIncertidumbre OrElse incierta
@@ -145,7 +154,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Next
         Dim completo = salida.ArchivosConfirmados = lote.TotalArchivos AndAlso salida.Raices.All(Function(r) r.Estado = "COMPLETADA")
         If reanudarDetenido AndAlso MotivoControlLote(lote, salida.HayIntentosActivos, salida.HayIncertidumbre) <> "REANUDACION_DISPONIBLE" Then Throw NoPermitida()
-        salida.HayIncertidumbre = EvaluarCausasConsolidacion(vista, "LOTE", lote.LoteId, True, salida.HayIncertidumbre, False)
+        If Not cierreExplicito Then salida.HayIncertidumbre = EvaluarCausasConsolidacion(vista, "LOTE", lote.LoteId, True, salida.HayIncertidumbre, False)
         If salida.HayIncertidumbre Then
             salida.Estado = "PENDIENTE_VERIFICACION"
         ElseIf salida.HayIntentosActivos Then

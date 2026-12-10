@@ -91,6 +91,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Friend Shared Function PersistirConsolidacion(vista As VistaConsolidacionImportacion, instante As DateTime, ejecutar As Func(Of String, Object(), Integer), evento As Action(Of ConsolidacionImportacion)) As ConsolidacionImportacion
         If ejecutar Is Nothing OrElse evento Is Nothing Then Throw SolicitudInvalida()
         Dim resultado = CoordinadorImportacionCarpetas.EvaluarConsolidacion(vista)
+        Return PersistirEstadosConsolidados(resultado, instante, ejecutar, evento)
+    End Function
+
+    Private Shared Function PersistirEstadosConsolidados(resultado As ConsolidacionImportacion, instante As DateTime, ejecutar As Func(Of String, Object(), Integer), evento As Action(Of ConsolidacionImportacion)) As ConsolidacionImportacion
         Dim cambios = resultado.Raices.Where(Function(r) r.Estado <> r.EstadoOriginal).OrderBy(Function(r) IdOperacion(r.RaizId)).ToList()
         If cambios.Count = 0 AndAlso resultado.Estado = resultado.EstadoOriginal Then Return resultado
         If resultado.Revision >= UInteger.MaxValue - 1UI OrElse cambios.Any(Function(r) r.Revision >= UInteger.MaxValue - 1UI) Then Throw ConflictoOperacion()

@@ -1,6 +1,12 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length>1&&args[0]=="--doc133-lot-closure-readers"){
+            try{ImportacionCarpetasBehaviorTests.RunCierreLoteReaders(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Skip(args,1)));return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-lot-closure-only"){
+            try{ImportacionCarpetasBehaviorTests.RunCierreLote();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length>0&&args[0]=="--doc133-continuity-child")return ImportacionCarpetasBehaviorTests.RunContinuidadChild(args);
         if(args.Length==1&&args[0]=="--doc133-restoration-only"){
             try{ImportacionCarpetasBehaviorTests.RunRestauracionDocumento();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
@@ -96,6 +102,7 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunNombreListadoPipeline();
             Console.WriteLine("DOC-110 behavior tests: passed");
             ImportacionCarpetasBehaviorTests.RunRestauracionDocumento();
+            ImportacionCarpetasBehaviorTests.RunCierreLote();
             return 0;
         } catch (Exception error) {
             Console.Error.WriteLine(error.Message);

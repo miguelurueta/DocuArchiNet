@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Ampliación D-18 autorizada por el usuario con «implementa» el2026-12-10, después de confirmar Verificar y cerrar lote. Afecta sólo al cierre explícito sustentado en integridad actual; la decisión A sigue rigiendo consolidación automática y reconciliación individual.32 tablas reales verificadas bajo dos SELECT propios: SYSTEM1RUT/MyISAM se protege con READ en conexión privada sin pool; no se migra. Cierre operativo y E2E real conservan su autorización concreta.
+
 Actualización de D-12 aceptada por el usuario el 2026-12-08: `D-12-EXC-DOC132-01`, exclusivamente las siete líneas históricas de diagnóstico del commit DOC-132 d6fe8b46. Se conservan escritor, baseline y FAIL original; el control estricto de procedencia permite documentar la disposición de 9.2. No autoriza desplegar ni intervenir datos. El registro de aceptación queda en `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json`; esta decisión no altera RQ-01–RQ-11 ni la prohibición de diferencias adicionales.
 
 - Ticket: DOC-133 — CORRECION-RUTAS-TEMPORALES.
@@ -43,6 +45,7 @@ Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-
 | D-15 | Restaurar sólo textos acreditados del documento existente y verificar/reconciliar en una transacción con PDF estable. | ServicioRestauracionDocumentoImportacion; repositorio.RestauracionDocumento.vb; AlmacenStagingImportacion.DocumentoExistente.vb; corte34 y tareas13.1–13.6. | D-15 | RQ-15 | Origen: D-15, RQ-15 |
 | D-16 | Compartir ambos cierres canónicos y habilitar overlay independiente exclusivamente sobre recurso elegible sin guardado automático. | ClasificarCierreSinInvocacion; CorreccionNombreImportacion.MotivoBloqueo; repositorios de nombre/índices; cortes31/33. | D-16 | RQ-16 | Origen: D-16, RQ-16 |
 | D-17 | Distinguir pruebas locales/reales y exigir codecs, fuentes derivadas y retorno compatible para la entrega completa. | Arnés DOC110; doc133-continuidad-return.test.cjs; doc133-source-inputs.cjs; tareas14–15 y runbook17. | D-17 | RQ-17 | Origen: D-17, RQ-17 |
+| D-18 | Verificar el lote completo y resolver marcadores históricos sólo por una acción explícita con guardas hasta commit y auditoría nueva. | ServicioCierreLoteImportacion, repositorio.CierreLote, GuardiaRutaCierreLoteImportacion, UI/API y tareas16. | D-18 | RQ-18 | Origen: D-18, RQ-18 |
 
 ## Requisitos verificables
 
@@ -65,6 +68,7 @@ Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-
 | RQ-15 | Restauración textual conserva PDF e IDs y revierte metadatos/control/eventos ante fallos antes del commit. | Escenarios RQ-15 y tareas13/14.3. | Una conexión/transacción; sin writer, transformación inventada ni SQL del cliente. |
 | RQ-16 | El cierre PREPARADO canónico admite corrección previa del recurso elegible; un código aislado no la concede. | Escenarios RQ-16 y tareas12/14.2. | Original/manifiesto/huellas conservados; incierto bloqueado. |
 | RQ-17 | Integración/E2E de tres archivos, codecs/retorno y casos reales acreditados en sus propios alcances. | Escenarios RQ-17 y tareas14–15. | Sin reutilizar ventanas consumidas, hashes antiguos o PASS de dobles como resultado real. |
+| RQ-18 | Cierre explícito acredita integridad actual, mantiene exclusión de rutas/PDF, CAS, auditoría y replay; una falta conserva el bloqueo con diagnóstico. | Escenarios RQ-18, tareas16 y pruebas de cierre/retorno. | Sin almacenamiento, DDL, borrado de historia o relajación de consolidación automática; prueba real separada. |
 
 ## Reglas de trazabilidad y límites
 

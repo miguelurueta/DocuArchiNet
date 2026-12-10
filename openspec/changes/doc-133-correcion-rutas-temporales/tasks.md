@@ -1,4 +1,16 @@
-<!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
+<!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17,D-18 -->
+
+Corte44: D18/RQ18 autorizado con «implementa» e instalado en LOCAL. Verificar y cerrar lote comprueba integridad completa, creación/documentos/PDF, conserva guardas hasta commit, resuelve marcadores con CAS/auditoría nueva y permite consultar resultado sin repetir. La consolidación automática mantiene decisión A. Dos SELECT propios acreditan32 tablas, SYSTEM1RUT/MyISAM con guarda READ dedicada sin migración; permiso de LOCK TABLES real pendiente de prueba. Suite nativa completa y24 casos de cierre PASS;123 regresiones cliente/API/alcance PASS. Builds0errores/309advertencias;1021inputs y cinco lectores/prueba v4 en candidato0c99b850 y retorno7cd78604. Instalación92398c30 propia autorizada/consumida PASS, seis assets/respaldos verificados, tres GET públicos200 y mantenimiento retirado; cero SQL/login/cierre operativo.72/78 y seis tareas reales abiertas. Detalle:44-VerificarYCerrarLote.md. Los cortes inferiores son históricos.
+
+## 16. Cierre integral explícito autorizado
+
+- [x] 16.1 [M] Definir DTO, límites y codec de auditoría cerrado, registrando nuevos VB en proyecto. Origen: D-18, RQ-18. Verificación: rechazo de claves/campos/revisiones/historia incompatibles.
+- [x] 16.2 [L] Implementar verificación integral actual y persistencia SERIALIZABLE con guardas PDF hasta commit, CAS y auditoría. Origen: D-18, RQ-18. Verificación: documentos/creación nativos, duplicados/actividad, rollback y liberación de handles.
+- [x] 16.3 [M] Componer autoridad/orígenes y operaciones ASMX con consulta de resultado idempotente. Origen: D-18, RQ-18. Verificación: sesión/CSRF/propietario, misma clave y solicitud distinta, consulta sin efectos.
+- [x] 16.4 [M] Añadir confirmación y cierre en UI/API, diagnóstico tipado y recuperación de acuse. Origen: D-18, RQ-18. Verificación: navegador, ninguna repetición automática, COMPLETADO sólo por servidor.
+- [x] 16.5 [L] Ejecutar regresiones nativas/NTFS y browser positivas, negativas, concurrencia y rollback. Origen: D-18, RQ-18. Verificación: resultados de pruebas con efectos/SQL doblados identificados.
+- [x] 16.6 [M] Construir y verificar candidato/retorno compatible e instalar bajo ventana propia autorizada. Origen: D-18, RQ-18. Verificación: hashes/lectores/respaldos y disponibilidad LOCAL, sin ejecutar cierre operativo.
+- [ ] 16.7 [L] Validar cierre real y E2E autenticada bajo alcance propio explícito. Origen: D-18, RQ-18. Verificación: mismos documentos, ningún almacenamiento, auditoría nueva, raíz/lote cerrados y reconsulta; no cerrar con mocks.
 
 Corte43: grabación165933 y dos SELECT propios autorizados confirman994/994 COMPLETADO, cero archivos inciertos/claims e intentos pendientes; lote76 PENDIENTE_VERIFICACION/revisión8501 y raíz99 INCIERTO/revisión4 por evento histórico123447, sin causas tipadas. Corregida la presentación del cierre pendiente: enumeración completa ligada a lote/revisión, consulta en lugar de Continuar vacío, sin declarar COMPLETADO.110 pruebas PASS. La acción nueva Verificar y cerrar lote está propuesta, pendiente de ampliar expresamente D06/decisión A; no se ejecutó cierre ni UPDATE.66/71 y cinco tareas abiertas. Detalle:43-DiagnosticoDelCierrePendiente.md. Los cortes inferiores son históricos.
 # Tareas atómicas DOC-133

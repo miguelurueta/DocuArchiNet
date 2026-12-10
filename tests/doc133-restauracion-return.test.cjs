@@ -7,6 +7,6 @@ test('DOC133 compiled restoration readers qualify all four protocols and reject 
  const log=cp.execFileSync(exe,['--doc133-restoration-readers',live,...dlls],{cwd:root,encoding:'utf8',windowsHide:true});fs.writeFileSync(path.join(out,'readers.log'),log);assert.match(log,/candidate and return read four protocols/);
  const proof={version:3,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:dlls.map(file=>({dllSha256:sha(fs.readFileSync(file)),preparedReader:true,causalReader:true,continuityReader:true,restorationReader:true}))};
  const previous={...proof,version:2,packages:proof.packages.map(({restorationReader,...p})=>p)};
- for(const file of dlls){assert.equal(policy.supports(proof,file),true);assert.equal(policy.supports(previous,file,['RESTAURAR_DOC_V1']),false);assert.equal(policy.supports(previous,file,['CONTINUAR_SEGURO_V1']),true);}
+ for(const file of dlls){assert.equal(policy.supports(proof,file,policy.PROTOCOLS.filter(p=>p!=='CERRAR_LOTE_VERIFICADO_V1')),true);assert.equal(policy.supports(previous,file,['RESTAURAR_DOC_V1']),false);assert.equal(policy.supports(previous,file,['CONTINUAR_SEGURO_V1']),true);}
  assert.equal(policy.supports(proof,live),false);assert.equal(sha(fs.readFileSync(live)),before);fs.writeFileSync(path.join(out,'reader-proof.json'),JSON.stringify(proof,null,2));fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({status:'PASS',readerProof:proof,activeDllUnchanged:true,installed:false,sql:false,http:false},null,2));
 });

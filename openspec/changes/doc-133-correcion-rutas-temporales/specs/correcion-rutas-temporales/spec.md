@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17,D-18 -->
 ## ADDED Requirements
 
 ### Requirement: RQ-01 Copia de trabajo V2 privada e íntegra
@@ -164,6 +164,25 @@ El sistema SHALL satisfacer D-06 del diseño y los siguientes escenarios verific
 
 - **WHEN** la reconciliación confirma la causa documental y los antecedentes versionados de los agregados son concordantes y quedan resueltos
 - **THEN** la consolidación común SHALL poder liberar únicamente esos agregados, manteniendo causas ajenas, pausa, CAS y replay sin escrituras adicionales
+
+### Requirement: RQ-18 Verificar y cerrar lote explícitamente
+
+El sistema SHALL permitir resolver marcadores históricos mediante la operación D-18 autorizada, conservando la consolidación automática D06 estricta.
+
+#### Scenario: RQ-18 Prueba integral positiva
+
+- **WHEN** el propietario autorizado confirma el cierre y la transacción verifica creación, documentos, inventarios, metadatos y PDF de todo el lote sin actividad, incertidumbre vigente o duplicados
+- **THEN** SHALL cerrar raíz/lote con CAS y auditoría nueva vinculada al marcador histórico, manteniendo guardas hasta commit y sin invocar almacenamiento.
+
+#### Scenario: RQ-18 Inconsistencia o presupuesto
+
+- **WHEN** falta una prueba, hay concurrencia, origen/motor incompatible, PDF divergente o se agota el presupuesto
+- **THEN** SHALL conservar estados/auditoría y devolver diagnóstico con referencia de recurso, sin aprobar fragmentos ni declarar cierre por contador.
+
+#### Scenario: RQ-18 Idempotencia y rollback
+
+- **WHEN** se repite una clave, se pierde el acuse o falla una escritura intermedia
+- **THEN** SHALL devolver el cierre anterior sólo para la misma solicitud, permitir consultar resultado sin ejecutar y revertir estados/evento juntos ante fallo; SHALL conservar los marcadores en las rutas automáticas.
 
 ### Requirement: RQ-07 Consulta focal de elegibilidad
 
