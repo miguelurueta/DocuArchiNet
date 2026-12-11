@@ -8,4 +8,5 @@ test('DOC133 trabajo: límites legacy, lease, originales y preflight en .NET rea
  fs.writeFileSync(path.join(dir,'native.log'),output);
  assert.match(output,/DOC133 private work cases: 8 passed/);
  assert.match(output,/DOC133 initial name review: 13 passed/);
+ assert.match(output,/DOC133 initial character review: 21 passed/);
 });

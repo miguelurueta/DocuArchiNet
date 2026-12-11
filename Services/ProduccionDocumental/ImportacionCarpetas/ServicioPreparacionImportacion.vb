@@ -116,6 +116,7 @@ Public Class ServicioPreparacionImportacion
                 End Try
                 AgregarIncidencias(resultado, documento, salida.Incidencias)
                 AgregarIncidencias(resultado, documento, _catalogos.ValidarValoresOperativos(contexto, snapshot.Configuracion, documento.Valores))
+                ValidarTextosPreparacion(contexto, snapshot.Configuracion, documento, resultado, False)
                 'La incompatibilidad del nombre ya es una incidencia; no pedir a
                 'Path que vuelva a interpretarlo y aborte toda la revisión.
                 Dim puntoExtension = archivo.Nombre.LastIndexOf("."c)
@@ -154,6 +155,23 @@ Public Class ServicioPreparacionImportacion
                 AgregarIncidencias(resultado, elemento, New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("CAMPO_EXPEDIENTE:NOMBRE", "LONGITUD_NOMBRE_EXCEDIDA", "El nombre visible de expediente admite hasta 120 caracteres en este recorrido.")})
             Next
             AgregarIncidencias(resultado, elemento, _catalogos.ValidarValoresOperativos(contexto, snapshot.Configuracion, elemento.Valores))
+            ValidarTextosPreparacion(contexto, snapshot.Configuracion, elemento, resultado, True)
+    End Sub
+
+    Private Sub ValidarTextosPreparacion(contexto As ContextoImportacionCarpetas, configuracion As ConfiguracionPerfilImportacion, elemento As ValoresElementoImportacion, resultado As ResultadoPreparacionImportacion, esRaiz As Boolean)
+        For Each valor In elemento.Valores.Where(Function(v) Not v.Diferido)
+            Try
+                ComandoCreacionExpedienteImportacion.TextoLegacy(valor.Valor, valor.DestinoTipo = "TIPOLOGIA")
+            Catch ex As PerfilImportacionException
+                AgregarIncidencias(resultado, elemento, New List(Of IncidenciaPerfilImportacion) From {DiagnosticoOperacionImportacion.Incidencia(valor.DestinoTipo & ":" & valor.DestinoRef, "TEXTO_LEGACY_INVALIDO")})
+            End Try
+        Next
+        Dim textos = TryCast(_catalogos, ICatalogosTextoPreparacion)
+        If textos Is Nothing Then
+            AgregarIncidencias(resultado, elemento, New List(Of IncidenciaPerfilImportacion) From {DiagnosticoOperacionImportacion.Incidencia(If(esRaiz, "creacion", "almacenamiento"), "CAPACIDAD_NO_DISPONIBLE")})
+            Return
+        End If
+        AgregarIncidencias(resultado, elemento, textos.ValidarTextosCatalogosPreparacion(contexto, configuracion, elemento.Valores, esRaiz))
     End Sub
 
     Friend Function CalcularRaicesSegmentadas(solicitud As PrepararPlanImportacionSolicitud) As PlanImportacionCarpetas

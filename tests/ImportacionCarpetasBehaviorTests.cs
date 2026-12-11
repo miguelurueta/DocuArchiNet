@@ -1951,7 +1951,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public SnapshotPerfilImportacionOperativa ObtenerPublicacion(ContextoImportacionCarpetas context,string version){Requested=version;var copy=PerfilImportacionJson.Leer<SnapshotPerfilImportacionOperativa>(PerfilImportacionJson.Escribir(Value));if(Substitute)copy.VersionId="6";return copy;}
         public List<SnapshotPerfilImportacionOperativa> ListarPublicaciones(ContextoImportacionCarpetas context,int page,int size){return new List<SnapshotPerfilImportacionOperativa>{Value};}
     }
-    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos, ICapacidadNombreListadoOperativa {
+    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos, ICapacidadNombreListadoOperativa, ICatalogosTextoPreparacion {
+        public Func<List<ValorReglaPerfilImportacion>,bool,List<IncidenciaPerfilImportacion>> ValidateCatalogTexts;
+        public Dictionary<string,string> Classification;
+        // Doble explícito: este puerto no consulta catálogos reales.
+        public List<IncidenciaPerfilImportacion> ValidarTextosCatalogosPreparacion(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,List<ValorReglaPerfilImportacion> values,bool root){return ValidateCatalogTexts==null?new List<IncidenciaPerfilImportacion>():ValidateCatalogTexts(values,root);}
         public bool RejectNombreListado;
         public List<IncidenciaPerfilImportacion> ValidarNombreListadoOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,string value){return RejectNombreListado?new List<IncidenciaPerfilImportacion>{new IncidenciaPerfilImportacion("NombreListadoDocumental","NOMBRE_LISTADO_INVALIDO","Synthetic destination capacity")}:new List<IncidenciaPerfilImportacion>();}
         public Func<List<ValorReglaPerfilImportacion>,List<IncidenciaPerfilImportacion>> ValidateValues;
@@ -1963,7 +1967,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }
         public bool NivelCompatibleOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,string level){return Level&&level==c.NivelRef;}
         public List<IncidenciaPerfilImportacion> ValidarValoresOperativos(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,List<ValorReglaPerfilImportacion> values){return ValidateValues==null?new List<IncidenciaPerfilImportacion>():ValidateValues(values);}
-        public Dictionary<string,string> ClasificacionOperativa(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config){return new Dictionary<string,string>();}
+        public Dictionary<string,string> ClasificacionOperativa(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config){return Classification==null?new Dictionary<string,string>():new Dictionary<string,string>(Classification);}
     }
     static void ProfileSelectionCases() {
         var read=new PublicationPort();var catalog=new OperativeCatalogPort();var adapter=new AdaptadorPerfilImportacionOperativa(read,catalog);var context=PlanFixture().Contexto;

@@ -108,6 +108,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     }
     public static void RunTrabajoPrivado(){
         PreparationNameCases();
+        PreparationCharacterCases();
         int count=0;Action<string,Action> run=(name,action)=>{action();count++;Console.WriteLine("DOC133 work: "+name+": passed");};
         run("259 accepted 260 rejected without IO",()=>{
             var root=@"C:\"+new string('r',70);var name=new string('n',148)+".pdf";

@@ -51,3 +51,8 @@ End Interface
 Public Interface ICapacidadNombreListadoOperativa
     Function ValidarNombreListadoOperativo(contexto As ContextoImportacionCarpetas, configuracion As ConfiguracionPerfilImportacion, valor As String) As List(Of IncidenciaPerfilImportacion)
 End Interface
+
+'Sólo lecturas de los textos que consumirá el recorrido legacy.
+Public Interface ICatalogosTextoPreparacion
+    Function ValidarTextosCatalogosPreparacion(contexto As ContextoImportacionCarpetas, configuracion As ConfiguracionPerfilImportacion, valores As List(Of ValorReglaPerfilImportacion), esRaiz As Boolean) As List(Of IncidenciaPerfilImportacion)
+End Interface

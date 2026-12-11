@@ -27,6 +27,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         If nombre.Length > 160 Then Throw LimiteNombrePreparacion("NOMBRE_ARCHIVO_INVALIDO", nombre.Length, 160)
         Try
             ExigirNombre(nombre)
+            ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(nombre)
         Catch ex As PerfilImportacionException
             Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "Revise el nombre completo del archivo y sus caracteres compatibles.")
         End Try

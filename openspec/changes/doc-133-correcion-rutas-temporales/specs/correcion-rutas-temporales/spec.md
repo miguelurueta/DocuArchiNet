@@ -64,6 +64,21 @@ El sistema SHALL satisfacer D-02 del diseño y los siguientes escenarios verific
 - **WHEN** un archivo tiene una incompatibilidad de nombre/ruta/capacidad, o falta la composición del validador inicial
 - **THEN** SHALL excluirlo según la integridad parcial/expediente/lote, sin enviar PDF, crear expedientes ni reservar intentos; SHALL preservar las revalidaciones posteriores y mostrar la incidencia sin exponer rutas privadas o mensajes técnicos arbitrarios
 
+#### Scenario: RQ-02 Caracteres incompatibles antes de importar
+
+- **WHEN** una revisión clásica o segmentada recibe un PDF con apóstrofo o caracteres de archivo incompatibles, o resuelve textos con apóstrofos, barras inversas, controles o sustitutos Unicode que TextoLegacy rechaza
+- **THEN** SHALL publicar incidencias por raíz/archivo/campo antes de confirmar, conservando valores e inventario y sin enviar PDF, crear expedientes ni reservar intentos
+
+#### Scenario: RQ-02 Texto consumido y caracteres admisibles
+
+- **WHEN** una regla descarta un segmento incompatible de una carpeta o un texto contiene acentos, ampersand, comillas curvas o comillas dobles admitidas por el recorrido y destino
+- **THEN** SHALL evaluar el resultado consumido y su capacidad/codificación sin una prohibición global ni sustitución automática, pero SHALL comprobar el nombre completo del PDF aunque sus reglas descarten el segmento incompatible
+
+#### Scenario: RQ-02 Catálogos y valores pendientes
+
+- **WHEN** la preparación utiliza nombres de catálogos de creación, responsable/identificación o descripción de tipología, o contiene valores diferidos y omisiones opcionales
+- **THEN** SHALL comprobar sólo los textos realmente consumidos mediante consultas autorizadas parametrizadas y acotadas, conservar los valores diferidos/omisiones y revalidaciones posteriores, y bloquear cuando falte la capacidad de comprobación sin fabricar IDs o mutaciones
+
 ### Requirement: RQ-03 Prueba completa de no invocación
 
 El sistema SHALL satisfacer D-03 del diseño y los siguientes escenarios verificables.

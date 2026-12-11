@@ -88,13 +88,14 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public string FirstFileName;
         public readonly SegmentedMemoryPort Repo=new SegmentedMemoryPort();
         public readonly PublicationPort Profile=new PublicationPort();
+        public readonly OperativeCatalogPort Catalog=new OperativeCatalogPort();
         public ContextoImportacionCarpetas Identity=PlanFixture().Contexto;
         public DateTime Now=new DateTime(2026,11,16,14,0,0,DateTimeKind.Utc);
         public readonly ServicioPreparacionSegmentadaImportacion Service;
         public readonly ServicioPreparacionImportacion Calculation;
         public readonly IniciarPreparacionPlanSolicitud Start;
         public SegmentedServiceFixture(int perPart=100,Action<ContextoImportacionCarpetas,ConfiguracionPerfilImportacion,string,string> validateFile=null) {
-            var catalog=new OperativeCatalogPort();
+            var catalog=Catalog;
             Profile.Value.Configuracion=new ConfiguracionPerfilImportacion{NombreVisible="Fixture",GabineteId=7,HuellaOrigenGabinete=new string('a',64),FondoRef="1",InstrumentoRef="2",AreaRef="3",SerieRef="4",TipoExpedienteRef="5",UnidadDocumentalRef="6",ModoIntegridad="COMPLETO_OBLIGATORIO",AmbitoIntegridad="EXPEDIENTE",EstrategiaCarpetas="RAIZ_EXPEDIENTE",PoliticaSubcarpetas="INCLUIR",PoliticaCarpetasVacias="RECHAZAR",PoliticaArchivosSueltos="RECHAZAR",PoliticaCoincidencias="PERMITIR",Extensiones=new List<string>{"pdf"}};
             Profile.Value.Reglas=new List<ReglaPerfilImportacion>{new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="CODIGO",FuenteTipo="CARPETA",TipoValor="TEXTO",LongitudMaxima=45},new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="NOMBRE",FuenteTipo="CARPETA",TipoValor="TEXTO"},new ReglaPerfilImportacion{DestinoTipo="TIPOLOGIA",DestinoRef="TIPO_DOCUMENTAL",FuenteTipo="CONSTANTE",ValorConstante="1",TipoValor="TEXTO"}};
             Profile.Value.Reglas.Add(new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="FECHA_INICIAL",FuenteTipo="CONSTANTE",ValorConstante="2020-01-01",TipoValor="FECHA",FormatoFecha="yyyy-MM-dd"});

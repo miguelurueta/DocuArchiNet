@@ -1,5 +1,7 @@
 # DOC-133 — Pruebas y evidencia
 
+Corte 50, tarea 17.2: se amplía el arnés nativo con 21 grupos sobre caracteres, proveedores, valores opcionales/diferidos y catálogos, y el browser de revisión con seis casos adicionales (12 totales). Las lecturas de catálogos y proveedores son dobles; no se atribuyen como SQL operativo o E2E IIS autenticada. Comandos, resultados y compilación aislada en [50-CaracteresAntesDeImportar.md](50-CaracteresAntesDeImportar.md).
+
 Corte 49, tarea 17.1: matriz nativa de revisión inicial y pruebas Chromium con transporte sintético, documentadas en [49-ValidacionInicialDelNombre.md](49-ValidacionInicialDelNombre.md). Separar cálculo real de rutas/NTFS local de dobles SQL/servicio; estas pruebas no acreditan integración MySQL ni E2E IIS autenticada. La compilación se realiza fuera de bin/obj activos. Los cortes inferiores conservan sus resultados históricos.
 
 Corte46: grabación185909-CORRECTO revisada:76 COMPLETADO,99 COMPLETADA y visor con994 archivos. Mensaje de cierre verificado y acceso al expediente positivos. El clip comienza después del cierre y no mide su duración. Evidencia manual diferenciada de mocks; SHA256 y muestras privadas registrados en46-CierreManualConfirmadoDelLote76.md. Se conserva72/78 hasta completar los controles restantes; cero SQL/login/efectos de herramientas en esta revisión. Los cortes inferiores son históricos.

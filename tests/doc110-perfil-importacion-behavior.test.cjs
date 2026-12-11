@@ -220,6 +220,7 @@ End Namespace\n`);
       'tests/ImportacionCarpetasContinuidadControlBehaviorTests.cs',
       'tests/ImportacionCarpetasRestauracionDocumentoBehaviorTests.cs',
       'tests/ImportacionCarpetasCierreLoteBehaviorTests.cs',
+      'tests/ImportacionCarpetasCaracteresPreparacionBehaviorTests.cs',
       'tests/ImportacionCarpetasReturnReaderTests.cs',
       'tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs',
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',

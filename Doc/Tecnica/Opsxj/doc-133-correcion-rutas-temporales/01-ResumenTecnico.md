@@ -1,5 +1,7 @@
 # DOC-133 — Corrección de rutas temporales
 
+Corte 50, tarea 17.2: la revisión inicial comprueba caracteres del nombre completo y textos realmente consumidos después de resolver reglas, proveedores y catálogos. Conserva caracteres admisibles, valores diferidos/omisiones y las revalidaciones del guardado. La evidencia y el alcance local están en [50-CaracteresAntesDeImportar.md](50-CaracteresAntesDeImportar.md); los cortes inferiores son históricos.
+
 Corte 49, tarea 17.1: Preparar revisión comprueba el nombre completo (160 caracteres incluida `.pdf`), la ruta de la instalación y la capacidad documental antes de confirmar la importación. Comparte cálculo entre revisión clásica y segmentada, conserva el inventario rechazado y aplica la integridad del perfil. La validación ampliada de caracteres en valores/catálogos continúa pendiente en 17.2. Alcance local y evidencia en [49-ValidacionInicialDelNombre.md](49-ValidacionInicialDelNombre.md).
 
 Corte46: prueba manual185909-CORRECTO confirmada: lote76 COMPLETADO, raíz99 COMPLETADA, mensaje de cierre verificado por el servidor y acceso al expediente con994 archivos. El problema funcional de cierre de este lote queda resuelto. Evidencia vinculada al corte45/c70366f2 y runtimeadbae671, sin nuevas operaciones de negocio desde herramientas. Detalle:46-CierreManualConfirmadoDelLote76.md. Los cortes inferiores son históricos.

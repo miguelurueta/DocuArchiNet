@@ -543,6 +543,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         Return New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {Incidencia(campo, motivo, longitud, maximo)}, codigo)
     End Function
     Public Shared Function CampoSeguro(campo As String) As String
+        If {"CATALOGO:ORGANIGRAMA_NOMBRE", "CATALOGO:FONDO_NOMBRE", "CATALOGO:AREA_NOMBRE", "CATALOGO:SERIE_NOMBRE", "CATALOGO:SUBSERIE_NOMBRE", "CATALOGO:UNIDAD_DOCUMENTAL_NOMBRE", "CATALOGO:GABINETE_NOMBRE", "CATALOGO:RESPONSABLE_NOMBRE", "CATALOGO:RESPONSABLE_IDENTIFICACION", "CATALOGO:CICLO_ARCHIVO_NOMBRE", "CATALOGO:TIPOLOGIA_NOMBRE"}.Contains(campo) Then Return campo
         If {"DOCUMENTO:IDENTIDAD", "DOCUMENTO:NOMBRE_TECNICO", "DOCUMENTO:NOMBRE_LISTADO", "DOCUMENTO:FORMATO", "DOCUMENTO:CLASIFICACION", "DOCUMENTO:GABINETE", "DOCUMENTO:INCORPORACION"}.Contains(campo) Then Return campo
         If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\AARCHIVO:[1-9][0-9]{0,9}\z") AndAlso ValidadorPerfilImportacion.ReferenciaValida(campo.Substring(8)) Then Return campo
         If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\A(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)\z") Then Return campo
