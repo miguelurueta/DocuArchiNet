@@ -49,6 +49,21 @@ El sistema SHALL satisfacer D-02 del diseño y los siguientes escenarios verific
 - **WHEN** la materialización falla por ruta o directorio cambiado después de persistir PREPARADO
 - **THEN** el sistema SHALL mantener evidencia de etapa, diagnóstico cerrado y cero invocaciones sin cerrar automáticamente el intento
 
+#### Scenario: RQ-02 Revisión inicial del nombre completo
+
+- **WHEN** Preparar revisión clásica o segmentada recibe nombres de 160/161 caracteres incluida `.pdf`, aunque las reglas descarten prefijos
+- **THEN** el sistema SHALL validar el nombre completo y registrar una incidencia bloqueante por archivo cuando supere 160, conservando inventario y valores sin truncarlos
+
+#### Scenario: RQ-02 Capacidad inicial de instalación y destinos
+
+- **WHEN** la revisión calcula rutas de 259/260 caracteres, directorios de 247/248 o nombres que exceden la capacidad física del índice, listado o gabinete autorizado
+- **THEN** SHALL comprobar la raíz real con GUID32 y los destinos mediante SELECT acotados, devolver identidad/campo y longitud actual/máximo admitido cuando aplique, y omitir únicamente columnas opcionales acreditadas como ausentes
+
+#### Scenario: RQ-02 Incidencia inicial sin importación
+
+- **WHEN** un archivo tiene una incompatibilidad de nombre/ruta/capacidad, o falta la composición del validador inicial
+- **THEN** SHALL excluirlo según la integridad parcial/expediente/lote, sin enviar PDF, crear expedientes ni reservar intentos; SHALL preservar las revalidaciones posteriores y mostrar la incidencia sin exponer rutas privadas o mensajes técnicos arbitrarios
+
 ### Requirement: RQ-03 Prueba completa de no invocación
 
 El sistema SHALL satisfacer D-03 del diseño y los siguientes escenarios verificables.

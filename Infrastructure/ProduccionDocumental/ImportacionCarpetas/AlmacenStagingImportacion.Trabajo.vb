@@ -21,6 +21,36 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(_raiz), "ICWork"))
     End Function
 
+    'Sólo cálculo: la revisión aún no tiene lote, staging ni intento.
+    Friend Shared Sub ValidarNombrePreparacion(raizAplicacion As String, nombre As String)
+        If String.IsNullOrWhiteSpace(nombre) Then Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "Revise el nombre completo del archivo.")
+        If nombre.Length > 160 Then Throw LimiteNombrePreparacion("NOMBRE_ARCHIVO_INVALIDO", nombre.Length, 160)
+        Try
+            ExigirNombre(nombre)
+        Catch ex As PerfilImportacionException
+            Throw New PerfilImportacionException("NOMBRE_ARCHIVO_INVALIDO", "Revise el nombre completo del archivo y sus caracteres compatibles.")
+        End Try
+        Try
+            If String.IsNullOrWhiteSpace(raizAplicacion) OrElse Not Path.IsPathRooted(raizAplicacion) Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar la ubicación de trabajo.")
+            Dim raiz = Path.GetFullPath(Path.Combine(raizAplicacion, "App_Data", "ICWork"))
+            Dim directorio = Path.GetFullPath(Path.Combine(raiz, New String("0"c, 32)))
+            If directorio.Length >= 248 Then Throw RutaTrabajoNoAdmitida()
+            Dim maximo = Math.Min(160, 259 - directorio.Length - 1)
+            If nombre.Length > maximo Then Throw LimiteNombrePreparacion("RUTA_TRABAJO_NO_ADMITIDA", nombre.Length, Math.Max(0, maximo))
+            ValidarLongitudTrabajo(raiz, nombre)
+        Catch ex As PathTooLongException
+            Throw RutaTrabajoNoAdmitida()
+        Catch ex As ArgumentException
+            Throw RutaTrabajoNoAdmitida()
+        Catch ex As NotSupportedException
+            Throw RutaTrabajoNoAdmitida()
+        End Try
+    End Sub
+
+    Friend Shared Function LimiteNombrePreparacion(codigo As String, actual As Integer, maximo As Integer) As PerfilImportacionException
+        Return New PerfilImportacionException(codigo, DiagnosticoOperacionImportacion.Incidencia("nombre", codigo, actual, maximo).Mensaje)
+    End Function
+
     Private Sub ValidarRutaTrabajo(contexto As ContextoImportacionCarpetas, nombre As String) Implements IAlmacenTrabajoPrivadoImportacion.ValidarRutaTrabajo
         Autorizar(contexto)
         ExigirNombre(nombre)

@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Corte 49: el usuario autoriza la siguiente tarea, 17.1. Se amplía D-02/RQ-02 a Preparar revisión antes del código y se implementa la validación inicial de nombre completo, ruta efectiva y capacidad documental. Trece casos nativos nuevos, seis browser nuevos, regresiones y build aislado PASS; 73/80 tareas, siete pendientes. La tarea 17.2 de caracteres en valores/catálogos conserva su alcance pendiente. No hay despliegue, IIS, SQL operativo ni E2E autenticada. Evidencia: `49-ValidacionInicialDelNombre.md`.
+
 Ampliación D-18 autorizada por el usuario con «implementa» el2026-12-10, después de confirmar Verificar y cerrar lote. Afecta sólo al cierre explícito sustentado en integridad actual; la decisión A sigue rigiendo consolidación automática y reconciliación individual.32 tablas reales verificadas bajo dos SELECT propios: SYSTEM1RUT/MyISAM se protege con READ en conexión privada sin pool; no se migra. Cierre operativo y E2E real conservan su autorización concreta.
 
 Actualización de D-12 aceptada por el usuario el 2026-12-08: `D-12-EXC-DOC132-01`, exclusivamente las siete líneas históricas de diagnóstico del commit DOC-132 d6fe8b46. Se conservan escritor, baseline y FAIL original; el control estricto de procedencia permite documentar la disposición de 9.2. No autoriza desplegar ni intervenir datos. El registro de aceptación queda en `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/16-ExcepcionHistoricaAceptada.json`; esta decisión no altera RQ-01–RQ-11 ni la prohibición de diferencias adicionales.
@@ -29,7 +31,7 @@ Ampliación solicitada por «continua» tras el corte30: D-13–D-17/RQ-13–RQ-
 | ID | Decisión verificable | Evidencia de código | Design | Requirement | Tasks |
 |---|---|---|---|---|---|
 | D-01 | Copias V2 privadas en App_Data/ICWork/<GUID>/<nombre efectivo>, con lease exclusivo y retiro acotado. | AlmacenStagingImportacion.CrearCopiaTrabajo; AdaptadorDocumentoImportacion.AlmacenarV2. | D-01 | RQ-01 | Origen: D-01, RQ-01 |
-| D-02 | Prevalidar longitud real antes de reservar; repetir validación al copiar y publicar causa cerrada. | CoordinadorImportacionCarpetas.Documento.vb: AlmacenarArchivoMedido; catálogos de diagnóstico. | D-02 | RQ-02 | Origen: D-02, RQ-02 |
+| D-02 | Validar nombre completo/ruta/capacidad en Preparar revisión y antes de reservar; repetir al copiar y publicar causa cerrada. | ServicioPreparacionImportacion.CalcularPlan; PerfilImportacionCatalogAdapter.Preparacion; AlmacenStagingImportacion.Trabajo; CoordinadorImportacionCarpetas.Documento y pruebas del corte49. | D-02 | RQ-02 | Origen: D-02, RQ-02 |
 | D-03 | Especializar PREPARADO mediante prueba completa de no invocación; conservar la recuperación V2 general. | MySqlImportacionCarpetasRepository.ClasificarRecuperacionV2; AdaptadorDocumentoImportacion.ProtocoloV2.vb. | D-03 | RQ-03 | Origen: D-03, RQ-03 |
 | D-04 | Reacreditar PREPARADO entre épocas sólo en NTFS local con identidad física y raíz originales verificadas. | AlmacenStagingImportacion.AbrirGuardiaV2, AbrirOriginalV2 e IdentidadNativaV2. | D-04 | RQ-04 | Origen: D-04, RQ-04 |
 | D-05 | Cerrar con CAS, guarda hasta commit y auditoría versionada; preservar pausa e historial idempotente. | PersistirRecuperacionDocumentoV2; MySqlImportacionCarpetasRepository.DocumentoV2.vb. | D-05 | RQ-05 | Origen: D-05, RQ-05 |

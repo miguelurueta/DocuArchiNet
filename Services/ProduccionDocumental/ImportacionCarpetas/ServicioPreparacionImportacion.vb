@@ -17,13 +17,15 @@ Public Class ServicioPreparacionImportacion
     Private ReadOnly _coincidencias As Func(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ManifiestoImportacionCarpetas, ResultadoPreparacionImportacion, List(Of IncidenciaImportacionCarpetas))
     Private ReadOnly _guardar As Func(Of ContextoImportacionCarpetas, PlanImportacionCarpetas, PlanImportacionCarpetas)
     Private ReadOnly _ahora As Func(Of DateTime)
+    Private ReadOnly _validarArchivo As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion, String, String)
 
-    Public Sub New(destino As Func(Of String, ContextoImportacionCarpetas), perfiles As AdaptadorPerfilImportacionOperativa, limites As LimitesImportacionCarpetas, verificarEsquema As Action, Optional catalogos As IPerfilImportacionCatalogosOperativos = Nothing, Optional resolvedor As CoordinadorProveedorIndices = Nothing, Optional coincidencias As Func(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ManifiestoImportacionCarpetas, ResultadoPreparacionImportacion, List(Of IncidenciaImportacionCarpetas)) = Nothing, Optional guardar As Func(Of ContextoImportacionCarpetas, PlanImportacionCarpetas, PlanImportacionCarpetas) = Nothing, Optional relojUtc As Func(Of DateTime) = Nothing)
+    Public Sub New(destino As Func(Of String, ContextoImportacionCarpetas), perfiles As AdaptadorPerfilImportacionOperativa, limites As LimitesImportacionCarpetas, verificarEsquema As Action, Optional catalogos As IPerfilImportacionCatalogosOperativos = Nothing, Optional resolvedor As CoordinadorProveedorIndices = Nothing, Optional coincidencias As Func(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ManifiestoImportacionCarpetas, ResultadoPreparacionImportacion, List(Of IncidenciaImportacionCarpetas)) = Nothing, Optional guardar As Func(Of ContextoImportacionCarpetas, PlanImportacionCarpetas, PlanImportacionCarpetas) = Nothing, Optional relojUtc As Func(Of DateTime) = Nothing, Optional validarArchivo As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion, String, String) = Nothing)
         If destino Is Nothing OrElse perfiles Is Nothing OrElse verificarEsquema Is Nothing Then Throw New ArgumentNullException()
         LimitesImportacionCarpetas.Exigir(limites)
         _destino = destino : _perfiles = perfiles : _limites = limites : _esquema = verificarEsquema
         _catalogos = catalogos : _resolvedor = resolvedor
         _coincidencias = coincidencias : _guardar = guardar : _ahora = If(relojUtc, Function() DateTime.UtcNow)
+        _validarArchivo = validarArchivo
     End Sub
 
     Public Function Abrir(solicitud As AbrirImportacionSolicitud) As AperturaImportacionResultado
@@ -66,6 +68,7 @@ Public Class ServicioPreparacionImportacion
             .Archivos = solicitud.archivos.Select(Function(a) New ArchivoManifiestoImportacion With {.IdCliente = a.idCliente, .RaizIdCliente = a.raizIdCliente, .Nombre = a.nombre, .RutaRelativa = a.rutaRelativa, .Bytes = a.bytes, .UltimaModificacionLocal = a.ultimaModificacionLocal}).ToList()}, _limites, esquemaDoc)
         DiagnosticoOperacionImportacion.VincularDiagnostico(contexto)
         Dim snapshot = _perfiles.Seleccionar(contexto, solicitud.versionId)
+        If esquemaDoc = 1US Then IniciarLecturasPreparacion(contexto, snapshot)
         Dim errores = New ValidadorPerfilImportacion().Validar(snapshot.Configuracion, snapshot.Reglas, True)
         If errores.Count <> 0 Then Throw New ConfiguracionPerfilImportacionException(errores)
         FechaImportacion(snapshot, manifiesto.Raices)
@@ -105,9 +108,18 @@ Public Class ServicioPreparacionImportacion
                         AgregarIncidencias(resultado, documento, New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("NombreListadoDocumental", ex.Codigo, ex.Message)})
                     End Try
                 End If
+                Try
+                    If _validarArchivo Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el nombre y la ubicación de trabajo del archivo.")
+                    _validarArchivo(contexto, snapshot.Configuracion, archivo.Nombre, If(documento.NombreListadoDocumental, archivo.Nombre))
+                Catch ex As PerfilImportacionException
+                    AgregarIncidencias(resultado, documento, New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("nombre", ex.Codigo, ex.Message)})
+                End Try
                 AgregarIncidencias(resultado, documento, salida.Incidencias)
                 AgregarIncidencias(resultado, documento, _catalogos.ValidarValoresOperativos(contexto, snapshot.Configuracion, documento.Valores))
-                Dim extension = IO.Path.GetExtension(archivo.Nombre).TrimStart("."c).ToLowerInvariant()
+                'La incompatibilidad del nombre ya es una incidencia; no pedir a
+                'Path que vuelva a interpretarlo y aborte toda la revisión.
+                Dim puntoExtension = archivo.Nombre.LastIndexOf("."c)
+                Dim extension = If(puntoExtension < 0, "", archivo.Nombre.Substring(puntoExtension + 1)).ToLowerInvariant()
                 If snapshot.Configuracion.Extensiones.Count > 0 AndAlso Not snapshot.Configuracion.Extensiones.Contains(extension, StringComparer.OrdinalIgnoreCase) Then
                     AgregarIncidencias(resultado, documento, New List(Of IncidenciaPerfilImportacion) From {New IncidenciaPerfilImportacion("nombre", "EXTENSION_NO_PERMITIDA", "La extensión no está permitida por el perfil.")})
                 End If

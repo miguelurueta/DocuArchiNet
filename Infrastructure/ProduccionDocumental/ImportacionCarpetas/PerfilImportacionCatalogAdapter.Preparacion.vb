@@ -10,6 +10,17 @@ Public Partial Class PerfilImportacionCatalogAdapter
     Private _lecturasPreparacion As Dictionary(Of String, DataTable)
     Private _ambitoLecturasPreparacion As String
 
+    Public Function CrearValidadorArchivoPreparacion(raizAplicacion As String) As Action(Of ContextoImportacionCarpetas, ConfiguracionPerfilImportacion, String, String)
+        Return Sub(contexto, configuracion, nombre, listado)
+                   AlmacenStagingImportacion.ValidarNombrePreparacion(raizAplicacion, nombre)
+                   AutorizarGabineteImportacion(contexto, configuracion)
+                   Dim gabinetes = ConsultarNucleo(ParaOperacion(contexto), "GABINETE", configuracion, 1, 2, configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture))
+                   If gabinetes.Count <> 1 OrElse gabinetes(0).value <> configuracion.GabineteId.Value.ToString(CultureInfo.InvariantCulture) Then Throw Denegado()
+                   LeerRepresentacionDocumental(nombre, listado, configuracion.GabineteId.Value, gabinetes(0).text,
+                       Function(origen, sql, parametros) Leer(If(origen = "RA", _ra, _da), sql, parametros))
+               End Sub
+    End Function
+
     Public Sub IniciarLecturasPreparacion(contexto As ContextoImportacionCarpetas, snapshot As SnapshotPerfilImportacionOperativa) Implements ICatalogosLecturaPreparacion.IniciarLecturasPreparacion
         ParaOperacion(contexto)
         If snapshot Is Nothing OrElse String.IsNullOrEmpty(snapshot.Huella) Then Throw Invalida()

@@ -216,7 +216,8 @@ Public Partial Class WebServiceImportacionCarpetas
         Dim perfiles = CrearSeleccionOperativa(http, autoridad, catalogos, coordinador)
         Dim ra = ModuleSessionConnectionStringResolver.Resolve(http, "RA_")
         Dim repositorio As New MySqlImportacionCarpetasRepository(ra)
-        Return New ServicioPreparacionImportacion(Function(nivel) autoridad.ResolverDestino(http, nivel, "PREPARAR"), perfiles, limites, AddressOf repositorio.VerificarEsquema, catalogos, coordinador, AddressOf repositorio.ComprobarCoincidencias, AddressOf repositorio.GuardarPlan)
+        Return New ServicioPreparacionImportacion(Function(nivel) autoridad.ResolverDestino(http, nivel, "PREPARAR"), perfiles, limites, AddressOf repositorio.VerificarEsquema, catalogos, coordinador, AddressOf repositorio.ComprobarCoincidencias, AddressOf repositorio.GuardarPlan,
+            validarArchivo:=catalogos.CrearValidadorArchivoPreparacion(http.Server.MapPath("~/")))
     End Function
 
     Private Shared Function CrearSeleccionOperativa(http As HttpContext, autoridad As ImportacionCarpetasContextAdapter, ByRef catalogos As PerfilImportacionCatalogAdapter, ByRef coordinador As CoordinadorProveedorIndices) As AdaptadorPerfilImportacionOperativa

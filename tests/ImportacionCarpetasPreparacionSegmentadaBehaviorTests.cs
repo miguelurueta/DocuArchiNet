@@ -85,6 +85,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
 
     sealed class SegmentedServiceFixture {
         public string ImportDate;
+        public string FirstFileName;
         public readonly SegmentedMemoryPort Repo=new SegmentedMemoryPort();
         public readonly PublicationPort Profile=new PublicationPort();
         public ContextoImportacionCarpetas Identity=PlanFixture().Contexto;
@@ -92,7 +93,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public readonly ServicioPreparacionSegmentadaImportacion Service;
         public readonly ServicioPreparacionImportacion Calculation;
         public readonly IniciarPreparacionPlanSolicitud Start;
-        public SegmentedServiceFixture(int perPart=100) {
+        public SegmentedServiceFixture(int perPart=100,Action<ContextoImportacionCarpetas,ConfiguracionPerfilImportacion,string,string> validateFile=null) {
             var catalog=new OperativeCatalogPort();
             Profile.Value.Configuracion=new ConfiguracionPerfilImportacion{NombreVisible="Fixture",GabineteId=7,HuellaOrigenGabinete=new string('a',64),FondoRef="1",InstrumentoRef="2",AreaRef="3",SerieRef="4",TipoExpedienteRef="5",UnidadDocumentalRef="6",ModoIntegridad="COMPLETO_OBLIGATORIO",AmbitoIntegridad="EXPEDIENTE",EstrategiaCarpetas="RAIZ_EXPEDIENTE",PoliticaSubcarpetas="INCLUIR",PoliticaCarpetasVacias="RECHAZAR",PoliticaArchivosSueltos="RECHAZAR",PoliticaCoincidencias="PERMITIR",Extensiones=new List<string>{"pdf"}};
             Profile.Value.Reglas=new List<ReglaPerfilImportacion>{new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="CODIGO",FuenteTipo="CARPETA",TipoValor="TEXTO",LongitudMaxima=45},new ReglaPerfilImportacion{DestinoTipo="CAMPO_EXPEDIENTE",DestinoRef="NOMBRE",FuenteTipo="CARPETA",TipoValor="TEXTO"},new ReglaPerfilImportacion{DestinoTipo="TIPOLOGIA",DestinoRef="TIPO_DOCUMENTAL",FuenteTipo="CONSTANTE",ValorConstante="1",TipoValor="TEXTO"}};
@@ -101,13 +102,13 @@ public static partial class ImportacionCarpetasBehaviorTests {
             var profiles=new AdaptadorPerfilImportacionOperativa(Profile,catalog,null);
             var limits=new LimitesImportacionCarpetas(10,2000,1000,1000000,786432,TimeSpan.FromMinutes(10),TimeSpan.FromHours(1));
             var provider=new CoordinadorProveedorIndices(new OperativeProviderPort(),new MySqlProveedorDatosIndices(alias=>{throw new Exception("Unexpected business IO");}));
-            var calc=new ServicioPreparacionImportacion(level=>PlanFixture().Contexto,profiles,limits,()=>{},catalog,provider,(c,p,m,r)=>new List<IncidenciaImportacionCarpetas>());
+            var calc=new ServicioPreparacionImportacion(level=>PlanFixture().Contexto,profiles,limits,()=>{},catalog,provider,(c,p,m,r)=>new List<IncidenciaImportacionCarpetas>(),validarArchivo:validateFile??ValidatePreparationName);
             Calculation=calc;
             Service=new ServicioPreparacionSegmentadaImportacion(()=>Identity,level=>PlanFixture().Contexto,(c,p)=>{if(!Identity.PuedeImportar)throw new PerfilImportacionException("ACCESO_DENEGADO","fixture");},Repo,profiles,calc,limits,()=>Now);
             Start=new IniciarPreparacionPlanSolicitud{nivelRef="3",versionId="5",clavePreparacion=new string('a',32),totalRaices=1,totalArchivos=1000,totalBytes="677000",partesRaices=1,partesArchivos=(uint)(1000/perPart)};
         }
         public RegistrarPartePreparacionSolicitud Root(uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="RAICES",numero=1,raices=new List<RaizManifiestoImportacionSolicitud>{new RaizManifiestoImportacionSolicitud{seleccionId="s1",idCliente="r1",nombre="Egresos",fechaInicialImportacion=ImportDate}}};}
-        public RegistrarPartePreparacionSolicitud FilePart(int part,int perPart,uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="ARCHIVOS",numero=(uint)part,archivos=Enumerable.Range((part-1)*perPart,perPart).Select(i=>new ArchivoManifiestoImportacionSolicitud{idCliente="a"+i,raizIdCliente="r1",nombre=i+".pdf",rutaRelativa="Egresos/"+i+".pdf",bytes="677",ultimaModificacionLocal="1234"}).ToList()};}
+        public RegistrarPartePreparacionSolicitud FilePart(int part,int perPart,uint revision){return new RegistrarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=revision,tipo="ARCHIVOS",numero=(uint)part,archivos=Enumerable.Range((part-1)*perPart,perPart).Select(i=>new ArchivoManifiestoImportacionSolicitud{idCliente="a"+i,raizIdCliente="r1",nombre=i==0&&FirstFileName!=null?FirstFileName:i+".pdf",rutaRelativa="Egresos/"+(i==0&&FirstFileName!=null?FirstFileName:i+".pdf"),bytes="677",ultimaModificacionLocal="1234"}).ToList()};}
         public RevisionPlanSegmentadoResultado Run(int perPart=100,bool duplicateAcrossParts=false){
             var state=Service.Iniciar(Start);state=Service.Registrar(Root(state.revision));
             state=Service.Validar(new ValidarPartePreparacionSolicitud{preparacionId="77",revisionEsperada=state.revision,tipo="RAICES",numero=1});
