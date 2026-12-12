@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: matriz textual MySQL acreditada; fcca8c4a consumida — 2026-12-12
+
+Usuario «autorizado» para fcca8c4afcaa3e0fc81c6eb291ecebf6; **PASS_REAL_MYSQL_TEXT_MATRIX**, fin10:43:03.978Z, y verificación independiente sin conexión PASS10:43:48.482Z. MySQL5.1.37, tres tablas temporales InnoDB privadas ASCII/latin1/UTF-8:27roundtrips,36rechazos CAS,9rollback textuales y12rechazos de preflight;298comandos/72transacciones. Cero escrituras de negocio/HTTP/sesiones de aplicación/writer; credenciales liberadas y DLLc4e8d4ba conservada. Ventana **CONSUMIDA: no repetir ni modificar manifiesto/concesión/binarios/resultado; no reutilizar presupuesto restante**.567aa542 detenida permanece preservada.
+
+77/80;14.3 mantiene fixture documental, transacción completa/control/auditoría y carrera real pendientes. El modelo/identidades/preflight de la matriz son sintéticos; el transporte/transacciones/charset de tablas temporales son reales. No certificar reparación completa, concurrencia o E2E;14.4/15.3 abiertas. Laboratorio4e55ed21 offline y casos aceptados conservados. No ejecutar nuevos efectos por esta evidencia ni repetir despliegue. [Resultados, hashes y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/59-MatrizTextualMySqlVerificada.md). Los apartados inferiores son históricos.
+
 ## DOC133:567aa542 detenida; nuevo lector preparado — 2026-12-12
 
 Usuario «autorizado» para567aa5420cb89533cf037b8ced11d080; ejecución real **STOPPED/DOC133_TEXT_ROUNDTRIP_FAILED**, fin10:31:45.054Z, credenciales liberadas. Verificación posterior sin conexión PASS de fuentes/nativos/autorización/runtime antes de editar. Ventana **CONSUMIDA: no repetir ni modificar manifiesto/concesión/binarios/resultado**. No hay charset/campo/contadores parciales registrados; no afirmar punto exacto o casos aprobados. El producto no cambia; se corrige SELECT del arnés con proyección UTF-8 y se añaden diagnósticos cerrados para intentos futuros.10 pruebas locales PASS; no nueva ejecución MySQL.
