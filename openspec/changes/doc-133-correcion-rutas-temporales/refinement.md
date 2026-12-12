@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Corte 52: tras «autorizado», se ejecuta una sola vez la ventana536c33956d4ad71b5b1e8321205b7089 para validación manual LOCAL. PASS/COMMITTED, seis archivos/respaldos verificados, ICWork/ACL conservados y mantenimiento retirado; tres GET públicos200, cero SQL/login/reinicio del pool. 74/80 y seis pendientes se conservan; la instalación no acredita integración/E2E o aceptación integral de 15.3. Ventana consumida, no repetir. Evidencia: `52-ValidacionInicialInstaladaEnLocal.md`. Los cortes siguientes son históricos.
+
 Corte 51: preparación local de 15.3, sin cerrar tareas. Se recompila el retorno compatible y se acreditan cinco lectores/persistencia estricta sobre ambas DLL del código 2b7f044d; --check sólo lectura de la ventana536c33956d4ad71b5b1e8321205b7089 PASS y 20 pruebas del paquete PASS. Mantener 74/80: no hay autorización ejecutiva, instalación, integración/E2E real o actuación sobre recursos conservados. Evidencia: `51-EntregaActualPreparada.md`.
 
 Corte 50: el usuario autoriza continuar con 17.2. Se amplía D-02/RQ-02 antes del código y se comprueban caracteres del nombre completo, valores resueltos y textos realmente consumidos de catálogos, preservando el subconjunto admitido por recorrido/destino. Veintiún grupos nativos nuevos, seis browser adicionales, regresiones y build aislado PASS; 74/80 tareas, seis pendientes de validación/entrega real. Sin despliegue, SQL operativo, E2E IIS autenticada ni actuación sobre lotes conservados. Evidencia: `50-CaracteresAntesDeImportar.md`. Los cortes siguientes conservan su resultado histórico.

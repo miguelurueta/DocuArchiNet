@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: validación inicial instalada;536c3395 consumida — 2026-12-11
+
+El usuario autorizó expresamente la ventana `536c33956d4ad71b5b1e8321205b7089`, paquete `667bdc517d2955db6657e94aceb60fec`, para instalación LOCAL de 17.1/17.2. Resultado PASS/COMMITTED; seis archivos y 12 respaldos originales/12 compatibles verificados, identidad/ACL de ICWork conservadas y mantenimiento retirado. DLL instalada `c4e8d4ba0f5ef9d116122825b86cd8c23035c83b1363e63a520524b3208c2179`, retorno compatible `5fcea07e56324d6ad0301738a05fef50a1a1686640bcca5992018c8412844c21`; original de origen no certificado custodiado. Exactamente tres GET públicos200, cero SQL/sesiones autenticadas/reinicio del pool.
+
+Ventana **CONSUMIDA: no repetir ni modificar manifiesto/autorización/resultado; no quedan GET autorizados en ella**. El postflight fue sólo de archivos/metadatos/evidencia. Disponible para prueba manual en Preparar revisión, sin acreditar aún esos casos ni integración/E2E real. 74/80 y seis pendientes, incluida aceptación integral15.3. [Acta de activación](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/52-ValidacionInicialInstaladaEnLocal.md). Los apartados inferiores conservan historia anterior.
+
 ## DOC133: entrega actual preparada, sin autorización ejecutiva — 2026-12-11
 
 Ventana nueva `536c33956d4ad71b5b1e8321205b7089`, paquete `667bdc517d2955db6657e94aceb60fec`, código `2b7f044d`. Candidato/retorno calificados con cinco lectores y persistencia estricta; 20 pruebas locales y `--check` sólo lectura PASS. Estado **PREPARED_NOT_AUTHORIZED**: no existen authorization.json, claim o journal; no hay mantenimiento, instalación, SQL/HTTP de aplicación o sesiones nuevas. La DLL activa y la identidad/ACL de ICWork se conservan. Las ventanas antiguas siguen consumidas.

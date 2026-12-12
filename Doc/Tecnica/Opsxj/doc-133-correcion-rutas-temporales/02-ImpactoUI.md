@@ -1,5 +1,7 @@
 # DOC-133 — Impacto de interfaz
 
+Corte 52: las comprobaciones iniciales de 17.1/17.2 ya están instaladas en LOCAL para prueba manual en Preparar revisión, en ambos recorridos. La instalación verifica disponibilidad pública; la validación funcional autenticada de estos casos sigue pendiente. Véase [52-ValidacionInicialInstaladaEnLocal.md](52-ValidacionInicialInstaladaEnLocal.md). Los cortes inferiores conservan historia.
+
 Corte 50, tarea 17.2: las incidencias distinguen nombre físico, CAMPO_EXPEDIENTE/INDICE_GABINETE y claves cerradas CATALOGO. Los valores privados de catálogos no forman parte de los mensajes públicos. Acentos, `&`, comillas curvas y comillas dobles en campos de texto siguen admitidos si el destino los representa. Un segmento de carpeta descartado no impone una prohibición global. Se reutiliza la interfaz existente; los rechazos bloquean la importación según la integridad del perfil. Véase [50-CaracteresAntesDeImportar.md](50-CaracteresAntesDeImportar.md).
 
 Corte 49, tarea 17.1: las incidencias de Preparar revisión identifican el archivo y campo afectados. Un nombre o destino con longitud insuficiente muestra longitud observada/máximo permitido mediante el formato numérico cerrado existente. La tabla conserva nombres completos, sin exponer rutas físicas; Confirmar e importar queda deshabilitado si no hay unidades elegibles. La política parcial puede mantener archivos sanos elegibles. Se reutilizan vista, DTO y mensajes existentes; no se modifica JavaScript. Véase [49-ValidacionInicialDelNombre.md](49-ValidacionInicialDelNombre.md).
