@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: productor corregido; nueva1e5f offline — 2026-12-12
+
+77/80. [Corte63 y alcance revisable](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/63-ProductorCorregidoYEnsayoPreparado.md): overlay de laboratorio pasa al legacy una copia adicional con nombre distinto y mismos677bytes; mantiene original/copia ICWork/comando/escritor/producto. Marcador único exige argumentType=RutaArchivoAlmacenar/copySha256, no acredita éxito.54pruebas locales PASS, build0errores/309advertencias/1022inputs y cinco lectores acreditados. DLL principalc4e8d4ba conservada; lote82 confirmado sin nuevas acciones; artefactos consumidos4f9b/237c intactos.
+
+**1e5f216fbaeeffda63c3e6381b2a3832 PREPARED_NOT_AUTHORIZED**, fixture421a32ddb40f49cf535a0672d64f9361, LOCAL/141/2/7, copia offline8137 con8494contenidos/1307fuentes/17nativos. Manifiesto `.tmp/doc133-lab-1e5f216fbaeeffda63c3e6381b2a3832/laboratory.json`, SHA256f5a474f0826b74e150ef87c0ec4e905ca44fc7a79302e20bf8fecd41947947ba. Candidato0350d79e/retorno5fcea07e; helper vence2026-12-13T12:31:18.1120000Z. Verificación offline PASS, ceroSQL/login/IIS; sin concesión, claim, instalación o resultado real.
+
+Requiere autorización nueva para sitio/pool propios8137 y una provisión de plan/lote/expediente únicos, dos recepciones/dos almacenamientos/dos documentos y una detención, más reparación nativa/rollback/carrera sobre esa fixture. IIS propio usa base compartida. Presupuestos:600HTTP/180SELECT/una sesión/900s; nativo48transacciones/2048SELECT instrumentados/900s y transporte120s. Retorno de seis assets propios; conservar datos/evidencia. No repetir ventanas consumidas, intervenir82/casos aceptados o instalar/reiniciar producto principal.14.3/14.4/15.3 siguen abiertas; las pruebas locales no acreditan reparación o E2E reales. Apartados inferiores históricos.
+
 ## DOC133: fixture82 confirmada;237c consumida — 2026-12-12
 
 Usuario «continua» para237c9a67e9930a27884db56d6da17172: READ_COMPLETE_RESTORATION_FIXTURE y verificación independiente sin conexión PASS.12SELECT/dos recorridos coincidentes, ceroHTTP/sesiones de aplicación/mutaciones, credenciales liberadas. Lote82 y14965/14966 COMPLETADOS;27361 CONFIRMADO con fin/sin referencia activa, documento19279/inventario36988/expediente722. Diario de cinco eventos termina DOCUMENTO_CONFIRMADO; índice/listado coinciden con original. NOMBRE existe; valor/visibilidad no leídos. No hay reparación o nueva verificación física de PDF. DLL principalc4e8d4ba conservada.

@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte63 mantiene77/80: [productor corregido y ensayo nuevo preparado offline](63-ProductorCorregidoYEnsayoPreparado.md). Copia privada adicional sólo en overlay de laboratorio;54pruebas locales, build completo y cinco lectores PASS. Nueva1e5f/8137 sin autorización ejecutiva, SQL o instalación IIS. Producto y DLL principal intactos,82 confirmado y evidencia anterior conservados.14.3/14.4/15.3 requieren sus resultados reales pendientes.
+
 Corte62 mantiene77/80: [lectura real confirma lote de prueba82 y sus dos archivos completados](62-FixtureConfirmadaSinReparacion.md), con intento27361 CONFIRMADO, índice/listado coincidentes,12SELECT estables y cero efectos. La condición INCIERTO del ensayo no se produjo; no demuestra una regresión del caso funcional aceptado o una reparación aprobada. Conservar82 confirmado y revisar el productor antes de otra fixture mutable. DLL principal intacta, sin nuevas instalaciones.
 
 Corte61 mantiene77/80: [laboratorio propio instalado y detenido antes de reparar](61-LaboratorioDetenidoYLecturaPreparada.md), con evidencia preservada, runtime propio compatible y DLL principal intacta. La provisión de prueba tuvo un resultado inesperado cuyo estado concreto no se registró; no se demuestra una regresión del caso funcional aceptado. Lectura237c sobre la fixture nueva82 preparada sin autorización ejecutiva; no se repiten sus operaciones.

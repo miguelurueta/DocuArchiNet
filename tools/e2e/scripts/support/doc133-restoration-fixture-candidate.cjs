@@ -8,7 +8,9 @@ function validateScope(scope){
  check(typeof scope.expiresUtc==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{7}Z$/.test(scope.expiresUtc)&&Number.isFinite(Date.parse(scope.expiresUtc)),'EXPIRY_INVALID');return scope;
 }
 const once=(source,before,after)=>{check(source.split(before).length===2,'BINDING_CHANGED');return source.replace(before,()=>after);};
-function overlay(source){return once(source,'NombreDocumento:=comando.NombreEfectivo,','NombreDocumento:=Doc133RestorationFixtureBinding.NombreDocumento(comando),');}
+const originalCall='InvocarAlmacenamiento(comando, datos, copia, salida)';
+const fixtureCall='Using doc133Fixture = Doc133RestorationFixtureBinding.Abrir(comando, copia)\r\n                                   InvocarAlmacenamiento(comando, datos, doc133Fixture.Ruta, salida)\r\n                               End Using';
+function overlay(source){return once(source,originalCall,fixtureCall);}
 function render(scope){
  validateScope(scope);let text=fs.readFileSync(path.join(ROOT,TEMPLATE),'utf8');
  const values={WINDOW:scope.windowId,ROOT:'DOC120-'+scope.fixtureRunId+'-RES',RUNTIME:path.join(ROOT,'.tmp','doc133-lab-'+scope.windowId,'site'),EXPIRY:scope.expiresUtc};
@@ -25,4 +27,4 @@ function generate(directory,scope){
  fs.writeFileSync(targetsPath,'<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><Target Name="Doc133RestorationFixtureOverlay" BeforeTargets="CoreCompile"><ItemGroup><Compile Remove="'+BINDING.replaceAll('/','\\')+'" /><Compile Include="'+xml(bindingPath)+'" /><Compile Include="'+xml(helperPath)+'" /></ItemGroup></Target></Project>',{flag:'wx'});
  return{dir,targetsPath,helperPath,bindingPath,scopeSha256:sha(JSON.stringify(scope)),sourceBindingSha256:sha(original),bindingSha256:sha(changed),helperSha256:sha(helper),runtimeRoot:path.join(ROOT,'.tmp','doc133-lab-'+scope.windowId,'site')};
 }
-module.exports={ROOT,BINDING,TEMPLATE,contentSha256,sha,validateScope,overlay,render,generate};
+module.exports={ROOT,BINDING,TEMPLATE,contentSha256,sha,validateScope,overlay,render,generate,originalCall,fixtureCall};
