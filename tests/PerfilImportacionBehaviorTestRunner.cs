@@ -1,6 +1,13 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-stdin")return ImportacionCarpetasBehaviorTests.RunFinalEvidenceDecoder();
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-fixture"){
+            Console.OutputEncoding=new System.Text.UTF8Encoding(false);Console.WriteLine(ImportacionCarpetasBehaviorTests.FinalEvidenceFixtureJson());return 0;
+        }
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-tests"){
+            try{ImportacionCarpetasBehaviorTests.RunFinalEvidenceCodecCases();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length==1&&args[0]=="--doc133-restoration-integration-guards"){
             try{ImportacionCarpetasBehaviorTests.RunRestorationIntegrationGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_REPAIR_GUARDS_FAILED");return 1;}
         }

@@ -224,6 +224,7 @@ End Namespace\n`);
       'tests/ImportacionCarpetasReturnReaderTests.cs',
       'tests/ImportacionCarpetasRecuperacionPreparadoIntegrationTests.cs',
       'tests/ImportacionCarpetasRestauracionDocumentoIntegrationTests.cs',
+      'tests/ImportacionCarpetasFinalEvidenceTests.cs',
       '/reference:System.dll','/reference:System.Core.dll','/reference:System.Web.dll','/reference:System.Web.Services.dll','/reference:System.Data.dll','/reference:System.Xml.dll',
       'tests/ImportacionCarpetasRecuperacionPreparadoBehaviorTests.cs','tests/ImportacionCarpetasTrabajoBehaviorTests.cs','tests/ImportacionCarpetasNombreListadoBehaviorTests.cs','tests/ImportacionCarpetasDiagnosticoPersistenteBehaviorTests.cs','tests/ImportacionCarpetasCorreccionNombreSchemaTests.cs','tests/ImportacionCarpetasCorreccionNombreBehaviorTests.cs','tests/ImportacionCarpetasCorreccionIndicesBehaviorTests.cs','tests/PerfilImportacionReglasBehaviorTests.cs','tests/PerfilImportacionServiceBehaviorTests.cs',
       'tests/PerfilImportacionRequestGuardBehaviorTests.cs','tests/PerfilImportacionCatalogBehaviorTests.cs',

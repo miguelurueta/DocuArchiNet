@@ -1,6 +1,12 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
-## DOC133: aceptación funcional vigente y alcance de pendientes — 2026-12-11
+## DOC133: lectura final acreditada;432a828f consumida — 2026-12-11
+
+Ventana432a828ff57bb0d8a4390c6a5b08407a aprobada mediante el comando concreto de consola privada para LOCAL/141/empresa2/nivel223,76/99,10213/9678. READ_COMPLETE_FINAL_CASE y verificación independiente PASS:30SELECT en dos recorridos coincidentes, ceroHTTP/sesiones de aplicación/mutaciones; credenciales liberadas y filas privadas sólo en memoria/IPC. No usar esta ventana otra vez ni sus2SELECT de presupuesto no gastados; está consumida. No reutilizar credenciales.
+
+Se completan8.6/15.4:76/80.10213 tiene única continuación20546/documento11990/inventario33395 posterior a20163 cerrado sin invocación;9678 conserva19093/documento11455/inventario32858. Cierre134960 válido por codec nativo y revisiones actuales, ligado al marcador123447 conservado;994/994 completados y relaciones coherentes. No se afirma nueva lectura de bytes PDF/catálogo completo o E2E autenticada.16.7 conserva pendiente sólo la comprobación autenticada del contrato de consulta del resultado ya emitido; no repetir VerificarCerrarLote.14.3/14.4/15.3 siguen abiertas. Mantener laboratorio4e55ed21 offline y DLL principalc4e8d4ba; no hay nuevo despliegue. [Evidencia y huellas](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/55-VerificacionFinalPorIdentidades.md). Los apartados inferiores son históricos.
+
+## DOC133: aceptación funcional anterior a la lectura55 — 2026-12-11
 
 El usuario ratifica que corrigió archivos y el recorrido pasó. El caso funcional está aceptado: corte43, dos SELECT estables con994/994 completados y cero archivos inciertos/claims e intentos pendientes; corte46,76/99 COMPLETADOS y expediente con994 documentos. No tratar las seis casillas abiertas como seis fallos funcionales ni volver a reparar/almacenar/cerrar esos recursos para acreditar el resultado aceptado.
 

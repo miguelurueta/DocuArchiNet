@@ -2,9 +2,9 @@
 
 ## Estado vigente de aceptación
 
-**Caso funcional resuelto y aceptado por el usuario.** Los controles del [corte43](43-DiagnosticoDelCierrePendiente.md) acreditaron994/994 archivos completados; el [corte46](46-CierreManualConfirmadoDelLote76.md) documentó lote76 y raíz99 completados y acceso al expediente con994 documentos. Son resultados históricos aceptados; esta revisión no vuelve a consultar o modificar el caso.
+**Caso funcional resuelto y aceptado por el usuario.** Los controles43 y el cierre manual46 quedan complementados por la lectura real del [corte55](55-VerificacionFinalPorIdentidades.md):30SELECT en dos recorridos coincidentes, cero efectos;10213/20546/documento11990/inventario33395,9678/19093/documento11455/inventario32858 y cierre134960 ligado al marcador123447 conservado. Lote/raíz completados,994/994 y diarios/relaciones verificados con lectores nativos.
 
-**74/80 corresponde al plan completo de verificación.** Sus seis pendientes son pruebas adicionales de robustez/E2E o evidencia focal/integral aún incompleta. La instalación está acreditada en [corte52](52-ValidacionInicialInstaladaEnLocal.md). El detalle de lo observado y lo que falta por tarea está al inicio de [tasks.md](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md). Los archivos ya corregidos no deben volver a repararse o almacenarse para reconocer el resultado aceptado.
+**76/80 tareas:8.6 y15.4 completadas.** Quedan14.3,14.4,15.3 y16.7: robustez/E2E, acta integral y comprobación autenticada de consulta del resultado. La instalación52 está acreditada. No se repiten correcciones, almacenamiento o cierre; la lectura55 no se presenta como verificación actual de bytes PDF o E2E autenticada. [Detalle por tarea](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md).
 
 Las validaciones preventivas de nombres/caracteres son posteriores: pruebas locales49/50 e instalación52. La aceptación manual del cierre anterior conserva su alcance. El laboratorio54 es preparación de robustez; no evidencia una incidencia nueva. Los cortes siguientes conservan historia.
 
