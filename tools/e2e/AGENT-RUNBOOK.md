@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:567aa542 detenida; nuevo lector preparado — 2026-12-12
+
+Usuario «autorizado» para567aa5420cb89533cf037b8ced11d080; ejecución real **STOPPED/DOC133_TEXT_ROUNDTRIP_FAILED**, fin10:31:45.054Z, credenciales liberadas. Verificación posterior sin conexión PASS de fuentes/nativos/autorización/runtime antes de editar. Ventana **CONSUMIDA: no repetir ni modificar manifiesto/concesión/binarios/resultado**. No hay charset/campo/contadores parciales registrados; no afirmar punto exacto o casos aprobados. El producto no cambia; se corrige SELECT del arnés con proyección UTF-8 y se añaden diagnósticos cerrados para intentos futuros.10 pruebas locales PASS; no nueva ejecución MySQL.
+
+Nueva fcca8c4afcaa3e0fc81c6eb291ecebf6 `PREPARED_NOT_AUTHORIZED`, --check sin conexión PASS. Manifiesto `.tmp/doc133-text-matrix-fcca8c4afcaa3e0fc81c6eb291ecebf6/proposal.json`, SHA256acab5470bb8989c5857a8718411383881cb349b9fc59fe7731f0a2722092b2f5. Mismo propósito LOCAL/MembershipUsers/3306, tres tablas temporales, máximos1024comandos/128transacciones/600s, cero escrituras de negocio/HTTP/sesiones de aplicación. Sin autorización ejecutiva/claim/resultado; aprobación anterior no transferible.77/80;14.3/14.4/15.3 abiertas, DLLc4e8d4ba y laboratorio4e55ed21 offline conservados. [Evidencia, límites y propuesta](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/58-MatrizDetenidaYLectorUnicode.md). Los apartados inferiores son históricos.
+
 ## DOC133: matriz textual preparada; ejecución pendiente — 2026-12-12
 
 77/80. Ventana567aa5420cb89533cf037b8ced11d080 `MYSQL_TEMPORARY_TEXT_MATRIX`, LOCAL/DSN MembershipUsers/3306, `PREPARED_NOT_AUTHORIZED`; `--check` PASS sin conexión. Manifiesto `.tmp/doc133-text-matrix-567aa5420cb89533cf037b8ced11d080/proposal.json`, SHA25607b1d07d9e99c8960dd687d8e1915db2a2ac0df11fd5e31059593469d165eb1e. Propone tres tablas temporales InnoDB privadas, máximo1024comandos/128transacciones/600s, cero escrituras de negocio/HTTP/sesiones de aplicación. Sin authorization/claim/resultado ni credenciales en esta ventana. Requiere autorización específica antes de `--execute`; las concesiones históricas de preparación no la habilitan.

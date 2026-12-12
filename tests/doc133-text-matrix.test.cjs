@@ -4,6 +4,7 @@ test('DOC133 text matrix compiles the production SQL primitive and rejects missi
  const directory=path.join(__dirname,'..','.tmp','doc133-text-matrix-guards-'+require('node:crypto').randomBytes(16).toString('hex'));fs.mkdirSync(directory);
  const {exe}=require('./doc110-perfil-importacion-behavior.test.cjs').compileBehaviorHarness(directory);
  const output=cp.execFileSync(exe,['--doc133-text-matrix-guards'],{encoding:'utf8',windowsHide:true});assert.match(output,/DOC133 text matrix guards: PASS; connections=0/);assert.match(output,/MySQL matrix NOT_EXECUTED/);
+ assert.match(output,/Unicode read and safe failure diagnostics: PASS; SQL doubles; connections=0/);
 });
 test('DOC133 text matrix authorization binds the exact temporary-only budget and manifest',()=>{
  const {authorize,MAXIMUM}=require('../tools/e2e/scripts/run-doc133-text-matrix.cjs'),target='24cce9f4ae03e1b92b7f0cba1e89f395e9b4434f4c108f5ee571ae9515387b91',m={windowId:'a'.repeat(32),kind:'MYSQL_TEMPORARY_TEXT_MATRIX',maximum:MAXIMUM};
@@ -50,4 +51,11 @@ test('DOC133 direct PowerShell bridge denies an expanded budget before native cl
  const {m,directory,write,seal}=matrixFixture();write('claim.json',{windowId:m.windowId});seal({...m,maximum:{...m.maximum,businessTableWrites:1}});
  assert.throws(()=>cp.execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.resolve(__dirname,'../tools/e2e/scripts/invoke-doc133-text-matrix.ps1'),'-WindowId',m.windowId],{windowsHide:true,stdio:'pipe'}));
  const failure=JSON.parse(fs.readFileSync(path.join(directory,'native-error.json'),'utf8'));assert.match(failure.code,/DOC133_TEXT_(MANIFEST_INVALID|NATIVE_PREFLIGHT_FAILED)/);assert.equal(fs.existsSync(path.join(directory,'native.claim')),false);
+});
+
+test('DOC133 failure evidence retains closed phases and bounded partial counts without private details',()=>{
+ const {failureDetails}=require('../tools/e2e/scripts/run-doc133-text-matrix.cjs');
+ const details={phase:'ROUNDTRIP',charset:'latin1',field:'nombre_indice',commands:103,transactions:25,registeredTemporaryTables:2,roundTrips:9,staleCasRejected:12,rollbackPoints:3,preflightRejectedWithoutUpdate:4,businessTableWrites:0,http:0,applicationSessions:0,writerCalls:0};
+ assert.deepEqual(failureDetails({...details,connection:'PRIVATE',value:'PRIVATE',message:'PRIVATE'}),details);
+ for(const change of [{phase:'PRIVATE'},{charset:'PRIVATE'},{field:'PRIVATE'},{commands:1025},{transactions:-1},{roundTrips:28},{businessTableWrites:1},{http:1}])assert.throws(()=>failureDetails({...details,...change}),/FAILURE_DETAILS_INVALID/);
 });

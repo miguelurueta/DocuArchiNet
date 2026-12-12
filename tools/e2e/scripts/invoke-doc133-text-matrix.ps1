@@ -40,6 +40,11 @@ try {
     $cause=$_.Exception.GetBaseException()
     $code=if($cause.Message -cmatch '^DOC133_TEXT_[A-Z0-9_]+$'){$cause.Message}else{'DOC133_TEXT_NATIVE_STOPPED'}
     $safe=[ordered]@{status='STOPPED';windowId=$WindowId;code=$code}
+    if($cause.GetType().Name -eq 'Doc133TextMatrixFailure'){
+        foreach($key in @('phase','charset','field','commands','transactions','registeredTemporaryTables','roundTrips','staleCasRejected','rollbackPoints','preflightRejectedWithoutUpdate','businessTableWrites','http','applicationSessions','writerCalls','sqlErrorNumber')){
+            if($cause.Diagnostics.ContainsKey($key)){$safe[$key]=$cause.Diagnostics[$key]}
+        }
+    }
     if($cause.GetType().Name -eq 'MySqlException'){$safe.sqlErrorNumber=[int]$cause.Number}
     [IO.File]::WriteAllText((Join-Path $directory 'native-error.json'),($safe | ConvertTo-Json -Compress),(New-Object Text.UTF8Encoding($false)))
     [Console]::Error.WriteLine('DOC133_TEXT_NATIVE_STOPPED')

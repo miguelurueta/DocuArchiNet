@@ -9,6 +9,16 @@ function authorize(m,a,manifestSha256){check(a?.version===1&&a.authorized===true
 function validate(m){
  check(m?.version===1&&m.issueKey==='DOC-133'&&m.kind==='MYSQL_TEMPORARY_TEXT_MATRIX'&&m.environment==='LOCAL'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&m.targetSha256===TARGET&&m.port===3306&&m.dsn==='MembershipUsers'&&equal(m.maximum,MAXIMUM)&&m.sources&&typeof m.sources==='object'&&m.native&&typeof m.native==='object','MANIFEST_INVALID');
 }
+function failureDetails(failure){
+ const safe={};
+ for(const [key,allowed]of Object.entries({phase:['CONNECT','SESSION','SCHEMA','ROUNDTRIP','STALE_CAS','PREFLIGHT','ROLLBACK'],charset:['NONE','ascii','latin1','utf8'],field:['NONE','nombre_indice','segundo_nombre','nombre']})){
+  if(Object.hasOwn(failure,key)){check(allowed.includes(failure[key]),'FAILURE_DETAILS_INVALID');safe[key]=failure[key];}
+ }
+ for(const [key,maximum]of Object.entries({commands:1024,transactions:128,registeredTemporaryTables:3,roundTrips:27,staleCasRejected:36,rollbackPoints:9,preflightRejectedWithoutUpdate:12,businessTableWrites:0,http:0,applicationSessions:0,writerCalls:0})){
+  if(Object.hasOwn(failure,key)){check(Number.isInteger(failure[key])&&failure[key]>=0&&failure[key]<=maximum,'FAILURE_DETAILS_INVALID');safe[key]=failure[key];}
+ }
+ return safe;
+}
 function load(file,{native=false}={}){
  file=path.resolve(file);const m=read(file),directory=path.join(ROOT,'.tmp','doc133-text-matrix-'+m.windowId);
  validate(m);check(file===path.join(directory,'proposal.json'),'MANIFEST_INVALID');
@@ -47,9 +57,9 @@ async function main(args){
   environment=Object.fromEntries(Object.entries(process.env).filter(([key])=>['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','ComSpec','PATHEXT','PSModulePath'].includes(key)));Object.assign(environment,{DOC133_TEXT_SQL_USER:values.user,DOC133_TEXT_SQL_PASSWORD:values.password});
   const output=await promisify(cp.execFile)('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(ROOT,'tools/e2e/scripts/invoke-doc133-text-matrix.ps1'),'-WindowId',m.windowId],{env:environment,windowsHide:true,timeout:620000,maxBuffer:32768});
   const report=JSON.parse(output.stdout.replace(/^\uFEFF/,''));check(report.status==='PASS_REAL_MYSQL_TEXT_MATRIX'&&report.windowId===m.windowId&&report.temporaryTables===3&&report.roundTrips===27&&report.staleCasRejected===36&&report.rollbackPoints===9&&report.preflightRejectedWithoutUpdate===12&&report.commands<=1024&&report.transactions<=128&&report.businessTableWrites===0&&report.writerCalls===0&&report.http===0&&report.fullRestorationFixtureVerified===false&&report.concurrentRepairVerified===false&&report.controlAuditRollbackVerified===false,'RESULT_INVALID');baseline();result=report;
- }catch(error){result.code=/^DOC133_TEXT_[A-Z0-9_]{1,100}$/.test(error.message)?error.message:'DOC133_TEXT_MATRIX_STOPPED';const childError=path.join(directory,'native-error.json');if(fs.existsSync(childError)){const failure=read(childError);if(/^DOC133_TEXT_[A-Z0-9_]{1,100}$/.test(failure.code||''))result.code=failure.code;if(Number.isInteger(failure.sqlErrorNumber))result.sqlErrorNumber=failure.sqlErrorNumber;}}
+ }catch(error){result.code=/^DOC133_TEXT_[A-Z0-9_]{1,100}$/.test(error.message)?error.message:'DOC133_TEXT_MATRIX_STOPPED';const childError=path.join(directory,'native-error.json');if(fs.existsSync(childError)){const failure=read(childError);if(/^DOC133_TEXT_[A-Z0-9_]{1,100}$/.test(failure.code||''))result.code=failure.code;if(Number.isInteger(failure.sqlErrorNumber))result.sqlErrorNumber=failure.sqlErrorNumber;try{Object.assign(result,failureDetails(failure));}catch{result.diagnosticCode='DOC133_TEXT_FAILURE_DETAILS_INVALID';}}}
  finally{for(const key of Object.keys(values))delete values[key];if(environment){delete environment.DOC133_TEXT_SQL_USER;delete environment.DOC133_TEXT_SQL_PASSWORD;}result.finishedUtc=new Date().toISOString();result.credentialsCleared=true;fs.writeFileSync(path.join(directory,'result.json'),JSON.stringify(result,null,2));delete state.waitingFor;state.status=result.status;state.credentialsCleared=true;save();}
  return{windowId:m.windowId,status:result.status,credentialsCleared:true};
 }
 if(require.main===module)main(process.argv.slice(2)).then(result=>{console.log(JSON.stringify(result));if(!['PREPARED_NOT_AUTHORIZED','CHECK_PASS_NO_CONNECTION','NATIVE_CHECK_PASS_NO_CONNECTION','PASS_REAL_MYSQL_TEXT_MATRIX'].includes(result.status))process.exitCode=2;}).catch(error=>{console.error(/^DOC133_TEXT_[A-Z0-9_]+$/.test(error.message)?error.message:'DOC133_TEXT_PREFLIGHT_STOPPED');process.exitCode=2;});
-module.exports={main,load,prepare,authorize,validate,MAXIMUM,sources};
+module.exports={main,load,prepare,authorize,validate,failureDetails,MAXIMUM,sources};
