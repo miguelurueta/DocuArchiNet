@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:0da7 detenida;84 conservada; alcance pendiente — 2026-12-12
+
+Usuario autoriza66. Sitio/pool8138 instalado; **STOPPED/DOC111_REOPEN_FAILED** después de provisión/reinicio,609HTTP/13SELECT/dos sesiones. Seis assets y12respaldos restaurados/verificados, credenciales liberadas y DLL principalc4e8d4ba intacta. Fixture144/84/107/14969–14971/expediente724/relación1148 conservada;14969/intento27372/documento19283/inventario36992. No decisiones de continuidad/guardado del pendiente/reparación. **0da7050729fed5a29f84637116f43f09 CONSUMIDA: no repetir, modificar artefactos o usar presupuesto remanente.**
+
+Lecturadb7745380986180af0bdb5ae7b93fee8 de la misma fixture autorizada,12SELECT/dos recorridos coincidentes/ceroHTTP-sesiones-mutaciones, credenciales liberadas y verificación sin conexión PASS.84 pausado/PENDIENTE_VERIFICACION,14969 INCIERTO/retorno V2 INCIERTO/IDs coincidentes,14970 COMPLETADO,14971 recibido/NO_INICIADO. Sin PDF físico o reparación nuevos. **db77 CONSUMIDA: no repetir ni alterar resultados.**
+
+La fixture de reparación incumple la condición vigente de continuidad: exige retorno CONFIRMADO.20casos nativos con dobles corroboran ese rechazo deliberado. Se consulta al usuario mantener regla y ajustar aceptación E2E a bloqueo seguro→reparación→pendiente, o ampliar explícitamente D-14 con diario/IDs/exclusión física. No interpretar silencio/preselección como elección, falsificar retorno o relajar producto para pasar la prueba. Helper de reapertura moderna corregido localmente; fase/código cerrados sólo en ejecuciones futuras.68regresiones locales PASS;78/80,14.4/15.3 abiertas,14.3 real65 conservada. No otra provisión/ejecución hasta concretar el alcance y su paquete propio; conservar84/83/82/casos aceptados. [Resultados, opciones y hashes](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/67-E2EDetenidaYContratoDeContinuidad.md). Apartados inferiores históricos.
+
 ## DOC133: E2E de tres archivos offline;0da7 sin autorización — 2026-12-12
 
 78/80;14.3 real65 conservada,14.4/15.3 abiertas. Nueva **0da7050729fed5a29f84637116f43f09 PREPARED_NOT_AUTHORIZED**, fixturefa21b101dad3db0eeb07eaba11cfc259, propósito RECOVERY_THREE_FILE_E2E, LOCAL/141/2/7, propuesta IIS8138. Manifiesto `.tmp/doc133-lab-0da7050729fed5a29f84637116f43f09/laboratory.json`, hash final6a1d72b596ce419e56114db03aa6e8edf6d60c6d0bc38c5cd0bf191bcc3d73d8. Candidato5050a8cb/retorno5fcea07e, cinco lectores acreditados;8494contenidos/1312fuentes/17nativos. Vigencia2026-12-13T15:10:14.0060000Z. Hash intermedioe6b427eb superado antes de autorización/consumo; conservar su nota y no usarlo.

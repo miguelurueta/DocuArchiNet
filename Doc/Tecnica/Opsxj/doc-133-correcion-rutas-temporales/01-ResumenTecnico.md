@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte67 mantiene78/80: [E2E detenida y contrato de continuidad contrastado](67-E2EDetenidaYContratoDeContinuidad.md).0da7 se detiene al reabrir UI tras crear84/reiniciar pool; retorno propio y DLL principal verificados. Lectura12SELECT acredita confirmado/incierto/pendiente con pausa y retorno observado INCIERTO; este último es reparable pero no cumple la regla vigente de continuidad. Reapertura moderna corregida localmente;68regresiones y20casos nativos separados PASS. Falta decisión de alcance del E2E antes de otro intento.14.3 real65 conservada,14.4/15.3 abiertas; ventanas consumidas y datos conservados.
+
 Corte66 mantiene78/80: [E2E de tres archivos preparada offline](66-E2ETresArchivosPreparada.md),78pruebas locales/build/cinco lectores PASS. Nueva0da7/8138 sin autorización ejecutiva o efectos reales; prueba continuidad, guardado único y reparación mediante UI oficial, con reinicio y dos acuses perdidos recuperados tras recarga.14.3 real65 conservada;14.4/15.3 requieren el resultado real del nuevo alcance.83 y casos aceptados intactos.
 
 Corte65 avanza a **78/80 y completa14.3**: [reparación real, rollback y carrera verificados](65-ReparacionRealYRollbackVerificados.md). Misma fixture83/documento19281/inventario36990, una pausa,9puntos de rollback y un ganador, dos consultas durables, original/hermano conservados;28transacciones/362SELECT instrumentados y cero writer/provisión/HTTP/despliegue nuevos. Verificación independiente PASS, DLL principal intacta y ventana consumida.14.4/15.3 siguen abiertas;83 reparada/pausada, sin repetir almacenamiento.

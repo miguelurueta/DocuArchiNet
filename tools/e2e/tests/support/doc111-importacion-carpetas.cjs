@@ -312,13 +312,15 @@ function createDriver(auth, profile, authorization, options = {}) {
     check(response.status() === 200 && r.ok && r.datos?.loteId === loteId && r.datos.archivoId === file.recursoId && r.datos.estadoRecepcion === 'RECIBIDO', 'RECEIPT_NOT_CONFIRMED');
   }
   async function reopen(loteId) {
+    let phase='RELOAD';
     try {
-      await auth.page.reload({waitUntil:'domcontentloaded',timeout:Math.min(profile.timeoutMilliseconds,60000)});await refreshToken();
+      await auth.page.reload({waitUntil:'domcontentloaded',timeout:Math.min(profile.timeoutMilliseconds,60000)});phase='TOKEN';await refreshToken();
+      phase='QUERY_CONTROL';
       await auth.page.locator('[data-doc111-query-open]').waitFor({state:'attached',timeout:30000});
       // DOC119 ya abre el menú moderno y comprueba la lectura ARCHIVOS antes
       // de esperar controles disponibles; consultar no reanuda la importación.
-      await require('./doc119-seguimiento.cjs').consult(auth.page,loteId);
-    } catch { fail('REOPEN_FAILED'); }
+      phase='LOT_QUERY';await require('./doc119-seguimiento.cjs').consult(auth.page,loteId);
+    } catch(error) { const safe=new Error('DOC111_REOPEN_FAILED');safe.reopenPhase=phase;if(['DOC119_READ_STEP_TIMEOUT','DOC119_QUERY_FAILED','DOC119_SESSION_REQUIRED','DOC119_RESOURCE_ACCESS_DENIED','DOC119_LOT_QUERY_REJECTED','DOC119_RESULT_CONTROL_NOT_READY'].includes(error.message))safe.reopenCode=error.message;throw safe; }
   }
   return {refreshToken, request, pages, receive, reopen};
 }

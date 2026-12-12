@@ -23,6 +23,16 @@ test('DOC133 fixture read admits only the two exact preserved parent scopes and 
  const m={windowId:'a'.repeat(32),kind:'SQL_READ_ONLY_RESTORATION_FIXTURE',scope,maximum:protocol.MAXIMUM},hash='b'.repeat(64),a={version:1,authorized:true,windowId:m.windowId,kind:m.kind,environment:'LOCAL',manifestSha256:hash,scope,maximum:protocol.MAXIMUM};reader.authorize(m,a,hash);assert.throws(()=>reader.authorize(m,{...a,scope:reader.SCOPE},hash),/AUTHORIZATION_REQUIRED/);
 });
 
+test('DOC133 three-file inspection observes canonical return state and pending sibling without exporting its journal',async()=>{
+ for(const returnState of ['INCIERTO','CONFIRMADO']){
+  const scope=protocol.SCOPES[2],f=fixture(scope),stored={Estado:'INCIERTO',DocumentoId:scope.documentoId,InventarioId:scope.inventarioId};f.data[0][0].total_archivos='3';f.data[0][0].identidad_expediente_doc=JSON.stringify({OrigenLogico:'RA',NivelRef:'7',ExpedienteId:scope.expedienteId});
+  Object.assign(f.data[1][0],{estado_efecto:'INCIERTO',intento_activo_id:scope.intentoId,resultado_doc:JSON.stringify(stored)});f.data[1].push({archivo_id:scope.terceroId,raiz_id:scope.raizId,cliente_archivo_id:'a3',estado_recepcion:'RECIBIDO',estado_efecto:'NO_INICIADO',intento_activo_id:null,resultado_doc:null});
+  Object.assign(f.data[2][0],{estado:'INCIERTO',fin_utc:null,evidencia_doc:JSON.stringify(stored)});f.data[3]=[{evento_id:'200',accion:'OBSERVAR_RETORNO_DOCUMENTAL',codigo:'RETORNO_DOCUMENTAL_OBSERVADO',detalle_doc:JSON.stringify({Version:2,Fase:'RETORNO_OBSERVADO',Retorno:{Estado:returnState,DocumentoId:scope.documentoId,InventarioId:scope.inventarioId},PRIVATE:'PRIVATE'})}];f.data[5][0].documentoId=scope.documentoId;f.data[5][0].inventarioId=scope.inventarioId;
+  const result=await protocol.inspect({scope,query:f.query});assert.equal(result.retornoObservadoEstado,returnState);assert.equal(result.retornoIdsCoinciden,true);assert.equal(result.terceroEstado,'NO_INICIADO');assert.equal(f.calls(),12);assert.doesNotMatch(JSON.stringify(result),/PRIVATE|detalle_doc/);
+  f.data[1][2].estado_efecto='COMPLETADO';await assert.rejects(protocol.inspect({scope,query:f.query}),/PENDING_CHANGED/);
+ }
+});
+
 test('DOC133 fixture read compares two bounded SELECT passes and keeps names and context private',async()=>{
  const f=fixture(),result=await protocol.inspect({scope:reader.SCOPE,query:f.query});assert.equal(f.calls(),12);assert.equal(result.status,'READ_COMPLETE_RESTORATION_FIXTURE');assert.equal(result.intentoEstado,'CONFIRMADO');assert.equal(result.gabineteTieneNombre,false);assert.equal(result.indiceCoincideConOriginal,true);assert.equal(result.listadoCoincideConOriginal,true);assert.equal(result.reparacionEjecutada,false);assert.equal(result.pdfBytesVerified,false);assert.doesNotMatch(JSON.stringify(result),/PRIVATE|Órdenes/);assert.ok(f.statements[5].includes('CONVERT('));
 });
