@@ -93,8 +93,13 @@ test('DOC133 fixture provisioner denies missing authority, main runtime, wrong p
 test('DOC133 fixture provisioner stops after an unexpected selected outcome without retry, pause or repair',async()=>{
  const f=provisioningFixture(),request=f.options.driver.request;
  f.options.driver.request=async(operation,payload)=>{const result=await request(operation,payload);return operation==='AvanzarLote'&&payload.fase==='ALMACENAR'&&payload.recursoId==='701'?{estado:'CONFIRMADO'}:result;};
- await assert.rejects(f.api.prepare(f.options),/STORAGE_OUTCOME_UNEXPECTED/);
+ await assert.rejects(f.api.prepare(f.options),error=>{assert.match(error.message,/STORAGE_OUTCOME_UNEXPECTED/);assert.deepEqual(f.api.storageFailureDetails(error),{role:'SELECTED',archivoId:'701',expectedState:'INCIERTO',observedState:'CONFIRMADO'});return true;});
  assert.equal(f.calls.filter(call=>call.operation==='AvanzarLote'&&call.payload.fase==='ALMACENAR').length,2);assert.equal(f.calls.some(call=>call.operation==='SolicitarDetencion'),false);
+});
+test('DOC133 storage failure diagnostics reject arbitrary text and incompatible role or state',()=>{
+ const {storageFailureDetails}=require('../tools/e2e/tests/support/doc133-restoration-fixture.cjs'),value={role:'SELECTED',archivoId:'701',expectedState:'INCIERTO',observedState:'UNKNOWN'};
+ assert.deepEqual(storageFailureDetails({storageOutcome:value}),value);
+ for(const change of [{observedState:'PRIVATE'},{role:'OTHER'},{expectedState:'CONFIRMADO'},{archivoId:'0'},{message:'PRIVATE'}])assert.throws(()=>storageFailureDetails({storageOutcome:{...value,...change}}),/STORAGE_DIAGNOSTIC_INVALID/);
 });
 test('DOC133 fixture seal rejects foreign roots, attempts, claims, repeated documents and stale revisions',()=>{
  const modifications=[f=>{f.view.roots[0].datos_doc=JSON.stringify({NombreOriginal:'existing'});},f=>{f.view.attempts[0].estado='CONFIRMADO';},f=>{f.claim.writerCompleted=true;},f=>{f.view.files[1].resultado_doc=JSON.stringify({Estado:'CONFIRMADO',DocumentoId:'1001',InventarioId:'1102'});},f=>{f.view.lot.revision=0;},f=>{f.view.lot.plan_id='102';},f=>{f.view.lot.contexto_doc='PRIVATE malformed JSON';}];

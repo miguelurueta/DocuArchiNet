@@ -14,6 +14,9 @@ function authorize(scope,grant,manifestSha256){
  check(Date.parse(scope.expiresUtc)>Date.now(),'EXPIRED');
 }
 function validateBindings(scope,{runtimeRoot,candidateDllSha256,environmentHash}){check(runtimeRoot===require('node:path').join(candidate.ROOT,'.tmp','doc133-lab-'+scope.windowId,'site')&&[candidateDllSha256,environmentHash].every(value=>/^[a-f0-9]{64}$/.test(value||'')),'RUNTIME_INVALID');}
+function storageFailureDetails(error){
+ const value=error.storageOutcome;check(value&&Object.keys(value).sort().join(',')==='archivoId,expectedState,observedState,role'&&id(value.archivoId)&&['SELECTED','SIBLING'].includes(value.role)&&value.expectedState===(value.role==='SELECTED'?'INCIERTO':'CONFIRMADO')&&['CONFIRMADO','INCIERTO','RECHAZADO','EN_CURSO','NO_INICIADO','UNKNOWN'].includes(value.observedState),'STORAGE_DIAGNOSTIC_INVALID');return{...value};
+}
 function seal({scope,fixture,view,claim,runtimeRoot,candidateDllSha256,environmentHash}){
  candidate.validateScope(scope);validateBindings(scope,{runtimeRoot,candidateDllSha256,environmentHash});
  check([fixture.planId,fixture.lotId,fixture.rootId,fixture.expedientId,fixture.relationId,...fixture.files].every(id)&&fixture.files.length===2&&fixture.files[0]!==fixture.files[1],'REFERENCES_INVALID');
@@ -47,7 +50,8 @@ async function prepare({scope,grant,manifestSha256,profile,bytes,driver,query,as
  await bindFixture({issueKey:'DOC-133',windowId:scope.windowId,loteId:fixture.lotId,archivoIds:[...fixture.files]});
  for(const [index,expected]of [[1,'CONFIRMADO'],[0,'INCIERTO']]){
   const row=one(await guarded.pages(fixture.lotId,'ARCHIVOS'),item=>item.recursoId===fixture.files[index]);
-  const result=await guarded.request('AvanzarLote',{loteId:fixture.lotId,recursoId:row.recursoId,fase:'ALMACENAR',revisionEsperada:row.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});check(result.estado===expected,'STORAGE_OUTCOME_UNEXPECTED');
+  const result=await guarded.request('AvanzarLote',{loteId:fixture.lotId,recursoId:row.recursoId,fase:'ALMACENAR',revisionEsperada:row.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});
+  if(result?.estado!==expected){const error=Error('DOC133_FIXTURE_STORAGE_OUTCOME_UNEXPECTED');error.storageOutcome={role:index===0?'SELECTED':'SIBLING',archivoId:row.recursoId,expectedState:expected,observedState:['CONFIRMADO','INCIERTO','RECHAZADO','EN_CURSO','NO_INICIADO'].includes(result?.estado)?result.estado:'UNKNOWN'};throw error;}
  }
  const controls=shared.createSelectControls(query);let view=await controls.snapshot(fixture.lotId);
  check(String(view.lot.detencion_solicitada)==='0','PAUSE_CHANGED');
@@ -55,4 +59,4 @@ async function prepare({scope,grant,manifestSha256,profile,bytes,driver,query,as
  await admit();view=await controls.snapshot(fixture.lotId);const claim=await readClaim();
  return{status:'PROVISIONED_SCOPE_REQUIRES_NATIVE_QUALIFICATION',fixture,nativeScope:seal({scope,fixture,view,claim,...bindings}),storageCalls:2,repairExecuted:false};
 }
-module.exports={MAXIMUM,authorize,seal,prepare};
+module.exports={MAXIMUM,authorize,seal,prepare,storageFailureDetails};

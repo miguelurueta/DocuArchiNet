@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte61 mantiene77/80: [laboratorio propio instalado y detenido antes de reparar](61-LaboratorioDetenidoYLecturaPreparada.md), con evidencia preservada, runtime propio compatible y DLL principal intacta. La provisión de prueba tuvo un resultado inesperado cuyo estado concreto no se registró; no se demuestra una regresión del caso funcional aceptado. Lectura237c sobre la fixture nueva82 preparada sin autorización ejecutiva; no se repiten sus operaciones.
+
 Corte60 mantiene77/80: [fixture y conductor de reparación preparados offline](60-FixtureDeRestauracionPreparada.md), build/47pruebas locales/cinco lectores PASS. La [matriz textual real59](59-MatrizTextualMySqlVerificada.md) está acreditada; la transacción completa con fixture propia todavía no se ejecuta. Nueva ventana4f9b6c59 sin autorización de instalación o efectos, DLL principal conservada. No se reabren o repiten los casos funcionales aceptados.
 
 **Caso funcional resuelto y aceptado por el usuario.** Los controles43 y el cierre manual46 quedan complementados por la lectura real del [corte55](55-VerificacionFinalPorIdentidades.md):30SELECT en dos recorridos coincidentes, cero efectos;10213/20546/documento11990/inventario33395,9678/19093/documento11455/inventario32858 y cierre134960 ligado al marcador123447 conservado. Lote/raíz completados,994/994 y diarios/relaciones verificados con lectores nativos.
