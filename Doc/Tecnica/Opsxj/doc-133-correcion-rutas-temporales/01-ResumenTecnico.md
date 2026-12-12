@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte62 mantiene77/80: [lectura real confirma lote de prueba82 y sus dos archivos completados](62-FixtureConfirmadaSinReparacion.md), con intento27361 CONFIRMADO, índice/listado coincidentes,12SELECT estables y cero efectos. La condición INCIERTO del ensayo no se produjo; no demuestra una regresión del caso funcional aceptado o una reparación aprobada. Conservar82 confirmado y revisar el productor antes de otra fixture mutable. DLL principal intacta, sin nuevas instalaciones.
+
 Corte61 mantiene77/80: [laboratorio propio instalado y detenido antes de reparar](61-LaboratorioDetenidoYLecturaPreparada.md), con evidencia preservada, runtime propio compatible y DLL principal intacta. La provisión de prueba tuvo un resultado inesperado cuyo estado concreto no se registró; no se demuestra una regresión del caso funcional aceptado. Lectura237c sobre la fixture nueva82 preparada sin autorización ejecutiva; no se repiten sus operaciones.
 
 Corte60 mantiene77/80: [fixture y conductor de reparación preparados offline](60-FixtureDeRestauracionPreparada.md), build/47pruebas locales/cinco lectores PASS. La [matriz textual real59](59-MatrizTextualMySqlVerificada.md) está acreditada; la transacción completa con fixture propia todavía no se ejecuta. Nueva ventana4f9b6c59 sin autorización de instalación o efectos, DLL principal conservada. No se reabren o repiten los casos funcionales aceptados.

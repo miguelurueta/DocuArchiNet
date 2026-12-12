@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: fixture82 confirmada;237c consumida — 2026-12-12
+
+Usuario «continua» para237c9a67e9930a27884db56d6da17172: READ_COMPLETE_RESTORATION_FIXTURE y verificación independiente sin conexión PASS.12SELECT/dos recorridos coincidentes, ceroHTTP/sesiones de aplicación/mutaciones, credenciales liberadas. Lote82 y14965/14966 COMPLETADOS;27361 CONFIRMADO con fin/sin referencia activa, documento19279/inventario36988/expediente722. Diario de cinco eventos termina DOCUMENTO_CONFIRMADO; índice/listado coinciden con original. NOMBRE existe; valor/visibilidad no leídos. No hay reparación o nueva verificación física de PDF. DLL principalc4e8d4ba conservada.
+
+**237c CONSUMIDA: no repetir o alterar manifiesto/concesión/resultado.**4f9b detenida conserva su evidencia; el estado INCIERTO esperado por el productor no se produjo. No inferir regresión del producto, ausencia de NOMBRE o reparación aprobada. Conservar82 confirmado: no forzar estados, reparar, pausar, reanudar, almacenar de nuevo o limpiar recursos por este diagnóstico. Revisar el productor antes de proponer una fixture nueva mutable.77/80 y14.3/14.4/15.3 abiertas; matriz59 y casos aceptados conservados. [Resultados y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/62-FixtureConfirmadaSinReparacion.md). Los apartados inferiores son históricos.
+
 ## DOC133:4f9b6c59 detenida; lectura237c preparada — 2026-12-12
 
 Usuario «continua» a la ventana4f9b6c59891e4ef08c17605a5dc6c6e9: instalación propia8136 y ejecución **STOPPED/DOC133_FIXTURE_STORAGE_OUTCOME_UNEXPECTED**,266HTTP/3SELECT/una sesión. Credenciales liberadas, seis assets propios restaurados a retorno compatible5fcea07e y DLL principalc4e8d4ba conservada; verificación sin conexión PASS antes de editar. Nuevo plan142/lote82/raíz105/archivos14965–14966/expediente722/relación1146, marcador14965/intento27361. ARGUMENT_SELECTED no prueba retorno o diferencia textual. Falta estado concreto en el error histórico; no declararlo CONFIRMADO/INCIERTO por inferencia. RESTORE no se ejecutó. **Ventana CONSUMIDA: no repetir, modificar sus artefactos o reutilizar177SELECT remanentes.** Conservar sitio/pool/datos para revisión; no limpiar o forzar estados.
