@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:14.3 PASS real;8c91 consumida — 2026-12-12
+
+Usuario «continua» para completar la reparación autorizada sobre83 existente. **PASS_REAL_RESTORATION_FIXTURE**, ventana8c91361398193830b09881ca5cc375ce, dueño físico1e5f/8137: una pausa productiva,9puntos de rollback, un ganador en carrera, dos consultas durables sin mutación, original/hermano/pausa conservados. Documento19281/inventario36990/archivo14967/intento27366 estables; archivo COMPLETADO/sin referencia activa.28transacciones/362SELECT instrumentados, cero writer/documentos/recepciones/HTTP/sesiones/despliegue nuevos. Reparación nativa real, sin SQL doble; no acredita IIS autenticado o E2E de tres archivos en esa fase. Charset real59 separado y conservado.
+
+Verificación independiente sin conexión PASS14:50:27.938Z: concesión/scope/claim/resultados/fuentes/nativos ligados, seis assets propios y DLL principalc4e8d4ba intactos; evidencia1e5f/231b preservada. **8c91 CONSUMIDA: no repetir, alterar artefactos o reutilizar presupuesto.83 reparada y pausada: no almacenar14967, reanudar o limpiar por esta evidencia.** No crear otra fixture o instalar producto para repetir14.3.
+
+78/80:14.3 completada;14.4/15.3 abiertas. Conductor `run-doc133-existing-restoration.cjs`, scope de arnés v2 con dueño físico separado, puente RESTORE y motor existente; sin cambios productivos. [Acta, hashes y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/65-ReparacionRealYRollbackVerificados.md). Apartados inferiores históricos.
+
 ## DOC133:1e5f detenida;83 incierto acreditado;231b consumida — 2026-12-12
 
 Usuario autoriza ensayo63. IIS8137 propio instalado; **STOPPED/DOC111_OPERATION_NOT_CONFIRMED** durante provisión,267HTTP/3SELECT/una sesión. Retorno6assets/12respaldos/credenciales verificados; DLL principalc4e8d4ba conservada. Plan143/lote83/raíz106/14967–14968/expediente723/relación1147 conservados. No se ejecutan pausa o RESTORE. **1e5f216fbaeeffda63c3e6381b2a3832 CONSUMIDA: no repetir, reencuadrar artefactos o usar presupuesto remanente.** Sitio/pool permanece con retorno compatible5fcea07e.

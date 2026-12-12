@@ -6,13 +6,14 @@ $directory=Join-Path $workspace ('.tmp/doc133-lab-'+$WindowId)
 $catalog=$null;$builder=$null
 try {
     $manifest=Get-Content -LiteralPath (Join-Path $directory 'laboratory.json') -Raw | ConvertFrom-Json
+    $existingRestoration=$Step -eq 'RESTORE' -and $manifest.version -eq 2 -and $manifest.purpose -ceq 'RESTORATION_EXISTING_FIXTURE'
     $runtimeOwner=if($manifest.version -eq 2){[string]$manifest.runtimeWindowId}else{$WindowId}
     if($runtimeOwner -cnotmatch '^[a-f0-9]{32}$' -or $manifest.windowId -cne $WindowId -or $manifest.runtimeRoot -cne (Join-Path $workspace ('.tmp/doc133-lab-'+$runtimeOwner+'/site')) -or -not (Test-Path -LiteralPath (Join-Path $directory 'window.claim.json'))){throw 'DOC133_NATIVE_WINDOW_INVALID'}
     $scopeFile=if($Step -eq 'RESTORE'){'native-restoration-scope.json'}else{'native-scope.json'}
     if($Step -eq 'RESTORE'){
         $authorization=Get-Content -LiteralPath (Join-Path $directory 'restoration-authorization.json') -Raw | ConvertFrom-Json
         $manifestHash=(Get-FileHash -LiteralPath (Join-Path $directory 'laboratory.json') -Algorithm SHA256).Hash.ToLowerInvariant()
-        if($manifest.purpose -cne 'RESTORATION_INTEGRATION' -or $manifest.version -ne 1 -or $authorization.authorized -ne $true -or $authorization.windowId -cne $WindowId -or $authorization.environment -cne 'LOCAL' -or $authorization.actorRef -cne '141' -or $authorization.ambitoRef -cne '2' -or $authorization.nivelRef -cne '7' -or $authorization.scope -cne 'RESTORE_NATIVE_OWN_FIXTURE' -or $authorization.manifestSha256 -cne $manifestHash){throw 'DOC133_REPAIR_AUTHORIZATION_REQUIRED'}
+        if((-not $existingRestoration -and ($manifest.purpose -cne 'RESTORATION_INTEGRATION' -or $manifest.version -ne 1)) -or $authorization.authorized -ne $true -or $authorization.windowId -cne $WindowId -or $authorization.environment -cne 'LOCAL' -or $authorization.actorRef -cne '141' -or $authorization.ambitoRef -cne '2' -or $authorization.nivelRef -cne '7' -or $authorization.scope -cne 'RESTORE_NATIVE_OWN_FIXTURE' -or $authorization.manifestSha256 -cne $manifestHash){throw 'DOC133_REPAIR_AUTHORIZATION_REQUIRED'}
     }
     [string]$scopeText=Get-Content -LiteralPath (Join-Path $directory $scopeFile) -Raw
     $scope=$scopeText | ConvertFrom-Json
@@ -23,7 +24,8 @@ try {
         foreach($field in @('PlanId','LoteId','RaizId','ArchivoId','IntentoId','DocumentoId','InventarioId')){
             if([string]$scope.$field -cnotmatch '^[1-9][0-9]{0,9}$'){throw 'DOC133_REPAIR_SCOPE_INVALID'}
         }
-        $preflight=& node.exe (Join-Path $PSScriptRoot '../tests/support/doc133-restoration-laboratory.cjs') --check-native (Join-Path $directory 'laboratory.json') 2>$null
+        $preflightScript=if($existingRestoration){Join-Path $PSScriptRoot 'run-doc133-existing-restoration.cjs'}else{Join-Path $PSScriptRoot '../tests/support/doc133-restoration-laboratory.cjs'}
+        $preflight=& node.exe $preflightScript --check-native (Join-Path $directory 'laboratory.json') 2>$null
         if($LASTEXITCODE -ne 0){throw 'DOC133_REPAIR_CAPSULE_INVALID'}
         $checked=$preflight | ConvertFrom-Json
         if($checked.status -cne 'NATIVE_RESTORATION_PREFLIGHT_PASS' -or $checked.windowId -cne $WindowId){throw 'DOC133_REPAIR_CAPSULE_INVALID'}

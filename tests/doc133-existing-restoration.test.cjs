@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),vm=require('node:vm');
+const actual=require('../tools/e2e/scripts/run-doc133-existing-restoration.cjs'),ROOT=path.resolve(__dirname,'..'),hash=value=>crypto.createHash('sha256').update(value).digest('hex');
+function fixture(){
+ const files=new Map(),links=new Set(),set=(name,value)=>files.set(name,typeof value==='string'?value:JSON.stringify(value)),sha=name=>hash(files.get(name));
+ const windowId='a'.repeat(32),directory=path.join(ROOT,'.tmp','doc133-lab-'+windowId),file=path.join(directory,'laboratory.json'),native=path.join(directory,'native'),runtimeRoot=path.join(ROOT,'.tmp','doc133-lab-'+actual.OWNER,'site');
+ const sourceNames=['bin/GestionDocumental-Docuarchi.net.dll','tests/synthetic-existing.cs'];for(const name of [...sourceNames,'GestionDocumental-Docuarchi.net.vbproj'])set(path.join(ROOT,name),'synthetic source '+name);
+ set(path.join(runtimeRoot,'bin/GestionDocumental-Docuarchi.net.dll'),'synthetic compatible DLL');set(path.join(runtimeRoot,'Web.config'),'synthetic config without secrets');
+ const nativeNames=['PerfilImportacionTests.exe','PerfilImportacion.dll','MySql.Data.dll','Newtonsoft.Json.dll','itextsharp.dll','guards.log','harness.json'];for(const name of nativeNames)set(path.join(native,name),name==='harness.json'?{exe:path.join(native,'PerfilImportacionTests.exe')}:'synthetic '+name);
+ const owner=path.join(ROOT,'.tmp','doc133-lab-'+actual.OWNER),inspection=path.join(ROOT,'.tmp','doc133-fixture-read-'+actual.READ);
+ const parentNames=['laboratory.json','fixture-authorization.json','e2e-result.json','execution-verification.json','references.ndjson','site/App_Data/DOC133RestorationFixture/fault.claim.json'];for(const name of parentNames)set(path.join(owner,name),'{}');
+ set(path.join(owner,'e2e-result.json'),{status:'STOPPED',code:'DOC111_OPERATION_NOT_CONFIRMED',runtimeRestored:true});
+ for(const name of ['proposal.json','result.json','verification.json'])set(path.join(inspection,name),'{}');
+ const observed={status:'READ_COMPLETE_RESTORATION_FIXTURE',loteId:'83',archivoId:'14967',intentoId:'27366',documentoId:'19281',inventarioId:'36990',intentoEstado:'INCIERTO',hermanoEstado:'COMPLETADO',detencionSolicitada:false,indiceCoincideConOriginal:false,listadoCoincideConOriginal:false,passes:2,select:12,mutations:0,credentialsCleared:true};set(path.join(inspection,'result.json'),observed);
+ const m={version:2,issueKey:'DOC-133',purpose:'RESTORATION_EXISTING_FIXTURE',windowId,runtimeWindowId:actual.OWNER,fixtureRunId:'421a32ddb40f49cf535a0672d64f9361',runtimeRoot,actorRef:'141',ambitoRef:'2',nivelRef:'7',maximum:actual.MAXIMUM,continuation:{lotId:'83',rootId:'106',files:['14967','14968']},environmentHash:'b'.repeat(64),runtimeDllSha256:sha(path.join(runtimeRoot,'bin/GestionDocumental-Docuarchi.net.dll')),configSha256:sha(path.join(runtimeRoot,'Web.config')),sources:Object.fromEntries([...sourceNames,'GestionDocumental-Docuarchi.net.vbproj'].sort().map(name=>[name,sha(path.join(ROOT,name))])),native:Object.fromEntries(nativeNames.map(name=>[name,sha(path.join(native,name))])),parent:Object.fromEntries(parentNames.map(name=>[name,sha(path.join(owner,name))])),inspection:Object.fromEntries(['proposal.json','result.json','verification.json'].map(name=>[name,sha(path.join(inspection,name))]))};
+ const scope={Version:2,WindowId:windowId,RuntimeWindowId:actual.OWNER,FixtureRunId:m.fixtureRunId,RuntimeRoot:runtimeRoot,EnvironmentHash:m.environmentHash,CandidateDllSha256:m.runtimeDllSha256,PlanId:'143',LoteId:'83',RaizId:'106',ArchivoId:'14967',IntentoId:'27366',DocumentoId:'19281',InventarioId:'36990',RevisionLote:0,RevisionArchivo:0,PreserveResources:true};
+ const seal=()=>{set(file,m);set(path.join(directory,'native-restoration-scope.json'),scope);};seal();
+ const module={exports:{}},mock={readFileSync:(name,encoding)=>{assert.ok(files.has(name),'unexpected read '+name);return encoding?files.get(name):Buffer.from(files.get(name));},existsSync:name=>files.has(name),lstatSync:name=>({isSymbolicLink:()=>links.has(name)}),readdirSync:name=>{assert.equal(name,native);return nativeNames;}};
+ const code=fs.readFileSync(path.join(ROOT,'tools/e2e/scripts/run-doc133-existing-restoration.cjs'),'utf8');
+ const requireMock=name=>name==='node:fs'?mock:name==='node:util'?{isDeepStrictEqual:(a,b)=>require('node:util').isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)))}:name==='./support/doc133-restoration-fixture-candidate.cjs'?{ROOT}:name==='./run-doc133-text-matrix.cjs'?{sources:()=>sourceNames}:require(name);
+ vm.runInNewContext(code,{require:requireMock,module,Buffer,console,process});
+ return{api:module.exports,files,links,set,sha,seal,m,scope,file,directory,native,runtimeRoot,owner,inspection,observed};
+}
+test('DOC133 existing repair preflight binds the consumed fixture to its original runtime without SQL or activation',()=>{
+ const f=fixture(),x=f.api.load(f.file);assert.equal(x.scope.LoteId,'83');assert.equal(x.scope.RuntimeWindowId,actual.OWNER);assert.equal(x.m.maximum.writerCalls,0);assert.equal(x.m.maximum.applicationSessions,0);
+});
+test('DOC133 existing repair rejects wrong resources, sources, native bytes, prior evidence, links and consumed windows',()=>{
+ for(const change of [f=>{f.m.continuation.lotId='82';f.seal();},f=>{f.scope.DocumentoId='19279';f.seal();},f=>{f.scope.RevisionLote=1;f.seal();},f=>f.set(path.join(ROOT,'tests/synthetic-existing.cs'),'changed'),f=>f.set(path.join(f.native,'PerfilImportacion.dll'),'changed'),f=>f.set(path.join(f.owner,'e2e-result.json'),'{}'),f=>f.links.add(path.join(f.runtimeRoot,'Web.config')),f=>f.set(path.join(f.directory,'native-restore.claim'),''),f=>f.set(path.join(f.directory,'window.claim.json'),'{}')]){const f=fixture();change(f);assert.throws(()=>f.api.load(f.file),/DOC133_EXISTING_/);}
+});
+test('DOC133 native preflight requires explicit repair approval, exact zero-producer budget, scope hash and new claim',()=>{
+ const f=fixture(),a={version:1,authorized:true,windowId:f.m.windowId,environment:'LOCAL',actorRef:'141',ambitoRef:'2',nivelRef:'7',scope:'RESTORE_NATIVE_OWN_FIXTURE',manifestSha256:f.sha(f.file),scopeSha256:f.sha(path.join(f.directory,'native-restoration-scope.json')),maximum:actual.MAXIMUM};
+ f.set(path.join(f.directory,'restoration-authorization.json'),a);f.set(path.join(f.directory,'window.claim.json'),{windowId:f.m.windowId});f.api.load(f.file,{native:true});
+ for(const change of [{authorized:false},{scope:'PROVISION_RESTORATION_FIXTURE'},{maximum:{...actual.MAXIMUM,writerCalls:1}},{scopeSha256:'0'.repeat(64)}]){f.set(path.join(f.directory,'restoration-authorization.json'),{...a,...change});assert.throws(()=>f.api.load(f.file,{native:true}),/AUTHORIZATION_REQUIRED|CLAIM_OR_SCOPE_CHANGED/);}
+});

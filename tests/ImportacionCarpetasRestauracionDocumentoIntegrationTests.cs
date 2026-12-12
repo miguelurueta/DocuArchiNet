@@ -17,6 +17,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     public sealed class Doc133RestorationLabScope {
         public int Version {get;set;}
         public string WindowId {get;set;}
+        public string RuntimeWindowId {get;set;}
         public string FixtureRunId {get;set;}
         public string EnvironmentHash {get;set;}
         public string RuntimeRoot {get;set;}
@@ -40,10 +41,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         try{scope=PerfilImportacionJson.Leer<Doc133RestorationLabScope>(json);}catch{throw new Exception("DOC133_REPAIR_SCOPE_INVALID");}
         Func<string,bool> guid=value=>value!=null&&Regex.IsMatch(value,@"\A[a-f0-9]{32}\z");
         Func<string,bool> digest=value=>value!=null&&Regex.IsMatch(value,@"\A[a-f0-9]{64}\z");
-        if(scope==null||scope.Version!=1||!guid(scope.WindowId)||!guid(scope.FixtureRunId)||scope.WindowId==scope.FixtureRunId||!digest(scope.EnvironmentHash)||!digest(scope.CandidateDllSha256)||!scope.PreserveResources||scope.RevisionLote==0||scope.RevisionArchivo==0||scope.RevisionLote>=UInt32.MaxValue-1||scope.RevisionArchivo>=UInt32.MaxValue-1||!new[]{scope.PlanId,scope.LoteId,scope.RaizId,scope.ArchivoId,scope.IntentoId,scope.DocumentoId,scope.InventarioId}.All(Doc133RepairId)||context==null||context.UsuarioRef!="141"||context.AmbitoRef!="2"||context.NivelRef!="7"||!context.PuedeImportar)throw new Exception("DOC133_REPAIR_SCOPE_INVALID");
+        if(scope==null||!new[]{1,2}.Contains(scope.Version)||!guid(scope.WindowId)||!guid(scope.FixtureRunId)||scope.WindowId==scope.FixtureRunId||!digest(scope.EnvironmentHash)||!digest(scope.CandidateDllSha256)||!scope.PreserveResources||scope.RevisionLote>=UInt32.MaxValue-1||scope.RevisionArchivo>=UInt32.MaxValue-1||!new[]{scope.PlanId,scope.LoteId,scope.RaizId,scope.ArchivoId,scope.IntentoId,scope.DocumentoId,scope.InventarioId}.All(Doc133RepairId)||context==null||context.UsuarioRef!="141"||context.AmbitoRef!="2"||context.NivelRef!="7"||!context.PuedeImportar)throw new Exception("DOC133_REPAIR_SCOPE_INVALID");
+        if(scope.Version==1?(scope.RuntimeWindowId!=null||scope.RevisionLote==0||scope.RevisionArchivo==0):(!Doc133ExistingRepairIdentity(scope)||scope.RevisionLote!=0||scope.RevisionArchivo!=0))throw new Exception("DOC133_REPAIR_SCOPE_INVALID");
         try{
             var workspace=Path.GetFullPath(Environment.CurrentDirectory);
-            var expected=Path.Combine(workspace,".tmp","doc133-lab-"+scope.WindowId,"site");
+            var expected=Path.Combine(workspace,".tmp","doc133-lab-"+(scope.Version==2?scope.RuntimeWindowId:scope.WindowId),"site");
             if(String.IsNullOrEmpty(scope.RuntimeRoot)||!String.Equals(Path.GetFullPath(scope.RuntimeRoot),expected,StringComparison.OrdinalIgnoreCase)||!File.Exists(Path.Combine(workspace,"GestionDocumental-Docuarchi.net.vbproj")))throw new Exception();
             for(var cursor=expected;!String.Equals(cursor,workspace,StringComparison.OrdinalIgnoreCase);cursor=Path.GetDirectoryName(cursor))if((File.GetAttributes(cursor)&FileAttributes.ReparsePoint)!=0)throw new Exception();
             var bin=Path.Combine(expected,"bin");var dll=Path.Combine(bin,"GestionDocumental-Docuarchi.net.dll");
@@ -51,6 +53,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }catch{throw new Exception("DOC133_REPAIR_RUNTIME_INVALID");}
         return scope;
     }
+    static bool Doc133ExistingRepairIdentity(Doc133RestorationLabScope s){return s.RuntimeWindowId=="1e5f216fbaeeffda63c3e6381b2a3832"&&s.WindowId!=s.RuntimeWindowId&&s.FixtureRunId=="421a32ddb40f49cf535a0672d64f9361"&&s.PlanId=="143"&&s.LoteId=="83"&&s.RaizId=="106"&&s.ArchivoId=="14967"&&s.IntentoId=="27366"&&s.DocumentoId=="19281"&&s.InventarioId=="36990";}
     sealed class Doc133RepairOutcome {
         public RestauracionDocumentoOperacionResultado Result;
         public string Hash;
@@ -66,6 +69,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public int Transactions {get{return transactions;}}
         public int ControlSelects {get{return selects;}}
         public Doc133RepairWindow(string cn,ContextoImportacionCarpetas actor,Doc133RestorationLabScope target){connection=cn;context=actor;scope=target;}
+        public void Pause(Action action){Admit();if(Interlocked.Increment(ref transactions)>48)throw new Exception("DOC133_REPAIR_TRANSACTION_BUDGET");action();Admit();}
         void Admit(){if(clock.Elapsed>TimeSpan.FromMinutes(15))throw new Exception("DOC133_REPAIR_WINDOW_EXPIRED");}
         public T Transaction<T>(Func<MySqlConnection,MySqlTransaction,T> action){
             Admit();if(Interlocked.Increment(ref transactions)>48)throw new Exception("DOC133_REPAIR_TRANSACTION_BUDGET");
@@ -131,6 +135,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
         builder.Pooling=false;builder.ConnectionTimeout=5;connection=builder.ConnectionString;
         var window=new Doc133RepairWindow(connection,context,scope);var initial=window.Transaction((db,tx)=>window.Load(db,tx));
         var control=(VistaReconciliacionImportacion)Get(initial,"Control");var review=(RevisionDocumentoImportacion)Get(initial,"Revision");
+        int pauseRequests=0;
+        if(scope.Version==2){
+            Check(control.Lote.PlanId==scope.PlanId&&control.Lote.LoteId==scope.LoteId&&control.Raiz.RaizId==scope.RaizId&&control.Archivo.ArchivoId==scope.ArchivoId&&control.Intento.IntentoId==scope.IntentoId&&control.Intento.Resultado.DocumentoId==scope.DocumentoId&&control.Intento.Resultado.InventarioId==scope.InventarioId&&control.Lote.TotalRaices==1&&control.Lote.TotalArchivos==2&&control.Raiz.NombreOriginal=="DOC120-"+scope.FixtureRunId+"-RES"&&control.Lote.Snapshot.PerfilId=="24"&&control.Lote.Snapshot.VersionId=="38"&&!control.Lote.DetencionSolicitada,"DOC133_REPAIR_EXISTING_FIXTURE_CHANGED");
+            Check(review!=null&&review.Completa&&review.Diferencias.Count>=1&&(string)ExistingRestorationHelper("Motivo",initial)==null,"DOC133_REPAIR_TEXTUAL_FIXTURE_REQUIRED");
+            using(var guard=Doc133RepairGuard(initial,scope.RuntimeRoot)){StagingV2(guard,"Validar");}
+            var pauseRepo=new MySqlImportacionCarpetasRepository(connection);
+            var coordinator=new CoordinadorImportacionCarpetas(()=>context,pauseRepo,level=>{Check(level=="7","DOC133_REPAIR_ACCOUNT_CHANGED");return context;},(actor,cfg)=>window.Transaction((db,tx)=>{window.Authorize(db,tx,cfg);return true;}));
+            window.Pause(()=>{coordinator.SolicitarDetencion(new DetenerLoteImportacionSolicitud{loteId=scope.LoteId,revisionEsperada=control.Lote.Revision});pauseRequests++;});
+            scope.RevisionArchivo=control.Archivo.Revision;
+            initial=window.Transaction((db,tx)=>window.Load(db,tx));control=(VistaReconciliacionImportacion)Get(initial,"Control");review=(RevisionDocumentoImportacion)Get(initial,"Revision");scope.RevisionLote=control.Lote.Revision;
+        }
         Check(control.Lote.LoteId==scope.LoteId&&control.Lote.PlanId==scope.PlanId&&control.Raiz.RaizId==scope.RaizId&&control.Archivo.ArchivoId==scope.ArchivoId&&control.Intento.IntentoId==scope.IntentoId&&control.Intento.Resultado.DocumentoId==scope.DocumentoId&&control.Intento.Resultado.InventarioId==scope.InventarioId&&control.Lote.Revision==scope.RevisionLote&&control.Archivo.Revision==scope.RevisionArchivo&&control.Lote.DetencionSolicitada&&control.Lote.TotalRaices==1&&control.Lote.TotalArchivos==2&&control.Plan.Manifiesto.Raices.Count==1&&control.Plan.Manifiesto.Raices[0].Nombre=="DOC120-"+scope.FixtureRunId+"-RES"&&control.Plan.Manifiesto.Archivos.Count==2&&control.Raiz.NombreOriginal=="DOC120-"+scope.FixtureRunId+"-RES"&&control.Lote.Snapshot.PerfilId=="24"&&control.Lote.Snapshot.VersionId=="38","DOC133_REPAIR_FIXTURE_CHANGED");
         Check(review!=null&&review.Completa&&review.Diferencias.Count>=1&&review.Diferencias.Count<=3&&(string)ExistingRestorationHelper("Motivo",initial)==null,"DOC133_REPAIR_TEXTUAL_FIXTURE_REQUIRED");
         var data=(DatosAlmacenamientoImportacion)Get(initial,"Datos");var before=window.Snapshot(data.GabineteNombre);var repository=new MySqlImportacionCarpetasRepository(connection);
@@ -177,7 +192,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         var finalLot=repository.ObtenerLote(context,scope.LoteId);var finalFile=repository.ObtenerArchivo(context,scope.LoteId,scope.ArchivoId);
         Check(finalLot.DetencionSolicitada&&finalFile.EstadoEfecto=="COMPLETADO"&&finalFile.IntentoActivoId==null&&siblingBefore==PerfilImportacionJson.Escribir(repository.ObtenerArchivo(context,scope.LoteId,sibling.ArchivoId)),"DOC133_REPAIR_PAUSE_OR_SIBLING_CHANGED");
         using(var guard=Doc133RepairGuard(initial,scope.RuntimeRoot)){StagingV2(guard,"Validar");Check(originalProof==(string)Get(guard,"PruebaHash"),"DOC133_REPAIR_ORIGINAL_CHANGED");}
-        return new Dictionary<string,object>{{"status","PASS_REAL_RESTORATION_FIXTURE"},{"windowId",scope.WindowId},{"loteId",scope.LoteId},{"archivoId",scope.ArchivoId},{"intentoId",scope.IntentoId},{"rollbackPoints",pointCount},{"concurrentWinners",1},{"textualFields",review.Diferencias.Select(field=>field.Clave).ToArray()},{"writerCalls",0},{"newDocuments",0},{"newReceipts",0},{"controlSelects",window.ControlSelects},{"transactions",window.Transactions},{"pausePreserved",true},{"siblingPreserved",true},{"originalPreserved",true},{"durableResultLookups",2},{"fullCharsetMatrixVerified",false},{"sqlDoubles",false},{"authenticatedIis",false}};
+        return new Dictionary<string,object>{{"status","PASS_REAL_RESTORATION_FIXTURE"},{"windowId",scope.WindowId},{"loteId",scope.LoteId},{"archivoId",scope.ArchivoId},{"intentoId",scope.IntentoId},{"pauseRequests",pauseRequests},{"rollbackPoints",pointCount},{"concurrentWinners",1},{"textualFields",review.Diferencias.Select(field=>field.Clave).ToArray()},{"writerCalls",0},{"newDocuments",0},{"newReceipts",0},{"controlSelects",window.ControlSelects},{"transactions",window.Transactions},{"pausePreserved",true},{"siblingPreserved",true},{"originalPreserved",true},{"durableResultLookups",2},{"fullCharsetMatrixVerified",false},{"sqlDoubles",false},{"authenticatedIis",false}};
     }
     static object ExistingRestorationHelper(string method,params object[] args){try{return typeof(PerfilImportacionJson).Assembly.GetType("RestauracionDocumentoImportacion",true).GetMethod(method,BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,args);}catch(TargetInvocationException error){throw error.InnerException;}}
     static object Doc133RepairRepositoryCall(MySqlImportacionCarpetasRepository repository,string method,params object[] args){try{return typeof(MySqlImportacionCarpetasRepository).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(repository,args);}catch(TargetInvocationException error){throw error.InnerException;}}
@@ -195,6 +210,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         var marker=Path.Combine(scope.RuntimeRoot,"bin","GestionDocumental-Docuarchi.net.dll");File.WriteAllText(marker,"scope guard fixture; not a managed DLL");scope.CandidateDllSha256=Doc133RepairHash(File.ReadAllBytes(marker));
         denied(true,actor,PerfilImportacionJson.Escribir(scope),"DOC133_REPAIR_CONNECTION_INVALID");
         bool changed=false;try{RunDoc133RestorationRepositoryIntegration(true,"Server=127.0.0.1;Database=guard_only;User ID=fixture",actor,PerfilImportacionJson.Escribir(scope));}catch(Exception error){changed=error.Message=="DOC133_REPAIR_ENVIRONMENT_CHANGED";}Check(changed,"DOC133 repair must bind the environment before opening a connection");
+        var existing=new Doc133RestorationLabScope{Version=2,WindowId=Guid.NewGuid().ToString("N"),RuntimeWindowId="1e5f216fbaeeffda63c3e6381b2a3832",FixtureRunId="421a32ddb40f49cf535a0672d64f9361",EnvironmentHash=new string('a',64),CandidateDllSha256=new string('b',64),PlanId="143",LoteId="83",RaizId="106",ArchivoId="14967",IntentoId="27366",DocumentoId="19281",InventarioId="36990",PreserveResources=true,RuntimeRoot=Environment.CurrentDirectory};
+        denied(true,actor,PerfilImportacionJson.Escribir(existing),"DOC133_REPAIR_RUNTIME_INVALID");
+        existing.LoteId="82";denied(true,actor,PerfilImportacionJson.Escribir(existing),"DOC133_REPAIR_SCOPE_INVALID");existing.LoteId="83";
+        existing.RevisionLote=1;denied(true,actor,PerfilImportacionJson.Escribir(existing),"DOC133_REPAIR_SCOPE_INVALID");existing.RevisionLote=0;
+        existing.WindowId=existing.RuntimeWindowId;denied(true,actor,PerfilImportacionJson.Escribir(existing),"DOC133_REPAIR_SCOPE_INVALID");
         Console.WriteLine("DOC133 restoration integration guards: passed; connections=0; real MySQL NOT_EXECUTED");
     }
 }

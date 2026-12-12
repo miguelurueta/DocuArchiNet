@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte65 avanza a **78/80 y completa14.3**: [reparación real, rollback y carrera verificados](65-ReparacionRealYRollbackVerificados.md). Misma fixture83/documento19281/inventario36990, una pausa,9puntos de rollback y un ganador, dos consultas durables, original/hermano conservados;28transacciones/362SELECT instrumentados y cero writer/provisión/HTTP/despliegue nuevos. Verificación independiente PASS, DLL principal intacta y ventana consumida.14.4/15.3 siguen abiertas;83 reparada/pausada, sin repetir almacenamiento.
+
 Corte64 mantiene77/80: [ensayo detenido y fixture83 incierta acreditada](64-FixtureInciertaYContratoDelConductor.md).267HTTP/3SELECT/una sesión antes de reparación; retorno propio y DLL principal verificados. Lectura separada12SELECT confirma14967/intento27366 INCIERTO/documento19281/inventario36990, índice/listado distintos y hermano COMPLETADO. Contrato409 del arnés corregido,71pruebas locales PASS. Ventanas consumidas, sin pausa o reparación; siguiente trabajo sobre83 existente, sin repetir almacenamiento o crear más fixtures.82 y casos aceptados conservados.
 
 Corte63 mantiene77/80: [productor corregido y ensayo nuevo preparado offline](63-ProductorCorregidoYEnsayoPreparado.md). Copia privada adicional sólo en overlay de laboratorio;54pruebas locales, build completo y cinco lectores PASS. Nueva1e5f/8137 sin autorización ejecutiva, SQL o instalación IIS. Producto y DLL principal intactos,82 confirmado y evidencia anterior conservados.14.3/14.4/15.3 requieren sus resultados reales pendientes.

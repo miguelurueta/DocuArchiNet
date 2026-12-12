@@ -31,7 +31,7 @@ function createUiGate(m,getTarget,onOperation){let armed;
 }
 async function native(m,step){
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','ComSpec','PATHEXT'].includes(k)));
- try{const r=await execute('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(runtime.ROOT,'tools/e2e/scripts/invoke-doc133-laboratory-native.ps1'),'-WindowId',m.windowId,'-Step',step],{cwd:runtime.ROOT,env,windowsHide:true,timeout:120000,maxBuffer:65536});return JSON.parse(r.stdout.trim());}catch{throw Error('DOC133_LAB_NATIVE_'+step+'_STOPPED');}
+ try{const r=await execute('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',path.join(runtime.ROOT,'tools/e2e/scripts/invoke-doc133-laboratory-native.ps1'),'-WindowId',m.windowId,'-Step',step],{cwd:runtime.ROOT,env,windowsHide:true,timeout:m.purpose==='RESTORATION_EXISTING_FIXTURE'&&step==='RESTORE'?900000:120000,maxBuffer:65536});return JSON.parse(r.stdout.trim());}catch{throw Error('DOC133_LAB_NATIVE_'+step+'_STOPPED');}
 }
 async function locateUiControl(page,action,target,phase=null){
  await page.waitForFunction(({action,target,phase})=>Array.from(document.querySelectorAll('[data-doc111-action="'+action+'"]')).some(b=>b.doc111Value?.id===target&&(!phase||b.doc111Value.fase===phase)&&!b.disabled&&b.getClientRects().length>0&&getComputedStyle(b).visibility!=='hidden'),{action,target,phase},{timeout:30000});
