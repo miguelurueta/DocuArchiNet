@@ -82,12 +82,12 @@ function provisioningFixture(){
  const manifestSha256='a'.repeat(64),grant={version:1,authorized:true,windowId:s.windowId,fixtureRunId:s.fixtureRunId,environment:'LOCAL',actorRef:'141',ambitoRef:'2',nivelRef:'7',scope:'PROVISION_RESTORATION_FIXTURE',maximum:api.MAXIMUM,manifestSha256};
  const profile={baseUrl:'http://localhost:8199/GestionDocumental-Docuarchi.net/',module:'GESTOR',ignoreHttpsErrors:false,timeoutMilliseconds:30000,odbcDsn:'MembershipUsers',docuarchiOdbcDsn:'MembershipUsers',nivelRef:'7',versionId:'38',mode:'EXPEDIENTE',pdfFixture:'doc111-carga-individual.pdf',rootNames:['one','two'],expectations:[1,2].map(()=>({codigo:'fixture',nombre:'fixture',tipologiaId:'9',indices:[{referencia:'91',tipo:'TEXTO',valor:'0007'}]}))};
  const bindings={runtimeRoot,candidateDllSha256:'b'.repeat(64),environmentHash:'c'.repeat(64)},calls=[];let paused=false;
- const driver={refreshToken:async()=>{},receive:async(lot,file,bytes,name)=>{calls.push({method:'receive',id:file.recursoId,name});},pages:async(lot,kind)=>kind==='RAICES'?[{idCliente:'r1',recursoId:'601',revision:1}]:[{idCliente:'a1',recursoId:'701',revision:2},{idCliente:'a2',recursoId:'702',revision:3}],request:async(operation,payload)=>{
-  calls.push({operation,payload});if(operation==='AbrirImportacion')return{nivelRef:'7'};
+ const driver={refreshToken:async()=>{},receive:async(lot,file,bytes,name)=>{calls.push({method:'receive',id:file.recursoId,name});},pages:async(lot,kind)=>kind==='RAICES'?[{idCliente:'r1',recursoId:'601',revision:1}]:[{idCliente:'a1',recursoId:'701',revision:2},{idCliente:'a2',recursoId:'702',revision:3}],request:async(operation,payload,expectation=false)=>{
+  calls.push({operation,payload,expectation});if(operation==='AbrirImportacion')return{nivelRef:'7'};
   if(operation==='PrepararPlan')return{planId:'101',revision:1,planHash:'d'.repeat(64),resultado:{PuedeConfirmar:true,UnidadesElegibles:[{}]},snapshot:{PerfilId:'24',VersionId:'38'}};
   if(operation==='ConfirmarPlan')return{loteId:'501'};
   if(operation==='SolicitarDetencion'){paused=true;return{loteId:'501'};}
-  if(operation==='AvanzarLote')return payload.fase==='CREAR_EXPEDIENTE'?{estado:'CONFIRMADO',expedienteId:'801',relacionNivelId:'901'}:{estado:payload.fase==='ALMACENAR'&&payload.recursoId==='701'?'INCIERTO':'CONFIRMADO'};
+  if(operation==='AvanzarLote'){if(payload.fase==='ALMACENAR')assert.equal(expectation,payload.recursoId==='701'?'DOC133_RESTORATION_UNCERTAIN':false);return payload.fase==='CREAR_EXPEDIENTE'?{estado:'CONFIRMADO',expedienteId:'801',relacionNivelId:'901'}:{estado:payload.fase==='ALMACENAR'&&payload.recursoId==='701'?'INCIERTO':'CONFIRMADO'};}
   throw Error('UNEXPECTED_TEST_OPERATION');
  }};
  const query=async(origin,sql)=>{
@@ -114,7 +114,7 @@ test('DOC133 fixture provisioner denies missing authority, main runtime, wrong p
 });
 test('DOC133 fixture provisioner stops after an unexpected selected outcome without retry, pause or repair',async()=>{
  const f=provisioningFixture(),request=f.options.driver.request;
- f.options.driver.request=async(operation,payload)=>{const result=await request(operation,payload);return operation==='AvanzarLote'&&payload.fase==='ALMACENAR'&&payload.recursoId==='701'?{estado:'CONFIRMADO'}:result;};
+ f.options.driver.request=async(operation,payload,expectation)=>{const result=await request(operation,payload,expectation);return operation==='AvanzarLote'&&payload.fase==='ALMACENAR'&&payload.recursoId==='701'?{estado:'CONFIRMADO'}:result;};
  await assert.rejects(f.api.prepare(f.options),error=>{assert.match(error.message,/STORAGE_OUTCOME_UNEXPECTED/);assert.deepEqual(f.api.storageFailureDetails(error),{role:'SELECTED',archivoId:'701',expectedState:'INCIERTO',observedState:'CONFIRMADO'});return true;});
  assert.equal(f.calls.filter(call=>call.operation==='AvanzarLote'&&call.payload.fase==='ALMACENAR').length,2);assert.equal(f.calls.some(call=>call.operation==='SolicitarDetencion'),false);
 });

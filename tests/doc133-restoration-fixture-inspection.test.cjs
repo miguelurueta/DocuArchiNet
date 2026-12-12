@@ -1,8 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),protocol=require('../tools/e2e/tests/support/doc133-restoration-fixture-inspection.cjs'),reader=require('../tools/e2e/scripts/inspect-doc133-restoration-fixture.cjs');
 const {FILE_NAME}=require('../tools/e2e/tests/support/doc111-importacion-carpetas.cjs');
-function fixture(){
- const s=reader.SCOPE,stored={Estado:'CONFIRMADO',DocumentoId:'12001',InventarioId:'33401'},sibling={Estado:'CONFIRMADO',DocumentoId:'12002',InventarioId:'33402'};
+function fixture(s=reader.SCOPE){
+ const stored={Estado:'CONFIRMADO',DocumentoId:'12001',InventarioId:'33401'},sibling={Estado:'CONFIRMADO',DocumentoId:'12002',InventarioId:'33402'};
  const data=[
   [{lote_id:s.loteId,plan_id:s.planId,raiz_id:s.raizId,total_raices:'1',total_archivos:'2',contexto_doc:JSON.stringify({UsuarioRef:'141',AmbitoRef:'2',NivelRef:'7',RutaCanonica:'PRIVATE'}),config_doc:JSON.stringify({PerfilId:'24',VersionId:'38',Configuracion:{GabineteId:10}}),datos_doc:JSON.stringify({NombreOriginal:'DOC120-'+s.fixtureRunId+'-RES'}),cliente_raiz_id:'r1',identidad_expediente_doc:JSON.stringify({OrigenLogico:'RA',NivelRef:'7',ExpedienteId:'722'}),estado:'COMPLETADO',revision:20,detencion_solicitada:'0'}],
   [{archivo_id:s.archivoId,raiz_id:s.raizId,cliente_archivo_id:'a1',estado_recepcion:'RECIBIDO',estado_efecto:'COMPLETADO',intento_activo_id:null,revision:5,resultado_doc:JSON.stringify(stored)},{archivo_id:s.hermanoId,raiz_id:s.raizId,cliente_archivo_id:'a2',estado_recepcion:'RECIBIDO',estado_efecto:'COMPLETADO',resultado_doc:JSON.stringify(sibling)}],
@@ -14,6 +14,15 @@ function fixture(){
  const query=async(sql,params)=>{assert.match(sql,/^SELECT /);assert.doesNotMatch(sql,/;|\b(?:UPDATE|INSERT|DELETE|INTO|FOR UPDATE)\b/i);assert.ok(params.length>0);statements.push(sql);return JSON.parse(JSON.stringify(data[calls++%6]));};
  return{data,query,statements,calls:()=>calls};
 }
+test('DOC133 fixture read admits only the two exact preserved parent scopes and can report uncertainty without mutation',async()=>{
+ const scope=protocol.SCOPES[1],f=fixture(scope),stored=JSON.parse(f.data[1][0].resultado_doc);stored.Estado='INCIERTO';
+ f.data[1][0].estado_efecto='INCIERTO';f.data[1][0].intento_activo_id=scope.intentoId;f.data[1][0].resultado_doc=JSON.stringify(stored);
+ f.data[2][0].estado='INCIERTO';f.data[2][0].fin_utc=null;f.data[2][0].evidencia_doc=JSON.stringify(stored);f.data[5][0].indice='different';
+ const result=await protocol.inspect({scope,query:f.query});assert.equal(result.loteId,'83');assert.equal(result.resultadoEstado,'INCIERTO');assert.equal(result.indiceCoincideConOriginal,false);assert.equal(f.calls(),12);
+ for(const change of [{loteId:'82'},{intentoId:'27361'},{parentWindowId:reader.SCOPE.parentWindowId},{extra:'PRIVATE'}])assert.throws(()=>protocol.validateScope({...scope,...change}),/SCOPE_INVALID/);
+ const m={windowId:'a'.repeat(32),kind:'SQL_READ_ONLY_RESTORATION_FIXTURE',scope,maximum:protocol.MAXIMUM},hash='b'.repeat(64),a={version:1,authorized:true,windowId:m.windowId,kind:m.kind,environment:'LOCAL',manifestSha256:hash,scope,maximum:protocol.MAXIMUM};reader.authorize(m,a,hash);assert.throws(()=>reader.authorize(m,{...a,scope:reader.SCOPE},hash),/AUTHORIZATION_REQUIRED/);
+});
+
 test('DOC133 fixture read compares two bounded SELECT passes and keeps names and context private',async()=>{
  const f=fixture(),result=await protocol.inspect({scope:reader.SCOPE,query:f.query});assert.equal(f.calls(),12);assert.equal(result.status,'READ_COMPLETE_RESTORATION_FIXTURE');assert.equal(result.intentoEstado,'CONFIRMADO');assert.equal(result.gabineteTieneNombre,false);assert.equal(result.indiceCoincideConOriginal,true);assert.equal(result.listadoCoincideConOriginal,true);assert.equal(result.reparacionEjecutada,false);assert.equal(result.pdfBytesVerified,false);assert.doesNotMatch(JSON.stringify(result),/PRIVATE|Órdenes/);assert.ok(f.statements[5].includes('CONVERT('));
 });

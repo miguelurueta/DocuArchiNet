@@ -5,7 +5,11 @@ const check=(value,code)=>{if(!value)throw Error('DOC133_FIXTURE_READ_'+code);};
 const id=value=>typeof value==='string'&&/^[1-9][0-9]{0,9}$/.test(value)&&BigInt(value)<=4294967295n;
 const parse=value=>{try{return JSON.parse(value);}catch{throw Error('DOC133_FIXTURE_READ_DATA_INVALID');}};
 const one=rows=>{check(Array.isArray(rows)&&rows.length===1,'ROW_NOT_UNIQUE');return rows[0];};
-function validateScope(s){check(s&&s.parentWindowId==='4f9b6c59891e4ef08c17605a5dc6c6e9'&&s.fixtureRunId==='bb31c0d08cc640459c4a7d32116db425'&&s.planId==='142'&&s.loteId==='82'&&s.raizId==='105'&&s.archivoId==='14965'&&s.hermanoId==='14966'&&s.intentoId==='27361'&&s.actorRef==='141'&&s.ambitoRef==='2'&&s.nivelRef==='7','SCOPE_INVALID');return s;}
+const SCOPES=Object.freeze([
+ Object.freeze({parentWindowId:'4f9b6c59891e4ef08c17605a5dc6c6e9',fixtureRunId:'bb31c0d08cc640459c4a7d32116db425',planId:'142',loteId:'82',raizId:'105',archivoId:'14965',hermanoId:'14966',intentoId:'27361',actorRef:'141',ambitoRef:'2',nivelRef:'7'}),
+ Object.freeze({parentWindowId:'1e5f216fbaeeffda63c3e6381b2a3832',fixtureRunId:'421a32ddb40f49cf535a0672d64f9361',planId:'143',loteId:'83',raizId:'106',archivoId:'14967',hermanoId:'14968',intentoId:'27366',actorRef:'141',ambitoRef:'2',nivelRef:'7'})
+]);
+function validateScope(s){check(SCOPES.some(known=>equal(s,known)),'SCOPE_INVALID');return s;}
 const state=value=>{check(['RESERVADO','EN_CURSO','CONFIRMADO','INCIERTO','COMPLETADO','PENDIENTE_VERIFICACION','DETENIDO','RECHAZADO','PARCIAL','EXPEDIENTE_CONFIRMADO'].includes(value),'STATE_INVALID');return value;};
 async function inspect({scope,query}){
  const s=validateScope(scope),reads=[];let result;
@@ -33,4 +37,4 @@ async function inspect({scope,query}){
  }
  check(reads[0]===reads[1],'VIEW_CHANGED');return{...result,viewSha256:reads[0],passes:2};
 }
-module.exports={MAXIMUM,validateScope,inspect};
+module.exports={MAXIMUM,SCOPES,validateScope,inspect};

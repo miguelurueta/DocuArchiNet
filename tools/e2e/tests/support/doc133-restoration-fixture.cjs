@@ -47,10 +47,10 @@ async function prepare({scope,grant,manifestSha256,profile,bytes,driver,query,as
   const rows=await query('RA','SELECT usuario_ref,ambito_ref,nivel_ref,version_id,estado FROM ra_integracion_plan WHERE plan_id=? LIMIT 2',[planId]);check(rows.length===1&&String(rows[0].usuario_ref)==='141'&&String(rows[0].ambito_ref)==='2'&&String(rows[0].nivel_ref)==='7'&&String(rows[0].version_id)==='38'&&rows[0].estado==='REVISABLE','PLAN_CHANGED');
  });
  fixture.rootId=one(references,row=>row.kind==='raiz').id;
- await bindFixture({issueKey:'DOC-133',windowId:scope.windowId,loteId:fixture.lotId,archivoIds:[...fixture.files]});
+ await bindFixture({issueKey:'DOC-133',windowId:scope.windowId,loteId:fixture.lotId,raizId:fixture.rootId,archivoIds:[...fixture.files],restorationWindowId:scope.windowId,restorationArchivoId:fixture.files[0]});
  for(const [index,expected]of [[1,'CONFIRMADO'],[0,'INCIERTO']]){
   const row=one(await guarded.pages(fixture.lotId,'ARCHIVOS'),item=>item.recursoId===fixture.files[index]);
-  const result=await guarded.request('AvanzarLote',{loteId:fixture.lotId,recursoId:row.recursoId,fase:'ALMACENAR',revisionEsperada:row.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});
+  const result=await guarded.request('AvanzarLote',{loteId:fixture.lotId,recursoId:row.recursoId,fase:'ALMACENAR',revisionEsperada:row.revision,claveOperacion:crypto.randomBytes(16).toString('hex')},index===0?'DOC133_RESTORATION_UNCERTAIN':false);
   if(result?.estado!==expected){const error=Error('DOC133_FIXTURE_STORAGE_OUTCOME_UNEXPECTED');error.storageOutcome={role:index===0?'SELECTED':'SIBLING',archivoId:row.recursoId,expectedState:expected,observedState:['CONFIRMADO','INCIERTO','RECHAZADO','EN_CURSO','NO_INICIADO'].includes(result?.estado)?result.estado:'UNKNOWN'};throw error;}
  }
  const controls=shared.createSelectControls(query);let view=await controls.snapshot(fixture.lotId);

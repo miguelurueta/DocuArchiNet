@@ -1,5 +1,13 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133:1e5f detenida;83 incierto acreditado;231b consumida — 2026-12-12
+
+Usuario autoriza ensayo63. IIS8137 propio instalado; **STOPPED/DOC111_OPERATION_NOT_CONFIRMED** durante provisión,267HTTP/3SELECT/una sesión. Retorno6assets/12respaldos/credenciales verificados; DLL principalc4e8d4ba conservada. Plan143/lote83/raíz106/14967–14968/expediente723/relación1147 conservados. No se ejecutan pausa o RESTORE. **1e5f216fbaeeffda63c3e6381b2a3832 CONSUMIDA: no repetir, reencuadrar artefactos o usar presupuesto remanente.** Sitio/pool permanece con retorno compatible5fcea07e.
+
+Controles de la misma fixture autorizada mediante lectura separada **231b8cdc4cc642d79ebae261edb21fc3 CONSUMIDA**,12SELECT/dos recorridos coincidentes/ceroHTTP-sesiones-mutaciones y credenciales liberadas.14967/intento27366 INCIERTO, documento19281/inventario36990, sin fin/con referencia activa; índice/listado distintos del original, hermano14968 COMPLETADO, lote PENDIENTE_VERIFICACION sin pausa y diario V2 completo con resultado incierto. No lectura física nueva del PDF o reparación. Ambos resultados y postflight verificados sin nueva conexión; no alterar/repetir231b.
+
+Arnés corregido localmente para expectativa explícita DOC133_RESTORATION_UNCERTAIN del seleccionado; valida sobre409 y DTO, mantiene rechazo normal y no reintenta. Lector sólo admite correlaciones82/83 conocidas;71pruebas locales PASS.77/80 y14.3/14.4/15.3 abiertas. Siguiente trabajo: preparar continuación sobre83 existente con ventana/scope y dueño físico8137 ligados, pausa legítima y cero provisión/almacenamiento nuevos. No está implementada o autorizada por derivación en este corte; no presentar el productor actualizado como permiso para otra fixture. Conservar82/casos aceptados, toda evidencia y datos propios. [Resultado, hashes y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/64-FixtureInciertaYContratoDelConductor.md). Apartados inferiores históricos.
+
 ## DOC133: productor corregido; nueva1e5f offline — 2026-12-12
 
 77/80. [Corte63 y alcance revisable](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/63-ProductorCorregidoYEnsayoPreparado.md): overlay de laboratorio pasa al legacy una copia adicional con nombre distinto y mismos677bytes; mantiene original/copia ICWork/comando/escritor/producto. Marcador único exige argumentType=RutaArchivoAlmacenar/copySha256, no acredita éxito.54pruebas locales PASS, build0errores/309advertencias/1022inputs y cinco lectores acreditados. DLL principalc4e8d4ba conservada; lote82 confirmado sin nuevas acciones; artefactos consumidos4f9b/237c intactos.

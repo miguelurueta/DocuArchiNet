@@ -247,6 +247,13 @@ function createDriver(auth, profile, authorization, options = {}) {
     const lab=authorization.doc133Laboratory;
     const labUrl=new URL(profile.baseUrl),labPort=Number(labUrl.port);
     const labStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&lab?.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(lab.windowId||'')&&labUrl.hostname==='localhost'&&labUrl.protocol==='http:'&&labPort>=8133&&labPort<=8199&&labUrl.pathname==='/GestionDocumental-Docuarchi.net/'&&payload.loteId===lab.loteId&&Array.isArray(lab.archivoIds)&&lab.archivoIds.includes(payload.recursoId);
+    const restorationUncertain=expectFailure==='DOC133_RESTORATION_UNCERTAIN';
+    check(expectFailure===false||expectFailure===true||restorationUncertain,'EXPECTATION_INVALID');
+    if(restorationUncertain){
+      check(labStorageWait&&lab.restorationWindowId===lab.windowId&&id(lab.raizId)&&id(lab.restorationArchivoId)&&payload.recursoId===lab.restorationArchivoId&&lab.archivoIds.length===2&&lab.archivoIds.every(id)&&new Set(lab.archivoIds).size===2,'RESTORATION_SCOPE_REQUIRED');
+      closed(payload,['loteId','recursoId','fase','revisionEsperada','claveOperacion']);
+      check(id(payload.loteId)&&id(payload.recursoId)&&Number.isInteger(payload.revisionEsperada)&&payload.revisionEsperada>0&&payload.revisionEsperada<4294967294&&/^[a-f0-9]{32}$/.test(payload.claveOperacion||''),'RESTORATION_SCOPE_REQUIRED');
+    }
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
       {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait||labStorageWait?180000:30000);
@@ -257,7 +264,14 @@ function createDriver(auth, profile, authorization, options = {}) {
     check(body && typeof body.ok === 'boolean', 'RESPONSE_INVALID');
     // Metadatos cerrados del sobre; nunca se conserva el cuerpo, token o mensaje.
     if(options.onObservation&&/^[a-f0-9]{32}$/.test(body.diagnostico?.operacionId||'')&&['REGISTRADO','NO_CONFIRMADO','NO_DISPONIBLE','NO_VINCULABLE'].includes(body.diagnostico.estadoPersistencia))options.onObservation({operation,httpStatus:response.status(),ok:body.ok,operationId:body.diagnostico.operacionId,persistence:body.diagnostico.estadoPersistencia});
-    if (expectFailure) { check(response.status() === 409 && !body.ok && body.codigo === 'OPERACION_EN_CURSO', 'BARRIER_NOT_ENFORCED'); return; }
+    if(restorationUncertain){
+      check(response.status()===409&&body.ok===false&&body.codigo==='RESULTADO_INCIERTO','RESTORATION_OUTCOME_UNEXPECTED');
+      const value=body.datos,fields=['loteId','raizId','archivoId','intentoId','fase','estado','codigo','repeticion','expedienteId','relacionNivelId','gabineteId','documentoId','inventarioId'];
+      closed(value,fields);
+      check(Object.keys(value).length===fields.length&&value.loteId===payload.loteId&&value.raizId===lab.raizId&&value.archivoId===payload.recursoId&&value.fase==='ALMACENAR'&&value.estado==='INCIERTO'&&value.codigo==='RESULTADO_INCIERTO'&&value.repeticion===false&&['intentoId','expedienteId','relacionNivelId','gabineteId','documentoId','inventarioId'].every(key=>id(value[key])),'RESTORATION_RESPONSE_INVALID');
+      return Object.fromEntries(fields.map(key=>[key,value[key]]));
+    }
+    if (expectFailure===true) { check(response.status() === 409 && !body.ok && body.codigo === 'OPERACION_EN_CURSO', 'BARRIER_NOT_ENFORCED'); return; }
     if(response.status() !== 200 || !body.ok){
       const error=new Error('DOC111_OPERATION_NOT_CONFIRMED');
       error.operation=operation;error.httpStatus=response.status();

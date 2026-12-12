@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte64 mantiene77/80: [ensayo detenido y fixture83 incierta acreditada](64-FixtureInciertaYContratoDelConductor.md).267HTTP/3SELECT/una sesión antes de reparación; retorno propio y DLL principal verificados. Lectura separada12SELECT confirma14967/intento27366 INCIERTO/documento19281/inventario36990, índice/listado distintos y hermano COMPLETADO. Contrato409 del arnés corregido,71pruebas locales PASS. Ventanas consumidas, sin pausa o reparación; siguiente trabajo sobre83 existente, sin repetir almacenamiento o crear más fixtures.82 y casos aceptados conservados.
+
 Corte63 mantiene77/80: [productor corregido y ensayo nuevo preparado offline](63-ProductorCorregidoYEnsayoPreparado.md). Copia privada adicional sólo en overlay de laboratorio;54pruebas locales, build completo y cinco lectores PASS. Nueva1e5f/8137 sin autorización ejecutiva, SQL o instalación IIS. Producto y DLL principal intactos,82 confirmado y evidencia anterior conservados.14.3/14.4/15.3 requieren sus resultados reales pendientes.
 
 Corte62 mantiene77/80: [lectura real confirma lote de prueba82 y sus dos archivos completados](62-FixtureConfirmadaSinReparacion.md), con intento27361 CONFIRMADO, índice/listado coincidentes,12SELECT estables y cero efectos. La condición INCIERTO del ensayo no se produjo; no demuestra una regresión del caso funcional aceptado o una reparación aprobada. Conservar82 confirmado y revisar el productor antes de otra fixture mutable. DLL principal intacta, sin nuevas instalaciones.
