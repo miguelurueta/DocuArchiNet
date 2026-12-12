@@ -3,7 +3,7 @@ param([Parameter(Mandatory=$true)][ValidatePattern('^[a-f0-9]{32}$')][string]$Wi
     [Parameter(Mandatory=$true)][string]$CompatibleRoot,
     [Parameter(Mandatory=$true)][string]$ReaderProof,
     [ValidatePattern('^[a-f0-9]{32}$')][string]$FixtureRunId=([guid]::NewGuid().ToString('N')),
-    [ValidateSet('PREPARED_RECOVERY','RESTORATION_INTEGRATION')][string]$Purpose='PREPARED_RECOVERY')
+    [ValidateSet('PREPARED_RECOVERY','RESTORATION_INTEGRATION','RECOVERY_THREE_FILE_E2E')][string]$Purpose='PREPARED_RECOVERY')
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $directory=Join-Path $workspace ('.tmp/doc133-lab-'+$WindowId)
@@ -44,7 +44,7 @@ if(-not (Test-Path -LiteralPath (Join-Path $site 'Web.config'))){throw 'DOC133_L
 $profile=Get-Content -LiteralPath (Join-Path $workspace 'tools/e2e/profiles/doc111-importacion-carpetas-lote.runtime.json') -Raw | ConvertFrom-Json
 $profile.baseUrl='http://localhost:'+$Port+'/GestionDocumental-Docuarchi.net/'
 $profile.mode='EXPEDIENTE'
-$manifest=[ordered]@{version=1;issueKey='DOC-133';purpose=$Purpose;windowId=$WindowId;fixtureRunId=$FixtureRunId;runtimeRoot=$site;siteName=('DOC133Lab-'+$WindowId);poolName=('DOC133Lab-'+$WindowId);baseUrl=$profile.baseUrl;binding=('127.0.0.1:'+$Port+':localhost');actorRef='141';ambitoRef='2';maximumPlans=1;maximumLots=1;maximumExpedients=1;maximumDocuments=2;preserveResources=$true;contentFiles=$copied;preparedUtc=[DateTime]::UtcNow.ToString('o')}
+$manifest=[ordered]@{version=1;issueKey='DOC-133';purpose=$Purpose;windowId=$WindowId;fixtureRunId=$FixtureRunId;runtimeRoot=$site;siteName=('DOC133Lab-'+$WindowId);poolName=('DOC133Lab-'+$WindowId);baseUrl=$profile.baseUrl;binding=('127.0.0.1:'+$Port+':localhost');actorRef='141';ambitoRef='2';maximumPlans=1;maximumLots=1;maximumExpedients=1;maximumDocuments=$(if($Purpose -ceq 'RECOVERY_THREE_FILE_E2E'){3}else{2});preserveResources=$true;contentFiles=$copied;preparedUtc=[DateTime]::UtcNow.ToString('o')}
 $utf8=New-Object Text.UTF8Encoding($false)
 [IO.File]::WriteAllText((Join-Path $directory 'profile.json'),($profile | ConvertTo-Json -Depth 10),$utf8)
 [IO.File]::WriteAllText((Join-Path $directory 'laboratory.json'),($manifest | ConvertTo-Json -Depth 5),$utf8)

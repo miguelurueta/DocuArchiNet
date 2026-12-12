@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte66 mantiene78/80: [E2E de tres archivos preparada offline](66-E2ETresArchivosPreparada.md),78pruebas locales/build/cinco lectores PASS. Nueva0da7/8138 sin autorización ejecutiva o efectos reales; prueba continuidad, guardado único y reparación mediante UI oficial, con reinicio y dos acuses perdidos recuperados tras recarga.14.3 real65 conservada;14.4/15.3 requieren el resultado real del nuevo alcance.83 y casos aceptados intactos.
+
 Corte65 avanza a **78/80 y completa14.3**: [reparación real, rollback y carrera verificados](65-ReparacionRealYRollbackVerificados.md). Misma fixture83/documento19281/inventario36990, una pausa,9puntos de rollback y un ganador, dos consultas durables, original/hermano conservados;28transacciones/362SELECT instrumentados y cero writer/provisión/HTTP/despliegue nuevos. Verificación independiente PASS, DLL principal intacta y ventana consumida.14.4/15.3 siguen abiertas;83 reparada/pausada, sin repetir almacenamiento.
 
 Corte64 mantiene77/80: [ensayo detenido y fixture83 incierta acreditada](64-FixtureInciertaYContratoDelConductor.md).267HTTP/3SELECT/una sesión antes de reparación; retorno propio y DLL principal verificados. Lectura separada12SELECT confirma14967/intento27366 INCIERTO/documento19281/inventario36990, índice/listado distintos y hermano COMPLETADO. Contrato409 del arnés corregido,71pruebas locales PASS. Ventanas consumidas, sin pausa o reparación; siguiente trabajo sobre83 existente, sin repetir almacenamiento o crear más fixtures.82 y casos aceptados conservados.

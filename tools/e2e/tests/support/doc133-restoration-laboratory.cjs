@@ -5,9 +5,9 @@ const {sources}=require('../../scripts/run-doc133-text-matrix.cjs'),{createBudge
 const execute=promisify(cp.execFile),read=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,'')),sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const check=(value,code)=>{if(!value)throw Error('DOC133_FIXTURE_'+code);};
 const MAXIMUM_NATIVE=Object.freeze({transactions:48,controlSelects:2048,seconds:900});
-function load(file){
+function load(file,expectedPurpose='RESTORATION_INTEGRATION'){
  file=path.resolve(file);const m=runtime.manifest(file),directory=path.dirname(file);
- check(m.version===1&&m.purpose==='RESTORATION_INTEGRATION'&&m.fixtureScope?.windowId===m.windowId&&m.fixtureScope.fixtureRunId===m.fixtureRunId&&/^[a-f0-9]{64}$/.test(m.fixtureCandidateSha256||'')&&/^[a-f0-9]{64}$/.test(m.environmentHash||'')&&m.fixtureInputHashes&&m.fixtureNativeHashes,'MANIFEST_INVALID');
+ check(['RESTORATION_INTEGRATION','RECOVERY_THREE_FILE_E2E'].includes(expectedPurpose)&&m.version===1&&m.purpose===expectedPurpose&&m.fixtureScope?.windowId===m.windowId&&m.fixtureScope.fixtureRunId===m.fixtureRunId&&/^[a-f0-9]{64}$/.test(m.fixtureCandidateSha256||'')&&/^[a-f0-9]{64}$/.test(m.environmentHash||'')&&m.fixtureInputHashes&&m.fixtureNativeHashes,'MANIFEST_INVALID');
  const baseline=()=>{
   check(equal(Object.keys(m.fixtureInputHashes).sort(),sources().concat(['GestionDocumental-Docuarchi.net.vbproj']).sort()),'SOURCE_INVENTORY_CHANGED');for(const [name,hash]of Object.entries(m.fixtureInputHashes))check(sha(path.join(runtime.ROOT,name))===hash,'SOURCE_CHANGED');
   const native=path.join(directory,'native');check(equal(Object.keys(m.fixtureNativeHashes).sort(),fs.readdirSync(native).sort()),'NATIVE_INVENTORY_CHANGED');

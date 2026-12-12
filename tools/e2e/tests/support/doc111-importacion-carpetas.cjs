@@ -250,7 +250,7 @@ function createDriver(auth, profile, authorization, options = {}) {
     const restorationUncertain=expectFailure==='DOC133_RESTORATION_UNCERTAIN';
     check(expectFailure===false||expectFailure===true||restorationUncertain,'EXPECTATION_INVALID');
     if(restorationUncertain){
-      check(labStorageWait&&lab.restorationWindowId===lab.windowId&&id(lab.raizId)&&id(lab.restorationArchivoId)&&payload.recursoId===lab.restorationArchivoId&&lab.archivoIds.length===2&&lab.archivoIds.every(id)&&new Set(lab.archivoIds).size===2,'RESTORATION_SCOPE_REQUIRED');
+      check(labStorageWait&&lab.restorationWindowId===lab.windowId&&id(lab.raizId)&&id(lab.restorationArchivoId)&&payload.recursoId===lab.restorationArchivoId&&(lab.archivoIds.length===2||lab.archivoIds.length===3&&lab.threeFileWindowId===lab.windowId)&&lab.archivoIds.every(id)&&new Set(lab.archivoIds).size===lab.archivoIds.length,'RESTORATION_SCOPE_REQUIRED');
       closed(payload,['loteId','recursoId','fase','revisionEsperada','claveOperacion']);
       check(id(payload.loteId)&&id(payload.recursoId)&&Number.isInteger(payload.revisionEsperada)&&payload.revisionEsperada>0&&payload.revisionEsperada<4294967294&&/^[a-f0-9]{32}$/.test(payload.claveOperacion||''),'RESTORATION_SCOPE_REQUIRED');
     }
@@ -644,9 +644,11 @@ async function runRec(driver, controls, profile, bytes, onReference = () => {}) 
 }
 // Bounded DOC-120 provisioning only. Uses the same official preparation,
 // receipt, creation and value-materialization driver; never calls ALMACENAR.
-async function prepareFileReservationFixture(driver,profile,bytes,runId,reference,verifyPlan){
+async function prepareFileReservationFixture(driver,profile,bytes,runId,reference,verifyPlan,scenario='TWO_FILES'){
+  check(['TWO_FILES','RECOVERY_THREE_FILE_E2E'].includes(scenario),'FILE_FIXTURE_SCENARIO_INVALID');
   check(/^[a-f0-9]{32}$/.test(runId)&&profile.nivelRef==='7'&&profile.versionId==='38'&&bytes.length===677&&typeof verifyPlan==='function','FILE_FIXTURE_SCOPE_INVALID');
   const rootName='DOC120-'+runId+'-RES',names=[FILE_NAME,'DOC111 Ordenes 0008.pdf'];
+  if(scenario==='RECOVERY_THREE_FILE_E2E')names.push('DOC111 Ordenes 0009.pdf');
   await driver.refreshToken();
   const opened=await driver.request('AbrirImportacion',{nivelRef:profile.nivelRef});check(opened.nivelRef==='7','DESTINATION_CHANGED');
   const plan=await driver.request('PrepararPlan',{nivelRef:'7',versionId:'38',raices:[{seleccionId:'s1',idCliente:'r1',nombre:rootName}],archivos:names.map((nombre,i)=>({idCliente:'a'+(i+1),raizIdCliente:'r1',nombre,rutaRelativa:rootName+'/'+nombre,bytes:'677',ultimaModificacionLocal:'0'}))});
@@ -656,9 +658,9 @@ async function prepareFileReservationFixture(driver,profile,bytes,runId,referenc
   const lot=await driver.request('ConfirmarPlan',{planId:plan.planId,revisionEsperada:plan.revision,planHashEsperado:plan.planHash,claveConfirmacion:crypto.randomBytes(16).toString('hex')});
   check(id(lot.loteId),'FILE_FIXTURE_LOT_INVALID');reference('lote',lot.loteId);
   const roots=await driver.pages(lot.loteId,'RAICES'),files=await driver.pages(lot.loteId,'ARCHIVOS');
-  check(roots.length===1&&files.length===2&&roots[0].idCliente==='r1','FILE_FIXTURE_INVENTORY_INVALID');reference('raiz',roots[0].recursoId);
+  check(roots.length===1&&files.length===names.length&&roots[0].idCliente==='r1','FILE_FIXTURE_INVENTORY_INVALID');reference('raiz',roots[0].recursoId);
   const ordered=names.map((name,i)=>one(files.filter(f=>f.idCliente==='a'+(i+1)),'FILE_CORRELATION_INVALID'));
-  for(let i=0;i<2;i++){reference('archivo',ordered[i].recursoId);await driver.receive(lot.loteId,ordered[i],bytes,names[i]);}
+  for(let i=0;i<names.length;i++){reference('archivo',ordered[i].recursoId);await driver.receive(lot.loteId,ordered[i],bytes,names[i]);}
   const freshRoot=one(await driver.pages(lot.loteId,'RAICES'),'ROOT_CORRELATION_INVALID');
   const created=await driver.request('AvanzarLote',{loteId:lot.loteId,recursoId:freshRoot.recursoId,fase:'CREAR_EXPEDIENTE',revisionEsperada:freshRoot.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});
   check(created.estado==='CONFIRMADO'&&id(created.expedienteId)&&id(created.relacionNivelId),'CREATION_NOT_CONFIRMED');reference('expediente',created.expedienteId);reference('relacion',created.relacionNivelId);

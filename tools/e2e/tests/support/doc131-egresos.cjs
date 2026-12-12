@@ -28,12 +28,13 @@ function readMaterial(m,p){
  validateWindow(m,p);const target=fs.realpathSync(m.fixturePath),bytes=fs.readFileSync(target);
  check(bytes.length===m.fixtureBytes&&sha(bytes)===m.fixtureSha256&&bytes.subarray(0,5).toString()==='%PDF-','FIXTURE_CHANGED');return bytes;
 }
-function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),maximumSessions=2,maximumSelect=180,allowBrowserMutation,assertBrowserRequest}={}){
+function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),maximumSessions=2,maximumSelect=180,maximumHttp=600,allowBrowserMutation,handleBrowserMutation,assertBrowserRequest}={}){
  check([1,2].includes(maximumSessions),'SESSION_LIMIT_INVALID');
  check(Number.isInteger(maximumSelect)&&maximumSelect>0&&maximumSelect<=LIMITS.select,'SELECT_LIMIT_INVALID');
+ check(Number.isInteger(maximumHttp)&&maximumHttp>0&&maximumHttp<=1800,'HTTP_LIMIT_INVALID');
  const counts={http:0,select:0,sessions:0},contexts=[];let stopped=false,firstCode=null;
  const stop=code=>{stopped=true;firstCode=firstCode||code;onChange({...counts,stopped,firstCode});};
- function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=(key==='sessions'?maximumSessions:key==='select'?maximumSelect:LIMITS[key])){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
+ function take(key){check(!stopped||key==='select','WINDOW_STOPPED');if(now()-started>=LIMITS.milliseconds){stop('TIME_LIMIT');check(false,'TIME_LIMIT');}if(counts[key]>=(key==='sessions'?maximumSessions:key==='select'?maximumSelect:key==='http'?maximumHttp:LIMITS[key])){stop('LIMIT_'+key.toUpperCase());check(false,'LIMIT_'+key.toUpperCase());}counts[key]++;onChange({...counts,stopped,firstCode});}
  const wrapped={newContext:async options=>{
   take('sessions');const context=await browser.newContext(options);contexts.push(context);
   await context.route('**/*',async route=>{
@@ -42,7 +43,7 @@ function createBudget(browser,query,{now=Date.now,onChange=()=>{},started=now(),
     // el driver instrumentado. No permitir que un evento de UI duplique efectos.
     const mutation=/\/(?:ImportacionCarpetasUpload|FileUploadHandler)\.ashx$/i.test(u.pathname)||(/\/WebServiceImportacionCarpetas\.asmx\//i.test(u.pathname)&&!/^Consultar|^Abrir|^Listar/.test(u.pathname.split('/').pop()));
     check(!mutation||typeof allowBrowserMutation==='function'&&allowBrowserMutation(r)===true,'BROWSER_MUTATION_FORBIDDEN');
-    await route.continue();
+    if(mutation&&typeof handleBrowserMutation==='function')await handleBrowserMutation(route,r);else await route.continue();
    }catch{stop(firstCode||'BROWSER_SCOPE');await route.abort().catch(()=>{});for(const c of contexts)void c.close().catch(()=>{});}
   });
   const request=new Proxy(context.request,{get(target,key){if(key==='post')return async(...args)=>{take('http');return target.post(...args);};const value=target[key];return typeof value==='function'?value.bind(target):value;}});

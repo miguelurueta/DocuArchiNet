@@ -29,7 +29,7 @@ for (const mode of MODES) test('DOC-111 REC-01/02 ' + mode, async ({browser}) =>
   if(process.env.DOC133_LAB_MANIFEST){
     if(mode!=='EXPEDIENTE'||process.env.DOC111_E2E_PREPARED_WINDOW||process.env.DOC132_RECEPTION_MANIFEST||['LISTING_PROFILE','EGRESOS_PROFILE','NAME_PROFILE','HISTORY_PROFILE','RESUME_LOT','VERIFY_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]))throw Error('DOC133_LAB_AMBIGUOUS_WINDOW');
     const purpose=JSON.parse(fs.readFileSync(process.env.DOC133_LAB_MANIFEST,'utf8')).purpose;
-    await require(purpose==='RESTORATION_INTEGRATION'?'./support/doc133-restoration-laboratory.cjs':'./support/doc133-laboratory-host.cjs').runConfigured({browser});return;
+    await require(purpose==='RECOVERY_THREE_FILE_E2E'?'./support/doc133-three-file-e2e.cjs':purpose==='RESTORATION_INTEGRATION'?'./support/doc133-restoration-laboratory.cjs':'./support/doc133-laboratory-host.cjs').runConfigured({browser});return;
   }
   if(process.env.DOC111_E2E_PREPARED_WINDOW){
     if(process.env.DOC132_RECEPTION_MANIFEST||['LISTING_PROFILE','EGRESOS_PROFILE','NAME_PROFILE','HISTORY_PROFILE','RESUME_LOT','VERIFY_LOT','PARTIAL_PROPOSAL','DEGRADATION_PROFILE'].some(k=>process.env['DOC111_E2E_'+k]))throw Error('DOC111_PREPARED_AMBIGUOUS_WINDOW');
