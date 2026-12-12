@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación
 
+Corte60 mantiene77/80: [fixture y conductor de reparación preparados offline](60-FixtureDeRestauracionPreparada.md), build/47pruebas locales/cinco lectores PASS. La [matriz textual real59](59-MatrizTextualMySqlVerificada.md) está acreditada; la transacción completa con fixture propia todavía no se ejecuta. Nueva ventana4f9b6c59 sin autorización de instalación o efectos, DLL principal conservada. No se reabren o repiten los casos funcionales aceptados.
+
 **Caso funcional resuelto y aceptado por el usuario.** Los controles43 y el cierre manual46 quedan complementados por la lectura real del [corte55](55-VerificacionFinalPorIdentidades.md):30SELECT en dos recorridos coincidentes, cero efectos;10213/20546/documento11990/inventario33395,9678/19093/documento11455/inventario32858 y cierre134960 ligado al marcador123447 conservado. Lote/raíz completados,994/994 y diarios/relaciones verificados con lectores nativos.
 
 **77/80 tareas:16.7 completada en el [corte56](56-ConsultaAutenticadaDelCierreExistente.md).** Dos consultas autenticadas del resultado existente devuelven HTTP200, revisión8502,994/994 y repeticion=true. Siete SELECT de control antes/después coincidentes; sin nuevos comandos de cierre, reparación o almacenamiento. Quedan14.3,14.4 y15.3: robustez/E2E de la ampliación y vínculo del acta integral con el laboratorio. La instalación52 está acreditada y la DLL se conserva. [Detalle por tarea](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md).

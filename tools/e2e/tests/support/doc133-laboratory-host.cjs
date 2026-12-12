@@ -160,4 +160,4 @@ async function runConfigured({browser,environment=process.env}){
  }
  if(failure||result.status!=='PASS')throw Error(result.code||'DOC133_LAB_STOPPED');return result;
 }
-module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration,locateUiControl,assertSelectedPending,assertStoredTransition};
+module.exports={runConfigured,scopeFor,recoveryWindow,createUiGate,createInitializedDriver,prepareAfterVerifiedIntegration,locateUiControl,assertSelectedPending,assertStoredTransition,native};

@@ -23,6 +23,10 @@ try {
         foreach($field in @('PlanId','LoteId','RaizId','ArchivoId','IntentoId','DocumentoId','InventarioId')){
             if([string]$scope.$field -cnotmatch '^[1-9][0-9]{0,9}$'){throw 'DOC133_REPAIR_SCOPE_INVALID'}
         }
+        $preflight=& node.exe (Join-Path $PSScriptRoot '../tests/support/doc133-restoration-laboratory.cjs') --check-native (Join-Path $directory 'laboratory.json') 2>$null
+        if($LASTEXITCODE -ne 0){throw 'DOC133_REPAIR_CAPSULE_INVALID'}
+        $checked=$preflight | ConvertFrom-Json
+        if($checked.status -cne 'NATIVE_RESTORATION_PREFLIGHT_PASS' -or $checked.windowId -cne $WindowId){throw 'DOC133_REPAIR_CAPSULE_INVALID'}
     }
     if($manifest.version -eq 2 -and ($runtimeOwner -ceq $WindowId -or $scope.RuntimeWindowId -cne $runtimeOwner -or $scope.LoteId -cne $manifest.continuation.lotId -or $scope.RaizId -cne $manifest.continuation.rootId -or $scope.ArchivoId -cne $manifest.continuation.files[0])){throw 'DOC133_NATIVE_CONTINUATION_CHANGED'}
     if($Step -eq 'PREPARE2'){
