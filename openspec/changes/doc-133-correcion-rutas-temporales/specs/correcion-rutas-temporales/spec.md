@@ -493,6 +493,11 @@ El sistema SHALL satisfacer D-17 con evidencia diferenciada.
 - **WHEN** la entrega se acepta en laboratorio autorizado con un confirmado, un incierto y un pendiente
 - **THEN** SHALL acreditar continuidad del pendiente, reparación del incierto sin writer, conservación del confirmado, carreras/rollbacks/recarga y lector compatible con los eventos nuevos
 
+#### Scenario: RQ-17 Retorno incierto exige reparación antes de continuidad
+
+- **WHEN** el usuario conserva la regla vigente de continuidad y el retorno observado del archivo incierto también es INCIERTO
+- **THEN** SHALL comprobar primero el bloqueo seguro sin mutación, reparar el documento existente bajo RQ-15, consultar su resultado durable y sólo después levantar la pausa y guardar el pendiente una vez; los acuses perdidos y recargas SHALL no repetir ninguna operación, y las carreras/rollbacks reales acreditados se conservarán como evidencia separada
+
 #### Scenario: RQ-17 Caso existente y límites
 
 - **WHEN** se prepara una intervención posterior sobre76

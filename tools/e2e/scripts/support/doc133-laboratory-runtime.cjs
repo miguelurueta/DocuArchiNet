@@ -23,12 +23,15 @@ function checkPreparation(candidateRoot,compatibleRoot,proofFile){
 }
 function manifest(file){
  const m=read(file),dir=path.dirname(path.resolve(file));
- check([1,2].includes(m.version)&&m.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{32}$/.test(m.fixtureRunId||''),'SCOPE_INVALID');
- const ownerId=m.version===2?m.runtimeWindowId:m.windowId;
+ check([1,2,3].includes(m.version)&&m.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{32}$/.test(m.fixtureRunId||''),'SCOPE_INVALID');
+ const ownerId=m.version>=2?m.runtimeWindowId:m.windowId;
  check(/^[a-f0-9]{32}$/.test(ownerId||'')&&dir===path.join(ROOT,'.tmp','doc133-lab-'+m.windowId)&&m.runtimeRoot===path.join(ROOT,'.tmp','doc133-lab-'+ownerId,'site')&&m.actorRef==='141'&&m.ambitoRef==='2'&&m.preserveResources===true,'SCOPE_INVALID');
  const port=Number(new URL(m.baseUrl).port);
  check(Number.isInteger(port)&&port>=8133&&port<=8199&&m.siteName==='DOC133Lab-'+ownerId&&m.poolName===m.siteName&&m.binding==='127.0.0.1:'+port+':localhost'&&m.baseUrl==='http://localhost:'+port+'/GestionDocumental-Docuarchi.net/','IIS_SCOPE_CHANGED');
- if(m.version===2){
+ if(m.version===3){
+  const ownerDir=path.join(ROOT,'.tmp','doc133-lab-'+ownerId),owner=manifest(path.join(ownerDir,'laboratory.json'));
+  require('../../tests/support/doc133-three-file-continuation.cjs').validateRuntime(m,owner,read(path.join(ownerDir,'fixture.json')),read(path.join(ownerDir,'e2e-result.json')));
+ }else if(m.version===2){
   const ownerDir=path.join(ROOT,'.tmp','doc133-lab-'+ownerId),owner=read(path.join(ownerDir,'laboratory.json'));check(owner.version===1,'OWNER_INVALID');manifest(path.join(ownerDir,'laboratory.json'));
   require('../../tests/support/doc133-laboratory-continuation.cjs').validate(m,owner,read(path.join(ownerDir,'fixture.json')),read(path.join(ownerDir,'e2e-result.json')),read(path.join(ownerDir,'native-prepare-error.json')));
   if(m.integrationProof){const sourceId=m.integrationProof.sourceWindowId;check(/^[a-f0-9]{32}$/.test(sourceId||'')&&sourceId!==m.windowId&&sourceId!==ownerId,'INTEGRATION_SOURCE_INVALID');const sourceDir=path.join(ROOT,'.tmp','doc133-lab-'+sourceId);require('../../tests/support/doc133-laboratory-continuation.cjs').validateIntegration(m,read(path.join(sourceDir,'laboratory.json')),read(path.join(sourceDir,'e2e-result.json')),read(path.join(sourceDir,'native-integrate-result.json')));}
@@ -48,7 +51,7 @@ function load(file){
  const pause=maintenance(m,r);return{m,dir,r,pause,entries:r.entries.map((e,i)=>{
   const expected={runtimeRoot:m.runtimeRoot,candidatePath:path.join(dir,'candidate',assets[i]),backupPath:path.join(dir,'backup',assets[i]),reserveBackupPath:path.join(dir,'reserve',assets[i]),leaseJournal:path.join(dir,'journal-'+i+'.json')};
   check(Object.entries(expected).every(([k,v])=>e[k]===v)&&e.maximumRuntimeSeconds===900&&[e.originalSha256,e.candidateSha256].every(h=>/^[a-f0-9]{64}$/.test(h)),'LEASE_INVALID');
-  let lease=createRuntimeLease(e,{root:m.version===2?path.join(ROOT,'.tmp'):dir,target:path.join(m.runtimeRoot,assets[i]),errorPrefix:'DOC133_LAB_',tag:'doc133-lab-'+i});
+  let lease=createRuntimeLease(e,{root:m.version>=2?path.join(ROOT,'.tmp'):dir,target:path.join(m.runtimeRoot,assets[i]),errorPrefix:'DOC133_LAB_',tag:'doc133-lab-'+i});
   if(i===0)lease=withCompatibleReturn(lease,proof,()=>read(path.join(dir,'protocols-possible.json')));
   const underlying=lease;lease={...underlying,restore(){pause.begin();try{return underlying.restore();}finally{if(pause.complete('originalSha256'))pause.end();}}};
   return{entry:e,lease};

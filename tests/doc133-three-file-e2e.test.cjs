@@ -40,7 +40,7 @@ test('DOC133 storage and repair assertions preserve history, siblings and exactl
 });
 function request(m,operation,payload){return{url:()=>m.baseUrl+'webservice/WebServiceImportacionCarpetas.asmx/'+operation,method:()=> 'POST',postDataJSON:()=>({solicitud:payload})};}
 test('DOC133 UI gate requires an explicit decision, exact resource, revision and closed payload before a single send',()=>{
- const s=scenario(),gate=api.createGate(s.m,s.fixture,s.target),payload={loteId:'501',recursoId:'703',fase:'ALMACENAR',revisionEsperada:5,claveOperacion:guid()};
+ const s=scenario(),gate=api.createGate(s.m,s.fixture,s.target),payload={loteId:'501',recursoId:'703',fase:'ALMACENAR',revisionEsperada:5,claveOperacion:'web_'+guid()};
  assert.equal(gate.allow(request(s.m,'AvanzarLote',payload)),false);gate.arm('AvanzarLote',5);
  for(const change of [{recursoId:'701'},{loteId:'83'},{revisionEsperada:4},{fase:'MATERIALIZAR_VALORES'},{actorRef:'141'}])assert.equal(gate.allow(request(s.m,'AvanzarLote',{...payload,...change})),false);
  assert.equal(gate.allow(request(s.m,'AvanzarLote',payload)),true);assert.equal(gate.allow(request(s.m,'AvanzarLote',payload)),false);assert.throws(()=>gate.arm('AvanzarLote',5),/REPEATED/);
