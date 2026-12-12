@@ -1,5 +1,7 @@
 # DOC-133 — Corrección de rutas temporales
 
+Corte 53: corregida la selección del paquete para preparar el laboratorio: compilaciones explícitas, confinadas a .tmp y acreditadas por cinco lectores antes de copiar. Siete pruebas nuevas/regresiones y sonda histórica explícita PASS; runtime LOCAL de corte52 conservado. 74/80; falta confirmar laboratorio/cuenta y probar reparación real, distinta de PREPARADO. [Preparación, evidencia y matriz pendiente](53-PreparacionDelLaboratorioActual.md). Los cortes inferiores son históricos.
+
 Corte 52: validaciones iniciales de 17.1/17.2 instaladas en LOCAL tras autorización propia. Ventana536c33956d4ad71b5b1e8321205b7089 consumida, PASS/COMMITTED, seis archivos/respaldos verificados y tres GET públicos200. ICWork/ACL conservados, mantenimiento retirado; cero SQL/login/reinicio del pool. 74/80 y seis pendientes; pruebas manuales de esta revisión e integración/E2E integral aún no acreditadas. Véase [52-ValidacionInicialInstaladaEnLocal.md](52-ValidacionInicialInstaladaEnLocal.md). Los cortes inferiores son históricos.
 
 Corte 51: paquete actual del código 2b7f044d y retorno compatible preparados para una ventana nueva. Lectores de cinco protocolos, persistencia estricta, 20 pruebas del ejecutor y preflight de sólo lectura PASS. No instalado ni autorizado; 74/80 y seis pendientes se conservan. Véase [51-EntregaActualPreparada.md](51-EntregaActualPreparada.md).

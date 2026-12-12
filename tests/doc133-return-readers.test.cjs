@@ -4,12 +4,17 @@ const build=require('../tools/e2e/scripts/build-doc133-compatible-return.cjs');
 const {createRuntimeLease,watchRuntimeLease,sha}=require('../tools/e2e/scripts/support/laboratory-runtime-lease.cjs');
 const policy=require('../tools/e2e/tests/support/doc133-retorno.cjs');
 const legacyProtocols=policy.PROTOCOLS.filter(p=>['RECUPERAR_PREPARADO_V1','CONSOLIDAR_CAUSAS_V1'].includes(p));
-test('DOC133 compiled return readers and restoration gate preserve history after either new event',async()=>{
+test('DOC133 explicit historical binary and compiled returns preserve the two original protocols',{
+ skip:!process.env.DOC133_READER_PREVIOUS||!process.env.DOC133_READER_CANDIDATE||!process.env.DOC133_RETURN_BUILD?'Requires explicit isolated historical/candidate/return builds; active DLL is not an incompatible fixture':false
+},async()=>{
  const root=build.ROOT,dir=fs.mkdtempSync(path.join(root,'.tmp/doc133-readers-'));
- const returnDir=process.env.DOC133_RETURN_BUILD?path.resolve(process.env.DOC133_RETURN_BUILD):path.join(dir,'compatible');
+ const isolated=input=>{const file=path.resolve(root,input),relative=path.relative(path.join(root,'.tmp'),file);assert.ok(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative),'Reader fixture must stay in .tmp');assert.equal(fs.realpathSync(file),file,'Reader fixture must not follow a junction');return file;};
+ const returnDir=isolated(process.env.DOC133_RETURN_BUILD);
  const returnBuild=fs.existsSync(path.join(returnDir,'build-result.json'))?JSON.parse(fs.readFileSync(path.join(returnDir,'build-result.json'),'utf8')):build.build(returnDir);
  assert.equal(returnBuild.status,'COMPILED_COMPATIBLE_RETURN_NOT_CERTIFIED');
- const previous=path.join(root,'bin/GestionDocumental-Docuarchi.net.dll'),feature=path.join(root,'.tmp/doc133-causal-build/bin/GestionDocumental-Docuarchi.net.dll'),compatible=returnBuild.candidatePath;
+ const previous=isolated(process.env.DOC133_READER_PREVIOUS),feature=isolated(process.env.DOC133_READER_CANDIDATE),compatible=isolated(returnBuild.candidatePath);
+ assert.equal(compatible,path.join(returnDir,'bin/GestionDocumental-Docuarchi.net.dll'));
+ const live=path.join(root,'bin/GestionDocumental-Docuarchi.net.dll'),activeHash=sha(fs.readFileSync(live));
  const originalHash=sha(fs.readFileSync(previous)),featureHash=sha(fs.readFileSync(feature));
  const {exe}=require('./doc110-perfil-importacion-behavior.test.cjs').compileBehaviorHarness(dir);
  const output=cp.execFileSync(exe,['--doc133-readers',previous,feature,compatible],{cwd:root,encoding:'utf8'});fs.writeFileSync(path.join(dir,'native-readers.log'),output);
@@ -33,6 +38,6 @@ test('DOC133 compiled return readers and restoration gate preserve history after
  fs.copyFileSync(compatible,bad.target);assert.throws(()=>bad.lease.restore(),/EXTERNAL_CHANGE/);assert.equal(sha(fs.readFileSync(history)),historyHash);
  const good=makeLease('compatible',compatible,feature);assert.throws(()=>policy.restoreCompatible(good.lease,proof,['CONTINUAR_SEGURO_V1']),/INCOMPATIBLE_READER/);const goodGuard=policy.withCompatibleReturn(good.lease,proof,()=>[...legacyProtocols]);await watchRuntimeLease({...good.m,maximumRuntimeSeconds:60},String(process.pid),goodGuard,{errorPrefix:'DOC133_RETURN_',alive:()=>false});assert.equal(sha(fs.readFileSync(good.target)),returnBuild.candidateSha256);
  const before=makeLease('before-event',previous,feature);policy.restoreCompatible(before.lease,null,[]);assert.equal(sha(fs.readFileSync(before.target)),originalHash);
- assert.equal(sha(fs.readFileSync(previous)),originalHash);assert.equal(sha(fs.readFileSync(history)),historyHash);
+ assert.equal(sha(fs.readFileSync(previous)),originalHash);assert.equal(sha(fs.readFileSync(history)),historyHash);assert.equal(sha(fs.readFileSync(live)),activeHash);
  fs.writeFileSync(path.join(dir,'result.json'),JSON.stringify({issueKey:'DOC-133',status:'PASS',compiledReadersVerified:true,previousReaderIncompatible:true,incompatibleRestoreBlocked:true,compatibleRestoreVerified:true,forwardFixRetainsHistory:true,activeDllUnchanged:true,sql:false,iis:false,returnDllSha256:returnBuild.candidateSha256,featureDllSha256:featureHash},null,2));
 });

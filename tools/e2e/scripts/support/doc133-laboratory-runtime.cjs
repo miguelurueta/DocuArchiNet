@@ -6,6 +6,21 @@ const ROOT=path.resolve(__dirname,'../../../..');
 const assets=Object.freeze(['bin/GestionDocumental-Docuarchi.net.dll','bin/GestionDocumental-Docuarchi.net.pdb','js/gestion/ImportacionCarpetas/ImportacionCarpetas.js','js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js','js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js','Gestion/WebFormProducionDocumental.aspx']);
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8').replace(/^\uFEFF/,''));
 function check(v,c){if(!v)throw Error('DOC133_LAB_'+c);}
+function preparationBuild(root){
+ check(typeof root==='string'&&root.length>0,'BUILD_REQUIRED');
+ const full=path.resolve(root),temporary=path.join(ROOT,'.tmp'),relative=path.relative(temporary,full);
+ check(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative),'BUILD_OUTSIDE_TMP');
+ for(let current=full;path.relative(ROOT,current)!=='';current=path.dirname(current))check(fs.lstatSync(current).isDirectory()&&!fs.lstatSync(current).isSymbolicLink(),'REPARSE_BUILD');
+ const bin=path.join(full,'bin');check(fs.lstatSync(bin).isDirectory()&&!fs.lstatSync(bin).isSymbolicLink(),'REPARSE_BUILD');
+ for(const name of fs.readdirSync(bin)){const stat=fs.lstatSync(path.join(bin,name));check(!stat.isSymbolicLink(),'REPARSE_BUILD');}
+ for(const asset of assets.slice(0,2))check(fs.lstatSync(path.join(full,asset)).isFile(),'BUILD_INCOMPLETE');
+ return full;
+}
+function checkPreparation(candidateRoot,compatibleRoot,proofFile){
+ const candidate=preparationBuild(candidateRoot),compatible=preparationBuild(compatibleRoot),proof=read(proofFile);
+ check(supports(proof,path.join(candidate,assets[0]))&&supports(proof,path.join(compatible,assets[0])),'READER_PROOF_CHANGED');
+ return{status:'PREPARATION_INPUTS_VERIFIED',candidateRoot:candidate,compatibleRoot:compatible,candidateDllSha256:sha(fs.readFileSync(path.join(candidate,assets[0]))),compatibleDllSha256:sha(fs.readFileSync(path.join(compatible,assets[0]))),protocols:PROTOCOLS.length};
+}
 function manifest(file){
  const m=read(file),dir=path.dirname(path.resolve(file));
  check([1,2].includes(m.version)&&m.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(m.windowId||'')&&/^[a-f0-9]{32}$/.test(m.fixtureRunId||''),'SCOPE_INVALID');
@@ -39,11 +54,12 @@ function load(file){
   return{entry:e,lease};
  })};
 }
-function prepare(file,proofFile){
+function prepare(file,proofFile,{candidateRoot}={}){
  const m=manifest(file),dir=path.dirname(file),proof=read(proofFile);check(!fs.existsSync(path.join(dir,'runtime.json')),'RUNTIME_ALREADY_PREPARED');
- check(supports(proof,path.join(m.runtimeRoot,assets[0]))&&supports(proof,path.join(ROOT,'.tmp/doc133-causal-build',assets[0])),'READER_PROOF_CHANGED');
+ const build=preparationBuild(candidateRoot);
+ check(supports(proof,path.join(m.runtimeRoot,assets[0]))&&supports(proof,path.join(build,assets[0])),'READER_PROOF_CHANGED');
  const entries=assets.map((asset,i)=>{
-  const source=i<2?path.join(ROOT,'.tmp/doc133-causal-build',asset):path.join(ROOT,asset),candidatePath=path.join(dir,'candidate',asset);
+  const source=i<2?path.join(build,asset):path.join(ROOT,asset),candidatePath=path.join(dir,'candidate',asset);
   fs.mkdirSync(path.dirname(candidatePath),{recursive:true});fs.copyFileSync(source,candidatePath,fs.constants.COPYFILE_EXCL);
   return{runtimeRoot:m.runtimeRoot,candidatePath,backupPath:path.join(dir,'backup',asset),reserveBackupPath:path.join(dir,'reserve',asset),leaseJournal:path.join(dir,'journal-'+i+'.json'),originalSha256:sha(fs.readFileSync(path.join(m.runtimeRoot,asset))),candidateSha256:sha(fs.readFileSync(candidatePath)),maximumRuntimeSeconds:900};
  });
@@ -67,5 +83,5 @@ async function start(file){
  throw Error('DOC133_LAB_GUARD_NOT_READY');
 }
 function restore(file){const x=load(file);let failed=false;for(const {lease} of x.entries){try{lease.restore();}catch{failed=true;}}check(!failed,'RESTORE_UNCONFIRMED');return true;}
-if(require.main===module){Promise.resolve().then(async()=>{const [mode,file,owner]=process.argv.slice(2);check(mode==='--watch','ARGUMENT_INVALID');const x=load(file);await Promise.all(x.entries.map(({entry,lease})=>watchRuntimeLease(entry,owner,lease,{errorPrefix:'DOC133_LAB_'})));if(x.pause.complete('originalSha256'))x.pause.end();}).catch(()=>{process.exitCode=2;});}
-module.exports={ROOT,assets,manifest,prepare,load,start,restore};
+if(require.main===module){Promise.resolve().then(async()=>{const [mode,file,owner,proof]=process.argv.slice(2);if(mode==='--check-preparation'){console.log(JSON.stringify(checkPreparation(file,owner,proof)));return;}check(mode==='--watch','ARGUMENT_INVALID');const x=load(file);await Promise.all(x.entries.map(({entry,lease})=>watchRuntimeLease(entry,owner,lease,{errorPrefix:'DOC133_LAB_'})));if(x.pause.complete('originalSha256'))x.pause.end();}).catch(()=>{process.exitCode=2;});}
+module.exports={ROOT,assets,manifest,prepare,load,start,restore,checkPreparation};

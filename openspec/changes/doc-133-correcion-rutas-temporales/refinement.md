@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Corte 53: continuación de la preparación de 14.3. El laboratorio exige compilaciones actuales explícitas y prueba de cinco lectores antes de copiar; sin selección no hay preparación. Siete pruebas nuevas, regresiones y sonda de retorno histórico explícito PASS. El arnés MySQL existente sólo cubre PREPARADO; no se presenta como reparación real. Falta confirmar laboratorio/cuenta antes de concretar la fixture; 74/80 y seis pendientes. DLL LOCAL conservada, sin nueva instalación, IIS, HTTP o SQL operativo. Evidencia: `53-PreparacionDelLaboratorioActual.md`.
+
 Corte 52: tras «autorizado», se ejecuta una sola vez la ventana536c33956d4ad71b5b1e8321205b7089 para validación manual LOCAL. PASS/COMMITTED, seis archivos/respaldos verificados, ICWork/ACL conservados y mantenimiento retirado; tres GET públicos200, cero SQL/login/reinicio del pool. 74/80 y seis pendientes se conservan; la instalación no acredita integración/E2E o aceptación integral de 15.3. Ventana consumida, no repetir. Evidencia: `52-ValidacionInicialInstaladaEnLocal.md`. Los cortes siguientes son históricos.
 
 Corte 51: preparación local de 15.3, sin cerrar tareas. Se recompila el retorno compatible y se acreditan cinco lectores/persistencia estricta sobre ambas DLL del código 2b7f044d; --check sólo lectura de la ventana536c33956d4ad71b5b1e8321205b7089 PASS y 20 pruebas del paquete PASS. Mantener 74/80: no hay autorización ejecutiva, instalación, integración/E2E real o actuación sobre recursos conservados. Evidencia: `51-EntregaActualPreparada.md`.
