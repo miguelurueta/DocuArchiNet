@@ -4,7 +4,7 @@
 
 **Caso funcional resuelto y aceptado por el usuario.** Los controles43 y el cierre manual46 quedan complementados por la lectura real del [corte55](55-VerificacionFinalPorIdentidades.md):30SELECT en dos recorridos coincidentes, cero efectos;10213/20546/documento11990/inventario33395,9678/19093/documento11455/inventario32858 y cierre134960 ligado al marcador123447 conservado. Lote/raíz completados,994/994 y diarios/relaciones verificados con lectores nativos.
 
-**76/80 tareas:8.6 y15.4 completadas.** Quedan14.3,14.4,15.3 y16.7: robustez/E2E, acta integral y comprobación autenticada de consulta del resultado. La instalación52 está acreditada. No se repiten correcciones, almacenamiento o cierre; la lectura55 no se presenta como verificación actual de bytes PDF o E2E autenticada. [Detalle por tarea](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md).
+**77/80 tareas:16.7 completada en el [corte56](56-ConsultaAutenticadaDelCierreExistente.md).** Dos consultas autenticadas del resultado existente devuelven HTTP200, revisión8502,994/994 y repeticion=true. Siete SELECT de control antes/después coincidentes; sin nuevos comandos de cierre, reparación o almacenamiento. Quedan14.3,14.4 y15.3: robustez/E2E de la ampliación y vínculo del acta integral con el laboratorio. La instalación52 está acreditada y la DLL se conserva. [Detalle por tarea](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md).
 
 Las validaciones preventivas de nombres/caracteres son posteriores: pruebas locales49/50 e instalación52. La aceptación manual del cierre anterior conserva su alcance. El laboratorio54 es preparación de robustez; no evidencia una incidencia nueva. Los cortes siguientes conservan historia.
 

@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: consulta autenticada acreditada;7d1fba2d consumida — 2026-12-12
+
+77/80;16.7 completa con46/55/56. Ventana7d1fba2d2c5ee3162b343aaf218dd3c9 LOCAL/141/empresa2/nivel223/lote76 autorizada por consola privada: PASS_AUTHENTICATED_EXISTING_CLOSURE_READ y verificación independiente PASS. Dos ConsultarResultadoCierreLote reales HTTP200/200, revisión8502,994/994,repeticion=true. Siete SELECT de control antes/después coincidentes;194HTTP contados, un contexto, cero comandos de mutación documental. Credenciales liberadas, DLLc4e8d4ba conservada, sin despliegue/reinicio. No repetir cierre, reparación o almacenamiento de los casos aceptados ni inferir nueva lectura física de994PDF.
+
+**7d1fba2d,89379186 y50ec3289 consumidas: no repetir o modificar sus manifiestos/autorizaciones/resultados.** Las dos primeras ejecuciones se detuvieron por el alcance del arnés antes de consultar resultado; evidencia original conservada. El lector mantiene login/sesión reales, permite sólo estado vacío del segundo factor y aborta la navegación intermedia para que no inicie menús/contadores, contando ese GET. No ampliar los POST permitidos. Sólo14.3/14.4/15.3 siguen pendientes; laboratorio4e55ed21 offline. [Resultado, presupuestos y huellas](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/56-ConsultaAutenticadaDelCierreExistente.md). Los apartados inferiores son históricos.
+
 ## DOC133: lectura final acreditada;432a828f consumida — 2026-12-11
 
 Ventana432a828ff57bb0d8a4390c6a5b08407a aprobada mediante el comando concreto de consola privada para LOCAL/141/empresa2/nivel223,76/99,10213/9678. READ_COMPLETE_FINAL_CASE y verificación independiente PASS:30SELECT en dos recorridos coincidentes, ceroHTTP/sesiones de aplicación/mutaciones; credenciales liberadas y filas privadas sólo en memoria/IPC. No usar esta ventana otra vez ni sus2SELECT de presupuesto no gastados; está consumida. No reutilizar credenciales.
