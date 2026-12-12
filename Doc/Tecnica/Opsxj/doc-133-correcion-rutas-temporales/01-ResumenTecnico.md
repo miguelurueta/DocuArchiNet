@@ -1,5 +1,7 @@
 # DOC-133 — Corrección de rutas temporales
 
+Corte 54: preparación LOCAL/141/2/7 autorizada; entrada nativa específica de reparación y copia offline4e55ed21 preparadas.18 pruebas locales y20 casos existentes con dobles PASS; falta fixture textual nueva y matriz MySQL real. Sin IIS/HTTP/SQL o cambios en la DLL instalada.74/80 y seis pendientes. [Arnés, preparación y límites](54-ArnesDeReparacionYLaboratorioOffline.md). Los cortes inferiores son históricos.
+
 Corte 53: corregida la selección del paquete para preparar el laboratorio: compilaciones explícitas, confinadas a .tmp y acreditadas por cinco lectores antes de copiar. Siete pruebas nuevas/regresiones y sonda histórica explícita PASS; runtime LOCAL de corte52 conservado. 74/80; falta confirmar laboratorio/cuenta y probar reparación real, distinta de PREPARADO. [Preparación, evidencia y matriz pendiente](53-PreparacionDelLaboratorioActual.md). Los cortes inferiores son históricos.
 
 Corte 52: validaciones iniciales de 17.1/17.2 instaladas en LOCAL tras autorización propia. Ventana536c33956d4ad71b5b1e8321205b7089 consumida, PASS/COMMITTED, seis archivos/respaldos verificados y tres GET públicos200. ICWork/ACL conservados, mantenimiento retirado; cero SQL/login/reinicio del pool. 74/80 y seis pendientes; pruebas manuales de esta revisión e integración/E2E integral aún no acreditadas. Véase [52-ValidacionInicialInstaladaEnLocal.md](52-ValidacionInicialInstaladaEnLocal.md). Los cortes inferiores son históricos.

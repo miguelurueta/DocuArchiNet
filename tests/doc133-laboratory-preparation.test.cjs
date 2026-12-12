@@ -65,3 +65,9 @@ test('DOC133 laboratory stages explicit candidate and five-protocol return witho
  for(const name of ['backup','reserve','journal-0.json','window.claim.json'])assert.equal(fs.existsSync(path.join(lab.dir,name)),false);
  assert.equal(fs.existsSync(path.join(lab.site,'app_offline.htm')),false);
 });
+test('DOC133 PREPARADO console and host reject a restoration window before HTTP, private input or a claim',async()=>{
+ const f=fixture(),lab=laboratory(f),manifest=JSON.parse(fs.readFileSync(lab.file,'utf8'));manifest.purpose='RESTORATION_INTEGRATION';fs.writeFileSync(lab.file,JSON.stringify(manifest));
+ await assert.rejects(require('../tools/e2e/scripts/run-doc133-laboratory.cjs').main(lab.file,{requireInteractiveConsole(){}}),/DOC133_LAB_SCENARIO_NOT_SUPPORTED/);
+ await assert.rejects(require('../tools/e2e/tests/support/doc133-laboratory-host.cjs').runConfigured({environment:{DOC133_LAB_MANIFEST:lab.file}}),/DOC133_LAB_SCENARIO_NOT_SUPPORTED/);
+ for(const name of ['console-state.json','public-preflight.json','window.claim.json'])assert.equal(fs.existsSync(path.join(lab.dir,name)),false);
+});

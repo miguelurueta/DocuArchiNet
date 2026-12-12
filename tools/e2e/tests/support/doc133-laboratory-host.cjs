@@ -61,7 +61,9 @@ async function uiAction(page,action,target,{operation,accept=true,phase=null}={}
  check(r.status()===200&&body.ok===true,'UI_OPERATION_NOT_CONFIRMED');return body.datos;
 }
 async function runConfigured({browser,environment=process.env}){
- const file=path.resolve(environment.DOC133_LAB_MANIFEST||''),m=runtime.manifest(file),dir=path.dirname(file),profile=shared.validateProfile(read(path.join(dir,'profile.json')));
+ const file=path.resolve(environment.DOC133_LAB_MANIFEST||''),m=runtime.manifest(file),dir=path.dirname(file);
+ check(!m.purpose||m.purpose==='PREPARED_RECOVERY','SCENARIO_NOT_SUPPORTED');
+ const profile=shared.validateProfile(read(path.join(dir,'profile.json')));
  check(environment.DOC133_LAB_AUTHORIZED===m.windowId&&environment.DOC111_E2E_SCENARIO==='EXPEDIENTE'&&profile.baseUrl===m.baseUrl&&profile.nivelRef==='7'&&profile.versionId==='38','AUTHORIZATION_REQUIRED');
  const grant=Object.fromEntries(['environment','account','select','effects','discardable'].map(k=>[k,environment['DOC111_AUTH_'+k.toUpperCase()]==='true']));shared.assertAuthorizations(grant);
  check(['USER','PASSWORD','MYSQL_USER','MYSQL_PASSWORD'].every(k=>environment['DOC111_E2E_'+k]),'PRIVATE_INPUT_REQUIRED');

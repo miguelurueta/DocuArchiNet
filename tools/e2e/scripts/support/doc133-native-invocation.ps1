@@ -1,6 +1,6 @@
 function Invoke-Doc133NativeEntry {
     param([Parameter(Mandatory=$true)][Type]$HarnessType,
-          [Parameter(Mandatory=$true)][ValidateSet('PrepareDoc133Laboratory','RunDoc133PreparedRepositoryIntegration')][string]$Entry,
+          [Parameter(Mandatory=$true)][ValidateSet('PrepareDoc133Laboratory','RunDoc133PreparedRepositoryIntegration','RunDoc133RestorationRepositoryIntegration')][string]$Entry,
           [bool]$Authorized=$false,[string]$Connection,[object]$Context,[string]$ScopeJson)
     # Cast at the reflection boundary, including Get-Content's adapted strings.
     $arguments=if($Entry -eq 'PrepareDoc133Laboratory'){

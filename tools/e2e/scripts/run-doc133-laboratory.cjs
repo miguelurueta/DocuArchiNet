@@ -13,6 +13,7 @@ async function publicPreflight(m){
 }
 async function main(file,{collectValue=consoleTools.collectValue,collectConfirmation=consoleTools.collectConfirmation,runChild=consoleTools.runChild,requireInteractiveConsole=consoleTools.requireInteractiveConsole}={}){
  requireInteractiveConsole();file=path.resolve(file);const m=runtime.manifest(file),dir=path.dirname(file),values={},grant={};let env;
+ if(m.purpose&&m.purpose!=='PREPARED_RECOVERY')throw Error('DOC133_LAB_SCENARIO_NOT_SUPPORTED');
  const state={windowId:m.windowId,status:'WAITING_PRIVATE_INPUT',realExecutionStarted:false};const save=()=>fs.writeFileSync(path.join(dir,'console-state.json'),JSON.stringify(state,null,2));
  if(fs.existsSync(path.join(dir,'console-state.json'))||fs.existsSync(path.join(dir,'window.claim.json')))throw Error('DOC133_LAB_CONSOLE_ALREADY_USED');save();
  try{

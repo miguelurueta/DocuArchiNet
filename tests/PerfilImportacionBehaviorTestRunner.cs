@@ -1,6 +1,9 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc133-restoration-integration-guards"){
+            try{ImportacionCarpetasBehaviorTests.RunRestorationIntegrationGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_REPAIR_GUARDS_FAILED");return 1;}
+        }
         if(args.Length>1&&args[0]=="--doc133-lot-closure-readers"){
             try{ImportacionCarpetasBehaviorTests.RunCierreLoteReaders(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Skip(args,1)));return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
         }

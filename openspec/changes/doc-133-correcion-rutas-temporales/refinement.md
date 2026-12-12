@@ -4,6 +4,8 @@
 
 ## Fuente y alcance
 
+Corte 54: ambiente/cuenta LOCAL/141/2/7 confirmados por «autorizado» para preparar 14.3. Nueva entrada nativa de reparación y puente RESTORE preparados; propósito separado del conductor PREPARADO, que rechaza la ventana antes de HTTP/claim. Copia offline4e55ed21 preparada con candidato/retorno de cinco lectores, sin instalación o SQL.18 pruebas locales/20 casos de restauración con dobles PASS. Falta fixture textual propia y matriz real, por lo que se conservan74/80 y seis pendientes. Evidencia: `54-ArnesDeReparacionYLaboratorioOffline.md`. Las dudas de ambiente/cuenta de cortes inferiores quedan resueltas.
+
 Corte 53: continuación de la preparación de 14.3. El laboratorio exige compilaciones actuales explícitas y prueba de cinco lectores antes de copiar; sin selección no hay preparación. Siete pruebas nuevas, regresiones y sonda de retorno histórico explícito PASS. El arnés MySQL existente sólo cubre PREPARADO; no se presenta como reparación real. Falta confirmar laboratorio/cuenta antes de concretar la fixture; 74/80 y seis pendientes. DLL LOCAL conservada, sin nueva instalación, IIS, HTTP o SQL operativo. Evidencia: `53-PreparacionDelLaboratorioActual.md`.
 
 Corte 52: tras «autorizado», se ejecuta una sola vez la ventana536c33956d4ad71b5b1e8321205b7089 para validación manual LOCAL. PASS/COMMITTED, seis archivos/respaldos verificados, ICWork/ACL conservados y mantenimiento retirado; tres GET públicos200, cero SQL/login/reinicio del pool. 74/80 y seis pendientes se conservan; la instalación no acredita integración/E2E o aceptación integral de 15.3. Ventana consumida, no repetir. Evidencia: `52-ValidacionInicialInstaladaEnLocal.md`. Los cortes siguientes son históricos.

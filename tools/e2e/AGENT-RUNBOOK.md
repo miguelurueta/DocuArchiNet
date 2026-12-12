@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: reparación preparada offline; ambiente/cuenta confirmados — 2026-12-11
+
+El usuario confirma preparar14.3 en LOCAL/141/empresa2/nivel7. Conservar esa confirmación. Ventana4e55ed21b3754b40a99f3654292c73fb PREPARED_OFFLINE_FIXTURE_REQUIRED, propósito RESTORATION_INTEGRATION:8494 contenidos, candidato/retorno actuales de cinco lectores y arnés nuevo compilado. Sin sitio/pool instalado, HTTP/SQL, fixture, claim o autorización ejecutiva; la DLL principal siguec4e8d4ba. Las propuestas locales de scope/grant no son ejecutivas ni identifican recursos todavía.
+
+RunDoc133RestorationRepositoryIntegration exige fixture DOC120 propia con diferencia textual, revisiones/IDs/origen/DLL sellados, permisos actuales, guardas y transacciones reales; no provisiona, resetea o fabrica el estado de un intento. Step RESTORE exige propósito y autorización ligados por hash a manifiesto/scope y fixtureRunId coincidente. La consola/host PREPARADO rechazan este propósito antes de HTTP/claim; no ejecutarlos como atajo.18 pruebas locales y20 casos de restauración con SQL doblado PASS; no hay prueba MySQL real ni matriz completa de charset. Siguiente paso: integrar la provisión propia y su evidencia; no volver a preguntar por ambiente/cuenta ya confirmados.74/80 y seis pendientes. [Preparación, alcance y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/54-ArnesDeReparacionYLaboratorioOffline.md). Los cortes inferiores son históricos.
+
 ## DOC133: preparación explícita del laboratorio; reparación real pendiente — 2026-12-11
 
 El preparador de laboratorio exige CandidateRoot/CompatibleRoot/ReaderProof explícitos; el módulo prepare exige candidateRoot. Antes de copiar comprueba .tmp, ausencia de enlaces, DLL/PDB y cinco lectores; no usa implícitamente doc133-causal-build o doc133-compatible-return-final. Entradas actuales comprobadas por hash sin activación. La sonda de dos lectores originales exige ahora DOC133_READER_PREVIOUS/DOC133_READER_CANDIDATE/DOC133_RETURN_BUILD aislados; no confundir la DLL activa compatible con una fixture incompatible.
