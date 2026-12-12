@@ -1,5 +1,12 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: entrega actual preparada, sin autorización ejecutiva — 2026-12-11
+
+Ventana nueva `536c33956d4ad71b5b1e8321205b7089`, paquete `667bdc517d2955db6657e94aceb60fec`, código `2b7f044d`. Candidato/retorno calificados con cinco lectores y persistencia estricta; 20 pruebas locales y `--check` sólo lectura PASS. Estado **PREPARED_NOT_AUTHORIZED**: no existen authorization.json, claim o journal; no hay mantenimiento, instalación, SQL/HTTP de aplicación o sesiones nuevas. La DLL activa y la identidad/ACL de ICWork se conservan. Las ventanas antiguas siguen consumidas.
+
+Propuesta concreta pendiente: sólo instalación LOCAL en la aplicación principal, seis archivos, mantenimiento propio máximo900s, retorno compatible y respaldos dobles de la DLL actual observada de origen no certificado; conservar ICWork/ACL, cero SQL/login/reinicio del pool y como máximo3GET públicos. La autorización nueva exigida por15.3 no se infiere de los permisos históricos; no activar por este runbook. La instalación para validación manual no acredita integración/E2E real ni completa15.3. [Acta y huellas](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/51-EntregaActualPreparada.md).
+
+
 ## DOC133: capacidad real verificada;66a1 consumida — 2026-12-09
 
 El usuario autorizó66a127504fe1f9b634a2d378ebfa0880; terminó **READ_COMPLETE_RECOVERY_SCHEMA**,50SELECT, ceroHTTP/sesiones de aplicación/mutaciones, credenciales liberadas. Dos recorridos estables: RA/DA mismo origen, ocho tablas base InnoDB; índiceVARCHAR250/latin1/noNULL, listadoVARCHAR255/latin1/nullable, gabinete sin columna NOMBRE. Verificación local posterior **READ_SCHEMA_EVIDENCE_VERIFIED**, fuentes/perfil/DLL ligados conservados y sin otra conexión. Claim20:19:14.759Z, fin20:21:29.623Z, verificación20:22:12.643Z. Ventana **CONSUMIDA: no repetir ni modificar propuesta/autorización**. La consola privada terminó; no conservar credenciales.

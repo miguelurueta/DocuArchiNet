@@ -9,7 +9,7 @@ function fixture(){
   for(const [key,kind]of [['candidatePath','candidate'],['compatiblePath','compatible'],['fallbackPath','fallback'],['reserveFallbackPath','fallback-reserve'],['backupPath','backup'],['reserveBackupPath','backup-reserve']])e[key]=path.join(directory,kind,asset);
   for(const [file,bytes]of [[path.join(runtimeRoot,asset),original],[e.candidatePath,candidate],[e.compatiblePath,compatible]]){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,bytes);}entries.push(e);
  }
- const proof={version:3,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:[entries[0].candidateSha256,entries[0].compatibleSha256].map(dllSha256=>({dllSha256,preparedReader:true,causalReader:true,continuityReader:true,restorationReader:true}))};
+ const proof={version:4,issueKey:'DOC-133',kind:'READERS_VERIFIED',packages:[entries[0].candidateSha256,entries[0].compatibleSha256].map(dllSha256=>({dllSha256,preparedReader:true,causalReader:true,continuityReader:true,restorationReader:true,closureReader:true}))};
  const manifest={windowId:'a'.repeat(32),runtimeRoot,directory,maximumSeconds:900,application:'Default Web Site/GestionDocumental-Docuarchi.net',entries,readerProof:proof};
  const options={allowedRoot:dir,acl:()=>{},alive:()=>true},owner=createSession(manifest,{...options,pid:101}),guard=createSession(manifest,{...options,pid:102});
  const ready=()=>{owner.stage();guard.arm(101);owner.begin();owner.quiescent({application:manifest.application,observations:[0,0,0]});};return{dir,manifest,options,owner,guard,ready};
@@ -23,6 +23,12 @@ async function child(){const file=process.argv[3],data=JSON.parse(fs.readFileSyn
  session.begin();session.quiescent({application:data.manifest.application,observations:[0,0,0]});session.apply();throw Error('Expected abrupt owner exit');
 }
 if(['--owner','--guardian'].includes(process.argv[2]))child().catch(e=>{fs.writeFileSync(path.join(path.dirname(process.argv[3]),'rehearsal-error-'+process.argv[2]+'.json'),JSON.stringify({code:e.message}));process.exitCode=2;});else{
+test('DOC133 staging rejects an older proof without the fifth reader before backup or maintenance',()=>{
+ const f=fixture();f.manifest.readerProof={...f.manifest.readerProof,version:3,packages:f.manifest.readerProof.packages.map(({closureReader,...proof})=>proof)};
+ assert.throws(()=>f.owner.stage(),/READER_NOT_CERTIFIED/);assert.equal(f.owner.complete('originalSha256'),true);
+ assert.equal(fs.existsSync(path.join(f.manifest.directory,'deployment-journal.json')),false);assert.equal(f.owner.ownMaintenance(),false);
+ for(const e of f.manifest.entries)assert.equal(fs.existsSync(e.backupPath),false);
+});
 test('DOC133 permanent package requires quiescence, commits all six files and retains both original backups',()=>{
  const f=fixture();f.owner.stage();f.guard.arm(101);f.owner.begin();assert.throws(()=>f.owner.apply(),/APPLY_NOT_READY/);assert.throws(()=>f.owner.quiescent({application:f.manifest.application,observations:[0,1,0]}),/QUIESCENCE_NOT_PROVEN/);
  f.owner.quiescent({application:f.manifest.application,observations:[0,0,0]});f.owner.apply();f.owner.commit();assert.equal(f.owner.read().stage,'COMMITTED');assert.equal(f.guard.recover(),'COMMITTED');assert.equal(f.owner.complete('candidateSha256'),true);assert.equal(f.owner.ownMaintenance(),false);

@@ -1,5 +1,7 @@
 # DOC-133 — Corrección de rutas temporales
 
+Corte 51: paquete actual del código 2b7f044d y retorno compatible preparados para una ventana nueva. Lectores de cinco protocolos, persistencia estricta, 20 pruebas del ejecutor y preflight de sólo lectura PASS. No instalado ni autorizado; 74/80 y seis pendientes se conservan. Véase [51-EntregaActualPreparada.md](51-EntregaActualPreparada.md).
+
 Corte 50, tarea 17.2: la revisión inicial comprueba caracteres del nombre completo y textos realmente consumidos después de resolver reglas, proveedores y catálogos. Conserva caracteres admisibles, valores diferidos/omisiones y las revalidaciones del guardado. La evidencia y el alcance local están en [50-CaracteresAntesDeImportar.md](50-CaracteresAntesDeImportar.md); los cortes inferiores son históricos.
 
 Corte 49, tarea 17.1: Preparar revisión comprueba el nombre completo (160 caracteres incluida `.pdf`), la ruta de la instalación y la capacidad documental antes de confirmar la importación. Comparte cálculo entre revisión clásica y segmentada, conserva el inventario rechazado y aplica la integridad del perfil. La validación ampliada de caracteres en valores/catálogos continúa pendiente en 17.2. Alcance local y evidencia en [49-ValidacionInicialDelNombre.md](49-ValidacionInicialDelNombre.md).
