@@ -1,5 +1,11 @@
 # DOC-133 — Pruebas y evidencia
 
+## Evidencia funcional aceptada y verificación adicional
+
+El usuario ratifica el resultado positivo de las correcciones. El [corte43](43-DiagnosticoDelCierrePendiente.md) conserva dos SELECT estables con994/994 completados, cero archivos inciertos/claims e intentos pendientes; el [corte46](46-CierreManualConfirmadoDelLote76.md) acredita el cierre76/99 y acceso al expediente con994 documentos. Ese resultado funcional se reconoce sin volver a intervenir los archivos.
+
+La evidencia agregada/manual no reconstruye por sí sola los IDs y la secuencia individual de cada reparación/almacenamiento, el evento nuevo de cierre o una matriz de fallos concurrentes. Por eso74/80 conserva seis criterios completos pendientes; se distingue lo ya observado en cada uno en [tasks.md](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md). No se declaran seis errores funcionales ni se exige una repetición del caso para darlo por resuelto. El ajuste actual es documental, sin nuevas pruebas operativas o conexiones.
+
 Corte 54:18 pruebas locales PASS, sin omisiones: preparación/retorno, separación de escenarios, scope de reparación, frontera tipada de tres entradas y rechazo antes de conexiones. Compilación de la entrada nativa nueva y20 casos de restauración con SQL doblado/NTFS real PASS. Copia offline4e55ed21 preparada tras confirmar LOCAL/141/2/7, sin fixture provisionada ni ejecución MySQL/IIS. No cerrar14.3 por estas pruebas;74/80 y seis pendientes. [Evidencia y límites](54-ArnesDeReparacionYLaboratorioOffline.md).
 
 Corte 53: siete pruebas nuevas de preparación del laboratorio PASS; corrida de preparación/UI/política de cierre13 PASS, más sonda compilada histórica explícita PASS. Corridas solapadas; no sumar. El primer fallo de esa sonda por presumir incompatible el runtime se conserva y corrige seleccionando binarios explícitos, sin relajar rechazos. Entradas actuales verificadas para cinco lectores; sin SQL real, IIS/HTTP o cambios en la DLL activa. 14.3 sigue pendiente de su arnés/fixture real y confirmación de laboratorio/cuenta. [Detalle y límites](53-PreparacionDelLaboratorioActual.md).

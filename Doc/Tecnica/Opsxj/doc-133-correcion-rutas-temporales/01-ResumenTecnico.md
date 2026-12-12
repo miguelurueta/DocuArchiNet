@@ -1,5 +1,13 @@
 # DOC-133 — Corrección de rutas temporales
 
+## Estado vigente de aceptación
+
+**Caso funcional resuelto y aceptado por el usuario.** Los controles del [corte43](43-DiagnosticoDelCierrePendiente.md) acreditaron994/994 archivos completados; el [corte46](46-CierreManualConfirmadoDelLote76.md) documentó lote76 y raíz99 completados y acceso al expediente con994 documentos. Son resultados históricos aceptados; esta revisión no vuelve a consultar o modificar el caso.
+
+**74/80 corresponde al plan completo de verificación.** Sus seis pendientes son pruebas adicionales de robustez/E2E o evidencia focal/integral aún incompleta. La instalación está acreditada en [corte52](52-ValidacionInicialInstaladaEnLocal.md). El detalle de lo observado y lo que falta por tarea está al inicio de [tasks.md](../../../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md). Los archivos ya corregidos no deben volver a repararse o almacenarse para reconocer el resultado aceptado.
+
+Las validaciones preventivas de nombres/caracteres son posteriores: pruebas locales49/50 e instalación52. La aceptación manual del cierre anterior conserva su alcance. El laboratorio54 es preparación de robustez; no evidencia una incidencia nueva. Los cortes siguientes conservan historia.
+
 Corte 54: preparación LOCAL/141/2/7 autorizada; entrada nativa específica de reparación y copia offline4e55ed21 preparadas.18 pruebas locales y20 casos existentes con dobles PASS; falta fixture textual nueva y matriz MySQL real. Sin IIS/HTTP/SQL o cambios en la DLL instalada.74/80 y seis pendientes. [Arnés, preparación y límites](54-ArnesDeReparacionYLaboratorioOffline.md). Los cortes inferiores son históricos.
 
 Corte 53: corregida la selección del paquete para preparar el laboratorio: compilaciones explícitas, confinadas a .tmp y acreditadas por cinco lectores antes de copiar. Siete pruebas nuevas/regresiones y sonda histórica explícita PASS; runtime LOCAL de corte52 conservado. 74/80; falta confirmar laboratorio/cuenta y probar reparación real, distinta de PREPARADO. [Preparación, evidencia y matriz pendiente](53-PreparacionDelLaboratorioActual.md). Los cortes inferiores son históricos.

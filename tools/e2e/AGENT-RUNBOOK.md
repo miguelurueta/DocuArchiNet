@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: aceptación funcional vigente y alcance de pendientes — 2026-12-11
+
+El usuario ratifica que corrigió archivos y el recorrido pasó. El caso funcional está aceptado: corte43, dos SELECT estables con994/994 completados y cero archivos inciertos/claims e intentos pendientes; corte46,76/99 COMPLETADOS y expediente con994 documentos. No tratar las seis casillas abiertas como seis fallos funcionales ni volver a reparar/almacenar/cerrar esos recursos para acreditar el resultado aceptado.
+
+El plan74/80 conserva criterios adicionales de robustez/E2E, trazas individuales y vínculo de acta integral. Instalación/autorización/retorno ya acreditados en52; no programar otra instalación por falta de evidencia de laboratorio. Consultar la matriz vigente de [tasks.md](../../openspec/changes/doc-133-correcion-rutas-temporales/tasks.md) antes de elegir trabajo nuevo. El laboratorio4e55ed21 se conserva offline; la confirmación LOCAL/141/2/7 de preparación continúa vigente. Los casos conservados76/99 pertenecen al contexto histórico141/2/223, distinto del laboratorio; no trasladar alcances entre ellos. Esta actualización no ejecuta SQL/HTTP/IIS ni cambia criterios o permisos. Los apartados inferiores conservan historia.
+
 ## DOC133: reparación preparada offline; ambiente/cuenta confirmados — 2026-12-11
 
 El usuario confirma preparar14.3 en LOCAL/141/empresa2/nivel7. Conservar esa confirmación. Ventana4e55ed21b3754b40a99f3654292c73fb PREPARED_OFFLINE_FIXTURE_REQUIRED, propósito RESTORATION_INTEGRATION:8494 contenidos, candidato/retorno actuales de cinco lectores y arnés nuevo compilado. Sin sitio/pool instalado, HTTP/SQL, fixture, claim o autorización ejecutiva; la DLL principal siguec4e8d4ba. Las propuestas locales de scope/grant no son ejecutivas ni identifican recursos todavía.
