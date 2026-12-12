@@ -1,5 +1,11 @@
 # Runbook para agentes — E2E y concurrencia DOC-10 / DOC-11 / DOC-28 / DOC-32 / DOC-33 / DOC-44
 
+## DOC133: matriz textual preparada; ejecución pendiente — 2026-12-12
+
+77/80. Ventana567aa5420cb89533cf037b8ced11d080 `MYSQL_TEMPORARY_TEXT_MATRIX`, LOCAL/DSN MembershipUsers/3306, `PREPARED_NOT_AUTHORIZED`; `--check` PASS sin conexión. Manifiesto `.tmp/doc133-text-matrix-567aa5420cb89533cf037b8ced11d080/proposal.json`, SHA25607b1d07d9e99c8960dd687d8e1915db2a2ac0df11fd5e31059593469d165eb1e. Propone tres tablas temporales InnoDB privadas, máximo1024comandos/128transacciones/600s, cero escrituras de negocio/HTTP/sesiones de aplicación. Sin authorization/claim/resultado ni credenciales en esta ventana. Requiere autorización específica antes de `--execute`; las concesiones históricas de preparación no la habilitan.
+
+El puente PowerShell aplica la validación completa del ejecutor incluso desde entrada directa, antes de claim nativo/credenciales/SQL.19 pruebas combinadas y repetición final5 PASS, sin sumar corridas. Matriz preparada de27roundtrips/36CAS/9rollback textuales/12rechazos de preflight; todavía NO_EJECUTADA en MySQL. No acredita reparación completa, rollback de auditoría/control o concurrencia;14.3/14.4/15.3 siguen abiertas. DLLc4e8d4ba, laboratorio4e55ed21 offline y recursos aceptados conservados; no reutilizar ventanas consumidas. [Propuesta concreta y límites](../../Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/57-MatrizTextualPreparada.md). Los apartados inferiores conservan historia.
+
 ## DOC133: consulta autenticada acreditada;7d1fba2d consumida — 2026-12-12
 
 77/80;16.7 completa con46/55/56. Ventana7d1fba2d2c5ee3162b343aaf218dd3c9 LOCAL/141/empresa2/nivel223/lote76 autorizada por consola privada: PASS_AUTHENTICATED_EXISTING_CLOSURE_READ y verificación independiente PASS. Dos ConsultarResultadoCierreLote reales HTTP200/200, revisión8502,994/994,repeticion=true. Siete SELECT de control antes/después coincidentes;194HTTP contados, un contexto, cero comandos de mutación documental. Credenciales liberadas, DLLc4e8d4ba conservada, sin despliegue/reinicio. No repetir cierre, reparación o almacenamiento de los casos aceptados ni inferir nueva lectura física de994PDF.

@@ -2,6 +2,8 @@
 
 ## Estado vigente de aceptación — 2026-12-12
 
+Corte57: preparación local adicional de14.3, **77/80**, sin cerrar casillas. Matriz textual compilada y ventana567aa5420cb89533cf037b8ced11d080 `PREPARED_NOT_AUTHORIZED`, `--check` sin conexión PASS. Tres tablas temporales propias/ASCII/latin1/UTF-8 propuestas, cero escrituras de negocio/HTTP/sesiones de aplicación.19 pruebas combinadas y repetición focal final5 PASS, corridas solapadas. No hay ejecución MySQL; aun pasando esta matriz faltan fixture completa, rollback de control/auditoría y concurrencia reales. Laboratorio4e55ed21 offline y casos aceptados conservados. Alcance y autorización pendiente: `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/57-MatrizTextualPreparada.md`.
+
 El usuario ratifica que corrigió archivos y el recorrido pasó. El caso funcional está aceptado: el corte43 documenta994/994 archivos COMPLETADOS y el corte46 el cierre76/99 y acceso al expediente. El corte55 añade lectura real actual,30SELECT en dos recorridos coincidentes y cero efectos:10213/20546/documento11990/inventario33395,9678/19093/documento11455/inventario32858 y cierre134960 ligado al marcador123447 conservado. No se repiten las correcciones o el almacenamiento.
 
 El plan completo avanza a **77/80 tareas**.8.6/15.4 están acreditadas en55;16.7 se completa con56: dos consultas ASMX autenticadas HTTP200/200 al cierre existente134960, revisión8502,994/994 y repeticion=true. Siete SELECT de control antes/después coincidentes, cero comandos de mutación; DLL conservada. Las tres abiertas describen certificación adicional; los criterios D/RQ se conservan y no se declara completado el plan. Evidencia: `Doc/Tecnica/Opsxj/doc-133-correcion-rutas-temporales/56-ConsultaAutenticadaDelCierreExistente.md`.
