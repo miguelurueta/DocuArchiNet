@@ -48,7 +48,7 @@ Corte33: continuidad segura por recurso, control CAS/idempotente y editor indepe
 
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
-- Clasificación: cross_cutting (Transversal).
+- Clasificacion: cross_cutting (Transversal).
 - Estado: contratos compilan y tienen pruebas locales; integración real pendiente.
 
 ## Contratos e integraciones

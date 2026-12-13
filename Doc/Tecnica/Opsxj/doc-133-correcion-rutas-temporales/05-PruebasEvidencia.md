@@ -116,7 +116,7 @@ Corte 15: **42/47**, paquete principal preparado sin activar, control estricto d
 
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
-- Clasificación: cross_cutting (Transversal).
+- Clasificacion: cross_cutting (Transversal).
 - Estado: pruebas locales ejecutadas; aceptación integral pendiente.
 
 ## Evidencia requerida

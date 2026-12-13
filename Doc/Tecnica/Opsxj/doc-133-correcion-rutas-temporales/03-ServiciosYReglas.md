@@ -32,7 +32,7 @@ Corte33: continuidad segura por recurso, control CAS/idempotente y editor indepe
 
 - Ticket: DOC-133.
 - Cambio OpenSpec: doc-133-correcion-rutas-temporales.
-- Clasificación: cross_cutting (Transversal).
+- Clasificacion: cross_cutting (Transversal).
 - Estado: ruta, guardas, cierre, consulta y consolidación causal implementados; integración real pendiente.
 
 ## Servicios y reglas
@@ -53,12 +53,12 @@ Con causas acreditadas resueltas, los agregados pueden pasar de INCIERTO a EXPED
 
 ```mermaid
 flowchart LR
-  A[PREPARADO] --> B{Diario, identidad y exclusión}
-  B -->|Prueba suficiente| C[Cierre transaccional sin escritor]
-  B -->|Prueba insuficiente| D[Conservar bloqueo]
-  E[AUTORIZADO sin retorno] --> D
-  C --> F[Archivo NO_INICIADO; pausa conservada]
-  F --> G[Consultar y decidir continuidad]
+  A[PREPARADO] ==> B{Diario, identidad y exclusión}
+  B ==>|Prueba suficiente| C[Cierre transaccional sin escritor]
+  B ==>|Prueba insuficiente| D[Conservar bloqueo]
+  E[AUTORIZADO sin retorno] ==> D
+  C ==> F[Archivo NO_INICIADO; pausa conservada]
+  F ==> G[Consultar y decidir continuidad]
 ```
 
 Los nuevos contratos, funciones, archivos y consumidores se enumeran en design.md; tareas y pruebas llevan Origen D/RQ. La creación se verifica mediante su intento confirmado tanto en lotes focales como históricos, no por expedienteId no nulo. La limpieza de copias comunica fallos sólo al canal técnico para conservar un resultado confirmado. El retiro de huérfanos exige GUID explícito, antigüedad mínima de 24 horas, exclusión, identidad y contenido concordantes; no existe un barrido automático.
