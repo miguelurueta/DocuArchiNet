@@ -27,6 +27,7 @@ function createPlaywrightDouble({ failAt, dialogMessage } = {}) {
         },
         async selectOption(value) { calls.module = value; },
         async fill(value) { calls.fills.push({ selector, value }); },
+        async inputValue() { if(failAt==='fields-reset'&&selector===LOGIN_SELECTORS.password)return '';return selector === LOGIN_SELECTORS.module ? calls.module.value : calls.fills.findLast(c => c.selector === selector)?.value; },
         async click() {
           calls.clicked = selector;
           if (failAt === 'click') throw new Error('click failed');
@@ -108,6 +109,20 @@ test('conserva el contexto predeterminado cuando HTTPS no requiere excepción', 
   await createAuthenticatedWorkflowSession(browser, configuration(environment, { ignoreHTTPSErrors: false, preflightOnly: true }));
 
   assert.equal(calls.contextOptions, undefined);
+});
+
+test('la opción de formulario listo espera carga y comprueba los campos antes del único postback', async () => {
+  const {browser,calls}=createPlaywrightDouble();
+  await createWorkflowLoginPageSession(browser,configuration({E2E_MODULE:'GESTOR',E2E_USER:'synthetic',E2E_PASSWORD:'synthetic-only'},{waitForLoginReady:true}));
+  assert.equal(calls.goto.options.waitUntil,'load');
+  assert.equal(calls.contextAttempts,1);
+  assert.equal(calls.clicked,LOGIN_SELECTORS.submit);
+});
+
+test('un campo borrado durante el arranque impide enviar y no revela la entrada privada', async () => {
+  const {browser,calls}=createPlaywrightDouble({failAt:'fields-reset'});
+  await assert.rejects(createWorkflowLoginPageSession(browser,configuration({E2E_MODULE:'GESTOR',E2E_USER:'synthetic',E2E_PASSWORD:'PRIVATE_SENTINEL'},{waitForLoginReady:true})),error=>error.stage==='credentials'&&!error.message.includes('PRIVATE_SENTINEL'));
+  assert.equal(calls.clicked,undefined);assert.equal(calls.postback,undefined);assert.equal(calls.closed.context,true);
 });
 
 test('permite observar el postback público antes de cerrar la página', async () => {

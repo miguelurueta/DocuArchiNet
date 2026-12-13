@@ -129,7 +129,7 @@ async function createWorkflowLoginSession(browser, options) {
       });
     }
     stage = 'navigate';
-    await page.goto(url, { waitUntil: 'commit', timeout });
+    await page.goto(url, { waitUntil: configuration.waitForLoginReady === true ? 'load' : 'commit', timeout });
     stage = 'module-control';
     const moduleControl = page.locator(LOGIN_SELECTORS.module);
     await moduleControl.waitFor({ state: 'attached', timeout });
@@ -139,6 +139,13 @@ async function createWorkflowLoginSession(browser, options) {
     stage = 'credentials';
     await page.locator(LOGIN_SELECTORS.user).fill(user);
     await page.locator(LOGIN_SELECTORS.password).fill(password);
+    if (configuration.waitForLoginReady === true) {
+      if (await moduleControl.inputValue() !== moduleValue ||
+          await page.locator(LOGIN_SELECTORS.user).inputValue() !== user ||
+          await page.locator(LOGIN_SELECTORS.password).inputValue() !== password) {
+        throw sessionFailure('credentials');
+      }
+    }
     stage = 'postback';
     const postback = page.waitForResponse(loginPostbackFor(url), { timeout });
     await page.locator(LOGIN_SELECTORS.submit).click();
