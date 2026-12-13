@@ -13,19 +13,31 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Private Function ConsolidarFocal(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, lote As LoteImportacionCarpetas, instante As DateTime) As ConsolidacionImportacion
         Dim datos = LeerTablaConsulta(conexion, tx,
             "SELECT r.raiz_id,r.estado,r.revision,(r.identidad_expediente_doc IS NOT NULL) AS creada,(r.intento_activo_id IS NOT NULL) AS activa," &
-            "COUNT(f.archivo_id) AS total,IFNULL(SUM(f.estado_efecto='COMPLETADO'),0) AS confirmados,IFNULL(SUM(f.estado_efecto='INCIERTO' OR f.estado_recepcion='INCIERTO'),0) AS inciertos," &
+            "COUNT(f.archivo_id) AS total,IFNULL(SUM(f.estado_efecto='COMPLETADO'),0) AS confirmados,IFNULL(SUM(f.estado_efecto='INCIERTO' OR f.estado_recepcion='INCIERTO' OR ((f.estado_efecto='EN_CURSO' OR f.estado_recepcion='RECIBIENDO') AND f.intento_activo_id IS NULL) OR (f.intento_activo_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ra_integracion_intento i WHERE i.intento_id=f.intento_activo_id AND i.lote_id=r.lote_id AND i.raiz_id=r.raiz_id AND i.archivo_id=f.archivo_id AND i.estado IN ('RESERVADO','EN_CURSO','INCIERTO')))),0) AS inciertos," &
             "IFNULL(SUM(f.estado_efecto='EN_CURSO' OR f.estado_recepcion='RECIBIENDO'),0) AS activos,IFNULL(SUM(f.estado_recepcion='RECIBIDO'),0) AS recibidos," &
-            "IFNULL(SUM(f.estado_efecto='RECHAZADO' OR f.estado_recepcion='RECHAZADO' OR (f.estado_efecto='NO_INICIADO' AND f.resultado_doc IS NOT NULL)),0) AS incidencias " &
-            "FROM ra_integracion_raiz r LEFT JOIN ra_integracion_archivo f ON f.raiz_id=r.raiz_id WHERE r.lote_id=@lote GROUP BY r.raiz_id,r.estado,r.revision,r.identidad_expediente_doc IS NOT NULL,r.intento_activo_id IS NOT NULL ORDER BY r.raiz_id",
+            "IFNULL(SUM(f.estado_efecto='RECHAZADO' OR f.estado_recepcion='RECHAZADO' OR (f.estado_efecto='NO_INICIADO' AND f.resultado_doc IS NOT NULL)),0) AS incidencias," &
+            "(r.intento_activo_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM ra_integracion_intento i WHERE i.intento_id=r.intento_activo_id AND i.lote_id=r.lote_id AND i.raiz_id=r.raiz_id AND i.archivo_id IS NULL AND i.fase='CREAR_EXPEDIENTE' AND i.estado IN ('RESERVADO','EN_CURSO','INCIERTO'))) AS huerfana " &
+            "FROM ra_integracion_raiz r LEFT JOIN ra_integracion_archivo f ON f.raiz_id=r.raiz_id WHERE r.lote_id=@lote GROUP BY r.raiz_id,r.estado,r.revision,r.identidad_expediente_doc IS NOT NULL,r.intento_activo_id ORDER BY r.raiz_id",
             New Object() {"@lote", IdOperacion(lote.LoteId)})
         If datos.Rows.Count <> lote.TotalRaices Then Throw ConflictoOperacion()
+        Dim nueva = datos.Rows.Cast(Of DataRow)().Any(Function(r) Texto(r("estado")) <> "INCIERTO" AndAlso (Convert.ToInt32(r("inciertos")) > 0 OrElse Convert.ToBoolean(r("huerfana")) OrElse (Texto(r("estado")) = "CREANDO" AndAlso Not Convert.ToBoolean(r("activa"))) OrElse ({"EXPEDIENTE_CONFIRMADO", "PARCIAL", "COMPLETADA"}.Contains(Texto(r("estado"))) AndAlso Not Convert.ToBoolean(r("creada")))))
+        If nueva Then Return ConsolidarIntegralEnTransaccion(conexion, tx, contexto, lote.LoteId, instante)
+        Dim historica = lote.Estado = "PENDIENTE_VERIFICACION" OrElse datos.Rows.Cast(Of DataRow)().Any(Function(r) Texto(r("estado")) = "INCIERTO")
+        If historica Then
+            Dim causal = LeerTablaConsulta(conexion, tx, "SELECT EXISTS(SELECT 1 FROM ra_integracion_evento e WHERE e.lote_id=@lote AND e.accion=@accion AND ((e.recurso_tipo='LOTE' AND e.recurso_id=@lote AND @pendiente=1) OR (e.recurso_tipo='RAIZ' AND EXISTS(SELECT 1 FROM ra_integracion_raiz r WHERE r.lote_id=@lote AND r.raiz_id=e.recurso_id AND r.estado='INCIERTO')))) AS disponible", New Object() {"@lote", IdOperacion(lote.LoteId), "@accion", CausasConsolidacionImportacion.Accion, "@pendiente", lote.Estado = "PENDIENTE_VERIFICACION"})
+            If Convert.ToBoolean(causal.Rows(0)("disponible")) Then Return ConsolidarIntegralEnTransaccion(conexion, tx, contexto, lote.LoteId, instante)
+        End If
+        'Sin un antecedente v1 no hay nada que acreditar o levantar. Conservar el
+        'marcador mediante el mismo evaluador evita cargar todos los documentos.
+        Dim causalFocal As New VistaConsolidacionImportacion With {.Lote = lote}
         Dim salida As New ConsolidacionImportacion With {.LoteId = lote.LoteId, .Revision = lote.Revision, .EstadoOriginal = lote.Estado}, total As Long = 0, recibidos As Long = 0
         For Each r As DataRow In datos.Rows
             Dim n = Convert.ToInt32(r("total")), completos = Convert.ToInt32(r("confirmados")), creada = Convert.ToBoolean(r("creada")), activa = Convert.ToBoolean(r("activa")) OrElse Convert.ToInt32(r("activos")) > 0
             total += n : recibidos += Convert.ToInt32(r("recibidos"))
             salida.ArchivosConfirmados += CUInt(completos)
             If creada Then salida.RaicesConfirmadas += 1UI
-            Dim incierta = Convert.ToInt32(r("inciertos")) > 0 OrElse Texto(r("estado")) = "INCIERTO"
+            causalFocal.Raices.Add(New RaizImportacionCarpetas With {.RaizId = Texto(r("raiz_id")), .Estado = Texto(r("estado")), .Revision = Convert.ToUInt32(r("revision"))})
+            Dim incierta = CoordinadorImportacionCarpetas.EvaluarCausasConsolidacion(causalFocal, "RAIZ", Texto(r("raiz_id")), False, Convert.ToInt32(r("inciertos")) > 0 OrElse Convert.ToBoolean(r("huerfana")), activa)
             salida.HayIncertidumbre = salida.HayIncertidumbre OrElse incierta
             salida.HayIntentosActivos = salida.HayIntentosActivos OrElse activa
             salida.HayRechazados = salida.HayRechazados OrElse Convert.ToInt32(r("incidencias")) > 0
@@ -34,19 +46,20 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Next
         If total <> lote.TotalArchivos Then Throw ConflictoOperacion()
         'Incluye intentos sin marcador y marcadores huerfanos, sin inferir un lease.
-        Dim estados = LeerTablaConsulta(conexion, tx, "SELECT IFNULL(SUM(estado IN ('RESERVADO','EN_CURSO')),0) AS activos,IFNULL(SUM(estado='INCIERTO'),0) AS inciertos FROM ra_integracion_intento WHERE lote_id=@lote AND fase<>'RECEPCION'", New Object() {"@lote", IdOperacion(lote.LoteId)})
+        Dim estados = LeerTablaConsulta(conexion, tx, "SELECT IFNULL(SUM(i.estado IN ('RESERVADO','EN_CURSO') AND i.fase<>'RECEPCION'),0) AS activos,IFNULL(SUM(i.estado='INCIERTO'),0) AS inciertos,IFNULL(SUM(i.estado IN ('RESERVADO','EN_CURSO','INCIERTO') AND (r.raiz_id IS NULL OR (i.archivo_id IS NULL AND (r.intento_activo_id IS NULL OR r.intento_activo_id<>i.intento_id)) OR (i.archivo_id IS NOT NULL AND (f.intento_activo_id IS NULL OR f.intento_activo_id<>i.intento_id)))),0) AS huerfanos FROM ra_integracion_intento i LEFT JOIN ra_integracion_raiz r ON r.raiz_id=i.raiz_id AND r.lote_id=i.lote_id LEFT JOIN ra_integracion_archivo f ON f.archivo_id=i.archivo_id AND f.raiz_id=i.raiz_id WHERE i.lote_id=@lote", New Object() {"@lote", IdOperacion(lote.LoteId)})
+        If (Convert.ToInt32(estados.Rows(0)("inciertos")) > 0 OrElse Convert.ToInt32(estados.Rows(0)("huerfanos")) > 0) AndAlso datos.Rows.Cast(Of DataRow)().Any(Function(r) Texto(r("estado")) <> "INCIERTO") Then Return ConsolidarIntegralEnTransaccion(conexion, tx, contexto, lote.LoteId, instante)
         salida.HayIntentosActivos = salida.HayIntentosActivos OrElse Convert.ToInt32(estados.Rows(0)("activos")) > 0
-        salida.HayIncertidumbre = salida.HayIncertidumbre OrElse Convert.ToInt32(estados.Rows(0)("inciertos")) > 0 OrElse lote.Estado = "PENDIENTE_VERIFICACION"
+        salida.HayIncertidumbre = CoordinadorImportacionCarpetas.EvaluarCausasConsolidacion(causalFocal, "LOTE", lote.LoteId, False, salida.HayIncertidumbre OrElse Convert.ToInt32(estados.Rows(0)("inciertos")) > 0 OrElse Convert.ToInt32(estados.Rows(0)("huerfanos")) > 0, False)
         salida.HayPendientes = salida.ArchivosConfirmados <> lote.TotalArchivos
-        If Not salida.HayPendientes AndAlso salida.RaicesConfirmadas = lote.TotalRaices AndAlso Not salida.HayIntentosActivos Then
+        If Not salida.HayPendientes AndAlso salida.RaicesConfirmadas = lote.TotalRaices AndAlso Not salida.HayIntentosActivos AndAlso Not salida.HayIncertidumbre Then
             'Valida identidad/resultados/duplicados por la ruta integral al cerrar.
             Dim integral = CoordinadorImportacionCarpetas.EvaluarConsolidacion(CargarVistaConsolidacion(conexion, tx, contexto, lote.LoteId))
             If integral.Estado <> "COMPLETADO" Then Throw ConflictoOperacion()
             salida = integral
-        ElseIf salida.HayIntentosActivos Then
-            salida.Estado = "EN_CURSO"
         ElseIf salida.HayIncertidumbre Then
             salida.Estado = "PENDIENTE_VERIFICACION"
+        ElseIf salida.HayIntentosActivos Then
+            salida.Estado = "EN_CURSO"
         ElseIf lote.DetencionSolicitada OrElse lote.Estado = "DETENIDO" Then
             salida.Estado = "DETENIDO"
         ElseIf salida.HayRechazados Then

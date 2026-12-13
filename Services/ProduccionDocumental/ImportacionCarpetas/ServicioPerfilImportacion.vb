@@ -403,6 +403,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Case "TIPOLOGIA_INCOMPATIBLE" : Return "No hay una única tipología documental válida para el archivo."
             Case "ORIGINAL_NO_COMPROBADO" : Return "El original recibido no coincide con la evidencia de recepción exigida."
             Case "NOMBRE_ARCHIVO_INVALIDO" : Return "El nombre del archivo no es compatible con el destino. Revise su nombre y extensión."
+            Case "RUTA_TRABAJO_NO_ADMITIDA" : Return "La ubicación temporal no admite la longitud del nombre documental. Solicite revisar la ubicación de trabajo de la aplicación."
             Case "PDF_INVALIDO" : Return "El contenido no cumple la validación del PDF admitido."
             Case "PDF_FIRMA_INVALIDA" : Return "El contenido recibido no tiene la cabecera PDF admitida."
             Case "PDF_CIERRE_INVALIDO" : Return "El contenido recibido no tiene un cierre PDF completo."
@@ -419,6 +420,24 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Case "LIMITE_EXCEDIDO" : Return "La selección o el archivo supera un límite configurado para esta importación."
             Case "RECEPCION_OCUPADA" : Return "La recepción está ocupada por otro intento. Consulte el archivo antes de volver a enviarlo."
             Case "CONFLICTO_REVISION" : Return "La revisión o el estado consultado cambió. Actualice la misma referencia antes de continuar."
+            Case "RETORNO_CREACION_NO_ACREDITADA" : Return "La reparación no pudo acreditar la creación del expediente en el historial del intento."
+            Case "RETORNO_CONTROL_NO_ACREDITADO" : Return "La reparación no pudo acreditar el control por archivo y su procedencia. Actualizar la pantalla no genera esa evidencia."
+            Case "RETORNO_ESTADO_NO_ADMITIDO" : Return "El estado de la raíz o del lote no permite comprobar esta reparación, o la raíz conserva otro intento activo."
+            Case "RETORNO_INTENTO_NO_ACREDITADO" : Return "El estado, ejecutor o reclamación del intento no acredita un retorno incierto reparable."
+            Case "RETORNO_RECEPCION_NO_ACREDITADA" : Return "La recepción, sus bytes o los valores fijados no acreditan el archivo de este intento."
+            Case "RETORNO_RESULTADO_NO_COINCIDE" : Return "El resultado del archivo y la evidencia del intento no identifican el mismo documento incierto."
+            Case "RETORNO_DIARIO_NO_ACREDITADO" : Return "El diario no acredita una única secuencia V2 completa de reserva, inicio, autorización, retorno y resultado. Revisa ese historial antes de reparar."
+            Case "RETORNO_DOCUMENTO_NO_COINCIDE" : Return "El retorno registrado no confirma los mismos identificadores del documento y del inventario."
+            Case "RETORNO_CONTEXTO_NO_COINCIDE" : Return "La solicitud o el contexto del inicio histórico no coincide con el intento actual."
+            Case "RETORNO_EXPEDIENTE_NO_COINCIDE" : Return "El expediente o el gabinete del inicio histórico no coincide con las referencias del resultado."
+            Case "RETORNO_ORIGINAL_NO_COINCIDE" : Return "La recepción y la identidad del original no coinciden con el inicio histórico."
+            Case "RETORNO_VALORES_NO_COINCIDEN" : Return "Los valores documentales actuales no coinciden con los sellados al iniciar el intento. La reparación no puede sustituir esa historia."
+            Case "RETORNO_REVISIONES_NO_COINCIDEN" : Return "Las revisiones del inicio y la autorización no mantienen el orden requerido con el archivo actual."
+            Case "RESTAURACION_INVENTARIO_NO_UNICO" : Return "La reparación no encontró una única fila de inventario con todas las referencias y el propietario esperados."
+            Case "RESTAURACION_GABINETE_NO_UNICO" : Return "La reparación no encontró un único documento del gabinete con el inventario, expediente y propietario esperados."
+            Case "RESTAURACION_INDICE_NO_UNICO" : Return "La reparación no encontró una única incorporación del inventario en el expediente esperado."
+            Case "RESTAURACION_RUTA_NO_UNICA" : Return "No se encontró una única raíz de almacenamiento activa para el gabinete de este documento."
+            Case "RESTAURACION_DIRECCION_NO_ACREDITADA" : Return "Los datos físicos del gabinete no permiten construir la dirección nativa del PDF existente."
             Case "ACCESO_DENEGADO" : Return "No tiene autorización vigente para esta operación."
             Case "SESION_REQUERIDA" : Return "La sesión no está vigente. Inicie sesión y consulte la referencia conservada."
             Case "SOLICITUD_NO_VERIFICADA" : Return "El contexto de seguridad no pudo verificarse. Recargue la página."
@@ -524,6 +543,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         Return New ConfiguracionPerfilImportacionException(New List(Of IncidenciaPerfilImportacion) From {Incidencia(campo, motivo, longitud, maximo)}, codigo)
     End Function
     Public Shared Function CampoSeguro(campo As String) As String
+        If {"CATALOGO:ORGANIGRAMA_NOMBRE", "CATALOGO:FONDO_NOMBRE", "CATALOGO:AREA_NOMBRE", "CATALOGO:SERIE_NOMBRE", "CATALOGO:SUBSERIE_NOMBRE", "CATALOGO:UNIDAD_DOCUMENTAL_NOMBRE", "CATALOGO:GABINETE_NOMBRE", "CATALOGO:RESPONSABLE_NOMBRE", "CATALOGO:RESPONSABLE_IDENTIFICACION", "CATALOGO:CICLO_ARCHIVO_NOMBRE", "CATALOGO:TIPOLOGIA_NOMBRE"}.Contains(campo) Then Return campo
         If {"DOCUMENTO:IDENTIDAD", "DOCUMENTO:NOMBRE_TECNICO", "DOCUMENTO:NOMBRE_LISTADO", "DOCUMENTO:FORMATO", "DOCUMENTO:CLASIFICACION", "DOCUMENTO:GABINETE", "DOCUMENTO:INCORPORACION"}.Contains(campo) Then Return campo
         If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\AARCHIVO:[1-9][0-9]{0,9}\z") AndAlso ValidadorPerfilImportacion.ReferenciaValida(campo.Substring(8)) Then Return campo
         If campo IsNot Nothing AndAlso System.Text.RegularExpressions.Regex.IsMatch(campo, "\A(?:(?:CAMPO_EXPEDIENTE:)?(?:CODIGO|NOMBRE|FECHA_INICIAL|FECHA_FINAL|RESPONSABLE)|INDICE_GABINETE:[A-Za-z0-9_]{1,64}|TIPOLOGIA:TIPO_DOCUMENTAL|reglas|seleccion|recepcion|creacion|almacenamiento|confirmacion)\z") Then Return campo

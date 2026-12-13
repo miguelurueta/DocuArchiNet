@@ -21,6 +21,10 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Private Function ConsolidarEnTransaccion(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, instante As DateTime) As ConsolidacionImportacion
         Dim focal = BloquearLoteRecepcion(conexion, tx, contexto, loteId)
         If focal.ControlArchivos IsNot Nothing Then Return ConsolidarFocal(conexion, tx, contexto, focal, instante)
+        Return ConsolidarIntegralEnTransaccion(conexion, tx, contexto, loteId, instante)
+    End Function
+
+    Private Function ConsolidarIntegralEnTransaccion(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, instante As DateTime) As ConsolidacionImportacion
         Dim vista = CargarVistaConsolidacion(conexion, tx, contexto, loteId)
         Return PersistirConsolidacion(vista, instante,
             Function(sql, parametros)
@@ -30,9 +34,9 @@ Public Partial Class MySqlImportacionCarpetasRepository
             End Function,
             Sub(resultado)
                 For Each raiz In resultado.Raices.Where(Function(r) r.Estado <> r.EstadoOriginal)
-                    RegistrarEventoControl(conexion, tx, contexto, loteId, "RAIZ", raiz.RaizId, Nothing, "CONSOLIDAR_ESTADO", "RAIZ_" & raiz.Estado, instante, New ResultadoEfectoImportacion With {.Estado = raiz.Estado, .Codigo = "RAIZ_" & raiz.Estado, .Mensaje = "Estado calculado desde inventario y resultados persistidos."})
+                    RegistrarEstadoConsolidado(conexion, tx, vista, "RAIZ", raiz.RaizId, raiz.Estado, raiz.Revision, instante)
                 Next
-                RegistrarEventoControl(conexion, tx, contexto, loteId, "LOTE", loteId, Nothing, "CONSOLIDAR_ESTADO", "LOTE_" & resultado.Estado, instante, New ResultadoEfectoImportacion With {.Estado = resultado.Estado, .Codigo = "LOTE_" & resultado.Estado, .Mensaje = "Estado calculado sin excluir originales ni repetir efectos."})
+                If resultado.Estado <> resultado.EstadoOriginal Then RegistrarEstadoConsolidado(conexion, tx, vista, "LOTE", loteId, resultado.Estado, resultado.Revision, instante)
             End Sub)
     End Function
 
@@ -80,12 +84,17 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 End If
             Next
         End If
+        CompletarCausasConsolidacion(vista, Function(sql, p) LeerTablaConsulta(conexion, tx, sql, p), Function(intento) CargarRecuperacionDocumentoV2(conexion, tx, contexto, loteId, intento))
         Return vista
     End Function
 
     Friend Shared Function PersistirConsolidacion(vista As VistaConsolidacionImportacion, instante As DateTime, ejecutar As Func(Of String, Object(), Integer), evento As Action(Of ConsolidacionImportacion)) As ConsolidacionImportacion
         If ejecutar Is Nothing OrElse evento Is Nothing Then Throw SolicitudInvalida()
         Dim resultado = CoordinadorImportacionCarpetas.EvaluarConsolidacion(vista)
+        Return PersistirEstadosConsolidados(resultado, instante, ejecutar, evento)
+    End Function
+
+    Private Shared Function PersistirEstadosConsolidados(resultado As ConsolidacionImportacion, instante As DateTime, ejecutar As Func(Of String, Object(), Integer), evento As Action(Of ConsolidacionImportacion)) As ConsolidacionImportacion
         Dim cambios = resultado.Raices.Where(Function(r) r.Estado <> r.EstadoOriginal).OrderBy(Function(r) IdOperacion(r.RaizId)).ToList()
         If cambios.Count = 0 AndAlso resultado.Estado = resultado.EstadoOriginal Then Return resultado
         If resultado.Revision >= UInteger.MaxValue - 1UI OrElse cambios.Any(Function(r) r.Revision >= UInteger.MaxValue - 1UI) Then Throw ConflictoOperacion()

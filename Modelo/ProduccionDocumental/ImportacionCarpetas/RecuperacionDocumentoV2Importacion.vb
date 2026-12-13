@@ -2,12 +2,14 @@ Option Strict On
 Imports System
 
 Friend Class VistaRecuperacionDocumentoV2Importacion
+    Friend Property CreacionVerificada As Boolean
     Public Property Operacion As VistaPersistenciaDocumentoV2Importacion
     Public Property Plan As PlanImportacionCarpetas
 End Class
 
 'Puerto interno de comprobación/recuperación: no contiene invocación legacy.
 Friend NotInheritable Class RecuperacionDocumentoV2Importacion
+    Friend Property Preparado As RecuperacionPreparadoImportacion
     Friend Property CompletarNombreListado As Action(Of ComandoAlmacenamientoCarpetas, ResultadoEfectoImportacion)
     Friend ReadOnly Leer As Func(Of ContextoImportacionCarpetas, String, String, VistaRecuperacionDocumentoV2Importacion)
     Friend ReadOnly Guardia As Func(Of VistaRecuperacionDocumentoV2Importacion, DocumentoAlmacenamientoV2Importacion, IGuardiaOriginalV2Importacion)

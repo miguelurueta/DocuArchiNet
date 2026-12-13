@@ -6,7 +6,7 @@ const {safePost} = require('./doc110-safe-request.cjs');
 const {createWorkflowLoginPageSession,LOGIN_SELECTORS} = require('./authenticated-workflow-session.cjs');
 
 const MODES = Object.freeze(['EXPEDIENTE', 'LOTE', 'PARCIAL']);
-const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarDiagnosticosImportacion']);
+const OPERATIONS = Object.freeze(['AbrirImportacion', 'ListarPerfilesImportacion', 'PrepararPlan', 'ConfirmarPlan', 'ConsultarLote', 'ConsultarRecursosLote', 'AvanzarLote', 'SolicitarDetencion', 'ReanudarLote', 'CerrarReservaSinInicio', 'ConsultarCorreccionNombre', 'CorregirNombreArchivo', 'ConsultarCorreccionIndices', 'CorregirIndicesArchivo', 'ReconciliarRecurso', 'RecuperarDocumentoV2', 'ConsultarRecuperacionDocumentoV2', 'ConsultarDiagnosticosImportacion']);
 const FILE_NAME = 'DOC111 Órdenes 0007.pdf';
 function fail(code) { throw new Error('DOC111_' + code); }
 function check(value, code) { if (!value) fail(code); }
@@ -213,21 +213,24 @@ async function openSession(browser, profile, environment, authorization, runtime
   }
 }
 function createDriver(auth, profile, authorization, options = {}) {
-  if(options.readOnly)check(authorization&&['environment','account','select'].every(k=>authorization[k]===true)&&authorization.effects!==true&&authorization.discardable!==true,'AUTHORIZATION_REQUIRED');
+  const prepared=authorization?.preparedWindow;
+  if(prepared)require('./doc133-preparado.cjs').assertAuthorization(authorization,profile);
+  else if(options.readOnly)check(authorization&&['environment','account','select'].every(k=>authorization[k]===true)&&authorization.effects!==true&&authorization.discardable!==true,'AUTHORIZATION_REQUIRED');
   else assertAuthorizations(authorization);
-  let token;
+  let token,preparedClosures=0;
   async function refreshToken() {
     try { token = await auth.page.locator('#doc111-importacion').getAttribute('data-token'); check(typeof token === 'string' && token.length > 0, 'TOKEN_UNAVAILABLE'); }
     catch { fail('TOKEN_UNAVAILABLE'); }
   }
   async function request(operation, payload, expectFailure = false) {
     check(OPERATIONS.includes(operation), 'OPERATION_INVALID');
-    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion'].includes(operation),'READONLY_OPERATION_REQUIRED');
+    if(prepared){require('./doc133-preparado.cjs').assertScope(authorization,profile,operation,payload);if(operation==='RecuperarDocumentoV2'){check(preparedClosures===0,'PREPARED_COMMAND_BUDGET');preparedClosures++;}}
+    if(options.readOnly)check(['ConsultarLote','ConsultarRecursosLote','ConsultarCorreccionNombre','ConsultarCorreccionIndices','ConsultarDiagnosticosImportacion','ConsultarRecuperacionDocumentoV2'].includes(operation),'READONLY_OPERATION_REQUIRED');
     if(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)){const mutation=operation==='CorregirNombreArchivo';payload=nameCorrectionRequest(payload,mutation);assertNameCorrectionAuthorization(authorization,payload,mutation);}
     if(['ConsultarCorreccionIndices','CorregirIndicesArchivo'].includes(operation)){const protocol=require('./doc132-correccion-indices.cjs'),mutation=operation==='CorregirIndicesArchivo';payload=protocol.request(payload,mutation);protocol.assertScope(authorization,payload,mutation);}
     if(operation==='ConsultarDiagnosticosImportacion')require('./doc131-diagnostico.cjs').assertScope(authorization,payload);
     if(authorization.diagnosticWindow!==undefined)check(options.readOnly&&['ConsultarDiagnosticosImportacion','ConsultarLote','ConsultarRecursosLote'].includes(operation)&&payload?.loteId===authorization.diagnosticWindow.loteId,'HISTORY_SCOPE_REQUIRED');
-    if(operation==='RecuperarDocumentoV2')payload=recoveryRequest(payload);
+    if(['RecuperarDocumentoV2','ConsultarRecuperacionDocumentoV2'].includes(operation))payload=recoveryRequest(payload);
     // Correcciones N03: IIS32/42s. Almacenar el archivo existente: IIS94.6s.
     // La espera ampliada está vinculada a la ventana y recurso autorizados.
     // El transporte sigue enviando una sola vez, sin retries.
@@ -241,9 +244,19 @@ function createDriver(auth, profile, authorization, options = {}) {
     const existingStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&((matchingNameWindow&&authorization.nameExistingWindow===nameWindow)||egresosWait||listingWait)&&payload.loteId===authorization.nameCorrection.loteId&&payload.recursoId===authorization.nameCorrection.archivoId;
     const receptionScope=authorization.receptionStorage;
     const receptionStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&receptionScope?.issueKey==='DOC-132'&&/^[a-f0-9]{32}$/.test(receptionScope.windowId||'')&&authorization.receptionWindow===receptionScope.windowId&&payload.loteId===receptionScope.loteId&&payload.recursoId===receptionScope.archivoId;
+    const lab=authorization.doc133Laboratory;
+    const labUrl=new URL(profile.baseUrl),labPort=Number(labUrl.port);
+    const labStorageWait=operation==='AvanzarLote'&&payload?.fase==='ALMACENAR'&&lab?.issueKey==='DOC-133'&&/^[a-f0-9]{32}$/.test(lab.windowId||'')&&labUrl.hostname==='localhost'&&labUrl.protocol==='http:'&&labPort>=8133&&labPort<=8199&&labUrl.pathname==='/GestionDocumental-Docuarchi.net/'&&payload.loteId===lab.loteId&&Array.isArray(lab.archivoIds)&&lab.archivoIds.includes(payload.recursoId);
+    const restorationUncertain=expectFailure==='DOC133_RESTORATION_UNCERTAIN';
+    check(expectFailure===false||expectFailure===true||restorationUncertain,'EXPECTATION_INVALID');
+    if(restorationUncertain){
+      check(labStorageWait&&lab.restorationWindowId===lab.windowId&&id(lab.raizId)&&id(lab.restorationArchivoId)&&payload.recursoId===lab.restorationArchivoId&&(lab.archivoIds.length===2||lab.archivoIds.length===3&&lab.threeFileWindowId===lab.windowId)&&lab.archivoIds.every(id)&&new Set(lab.archivoIds).size===lab.archivoIds.length,'RESTORATION_SCOPE_REQUIRED');
+      closed(payload,['loteId','recursoId','fase','revisionEsperada','claveOperacion']);
+      check(id(payload.loteId)&&id(payload.recursoId)&&Number.isInteger(payload.revisionEsperada)&&payload.revisionEsperada>0&&payload.revisionEsperada<4294967294&&/^[a-f0-9]{32}$/.test(payload.claveOperacion||''),'RESTORATION_SCOPE_REQUIRED');
+    }
     if(authorization.nameExistingWindow!==undefined)check(matchingNameWindow&&authorization.nameExistingWindow===nameWindow&&(['ConsultarCorreccionNombre','CorregirNombreArchivo'].includes(operation)||existingStorageWait),'NAME_EXISTING_SCOPE_REQUIRED');
     const response = await safePost(auth.context.request, new URL('webservice/WebServiceImportacionCarpetas.asmx/' + operation, profile.baseUrl).href,
-      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait?180000:30000);
+      {maxRedirects:0, headers: {'X-Importacion-Carpetas-CSRF': token, Origin: new URL(profile.baseUrl).origin}, data: {solicitud: payload}}, operation,indicesWait||extendedNameWait||(egresosWait||listingWait)&&operation==='CorregirNombreArchivo'?90000:existingStorageWait||receptionStorageWait||labStorageWait?180000:30000);
     let raw; try { raw = await response.json(); } catch { fail('RESPONSE_INVALID'); }
     const body = raw?.d ?? raw;
     if(operation==='PrepararPlan'&&id(body?.datos?.planId))options.onReference?.({planId:body.datos.planId});
@@ -251,7 +264,14 @@ function createDriver(auth, profile, authorization, options = {}) {
     check(body && typeof body.ok === 'boolean', 'RESPONSE_INVALID');
     // Metadatos cerrados del sobre; nunca se conserva el cuerpo, token o mensaje.
     if(options.onObservation&&/^[a-f0-9]{32}$/.test(body.diagnostico?.operacionId||'')&&['REGISTRADO','NO_CONFIRMADO','NO_DISPONIBLE','NO_VINCULABLE'].includes(body.diagnostico.estadoPersistencia))options.onObservation({operation,httpStatus:response.status(),ok:body.ok,operationId:body.diagnostico.operacionId,persistence:body.diagnostico.estadoPersistencia});
-    if (expectFailure) { check(response.status() === 409 && !body.ok && body.codigo === 'OPERACION_EN_CURSO', 'BARRIER_NOT_ENFORCED'); return; }
+    if(restorationUncertain){
+      check(response.status()===409&&body.ok===false&&body.codigo==='RESULTADO_INCIERTO','RESTORATION_OUTCOME_UNEXPECTED');
+      const value=body.datos,fields=['loteId','raizId','archivoId','intentoId','fase','estado','codigo','repeticion','expedienteId','relacionNivelId','gabineteId','documentoId','inventarioId'];
+      closed(value,fields);
+      check(Object.keys(value).length===fields.length&&value.loteId===payload.loteId&&value.raizId===lab.raizId&&value.archivoId===payload.recursoId&&value.fase==='ALMACENAR'&&value.estado==='INCIERTO'&&value.codigo==='RESULTADO_INCIERTO'&&value.repeticion===false&&['intentoId','expedienteId','relacionNivelId','gabineteId','documentoId','inventarioId'].every(key=>id(value[key])),'RESTORATION_RESPONSE_INVALID');
+      return Object.fromEntries(fields.map(key=>[key,value[key]]));
+    }
+    if (expectFailure===true) { check(response.status() === 409 && !body.ok && body.codigo === 'OPERACION_EN_CURSO', 'BARRIER_NOT_ENFORCED'); return; }
     if(response.status() !== 200 || !body.ok){
       const error=new Error('DOC111_OPERATION_NOT_CONFIRMED');
       error.operation=operation;error.httpStatus=response.status();
@@ -281,7 +301,7 @@ function createDriver(auth, profile, authorization, options = {}) {
     fail('PAGE_BUDGET_EXCEEDED');
   }
   async function receive(loteId, file, bytes, originalName = FILE_NAME) {
-    check(!options.readOnly,'READONLY_OPERATION_REQUIRED');
+    check(!options.readOnly&&!prepared,'READONLY_OPERATION_REQUIRED');
     const indicesUpload=authorization.indicesUpload;
     const scopedIndicesUpload=indicesUpload&&/^[a-f0-9]{32}$/.test(indicesUpload.windowId||'')&&authorization.indicesWindow===indicesUpload.windowId&&authorization.listingWindow===indicesUpload.windowId&&indicesUpload.loteId===loteId&&indicesUpload.archivoId===file.recursoId&&indicesUpload.nombre===originalName&&originalName===require('./doc132-indices-window.cjs').ORIGINAL&&indicesUpload.sha256===crypto.createHash('sha256').update(bytes).digest('hex');
     check(scopedIndicesUpload||originalName===FILE_NAME||typeof originalName==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,119}\.pdf$/.test(originalName),'UPLOAD_NAME_INVALID');
@@ -292,13 +312,15 @@ function createDriver(auth, profile, authorization, options = {}) {
     check(response.status() === 200 && r.ok && r.datos?.loteId === loteId && r.datos.archivoId === file.recursoId && r.datos.estadoRecepcion === 'RECIBIDO', 'RECEIPT_NOT_CONFIRMED');
   }
   async function reopen(loteId) {
+    let phase='RELOAD';
     try {
-      await auth.page.reload({waitUntil:'domcontentloaded',timeout:Math.min(profile.timeoutMilliseconds,60000)});await refreshToken();
+      await auth.page.reload({waitUntil:'domcontentloaded',timeout:Math.min(profile.timeoutMilliseconds,60000)});phase='TOKEN';await refreshToken();
+      phase='QUERY_CONTROL';
       await auth.page.locator('[data-doc111-query-open]').waitFor({state:'attached',timeout:30000});
       // DOC119 ya abre el menú moderno y comprueba la lectura ARCHIVOS antes
       // de esperar controles disponibles; consultar no reanuda la importación.
-      await require('./doc119-seguimiento.cjs').consult(auth.page,loteId);
-    } catch { fail('REOPEN_FAILED'); }
+      phase='LOT_QUERY';await require('./doc119-seguimiento.cjs').consult(auth.page,loteId);
+    } catch(error) { const safe=new Error('DOC111_REOPEN_FAILED');safe.reopenPhase=phase;if(['DOC119_READ_STEP_TIMEOUT','DOC119_QUERY_FAILED','DOC119_SESSION_REQUIRED','DOC119_RESOURCE_ACCESS_DENIED','DOC119_LOT_QUERY_REJECTED','DOC119_RESULT_CONTROL_NOT_READY'].includes(error.message))safe.reopenCode=error.message;throw safe; }
   }
   return {refreshToken, request, pages, receive, reopen};
 }
@@ -353,7 +375,9 @@ function createSelectControls(query, options = {}) {
       }
       const document = one(await rows('DA', 'SELECT g.ID,g.ID_EXPEDIENTE,g.ID_USUARIO_GESTION,'+(hasName?'g.NOMBRE':'NULL AS NOMBRE')+',g.DBT,r.ID_CLASE_DOCUMENTO,r.ID_TIPO_DOCUMENTO,r.ID_EMPRESA_DOCUMENTO,r.ID_USUARIO_GESTION AS inventory_user,r.SEGUNDO_NOMBRE_DOCUMENTO,r.FORMATO AS inventory_format,i.segundo_nombre,i.formato AS index_format,i.expediente_archivo_ID_EXPEDIENTE AS indexed_expedition' + (selected.length ? ',' + selected.join(',') : '') + ' FROM ' + identifier(cabinet.NOMBRE) + ' g INNER JOIN registro_producion_documental r ON r.ID_REGISTRO_PRODUCION_DOCUMENTAL=g.ID_INVENTARIO_DOCUMENTAL AND r.ID_DOCUMENTO_DOCUARCHI_ALMACEN=g.ID AND r.EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=g.ID_EXPEDIENTE AND r.NOMBRE_GABINETE=? INNER JOIN ra_cert_indice_expediente i ON i.registro_producion_documental_ID_REGISTRO_PRODUCION_DOCUMENTAL=r.ID_REGISTRO_PRODUCION_DOCUMENTAL WHERE g.ID=? AND g.ID_INVENTARIO_DOCUMENTAL=?', [cabinet.NOMBRE, result.DocumentoId, result.InventarioId]), 'DOCUMENT_RELATION_INVALID');
       const cabinetNameMatches=document.NOMBRE===fileName||(!visible&&(document.NOMBRE===null||document.NOMBRE===''));
-      check(String(document.ID_EXPEDIENTE) === identity.ExpedienteId && String(document.indexed_expedition) === identity.ExpedienteId && String(document.ID_USUARIO_GESTION) === ctx.UsuarioRef && String(document.inventory_user) === ctx.UsuarioRef && String(document.ID_EMPRESA_DOCUMENTO) === ctx.AmbitoRef && String(document.ID_TIPO_DOCUMENTO) === expected.tipologiaId && String(document.ID_CLASE_DOCUMENTO) === String(documentClass.id) && String(document.DBT) === String(extension.id) && cabinetNameMatches && document.SEGUNDO_NOMBRE_DOCUMENTO===listingName && document.segundo_nombre===fileName && document.inventory_format === '.PDF' && document.index_format === '.PDF', 'DOCUMENT_VALUES_INVALID');
+      const comparisons={expedition:String(document.ID_EXPEDIENTE)===identity.ExpedienteId,indexedExpedition:String(document.indexed_expedition)===identity.ExpedienteId,documentActor:String(document.ID_USUARIO_GESTION)===ctx.UsuarioRef,inventoryActor:String(document.inventory_user)===ctx.UsuarioRef,company:String(document.ID_EMPRESA_DOCUMENTO)===ctx.AmbitoRef,typology:String(document.ID_TIPO_DOCUMENTO)===expected.tipologiaId,documentClass:String(document.ID_CLASE_DOCUMENTO)===String(documentClass.id),cabinetFormat:String(document.DBT)===String(extension.id),cabinetName:cabinetNameMatches,listingName:document.SEGUNDO_NOMBRE_DOCUMENTO===listingName,indexName:document.segundo_nombre===fileName,inventoryFormat:document.inventory_format==='.PDF',indexFormat:document.index_format==='.PDF'};
+      options.onDocumentComparison?.(Object.freeze({...comparisons}));
+      check(Object.values(comparisons).every(Boolean), 'DOCUMENT_VALUES_INVALID');
       expected.indices.forEach((v,i) => check(same(document['value_' + i], v.valor, v.tipo), 'PHYSICAL_INDEX_INVALID'));
     return document;
   }
@@ -402,7 +426,7 @@ function createSelectControls(query, options = {}) {
     return {fingerprint: crypto.createHash('sha256').update(JSON.stringify({view,physical})).digest('hex'), roots: rootCount, documents: rootCount};
   }
   // Physical check by known IDs. Does not project a final operational state.
-  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName) {
+  async function verifyKnownDocument(view,rootId,result,expected,fileName,listingName,selectedOnly=false) {
     check(view?.lot&&id(String(rootId))&&id(result?.DocumentoId)&&id(result?.InventarioId)&&typeof fileName==='string'&&fileName.length>0&&!/[\\/\x00-\x1f]/.test(fileName),'CONTROL_SCOPE_INVALID');
     check(listingName===undefined||typeof listingName==='string'&&listingName.trim().length>0&&!/[\x00-\x1f]/.test(listingName),'CONTROL_SCOPE_INVALID');
     const config=json(view.lot.config_doc).Configuracion,ctx=json(view.lot.contexto_doc),root=one(view.roots.filter(r=>String(r.raiz_id)===String(rootId)),'ROOT_CORRELATION_INVALID'),identity=json(root.identidad_expediente_doc);
@@ -422,8 +446,9 @@ function createSelectControls(query, options = {}) {
       const listed=one(await rows('RA','SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_REGISTRO_PRODUCION_DOCUMENTAL=? AND ID_DOCUMENTO_DOCUARCHI_ALMACEN=? AND EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=? AND ID_EMPRESA_DOCUMENTO=? AND ID_USUARIO_GESTION=? LIMIT 2',[result.InventarioId,result.DocumentoId,identity.ExpedienteId,ctx.AmbitoRef,ctx.UsuarioRef]),'LISTING_RELATION_INVALID');
       check(listed.SEGUNDO_NOMBRE_DOCUMENTO===listingName,'LISTING_NAME_INVALID');
     }
-    for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
-    return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),documents:1,knownIdsVerified:true};
+    if(!selectedOnly)for(const [origin,sql]of [['DA','SELECT COUNT(*) AS total FROM '+identifier(cabinet.NOMBRE)+' WHERE ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM registro_producion_documental WHERE EXPEDIENTE_ARCHIVO_ID_EXPEDIENTE=?'],['RA','SELECT COUNT(*) AS total FROM ra_cert_indice_expediente WHERE expediente_archivo_ID_EXPEDIENTE=?']])check(String(one(await rows(origin,sql,[identity.ExpedienteId]),'DOCUMENT_CONTROL_INVALID').total)==='1','DOCUMENT_UNIQUENESS_INVALID');
+    const stableExp=Object.fromEntries(Object.entries(exp).filter(([key])=>!['ORDEN_INDICE','ULTIMA_PAGINA_INDICE'].includes(key.toUpperCase())));
+    return{fingerprint:crypto.createHash('sha256').update(JSON.stringify({exp,document})).digest('hex'),selectedDocumentFingerprint:crypto.createHash('sha256').update(JSON.stringify({exp:stableExp,document})).digest('hex'),documents:1,knownIdsVerified:true};
   }
   async function assertNoDocuments(view) {
     const config = json(view.lot.config_doc).Configuracion;
@@ -453,7 +478,8 @@ function createSelectControls(query, options = {}) {
     const indicesVinculos=await rows('RA',"SELECT v.intento_id,v.version,v.datos_doc,HEX(v.huella) AS huella FROM ra_integracion_intento_indice v INNER JOIN ra_integracion_intento i ON i.intento_id=v.intento_id AND i.archivo_id=v.archivo_id WHERE i.lote_id=? AND v.archivo_id=? ORDER BY v.intento_id",[loteId,archivoId]);
     return {...original,indicesCorrecciones,indicesVinculos};
   }
-  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument};
+  const verifySelectedDocument=(view,rootId,result,expected,fileName,listingName)=>verifyKnownDocument(view,rootId,result,expected,fileName,listingName,true);
+  return {snapshot, snapshotNombre, snapshotIndices, verify, assertNoDocuments, verifyKnownDocument, verifySelectedDocument};
 }
 
 // Recuperacion explicita de un lote existente. Nunca prepara/confirma/recibe/crea.
@@ -620,9 +646,11 @@ async function runRec(driver, controls, profile, bytes, onReference = () => {}) 
 }
 // Bounded DOC-120 provisioning only. Uses the same official preparation,
 // receipt, creation and value-materialization driver; never calls ALMACENAR.
-async function prepareFileReservationFixture(driver,profile,bytes,runId,reference,verifyPlan){
+async function prepareFileReservationFixture(driver,profile,bytes,runId,reference,verifyPlan,scenario='TWO_FILES'){
+  check(['TWO_FILES','RECOVERY_THREE_FILE_E2E'].includes(scenario),'FILE_FIXTURE_SCENARIO_INVALID');
   check(/^[a-f0-9]{32}$/.test(runId)&&profile.nivelRef==='7'&&profile.versionId==='38'&&bytes.length===677&&typeof verifyPlan==='function','FILE_FIXTURE_SCOPE_INVALID');
   const rootName='DOC120-'+runId+'-RES',names=[FILE_NAME,'DOC111 Ordenes 0008.pdf'];
+  if(scenario==='RECOVERY_THREE_FILE_E2E')names.push('DOC111 Ordenes 0009.pdf');
   await driver.refreshToken();
   const opened=await driver.request('AbrirImportacion',{nivelRef:profile.nivelRef});check(opened.nivelRef==='7','DESTINATION_CHANGED');
   const plan=await driver.request('PrepararPlan',{nivelRef:'7',versionId:'38',raices:[{seleccionId:'s1',idCliente:'r1',nombre:rootName}],archivos:names.map((nombre,i)=>({idCliente:'a'+(i+1),raizIdCliente:'r1',nombre,rutaRelativa:rootName+'/'+nombre,bytes:'677',ultimaModificacionLocal:'0'}))});
@@ -632,9 +660,9 @@ async function prepareFileReservationFixture(driver,profile,bytes,runId,referenc
   const lot=await driver.request('ConfirmarPlan',{planId:plan.planId,revisionEsperada:plan.revision,planHashEsperado:plan.planHash,claveConfirmacion:crypto.randomBytes(16).toString('hex')});
   check(id(lot.loteId),'FILE_FIXTURE_LOT_INVALID');reference('lote',lot.loteId);
   const roots=await driver.pages(lot.loteId,'RAICES'),files=await driver.pages(lot.loteId,'ARCHIVOS');
-  check(roots.length===1&&files.length===2&&roots[0].idCliente==='r1','FILE_FIXTURE_INVENTORY_INVALID');reference('raiz',roots[0].recursoId);
+  check(roots.length===1&&files.length===names.length&&roots[0].idCliente==='r1','FILE_FIXTURE_INVENTORY_INVALID');reference('raiz',roots[0].recursoId);
   const ordered=names.map((name,i)=>one(files.filter(f=>f.idCliente==='a'+(i+1)),'FILE_CORRELATION_INVALID'));
-  for(let i=0;i<2;i++){reference('archivo',ordered[i].recursoId);await driver.receive(lot.loteId,ordered[i],bytes,names[i]);}
+  for(let i=0;i<names.length;i++){reference('archivo',ordered[i].recursoId);await driver.receive(lot.loteId,ordered[i],bytes,names[i]);}
   const freshRoot=one(await driver.pages(lot.loteId,'RAICES'),'ROOT_CORRELATION_INVALID');
   const created=await driver.request('AvanzarLote',{loteId:lot.loteId,recursoId:freshRoot.recursoId,fase:'CREAR_EXPEDIENTE',revisionEsperada:freshRoot.revision,claveOperacion:crypto.randomBytes(16).toString('hex')});
   check(created.estado==='CONFIRMADO'&&id(created.expedienteId)&&id(created.relacionNivelId),'CREATION_NOT_CONFIRMED');reference('expediente',created.expedienteId);reference('relacion',created.relacionNivelId);

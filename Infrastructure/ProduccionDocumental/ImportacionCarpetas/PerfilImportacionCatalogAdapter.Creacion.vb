@@ -20,13 +20,16 @@ Public Partial Class PerfilImportacionCatalogAdapter
 
     Public Function ResolverDatosCreacionExpediente(comando As ComandoCreacionExpedienteImportacion) As Dictionary(Of String, String)
         If comando Is Nothing Then Throw Invalida()
-        Dim contexto = comando.Contexto, c = comando.Snapshot.Configuracion
+        Return ResolverCatalogosCreacion(comando.Contexto, comando.Snapshot.Configuracion, comando.ResponsableRef, comando.CicloArchivoNombre)
+    End Function
+
+    Private Function ResolverCatalogosCreacion(contexto As ContextoImportacionCarpetas, c As ConfiguracionPerfilImportacion, responsableRef As String, cicloNombre As String) As Dictionary(Of String, String)
         Dim autoridad = ParaOperacion(contexto)
         If Not NivelNucleo(autoridad, c, contexto.NivelRef) Then Throw Denegado()
         AutorizarGabineteImportacion(contexto, c)
         Dim salida As New Dictionary(Of String, String)(StringComparer.Ordinal)
-        Dim ciclo = FilaCreacion(Leer(_ra, "SELECT Id_tipos_ciclo_archivo AS id,Nombre_Tipo_ciclo_archivo AS nombre FROM ra_de_tipos_ciclos_archivo WHERE Nombre_Tipo_ciclo_archivo=@nombre LIMIT 2", "@nombre", comando.CicloArchivoNombre), Nothing)
-        If Not String.Equals(ciclo("nombre"), comando.CicloArchivoNombre, StringComparison.Ordinal) Then Throw Denegado()
+        Dim ciclo = FilaCreacion(Leer(_ra, "SELECT Id_tipos_ciclo_archivo AS id,Nombre_Tipo_ciclo_archivo AS nombre FROM ra_de_tipos_ciclos_archivo WHERE Nombre_Tipo_ciclo_archivo=@nombre LIMIT 2", "@nombre", cicloNombre), Nothing)
+        If Not String.Equals(ciclo("nombre"), cicloNombre, StringComparison.Ordinal) Then Throw Denegado()
         salida.Add("CICLO_ARCHIVO_ID", ciclo("id")) : salida.Add("CICLO_ARCHIVO_NOMBRE", ciclo("nombre"))
         Dim org = Leer(_ra, "SELECT o.ID_ORGANIGRAMA AS id,o.NOMBRE_ORGANIGRAMA AS nombre FROM registro_organigrama o INNER JOIN ra_registro_instrumento_archivistico i ON i.registro_organigrama_ID_ORGANIGRAMA=o.ID_ORGANIGRAMA INNER JOIN areas_depart_radicacion a ON a.Registro_Organigrama_Id_Organigrama=o.ID_ORGANIGRAMA WHERE o.EMPRESA_GESTION_DOCUMENTAL_ID_EMPRESA=@empresa AND i.id_instrumento=@instrumento AND i.Estado_instrumento=1 AND a.Codigo_Area=@area AND a.Estado_Area=1 LIMIT 2", "@empresa", contexto.AmbitoRef, "@instrumento", c.InstrumentoRef, "@area", c.AreaRef)
         Dim idOrg = FilaCreacion(org, Nothing)("id")
@@ -61,9 +64,9 @@ Public Partial Class PerfilImportacionCatalogAdapter
         If String.IsNullOrEmpty(c.SubserieRef) Then salida.Add("SUBSERIE_NOMBRE", Nothing)
         'ResponsableRef ya es ID interno resuelto. No repetir la busqueda por
         'identificacion aunque la fuente original de la regla fuera CARPETA.
-        If comando.ResponsableRef IsNot Nothing Then
-            Dim datos = Leer(_ra, "SELECT id_Remit_Dest_Int AS id,Nombre_Remitente AS nombre,IDENTIFICACION AS identificacion FROM remit_dest_interno WHERE id_Remit_Dest_Int=@responsable AND Estado_Usuario=1 AND Empresa_Gestion_Documental_id_empresa=@empresa LIMIT 2", "@responsable", comando.ResponsableRef, "@empresa", contexto.AmbitoRef)
-            Dim fila = FilaCreacion(datos, comando.ResponsableRef)
+        If responsableRef IsNot Nothing Then
+            Dim datos = Leer(_ra, "SELECT id_Remit_Dest_Int AS id,Nombre_Remitente AS nombre,IDENTIFICACION AS identificacion FROM remit_dest_interno WHERE id_Remit_Dest_Int=@responsable AND Estado_Usuario=1 AND Empresa_Gestion_Documental_id_empresa=@empresa LIMIT 2", "@responsable", responsableRef, "@empresa", contexto.AmbitoRef)
+            Dim fila = FilaCreacion(datos, responsableRef)
             If Not datos.Columns.Contains("identificacion") Then Throw CatalogoCreacionNoDisponible()
             If datos.Rows(0).IsNull("identificacion") Then Throw Denegado()
             Dim identificacion = Convert.ToString(datos.Rows(0)("identificacion"), CultureInfo.InvariantCulture)

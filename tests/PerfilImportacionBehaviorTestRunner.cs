@@ -1,6 +1,51 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc133-text-matrix-guards"){
+            try{ImportacionCarpetasBehaviorTests.RunDoc133TextMatrixGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_TEXT_GUARDS_FAILED");return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-stdin")return ImportacionCarpetasBehaviorTests.RunFinalEvidenceDecoder();
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-fixture"){
+            Console.OutputEncoding=new System.Text.UTF8Encoding(false);Console.WriteLine(ImportacionCarpetasBehaviorTests.FinalEvidenceFixtureJson());return 0;
+        }
+        if(args.Length==1&&args[0]=="--doc133-final-evidence-tests"){
+            try{ImportacionCarpetasBehaviorTests.RunFinalEvidenceCodecCases();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-restoration-integration-guards"){
+            try{ImportacionCarpetasBehaviorTests.RunRestorationIntegrationGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_REPAIR_GUARDS_FAILED");return 1;}
+        }
+        if(args.Length>1&&args[0]=="--doc133-lot-closure-readers"){
+            try{ImportacionCarpetasBehaviorTests.RunCierreLoteReaders(System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Skip(args,1)));return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-lot-closure-only"){
+            try{ImportacionCarpetasBehaviorTests.RunCierreLote();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length>0&&args[0]=="--doc133-continuity-child")return ImportacionCarpetasBehaviorTests.RunContinuidadChild(args);
+        if(args.Length==1&&args[0]=="--doc133-restoration-only"){
+            try{ImportacionCarpetasBehaviorTests.RunRestauracionDocumento();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-review-only"){
+            try{ImportacionCarpetasBehaviorTests.RunRevisionDocumento();ImportacionCarpetasBehaviorTests.RunCierreCanonico();ImportacionCarpetasBehaviorTests.RunContinuidadSegura();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length>0&&args[0]=="--doc133-readers")return ImportacionCarpetasBehaviorTests.RunReturnReaders(args);
+        if(args.Length>0&&args[0]=="--doc133-continuity-readers")return ImportacionCarpetasBehaviorTests.RunContinuityReturnReaders(args);
+        if(args.Length>0&&args[0]=="--doc133-restoration-readers")return ImportacionCarpetasBehaviorTests.RunRestorationReturnReaders(args);
+        if(args.Length==1&&args[0]=="--doc133-integration-guards"){
+            try{ImportacionCarpetasBehaviorTests.RunPreparedIntegrationGuards();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-causal-only"){
+            try{ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==3&&args[0]=="--doc133-reconciliation-binary"&&(args[2]=="STRICT"||args[2]=="LEGACY")){
+            try{ImportacionCarpetasBehaviorTests.RunReconciliationBinary(args[1],args[2]=="STRICT");return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length>0&&args[0]=="--doc133-prepared-child")return ImportacionCarpetasBehaviorTests.RunPreparadoChild(args);
+        if(args.Length==1&&args[0]=="--doc133-prepared-only"){
+            try{ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
+        if(args.Length==1&&args[0]=="--doc133-work-only"){
+            try{ImportacionCarpetasBehaviorTests.RunTrabajoPrivado();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
+        }
         if(args.Length==1&&args[0]=="--doc132-indices-only"){
             try{ImportacionCarpetasBehaviorTests.RunIndicesCorreccion();return 0;}catch(Exception error){Console.Error.WriteLine(error.ToString());return 1;}
         }
@@ -47,6 +92,13 @@ public static class PerfilImportacionBehaviorTestRunner {
             PoliticaFuentesProveedorBehaviorTests.Run();
             AdministracionProveedorBehaviorTests.Run();
             FuenteImportacionBehaviorTests.Run();
+            ImportacionCarpetasBehaviorTests.RunTrabajoPrivado();
+            ImportacionCarpetasBehaviorTests.RunRecuperacionPreparado();
+            ImportacionCarpetasBehaviorTests.RunCausasConsolidacion();
+            ImportacionCarpetasBehaviorTests.RunRevisionDocumento();
+            ImportacionCarpetasBehaviorTests.RunCierreCanonico();
+            ImportacionCarpetasBehaviorTests.RunContinuidadSegura();
+            // Los guards que resuelven el workspace usan --doc133-integration-guards.
             ImportacionCarpetasBehaviorTests.Run();
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             ImportacionCarpetasBehaviorTests.RunIndicesCorreccion();
@@ -62,6 +114,8 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunNombreListadoDiario();
             ImportacionCarpetasBehaviorTests.RunNombreListadoPipeline();
             Console.WriteLine("DOC-110 behavior tests: passed");
+            ImportacionCarpetasBehaviorTests.RunRestauracionDocumento();
+            ImportacionCarpetasBehaviorTests.RunCierreLote();
             return 0;
         } catch (Exception error) {
             Console.Error.WriteLine(error.Message);

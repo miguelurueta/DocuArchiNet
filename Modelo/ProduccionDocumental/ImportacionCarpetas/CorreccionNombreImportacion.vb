@@ -59,6 +59,9 @@ Public Class VistaCorreccionNombreImportacion
     Public Property EsquemaDisponible As Boolean
     Public Property HayEscritoresOIncertidumbre As Boolean
     Public Property HistorialSinInicio As Boolean
+    'Candidatura de lectura; la escritura mantiene exclusiones físicas actuales.
+    Public Property CapacidadIndependiente As Boolean
+    Public Property SeguridadIndependienteHash As String
 End Class
 
 Public Interface ICorreccionNombreImportacionRepository
@@ -91,6 +94,7 @@ Public NotInheritable Class CorreccionNombreImportacion
     Public Shared Function ClonarArchivo(archivo As ArchivoImportacionCarpetas) As ArchivoImportacionCarpetas
         If archivo Is Nothing Then Return Nothing
         Dim copia = PerfilImportacionJson.Leer(Of ArchivoImportacionCarpetas)(PerfilImportacionJson.Escribir(archivo))
+        copia.ProcedenciaVerificada = archivo.ProcedenciaVerificada
         If archivo.NombreAlmacenamiento IsNot Nothing Then copia.NombreAlmacenamiento = PerfilImportacionJson.Leer(Of NombreAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.NombreAlmacenamiento))
         If archivo.IndicesAlmacenamiento IsNot Nothing Then copia.IndicesAlmacenamiento = PerfilImportacionJson.Leer(Of IndicesAlmacenamientoImportacion)(PerfilImportacionJson.Escribir(archivo.IndicesAlmacenamiento))
         Return copia
@@ -174,8 +178,9 @@ Public NotInheritable Class CorreccionNombreImportacion
     Public Shared Function MotivoBloqueo(v As VistaCorreccionNombreImportacion) As String
         If v Is Nothing OrElse v.Lote Is Nothing OrElse v.Raiz Is Nothing OrElse v.Archivo Is Nothing Then Return "RECURSO_NO_DISPONIBLE"
         If Not v.EsquemaDisponible Then Return "ESQUEMA_NO_DISPONIBLE"
-        If Not {"EN_CURSO", "DETENIDO", "PARCIAL"}.Contains(v.Lote.Estado) OrElse Not {"EXPEDIENTE_CONFIRMADO", "PARCIAL"}.Contains(v.Raiz.Estado) OrElse v.Raiz.IdentidadExpediente Is Nothing Then Return "EXPEDIENTE_NO_DISPONIBLE"
-        If v.HayEscritoresOIncertidumbre OrElse v.Raiz.IntentoActivoId IsNot Nothing OrElse v.Archivo.IntentoActivoId IsNot Nothing Then Return "OPERACION_EN_CURSO"
+        Dim independiente = v.CapacidadIndependiente AndAlso v.Lote.ControlArchivos IsNot Nothing AndAlso v.Archivo.ProcedenciaVerificada AndAlso v.SeguridadIndependienteHash IsNot Nothing AndAlso Regex.IsMatch(v.SeguridadIndependienteHash, "\A[a-f0-9]{64}\z", RegexOptions.CultureInvariant)
+        If Not ({"EN_CURSO", "DETENIDO", "PARCIAL"}.Contains(v.Lote.Estado) OrElse independiente AndAlso v.Lote.Estado = "PENDIENTE_VERIFICACION") OrElse Not ({"EXPEDIENTE_CONFIRMADO", "PARCIAL"}.Contains(v.Raiz.Estado) OrElse independiente AndAlso v.Raiz.Estado = "INCIERTO") OrElse v.Raiz.IdentidadExpediente Is Nothing Then Return "EXPEDIENTE_NO_DISPONIBLE"
+        If (v.HayEscritoresOIncertidumbre AndAlso Not independiente) OrElse v.Raiz.IntentoActivoId IsNot Nothing OrElse v.Archivo.IntentoActivoId IsNot Nothing Then Return "OPERACION_EN_CURSO"
         If v.Archivo.EstadoRecepcion <> "RECIBIDO" OrElse v.Archivo.EstadoEfecto <> "NO_INICIADO" OrElse v.Archivo.Resultado IsNot Nothing OrElse Not v.HistorialSinInicio Then Return "CORRECCION_NO_PERMITIDA"
         If Not RevisionValida(v.Archivo.Revision) OrElse Not RevisionValida(v.Lote.Revision) OrElse v.Archivo.BytesRecibidos <> v.Archivo.BytesPrevistos OrElse String.IsNullOrEmpty(v.Archivo.StagingRef) OrElse String.IsNullOrEmpty(v.Archivo.ContenidoHash) Then Return "ORIGINAL_NO_COMPROBADO"
         Return Nothing

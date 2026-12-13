@@ -13,7 +13,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
     [return:MarshalAs(UnmanagedType.Bool)] static extern bool CreateHardLinkW(string link,string original,IntPtr security);
     static object StagingV2(object target,string name,params object[] args){
         try{return target.GetType().GetMethod(name,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance).Invoke(target,args);}
-        catch(TargetInvocationException e){throw e.InnerException;}
+        catch(TargetInvocationException e){System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();throw;}
     }
     static object OriginalV2(object value){
         try{return value.GetType().GetProperty("Original").GetValue(value,null);}

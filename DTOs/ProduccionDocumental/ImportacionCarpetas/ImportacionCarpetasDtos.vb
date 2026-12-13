@@ -136,6 +136,20 @@ Public Class RecuperacionDocumentoImportacionResultado
     Public Property inventarioId As String
 End Class
 
+'Elegibilidad indicativa. No transporta un claim, rutas ni pruebas internas.
+Public Class ConsultaRecuperacionDocumentoImportacionResultado
+    Public Property loteId As String
+    Public Property raizId As String
+    Public Property archivoId As String
+    Public Property intentoId As String
+    Public Property revisionLote As UInteger
+    Public Property revisionArchivo As UInteger
+    Public Property faseObservada As String
+    Public Property creacionConfirmada As Boolean
+    Public Property cierreDisponible As Boolean
+    Public Property motivo As String
+End Class
+
 'Proyeccion publica: no serializar resultados internos de los adaptadores.
 Public Class AvanceLoteImportacionResultado
     Public Property loteId As String

@@ -213,15 +213,20 @@ async function responseFor(page,operation,action,type){
 async function consult(page,lotId,resume=false){
   const r=await responseFor(page,'ConsultarRecursosLote',async()=>{
     const access=resume?'[data-doc111-resume]':'[data-doc111-query-open]';
-    if(await page.locator(access).count()){
+    const modern=page.locator('.doc111-shortcuts [data-doc111-action="abrir-consulta"]').filter({visible:true}).first();
+    if(!resume&&await modern.count())await modern.click();
+    else if(await page.locator(access).count()){
       if(!await page.locator(access).isVisible()&&await page.locator('#doc110-navigation-toggle').count())await page.locator('#doc110-navigation-toggle').click();
       await page.locator(access).click();
     }
-    if(!resume){await page.locator('[data-doc111-lote]').fill(lotId);await page.locator('[data-doc111-consultar]').click();}
+    if(!resume){
+      if(!await page.locator('[data-doc111-lote]:visible').count()){await modern.waitFor({state:'visible'});await modern.click();}
+      await page.locator('[data-doc111-lote]:visible').first().fill(lotId);await page.locator('[data-doc111-consultar]:visible').first().click();
+    }
   },'ARCHIVOS');
   check(r.status===200&&r.body?.ok&&r.body.datos?.loteId===lotId,'QUERY_FAILED');
   try{
-    await page.getByRole('button',{name:'Actualizar estado',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Actualizar estado',exact:true}).filter({visible:true}).first().waitFor();
     await page.waitForFunction(()=>{const b=document.querySelector('[data-doc111-action="consultar"]');return b&&!b.disabled;});
   }catch(error){if(error?.name==='TimeoutError')check(false,'RESULT_CONTROL_NOT_READY');throw error;}return r.body.datos;
 }

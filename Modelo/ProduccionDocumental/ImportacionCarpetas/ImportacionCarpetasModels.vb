@@ -204,6 +204,8 @@ Public Class VistaConsolidacionImportacion
     Public Property Raices As New List(Of RaizImportacionCarpetas)()
     Public Property Archivos As New List(Of ArchivoImportacionCarpetas)()
     Public Property Intentos As New List(Of IntentoImportacionCarpetas)()
+    Friend Property Antecedentes As New Dictionary(Of String, AntecedenteConsolidacionImportacion)(StringComparer.Ordinal)
+    Friend Property CierresSinInvocacionVerificados As New HashSet(Of String)(StringComparer.Ordinal)
 End Class
 Public Class EstadoRaizConsolidadaImportacion
     Public Property RaizId As String

@@ -58,7 +58,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Public Function CorregirIndices(contexto As ContextoImportacionCarpetas, esperada As VistaCorreccionIndicesImportacion, solicitud As CorregirIndicesArchivoSolicitud, propuesta As IndicesAlmacenamientoImportacion, camposNombre As List(Of String), reautorizar As Action) As CorreccionIndicesRegistroImportacion Implements ICorreccionIndicesImportacionRepository.CorregirIndices
         AutorizarOperacion(contexto) : CorreccionIndicesImportacion.ValidarSolicitud(solicitud)
         If esperada Is Nothing OrElse reautorizar Is Nothing Then Throw SolicitudInvalida()
-        Return Operar(Function(conexion, tx)
+        Return OperarConContinuidad(contexto, solicitud.loteId, Function(conexion, tx)
             Dim actual = CargarVistaCorreccionIndices(conexion, tx, contexto, solicitud.loteId, solicitud.archivoId, solicitud.claveOperacion)
             reautorizar()
             Dim instante = Ahora(), registro = PrepararCorreccionIndices(contexto, esperada, actual, solicitud, propuesta, camposNombre, instante)
@@ -79,7 +79,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
                 UnaFila(cmd.ExecuteNonQuery())
             End Using
             Return registro
-        End Function)
+        End Function, Function(conexion, tx) CargarVistaCorreccionIndices(conexion, tx, contexto, solicitud.loteId, solicitud.archivoId, solicitud.claveOperacion).ResultadoOperacion IsNot Nothing, True)
     End Function
 
     Friend Shared Function PrepararCorreccionIndices(contexto As ContextoImportacionCarpetas, esperada As VistaCorreccionIndicesImportacion, actual As VistaCorreccionIndicesImportacion, solicitud As CorregirIndicesArchivoSolicitud, propuesta As IndicesAlmacenamientoImportacion, camposNombre As List(Of String), instante As DateTime) As CorreccionIndicesRegistroImportacion

@@ -4,7 +4,7 @@
     else { root.ImportacionCarpetasApi = factory(root); }
 }(typeof window !== "undefined" ? window : this, function (env) {
     "use strict";
-    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "ConsultarCorreccionIndices", "CorregirIndicesArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion"];
+    var operations = ["AbrirImportacion", "ListarPerfilesImportacion", "PrepararPlan", "ConfirmarPlan", "ConsultarConfirmacionLote", "ConsultarLote", "ConsultarUltimoLote", "ConsultarRecursosLote", "ExportarPaginaLote", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "ConsultarCorreccionNombre", "CorregirNombreArchivo", "ConsultarCorreccionIndices", "CorregirIndicesArchivo", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ConsultarPreparacionPlan", "ValidarPartePreparacion", "SellarPreparacionPlan", "ConsultarRevisionPlan", "ConsultarRecursoLote", "ConsultarDiagnosticosImportacion", "RecuperarDocumentoV2", "ConsultarRecuperacionDocumentoV2"];
     var puntosDiagnostico={ENTRADA:'Recepción de la solicitud',COORDINACION_CREACION:'Preparación de la creación del expediente',COORDINACION_DOCUMENTO:'Preparación del guardado',ESCRITOR_CREACION:'Creación del expediente',VERIFICACION_CREACION:'Comprobación del expediente',CHECKPOINT_CREACION:'Registro del resultado del expediente',ESCRITOR_DOCUMENTO:'Guardado en el gabinete',VERIFICACION_DOCUMENTO:'Comprobación final del documento',CHECKPOINT_DOCUMENTO:'Registro del resultado del documento'};
     function fallo(code, status, uncertain) {
         var e = new Error(code); e.codigo = code; e.httpStatus = status || 0; e.resultadoIncierto = !!uncertain; return e;
@@ -136,6 +136,7 @@
     "TIPOLOGIA_INCOMPATIBLE": "No hay una única tipología documental válida para el archivo.",
     "ORIGINAL_NO_COMPROBADO": "El original recibido no coincide con la evidencia de recepción exigida.",
     "NOMBRE_ARCHIVO_INVALIDO": "El nombre del archivo no es compatible con el destino. Revise su nombre y extensión.",
+    "RUTA_TRABAJO_NO_ADMITIDA": "La ubicación temporal no admite la longitud del nombre documental. Solicite revisar la ubicación de trabajo de la aplicación.",
     "PDF_INVALIDO": "El contenido no cumple la validación del PDF admitido.",
     "PDF_FIRMA_INVALIDA": "El contenido recibido no tiene la cabecera PDF admitida.",
     "PDF_CIERRE_INVALIDO": "El contenido recibido no tiene un cierre PDF completo.",
@@ -154,6 +155,24 @@
     "LIMITE_EXCEDIDO": "La selección o el archivo supera un límite configurado para esta importación.",
     "RECEPCION_OCUPADA": "La recepción está ocupada por otro intento. Consulte el archivo antes de volver a enviarlo.",
     "CONFLICTO_REVISION": "La revisión o el estado consultado cambió. Actualice la misma referencia antes de continuar.",
+    "RETORNO_CREACION_NO_ACREDITADA": "La reparación no pudo acreditar la creación del expediente en el historial del intento.",
+    "RETORNO_CONTROL_NO_ACREDITADO": "La reparación no pudo acreditar el control por archivo y su procedencia. Actualizar la pantalla no genera esa evidencia.",
+    "RETORNO_ESTADO_NO_ADMITIDO": "El estado de la raíz o del lote no permite comprobar esta reparación, o la raíz conserva otro intento activo.",
+    "RETORNO_INTENTO_NO_ACREDITADO": "El estado, ejecutor o reclamación del intento no acredita un retorno incierto reparable.",
+    "RETORNO_RECEPCION_NO_ACREDITADA": "La recepción, sus bytes o los valores fijados no acreditan el archivo de este intento.",
+    "RETORNO_RESULTADO_NO_COINCIDE": "El resultado del archivo y la evidencia del intento no identifican el mismo documento incierto.",
+    "RETORNO_DIARIO_NO_ACREDITADO": "El diario no acredita una única secuencia V2 completa de reserva, inicio, autorización, retorno y resultado. Revisa ese historial antes de reparar.",
+    "RETORNO_DOCUMENTO_NO_COINCIDE": "El retorno registrado no confirma los mismos identificadores del documento y del inventario.",
+    "RETORNO_CONTEXTO_NO_COINCIDE": "La solicitud o el contexto del inicio histórico no coincide con el intento actual.",
+    "RETORNO_EXPEDIENTE_NO_COINCIDE": "El expediente o el gabinete del inicio histórico no coincide con las referencias del resultado.",
+    "RETORNO_ORIGINAL_NO_COINCIDE": "La recepción y la identidad del original no coinciden con el inicio histórico.",
+    "RETORNO_VALORES_NO_COINCIDEN": "Los valores documentales actuales no coinciden con los sellados al iniciar el intento. La reparación no puede sustituir esa historia.",
+    "RETORNO_REVISIONES_NO_COINCIDEN": "Las revisiones del inicio y la autorización no mantienen el orden requerido con el archivo actual.",
+    "RESTAURACION_INVENTARIO_NO_UNICO": "La reparación no encontró una única fila de inventario con todas las referencias y el propietario esperados.",
+    "RESTAURACION_GABINETE_NO_UNICO": "La reparación no encontró un único documento del gabinete con el inventario, expediente y propietario esperados.",
+    "RESTAURACION_INDICE_NO_UNICO": "La reparación no encontró una única incorporación del inventario en el expediente esperado.",
+    "RESTAURACION_RUTA_NO_UNICA": "No se encontró una única raíz de almacenamiento activa para el gabinete de este documento.",
+    "RESTAURACION_DIRECCION_NO_ACREDITADA": "Los datos físicos del gabinete no permiten construir la dirección nativa del PDF existente.",
     "ACCESO_DENEGADO": "No tiene autorización vigente para esta operación.",
     "SESION_REQUERIDA": "La sesión no está vigente. Inicie sesión y consulte la referencia conservada.",
     "SOLICITUD_NO_VERIFICADA": "El contexto de seguridad no pudo verificarse. Recargue la página.",
@@ -358,6 +377,97 @@
             ["System.ArgumentException","System.InvalidOperationException"].indexOf(raw.ExceptionType) !== -1 &&
             typeof raw.Message === "string" && raw.Message.length <= 4096 && /\bmaxJsonLength\b/i.test(raw.Message) && /(?:length|longitud)[\s\S]{0,512}(?:exceed|supera|exced)/i.test(raw.Message);
     }
+    function idRecuperacion(v) { return typeof v === "string" && /^[1-9][0-9]{0,9}$/.test(v) && Number(v) <= 4294967295; }
+    function revisionRecuperacion(v) { return Number.isInteger(v) && v > 0 && v <= 4294967295; }
+    function camposRecuperacion(v, names) { return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).sort().join("|") === names.slice().sort().join("|"); }
+    function solicitudRecuperacion(v) {
+        if (!camposRecuperacion(v,["loteId","intentoId","revisionLoteEsperada","revisionArchivoEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionLoteEsperada) || !revisionRecuperacion(v.revisionArchivoEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
+        return {loteId:v.loteId,intentoId:v.intentoId,revisionLoteEsperada:v.revisionLoteEsperada,revisionArchivoEsperada:v.revisionArchivoEsperada};
+    }
+    function solicitudRevisionDocumento(v) {
+        if (!camposRecuperacion(v,["loteId","intentoId","revisionEsperada"]) || !idRecuperacion(v.loteId) || !idRecuperacion(v.intentoId) || !revisionRecuperacion(v.revisionEsperada)) { throw fallo("SOLICITUD_INVALIDA",0,false); }
+        return {loteId:v.loteId,intentoId:v.intentoId,revisionEsperada:v.revisionEsperada};
+    }
+    function solicitudContinuidad(op,v){
+        var resultQuery=op==='ConsultarResultadoContinuidad',mutation=op==='ContinuarPendientesSeguros',fields=resultQuery?['loteId','claveOperacion']:['loteId','revisionEsperada','pagina','tamanoPagina'];
+        if(!resultQuery&&v&&Object.prototype.hasOwnProperty.call(v,'archivoId'))fields.push('archivoId');
+        if(mutation)fields=fields.concat(['observacion','claveOperacion']);
+        if(!camposRecuperacion(v,fields)||!idRecuperacion(v.loteId)||(resultQuery||mutation)&&!(/^[a-f0-9]{32}$/.test(v.claveOperacion||''))){throw fallo('SOLICITUD_INVALIDA');}
+        if(resultQuery)return {loteId:v.loteId,claveOperacion:v.claveOperacion};
+        if(!revisionRecuperacion(v.revisionEsperada)||v.revisionEsperada>=4294967294||!Number.isInteger(v.pagina)||v.pagina<1||!Number.isInteger(v.tamanoPagina)||v.tamanoPagina<1||v.tamanoPagina>25||(v.pagina-1)*v.tamanoPagina>4294967295||v.archivoId!=null&&(!idRecuperacion(v.archivoId)||v.pagina!==1)||mutation&&(typeof v.observacion!=='string'||!v.observacion||v.observacion.length>8192)){throw fallo('SOLICITUD_INVALIDA');}
+        var copy={loteId:v.loteId,revisionEsperada:v.revisionEsperada,pagina:v.pagina,tamanoPagina:v.tamanoPagina,archivoId:v.archivoId==null?null:v.archivoId};if(mutation){copy.observacion=v.observacion;copy.claveOperacion=v.claveOperacion;}return copy;
+    }
+    function solicitudCierreLote(op,r){
+        var fields=op==='VerificarCerrarLote'?['loteId','revisionEsperada','claveOperacion']:['loteId','claveOperacion'];
+        if(!camposRecuperacion(r,fields)||!idRecuperacion(r.loteId)||!/^[a-f0-9]{32}$/.test(r.claveOperacion||'')||op==='VerificarCerrarLote'&&(!revisionRecuperacion(r.revisionEsperada)||r.revisionEsperada>=4294967294)){throw fallo('SOLICITUD_INVALIDA');}
+        return Object.assign({},r);
+    }
+    function respuestaCierreLote(op,d,r){
+        var history=op==='ConsultarResultadoCierreLote',invalid=function(){return fallo('RESPUESTA_INVALIDA',200,!history);};
+        if(history&&d===null){return null;}
+        if(!camposRecuperacion(d,['loteId','claveOperacion','revisionLote','estado','cerrado','repeticion','archivosVerificados','totalArchivos','codigo','raizId','archivoId'])||d.loteId!==r.loteId||d.claveOperacion!==r.claveOperacion||!revisionRecuperacion(d.revisionLote)||typeof d.cerrado!=='boolean'||typeof d.repeticion!=='boolean'||typeof d.codigo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.codigo)||typeof d.estado!=='string'||!/^[A-Z_]{1,40}$/.test(d.estado)||!Number.isInteger(d.totalArchivos)||d.totalArchivos<1||!Number.isInteger(d.archivosVerificados)||d.archivosVerificados<0||d.archivosVerificados>d.totalArchivos||d.raizId!==null&&!idRecuperacion(d.raizId)||d.archivoId!==null&&!idRecuperacion(d.archivoId)){throw invalid();}
+        if(d.cerrado){if(d.estado!=='COMPLETADO'||d.codigo!=='LOTE_CERRADO_VERIFICADO'||d.archivosVerificados!==d.totalArchivos||d.raizId!==null||d.archivoId!==null||history&&!d.repeticion||!history&&d.revisionLote!==r.revisionEsperada+1){throw invalid();}}
+        else if(history||d.repeticion||d.estado==='COMPLETADO'||d.revisionLote!==r.revisionEsperada){throw invalid();}
+        return d;
+    }
+    function solicitudRestauracion(op,r){
+        var history=op==='ConsultarResultadoRestauracion',mutation=op==='RestaurarMetadatosDocumento',fields=history?['loteId','claveOperacion']:['loteId','intentoId','revisionEsperada'];
+        if(mutation)fields=fields.concat(['claveOperacion','observacion']);
+        if(!camposRecuperacion(r,fields)||!idRecuperacion(r.loteId)||!history&&(!idRecuperacion(r.intentoId)||!revisionRecuperacion(r.revisionEsperada)||r.revisionEsperada>=4294967294)||(history||mutation)&&!/^[a-f0-9]{32}$/.test(r.claveOperacion||'')||mutation&&(typeof r.observacion!=='string'||!r.observacion||r.observacion.length>8192)){throw fallo('SOLICITUD_INVALIDA');}
+        return JSON.parse(JSON.stringify(r));
+    }
+    function respuestaRestauracion(op,d,r){
+        var query=op==='ConsultarRestauracionDocumento',history=op==='ConsultarResultadoRestauracion',invalid=function(){return fallo('RESPUESTA_INVALIDA',200,!query&&!history);};
+        if(history&&d===null)return null;
+        if(query){
+            if(!camposRecuperacion(d,['loteId','raizId','archivoId','intentoId','documentoId','inventarioId','revisionLote','revisionArchivo','puedeRestaurar','motivo','diferencias','observacion','caducaUtc'])||d.loteId!==r.loteId||d.intentoId!==r.intentoId||d.revisionLote!==r.revisionEsperada||!['raizId','archivoId','documentoId','inventarioId'].every(function(k){return idRecuperacion(d[k]);})||!revisionRecuperacion(d.revisionArchivo)||typeof d.puedeRestaurar!=='boolean'||d.puedeRestaurar!==(d.motivo===null)||d.motivo!==null&&(typeof d.motivo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.motivo))||!Array.isArray(d.diferencias)||d.diferencias.length>256){throw invalid();}
+            var seen=new Set();d.diferencias.forEach(function(c){if(!camposRecuperacion(c,['clave','campo','actual','esperado'])||typeof c.clave!=='string'||!/^[a-z][a-z0-9_]{0,79}$/.test(c.clave)||seen.has(c.clave)||typeof c.campo!=='string'||!/^[A-Z][A-Z0-9_]*:[A-Z0-9_]{1,64}$/.test(c.campo)||[c.actual,c.esperado].some(function(v){return v!==null&&(typeof v!=='string'||v.length>4096);}))throw invalid();seen.add(c.clave);});
+            if(d.puedeRestaurar){if(d.diferencias.length<1||d.diferencias.length>3||d.diferencias.some(function(c){return ['nombre','nombre_indice','segundo_nombre'].indexOf(c.clave)===-1||c.actual===c.esperado||typeof c.esperado!=='string'||!c.esperado;})||typeof d.observacion!=='string'||!d.observacion||d.observacion.length>8192||typeof d.caducaUtc!=='string'||!Number.isFinite(Date.parse(d.caducaUtc)))throw invalid();}
+            else if(d.observacion!==null||d.caducaUtc!==null)throw invalid();
+        }else if(!camposRecuperacion(d,['loteId','archivoId','intentoId','documentoId','inventarioId','revisionLote','revisionArchivo','claveOperacion','repeticion','verificado'])||d.loteId!==r.loteId||d.claveOperacion!==r.claveOperacion||!['archivoId','intentoId','documentoId','inventarioId'].every(function(k){return idRecuperacion(d[k]);})||!revisionRecuperacion(d.revisionLote)||!revisionRecuperacion(d.revisionArchivo)||typeof d.repeticion!=='boolean'||d.verificado!==true||history&&!d.repeticion||!history&&(d.intentoId!==r.intentoId||d.revisionLote<=r.revisionEsperada)){throw invalid();}
+        return JSON.parse(JSON.stringify(d));
+    }
+    function respuestaContinuidad(op,d,r){
+        var query=op==='ConsultarContinuidadSegura',history=op==='ConsultarResultadoContinuidad',invalid=function(){return fallo('RESPUESTA_INVALIDA',200,!query&&!history);};
+        if(history&&d===null)return null;
+        if(query){
+            if(!d||['RECIBIENDO','LISTO','EN_CURSO','DETENIDO','PARCIAL','PENDIENTE_VERIFICACION','COMPLETADO','FALLIDO'].indexOf(d.estado)===-1||typeof d.caducaUtc!=='string'||d.puedeContinuar!==(d.motivo===null)){throw invalid();}
+            if(!camposRecuperacion(d,['loteId','revisionLote','estado','detencionSolicitada','pagina','tamanoPagina','hayMas','puedeContinuar','motivo','excluidos','recursos','observacion','caducaUtc'])||d.loteId!==r.loteId||d.revisionLote!==r.revisionEsperada||d.pagina!==r.pagina||d.tamanoPagina!==r.tamanoPagina||typeof d.detencionSolicitada!=='boolean'||typeof d.hayMas!=='boolean'||typeof d.puedeContinuar!=='boolean'||typeof d.estado!=='string'||d.motivo!==null&&(typeof d.motivo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.motivo))||!Array.isArray(d.excluidos)||d.excluidos.length>32||d.excluidos.some(function(id){return !idRecuperacion(id);})||new Set(d.excluidos).size!==d.excluidos.length||!Array.isArray(d.recursos)||d.recursos.length>r.tamanoPagina||typeof d.observacion!=='string'||!d.observacion||d.observacion.length>8192||!Number.isFinite(Date.parse(d.caducaUtc))){throw invalid();}
+            var seen=new Set();d.recursos.forEach(function(item){if(!camposRecuperacion(item,['archivoId','raizId','revisionArchivo','revisionRaiz','elegible','motivo'])||!idRecuperacion(item.archivoId)||!idRecuperacion(item.raizId)||!revisionRecuperacion(item.revisionArchivo)||!revisionRecuperacion(item.revisionRaiz)||typeof item.elegible!=='boolean'||item.elegible!==(item.motivo===null)||!item.elegible&&(typeof item.motivo!=='string'||!/^[A-Z][A-Z0-9_]{0,79}$/.test(item.motivo))||seen.has(item.archivoId)||r.archivoId!==null&&item.archivoId!==r.archivoId||item.elegible&&d.excluidos.indexOf(item.archivoId)!==-1){throw invalid();}seen.add(item.archivoId);});
+            if(d.puedeContinuar&&(!d.detencionSolicitada||d.motivo!==null||['EN_CURSO','PARCIAL','PENDIENTE_VERIFICACION'].indexOf(d.estado)===-1||!d.recursos.some(function(x){return x.elegible;}))){throw invalid();}
+        }else{
+            if(!camposRecuperacion(d,['loteId','claveOperacion','revisionLote','estado','detencionSolicitada','repeticion'])||d.loteId!==r.loteId||d.claveOperacion!==r.claveOperacion||!revisionRecuperacion(d.revisionLote)||['EN_CURSO','PARCIAL','PENDIENTE_VERIFICACION'].indexOf(d.estado)===-1||d.detencionSolicitada!==false||typeof d.repeticion!=='boolean'||history&&!d.repeticion||!history&&d.revisionLote!==r.revisionEsperada+1){throw invalid();}
+        }
+        return JSON.parse(JSON.stringify(d));
+    }
+    function respuestaRevisionDocumento(d,r) {
+        var invalid=function(){return fallo("RESPUESTA_INVALIDA",200,false);};
+        var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionRaiz","revisionArchivo","completa","coincide","codigo","capacidadMetadatos","motivoCapacidad","diferencias","observacion","caducaUtc"];
+        if(!camposRecuperacion(d,fields)||d.loteId!==r.loteId||d.intentoId!==r.intentoId||!idRecuperacion(d.raizId)||!idRecuperacion(d.archivoId)||d.revisionLote!==r.revisionEsperada||!revisionRecuperacion(d.revisionRaiz)||!revisionRecuperacion(d.revisionArchivo)||typeof d.completa!=="boolean"||typeof d.coincide!=="boolean"||typeof d.capacidadMetadatos!=="boolean"||typeof d.codigo!=="string"||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.codigo)||typeof d.motivoCapacidad!=="string"||!/^[A-Z][A-Z0-9_]{0,79}$/.test(d.motivoCapacidad)||!Array.isArray(d.diferencias)||d.diferencias.length>256||typeof d.observacion!=="string"||d.observacion.length<1||d.observacion.length>8192||typeof d.caducaUtc!=="string"||!Number.isFinite(Date.parse(d.caducaUtc))){throw invalid();}
+        if(!d.completa&&(d.coincide||d.capacidadMetadatos||d.diferencias.length)||d.coincide&&d.diferencias.length||d.completa&&!d.coincide&&!d.diferencias.length){throw invalid();}
+        var seen=Object.create(null);
+        d.diferencias.forEach(function(c){
+            if(!camposRecuperacion(c,["clave","campo","actual","esperado"])||typeof c.clave!=="string"||!/^[a-z][a-z0-9_]{0,79}$/.test(c.clave)||seen[c.clave]||typeof c.campo!=="string"||!/^[A-Z][A-Z0-9_]*:[A-Z0-9_]{1,64}$/.test(c.campo)||[c.actual,c.esperado].some(function(v){return v!==null&&(typeof v!=="string"||v.length>4096);})){throw invalid();}
+            seen[c.clave]=true;
+        });
+        return JSON.parse(JSON.stringify(d));
+    }
+    function respuestaRecuperacion(op, d, r) {
+        var consulta=op==="ConsultarRecuperacionDocumentoV2", invalid=function(){return fallo("RESPUESTA_INVALIDA",200,!consulta);};
+        if (!d || d.loteId!==r.loteId || d.intentoId!==r.intentoId) {throw invalid();}
+        if (consulta) {
+            var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionArchivo","faseObservada","creacionConfirmada","cierreDisponible","motivo"], motives=["PREPARADO_CANDIDATO","INTENTO_CERRADO","EVIDENCIA_INSUFICIENTE","INVOCACION_AUTORIZADA_SIN_RETORNO","OPERACION_ACTIVA","REVISION_DESACTUALIZADA","CAPACIDAD_NO_DISPONIBLE"];
+            if(!camposRecuperacion(d,fields)||!idRecuperacion(d.raizId)||!idRecuperacion(d.archivoId)||!revisionRecuperacion(d.revisionLote)||!revisionRecuperacion(d.revisionArchivo)||typeof d.creacionConfirmada!=="boolean"||typeof d.cierreDisponible!=="boolean"||motives.indexOf(d.motivo)===-1||["PREPARADO","AUTORIZADO","RETORNO_OBSERVADO","RESULTADO","DESCONOCIDA"].indexOf(d.faseObservada)===-1){throw invalid();}
+            if(d.cierreDisponible && (d.faseObservada!=="PREPARADO"||!d.creacionConfirmada||d.motivo!=="PREPARADO_CANDIDATO"||d.revisionLote!==r.revisionLoteEsperada||d.revisionArchivo!==r.revisionArchivoEsperada)){throw invalid();}
+            if(!d.cierreDisponible&&d.motivo==="PREPARADO_CANDIDATO"||d.motivo==="INTENTO_CERRADO"&&d.faseObservada!=="RESULTADO"||d.motivo==="INVOCACION_AUTORIZADA_SIN_RETORNO"&&d.faseObservada!=="AUTORIZADO"){throw invalid();}
+            if(d.revisionLote<r.revisionLoteEsperada||d.revisionArchivo<r.revisionArchivoEsperada){throw invalid();}
+        } else {
+            var resultFields=["loteId","intentoId","fase","estado","codigo","resuelta","repeticion","cierreSinInvocacion","documentoConfirmado","expedienteId","relacionNivelId","gabineteId","documentoId","inventarioId"], positive=d.estado==="CONFIRMADO"&&d.codigo==="DOCUMENTO_CONFIRMADO", negative=d.estado==="RECHAZADO"&&d.codigo==="EJECUCION_CERRADA_SIN_INVOCACION";
+            if(!camposRecuperacion(d,resultFields)||d.fase!=="ALMACENAR"||d.resuelta!==true||typeof d.repeticion!=="boolean"||!idRecuperacion(d.expedienteId)||!idRecuperacion(d.relacionNivelId)||!idRecuperacion(d.gabineteId)||!positive&&!negative||d.documentoConfirmado!==positive||d.cierreSinInvocacion!==negative){throw invalid();}
+            if(positive? !idRecuperacion(d.documentoId)||!idRecuperacion(d.inventarioId): d.documentoId!==null||d.inventarioId!==null){throw invalid();}
+        }
+        return JSON.parse(JSON.stringify(d));
+    }
     function crear(options) {
         var ultimaPersistencia = null;
         if (!options || !ruta(options.url) || !ruta(options.uploadUrl) || typeof options.token !== "string" || !options.token) { throw fallo("CONTEXTO_INVALIDO"); }
@@ -379,7 +489,7 @@
                     xhr.open("POST", url, true);
                     // Recepcion y guardado esperan el acuse real del servidor.
                     // El cierre puede cancelar la espera, nunca revierte el efecto.
-                    xhr.timeout = multipart || operation === 'AvanzarLote' && phase === 'ALMACENAR' ? 0 : options.timeout || 30000;
+                    xhr.timeout = operation==='VerificarCerrarLote'?390000:multipart || operation === 'AvanzarLote' && phase === 'ALMACENAR' ? 0 : options.timeout || 30000;
                     xhr.setRequestHeader("X-Importacion-Carpetas-CSRF", token);
                     if (!multipart) { xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8"); }
                     xhr.onload = function () {
@@ -404,6 +514,7 @@
                             }
                             finish(error); return;
                         }
+                        if(operation==="RecuperarDocumentoV2"&&(!response.datos||response.codigo!==response.datos.codigo)){finish(fallo("RESPUESTA_INVALIDA",xhr.status,true));return;}
                         finish(null, response.datos);
                     };
                     xhr.onerror = function () { finish(fallo("ERROR_RED", xhr.status, mutation)); };
@@ -421,7 +532,17 @@
             promise.cancelar = function () { if (cancel) { cancel(); } }; return promise;
         }
         function invocar(operation, request) {
-            if (operations.indexOf(operation) === -1 || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
+            var recuperacion=["RecuperarDocumentoV2","ConsultarRecuperacionDocumentoV2"].indexOf(operation)!==-1;
+            if(recuperacion){try{request=solicitudRecuperacion(request);}catch(e){return Promise.reject(e);}}
+            var revisionDocumento=operation==="ConsultarRevisionDocumento";
+            var cierreLote=['VerificarCerrarLote','ConsultarResultadoCierreLote'].indexOf(operation)!==-1;
+            if(cierreLote){try{request=solicitudCierreLote(operation,request);}catch(e){return Promise.reject(e);}}
+            var continuidad=['ConsultarContinuidadSegura','ContinuarPendientesSeguros','ConsultarResultadoContinuidad'].indexOf(operation)!==-1;
+            var restauracion=['ConsultarRestauracionDocumento','RestaurarMetadatosDocumento','ConsultarResultadoRestauracion'].indexOf(operation)!==-1;
+            if(restauracion){try{request=solicitudRestauracion(operation,request);}catch(e){return Promise.reject(e);}}
+            if(continuidad){try{request=solicitudContinuidad(operation,request);}catch(e){return Promise.reject(e);}}
+            if(revisionDocumento){try{request=solicitudRevisionDocumento(request);}catch(e){return Promise.reject(e);}}
+            if (operations.indexOf(operation) === -1 && !revisionDocumento && !continuidad && !restauracion && !cierreLote || !request || typeof request !== "object" || Array.isArray(request)) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             var body;
             try { body = JSON.stringify({solicitud:request}); } catch (_) { return Promise.reject(fallo("SOLICITUD_INVALIDA")); }
             function contextoError(error) {
@@ -436,8 +557,8 @@
                 var oversized=fallo("REVISION_TAMANO_EXCEDIDO",0,false);oversized.solicitudNoEnviada=true;oversized.caracteresSolicitud=body.length;oversized.limiteCaracteres=limit;
                 return Promise.reject(contextoError(oversized));
             }
-            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, ["CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
-            var result = transport.catch(function (error) { throw contextoError(error); });
+            var transport = send(options.url.replace(/\/$/, "") + "/" + operation, body, false, operation==='VerificarCerrarLote'||operation==='RestaurarMetadatosDocumento'||operation==='ContinuarPendientesSeguros'||["RecuperarDocumentoV2", "CorregirIndicesArchivo", "CorregirNombreArchivo", "ConfirmarPlan", "PrepararPlan", "AvanzarLote", "SolicitarDetencion", "ReanudarLote", "ReconciliarRecurso", "CerrarReservaSinInicio", "IniciarPreparacionPlan", "RegistrarPartePreparacion", "ValidarPartePreparacion", "SellarPreparacionPlan"].indexOf(operation) !== -1,null,operation,request.fase);
+            var result = transport.then(function(data){return cierreLote?respuestaCierreLote(operation,data,request):restauracion?respuestaRestauracion(operation,data,request):recuperacion?respuestaRecuperacion(operation,data,request):revisionDocumento?respuestaRevisionDocumento(data,request):continuidad?respuestaContinuidad(operation,data,request):data;}).catch(function (error) { throw contextoError(error); });
             result.cancelar = transport.cancelar; return result;
         }
         function recibir(request, file, progress) {

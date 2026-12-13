@@ -54,12 +54,13 @@ Public Partial Class MySqlImportacionCarpetasRepository
         'Una repeticion solo devuelve el cierre persistido. No toca una reserva posterior.
         If i.Estado = "RECHAZADO" AndAlso i.FinUtc IsNot Nothing AndAlso i.Resultado IsNot Nothing AndAlso i.Resultado.Estado = "RECHAZADO" AndAlso i.Resultado.Codigo = "RESERVA_CERRADA_SIN_INICIO" AndAlso i.Resultado.DocumentoId Is Nothing AndAlso i.Resultado.InventarioId Is Nothing AndAlso cerradas = 1 Then Return i.Resultado
         If cerradas <> 0 OrElse PlanSegmentadoImportacionJson.DocumentoReconciliacion(esperada) <> PlanSegmentadoImportacionJson.DocumentoReconciliacion(actual) OrElse i.Estado <> "RESERVADO" OrElse i.Resultado IsNot Nothing OrElse i.FinUtc IsNot Nothing OrElse i.EsNuevaReserva Then Throw ConflictoOperacion()
-        If l.Estado <> "EN_CURSO" OrElse l.Revision >= UInteger.MaxValue - 1UI OrElse r.Estado <> "EXPEDIENTE_CONFIRMADO" OrElse r.IntentoActivoId IsNot Nothing OrElse r.IdentidadExpediente Is Nothing OrElse a.EstadoRecepcion <> "RECIBIDO" OrElse a.EstadoEfecto <> "EN_CURSO" OrElse a.IntentoActivoId <> i.IntentoId OrElse a.Resultado IsNot Nothing OrElse Not a.ValoresEfectivosFijados OrElse a.Revision >= UInteger.MaxValue - 1UI Then Throw ConflictoOperacion()
+        Dim independiente = l.ControlArchivos IsNot Nothing AndAlso a.ProcedenciaVerificada
+        If Not ContinuidadSeguraImportacion.EstadoDocumentalActivo(l) OrElse (l.Estado <> "EN_CURSO" AndAlso Not independiente) OrElse l.Revision >= UInteger.MaxValue - 1UI OrElse Not (r.Estado = "EXPEDIENTE_CONFIRMADO" OrElse independiente AndAlso {"PARCIAL", "INCIERTO"}.Contains(r.Estado)) OrElse r.IntentoActivoId IsNot Nothing OrElse r.IdentidadExpediente Is Nothing OrElse a.EstadoRecepcion <> "RECIBIDO" OrElse a.EstadoEfecto <> "EN_CURSO" OrElse a.IntentoActivoId <> i.IntentoId OrElse a.Resultado IsNot Nothing OrElse Not a.ValoresEfectivosFijados OrElse a.Revision >= UInteger.MaxValue - 1UI Then Throw ConflictoOperacion()
         Dim resultado As New ResultadoEfectoImportacion With {.Estado = "RECHAZADO", .Codigo = "RESERVA_CERRADA_SIN_INICIO", .Mensaje = "Reserva cerrada antes del checkpoint de inicio; no acredita un documento.", .Expediente = r.IdentidadExpediente, .OrigenGabinete = l.Snapshot.Configuracion.OrigenGabinete, .GabineteId = l.Snapshot.Configuracion.GabineteId.Value.ToString(Globalization.CultureInfo.InvariantCulture), .ValoresEfectivos = a.ValoresEfectivos}
         'Excepcion acotada previa al inicio, no una transicion general de efectos inciertos.
         UnaFila(ejecutar("UPDATE ra_integracion_intento SET estado='RECHAZADO',evidencia_doc=@evidencia,fin_utc=@ahora,ultimo_contacto_utc=@ahora WHERE intento_id=@intento AND lote_id=@lote AND raiz_id=@raiz AND archivo_id=@archivo AND fase='ALMACENAR' AND estado='RESERVADO' AND evidencia_doc IS NULL AND fin_utc IS NULL AND token_reclamacion=@token AND solicitud_hash=@hash", New Object() {"@evidencia", PerfilImportacionJson.Escribir(resultado), "@ahora", instante, "@intento", IdOperacion(i.IntentoId), "@lote", IdOperacion(l.LoteId), "@raiz", IdOperacion(r.RaizId), "@archivo", IdOperacion(a.ArchivoId), "@token", i.TokenReclamacion, "@hash", BytesHuella(i.SolicitudHash)}))
         UnaFila(ejecutar("UPDATE ra_integracion_archivo SET estado_efecto='NO_INICIADO',intento_activo_id=NULL,revision=revision+1,actualizado_utc=@ahora WHERE archivo_id=@archivo AND raiz_id=@raiz AND revision=@revision AND estado_efecto='EN_CURSO' AND intento_activo_id=@intento AND resultado_doc IS NULL", New Object() {"@ahora", instante, "@archivo", IdOperacion(a.ArchivoId), "@raiz", IdOperacion(r.RaizId), "@revision", a.Revision, "@intento", IdOperacion(i.IntentoId)}))
-        UnaFila(ejecutar("UPDATE ra_integracion_lote SET revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado='EN_CURSO' AND detencion_solicitada=@detencion", New Object() {"@ahora", instante, "@lote", IdOperacion(l.LoteId), "@revision", l.Revision, "@detencion", l.DetencionSolicitada}))
+        UnaFila(ejecutar("UPDATE ra_integracion_lote SET revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@estado AND detencion_solicitada=@detencion", New Object() {"@ahora", instante, "@lote", IdOperacion(l.LoteId), "@revision", l.Revision, "@estado", l.Estado, "@detencion", l.DetencionSolicitada}))
         evento(resultado)
         Return resultado
     End Function
@@ -79,6 +80,7 @@ Public Partial Class MySqlImportacionCarpetasRepository
         End Using
         Dim raiz = CargarRaizControl(conexion, tx, loteId, intento.RaizId)
         Dim archivo = If(intento.ArchivoId Is Nothing, Nothing, CargarArchivoRecepcion(conexion, tx, contexto, loteId, intento.ArchivoId, True))
+        If archivo IsNot Nothing AndAlso lote.ControlArchivos IsNot Nothing Then VerificarArchivoFocal(conexion, tx, lote, raiz, archivo)
         If archivo IsNot Nothing AndAlso intento.Fase = "ALMACENAR" Then CompletarNombreArchivo(conexion, tx, contexto, loteId, archivo, intentoId)
         Dim plan = CargarPlan(conexion, tx, contexto, IdOperacion(lote.PlanId), False)
         If archivo IsNot Nothing Then CompletarObjetivoNombreListado(conexion, tx, lote, raiz, archivo)
@@ -140,16 +142,18 @@ Public Partial Class MySqlImportacionCarpetasRepository
         Else
             CoordinadorImportacionCarpetas.ValidarTransicion("EFECTO", archivo.EstadoEfecto, "COMPLETADO")
             UnaFila(ejecutar("UPDATE ra_integracion_archivo SET estado_efecto='COMPLETADO',resultado_doc=@resultado,intento_activo_id=NULL,revision=revision+1,actualizado_utc=@ahora WHERE archivo_id=@archivo AND raiz_id=@raiz AND revision=@revision AND estado_efecto='INCIERTO' AND intento_activo_id=@intento", New Object() {"@resultado", PerfilImportacionJson.Escribir(normal), "@ahora", instante, "@archivo", IdOperacion(archivo.ArchivoId), "@raiz", IdOperacion(raiz.RaizId), "@revision", archivo.Revision, "@intento", IdOperacion(i.IntentoId)}))
-            If raiz.Estado = "INCIERTO" Then
-                CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ", raiz.Estado, "EXPEDIENTE_CONFIRMADO")
-                UnaFila(ejecutar("UPDATE ra_integracion_raiz SET estado='EXPEDIENTE_CONFIRMADO',revision=revision+1,actualizado_utc=@ahora WHERE raiz_id=@raiz AND lote_id=@lote AND revision=@revision AND estado='INCIERTO' AND intento_activo_id IS NULL", New Object() {"@ahora", instante, "@raiz", IdOperacion(raiz.RaizId), "@lote", IdOperacion(i.LoteId), "@revision", raiz.Revision}))
-            End If
         End If
-        'Esto habilita solo el calculo de agregados, nunca una nueva invocacion.
-        'Otras incertidumbres volveran a conservar PENDIENTE_VERIFICACION.
-        Dim estadoLote = If(actual.Lote.DetencionSolicitada OrElse actual.Lote.Estado = "DETENIDO", "DETENIDO", "LISTO")
-        If estadoLote <> actual.Lote.Estado Then CoordinadorImportacionCarpetas.ValidarTransicion("LOTE", actual.Lote.Estado, estadoLote)
-        UnaFila(ejecutar("UPDATE ra_integracion_lote SET estado=@estado,revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@estado", estadoLote, "@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        If archivo Is Nothing Then
+            'La creación conserva su transición propia, acreditada por el claim de raíz.
+            Dim estadoLote = If(actual.Lote.DetencionSolicitada OrElse actual.Lote.Estado = "DETENIDO", "DETENIDO", "LISTO")
+            If estadoLote <> actual.Lote.Estado Then CoordinadorImportacionCarpetas.ValidarTransicion("LOTE", actual.Lote.Estado, estadoLote)
+            UnaFila(ejecutar("UPDATE ra_integracion_lote SET estado=@estado,revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@estado", estadoLote, "@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        Else
+            'D-06: confirmar un documento no acredita los antecedentes de raíz/lote.
+            'Conservar estado y revisión de raíz; la consolidación común decide ambos
+            'agregados dentro de esta misma transacción y preserva la pausa.
+            UnaFila(ejecutar("UPDATE ra_integracion_lote SET revision=revision+1,actualizado_utc=@ahora WHERE lote_id=@lote AND revision=@revision AND estado=@anterior", New Object() {"@ahora", instante, "@lote", IdOperacion(i.LoteId), "@revision", actual.Lote.Revision, "@anterior", actual.Lote.Estado}))
+        End If
         evento(normal)
         Return normal
     End Function

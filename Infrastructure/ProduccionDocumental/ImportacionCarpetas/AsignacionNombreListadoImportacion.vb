@@ -48,7 +48,10 @@ Friend NotInheritable Class AsignacionNombreListadoImportacion
         If Not ControlArchivoIndependienteImportacion.EsHash(sello) Then Throw Conflicto()
         Dim intencion = _leer(comando, resultado)
         If intencion Is Nothing Then
-            If Not _original(comando, datos, resultado) Then Throw Conflicto()
+            'La lectura anterior ya acredita retorno/objetivo del mismo intento.
+            'Al verificar, el listado puede coincidir antes de crear su intención.
+            'Se registra y comprueba el resultado sin reescribir ese valor.
+            If Not _original(comando, datos, resultado) AndAlso Not (comando.EsVerificacion AndAlso _final(comando, datos, resultado)) Then Throw Conflicto()
             intencion = _intencion(comando, resultado, sello)
         Else
             NombreListadoDocumentalImportacion.ValidarIntencion(intencion, comando, resultado)

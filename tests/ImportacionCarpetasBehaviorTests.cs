@@ -359,7 +359,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         repository.HasConfirmation=false;confirmation=service.ConsultarConfirmacion(confirmationRequest);Check(!confirmation.confirmada&&confirmation.loteId==null,"DOC111 absent confirmation fabricates a lot");repository.HasConfirmation=true;
         confirmationRequest.planId="19";Rejected("ACCESO_DENEGADO",()=>service.ConsultarConfirmacion(confirmationRequest));confirmationRequest.planId="17";
         resources.CabinetAllowed=false;Rejected("ACCESO_DENEGADO",()=>service.ConsultarConfirmacion(confirmationRequest));resources.CabinetAllowed=true;
-        Check(state.accionesPermitidas.SequenceEqual(new[]{"CONSULTAR","EXPORTAR_PAGINA","CONSULTAR_RAICES","SOLICITAR_DETENCION","SOLICITAR_VERIFICACION"})&&!state.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"DOC111 query advertises advance while uncertain/active or omits bounded controls");
+        Check(state.accionesPermitidas.SequenceEqual(new[]{"CONSULTAR","EXPORTAR_PAGINA","CONSULTAR_RAICES","SOLICITAR_DETENCION","SOLICITAR_VERIFICACION","CONSULTAR_REVISION_DOCUMENTAL"})&&!state.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"DOC111 query advertises advance while uncertain/active or omits bounded controls");
         repository.Lot.Estado="EN_CURSO";repository.Uncertain=false;
         var recovery=service.Consultar(request);Check(recovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!recovery.accionesPermitidas.Contains("SOLICITAR_AVANCE"),"Recovery does not announce bounded reserve check or starts another phase");
         repository.Lot.DetencionSolicitada=true;var stoppedRecovery=service.Consultar(request);Check(stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_CIERRE_SIN_INICIO")&&!stoppedRecovery.accionesPermitidas.Contains("SOLICITAR_AVANCE")&&!stoppedRecovery.accionesPermitidas.Contains("REANUDAR_LOTE"),"Stopped active lot must allow checking a reserve without enabling storage or resume");repository.Lot.DetencionSolicitada=false;
@@ -1075,9 +1075,12 @@ public static partial class ImportacionCarpetasBehaviorTests {
             }
             var before=CoordinadorImportacionCarpetas.EstadosDimension(dimension.Key);actual.Clear();Check(CoordinadorImportacionCarpetas.EstadosDimension(dimension.Key).SequenceEqual(before),"DOC111 caller mutates private transition schema");
         }
-        foreach(var transition in new[]{new[]{"PLAN","BLOQUEADO","REVISABLE"},new[]{"RECEPCION","RECIBIDO","COMPLETADO"},new[]{"RECEPCION","INCIERTO","RECIBIENDO"},new[]{"EFECTO","INCIERTO","EN_CURSO"},new[]{"EFECTO","ALMACENADO","NO_INICIADO"},new[]{"RAIZ","INCIERTO","CREANDO"},new[]{"RAIZ","EXPEDIENTE_CONFIRMADO","PENDIENTE"},new[]{"INTENTO","INCIERTO","EN_CURSO"},new[]{"INTENTO","RECHAZADO","RESERVADO"},new[]{"LOTE","PENDIENTE_VERIFICACION","EN_CURSO"},new[]{"LOTE","PARCIAL","FALLIDO"}})
+        foreach(var transition in new[]{new[]{"PLAN","BLOQUEADO","REVISABLE"},new[]{"RECEPCION","RECIBIDO","COMPLETADO"},new[]{"RECEPCION","INCIERTO","RECIBIENDO"},new[]{"EFECTO","INCIERTO","EN_CURSO"},new[]{"EFECTO","ALMACENADO","NO_INICIADO"},new[]{"RAIZ","INCIERTO","CREANDO"},new[]{"RAIZ","EXPEDIENTE_CONFIRMADO","PENDIENTE"},new[]{"INTENTO","INCIERTO","EN_CURSO"},new[]{"INTENTO","RECHAZADO","RESERVADO"},new[]{"LOTE","PARCIAL","FALLIDO"}})
             Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.ValidarTransicion(transition[0],transition[1],transition[2]));
         CoordinadorImportacionCarpetas.ValidarTransicion("RECEPCION","INCIERTO","RECIBIDO");CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ","INCIERTO","EXPEDIENTE_CONFIRMADO");
+        // DOC133: los agregados pueden salir de un marcador causal acreditado;
+        // las transiciones del intento/efecto incierto siguen cerradas.
+        CoordinadorImportacionCarpetas.ValidarTransicion("LOTE","PENDIENTE_VERIFICACION","EN_CURSO");CoordinadorImportacionCarpetas.ValidarTransicion("RAIZ","INCIERTO","COMPLETADA");
         Check(!CoordinadorImportacionCarpetas.EsTransicionPermitida("recepcion","PENDIENTE","RECIBIENDO") && !CoordinadorImportacionCarpetas.EsTransicionPermitida("RECEPCION","pendiente","RECIBIENDO"),"DOC111 project Option Compare Text broadens state protocol");
         Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.EstadosDimension("UNKNOWN"));Rejected("CONFLICTO_REVISION",()=>CoordinadorImportacionCarpetas.SiguientesPermitidos("RAIZ",null));
         var exposed=CoordinadorImportacionCarpetas.SiguientesPermitidos("INTENTO","INCIERTO");exposed.Add("EN_CURSO");Check(!CoordinadorImportacionCarpetas.EsTransicionPermitida("INTENTO","INCIERTO","EN_CURSO"),"DOC111 client can add a replay transition");
@@ -1948,7 +1951,11 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public SnapshotPerfilImportacionOperativa ObtenerPublicacion(ContextoImportacionCarpetas context,string version){Requested=version;var copy=PerfilImportacionJson.Leer<SnapshotPerfilImportacionOperativa>(PerfilImportacionJson.Escribir(Value));if(Substitute)copy.VersionId="6";return copy;}
         public List<SnapshotPerfilImportacionOperativa> ListarPublicaciones(ContextoImportacionCarpetas context,int page,int size){return new List<SnapshotPerfilImportacionOperativa>{Value};}
     }
-    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos, ICapacidadNombreListadoOperativa {
+    sealed class OperativeCatalogPort : IPerfilImportacionCatalogosOperativos, ICapacidadNombreListadoOperativa, ICatalogosTextoPreparacion {
+        public Func<List<ValorReglaPerfilImportacion>,bool,List<IncidenciaPerfilImportacion>> ValidateCatalogTexts;
+        public Dictionary<string,string> Classification;
+        // Doble explícito: este puerto no consulta catálogos reales.
+        public List<IncidenciaPerfilImportacion> ValidarTextosCatalogosPreparacion(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,List<ValorReglaPerfilImportacion> values,bool root){return ValidateCatalogTexts==null?new List<IncidenciaPerfilImportacion>():ValidateCatalogTexts(values,root);}
         public bool RejectNombreListado;
         public List<IncidenciaPerfilImportacion> ValidarNombreListadoOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,string value){return RejectNombreListado?new List<IncidenciaPerfilImportacion>{new IncidenciaPerfilImportacion("NombreListadoDocumental","NOMBRE_LISTADO_INVALIDO","Synthetic destination capacity")}:new List<IncidenciaPerfilImportacion>();}
         public Func<List<ValorReglaPerfilImportacion>,List<IncidenciaPerfilImportacion>> ValidateValues;
@@ -1960,7 +1967,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         }
         public bool NivelCompatibleOperativo(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,string level){return Level&&level==c.NivelRef;}
         public List<IncidenciaPerfilImportacion> ValidarValoresOperativos(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config,List<ValorReglaPerfilImportacion> values){return ValidateValues==null?new List<IncidenciaPerfilImportacion>():ValidateValues(values);}
-        public Dictionary<string,string> ClasificacionOperativa(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config){return new Dictionary<string,string>();}
+        public Dictionary<string,string> ClasificacionOperativa(ContextoImportacionCarpetas c,ConfiguracionPerfilImportacion config){return Classification==null?new Dictionary<string,string>():new Dictionary<string,string>(Classification);}
     }
     static void ProfileSelectionCases() {
         var read=new PublicationPort();var catalog=new OperativeCatalogPort();var adapter=new AdaptadorPerfilImportacionOperativa(read,catalog);var context=PlanFixture().Contexto;
@@ -2010,7 +2017,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Action seal=()=>read.Value.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=read.Value.Configuracion,Reglas=read.Value.Reglas}));seal();
         var engine=new MySqlProveedorDatosIndices(alias=>{throw new Exception("DOC111 metadata-only preflight tried business IO");});
         var coordinator=new CoordinadorProveedorIndices(new OperativeProviderPort(),engine);
-        var service=new ServicioPreparacionImportacion(level=>fixture.Adapter.ResolverDestino(fixture.Http,level,"PREPARAR"),new AdaptadorPerfilImportacionOperativa(read,catalog,null),RequestLimits(16384),()=>{},catalog,coordinator);
+        var service=new ServicioPreparacionImportacion(level=>fixture.Adapter.ResolverDestino(fixture.Http,level,"PREPARAR"),new AdaptadorPerfilImportacionOperativa(read,catalog,null),RequestLimits(16384),()=>{},catalog,coordinator,validarArchivo:ValidatePreparationName);
         var request=new PrepararPlanImportacionSolicitud{nivelRef="7",versionId="5",raices=new List<RaizManifiestoImportacionSolicitud>{new RaizManifiestoImportacionSolicitud{seleccionId="s1",idCliente="r1",nombre="000123-20240229"},new RaizManifiestoImportacionSolicitud{seleccionId="s2",idCliente="r2",nombre="000123-20240229"}},archivos=new List<ArchivoManifiestoImportacionSolicitud>{new ArchivoManifiestoImportacionSolicitud{idCliente="a1",raizIdCliente="r1",nombre="000123-125.pdf",rutaRelativa="000123-20240229/000123-125.pdf",bytes="7",ultimaModificacionLocal="0"},new ArchivoManifiestoImportacionSolicitud{idCliente="a2",raizIdCliente="r2",nombre="000123-125.pdf",rutaRelativa="000123-20240229/000123-125.pdf",bytes="7",ultimaModificacionLocal="0"}}};
         var first=service.CalcularPlan(request);
         Check(first.Resultado.Elementos.Count==4 && first.Manifiesto.Raices.Count==2 && first.PlanId==null,"DOC111 preflight collapses homonyms or claims persistence");
@@ -2046,7 +2053,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         Func<ContextoImportacionCarpetas,SnapshotPerfilImportacionOperativa,ManifiestoImportacionCarpetas,ResultadoPreparacionImportacion,List<IncidenciaImportacionCarpetas>> check=(c,s,m,r)=>(List<IncidenciaImportacionCarpetas>)RepositoryHelper("LeerCoincidencias",c,s,m,r,(Func<string,object[],DataTable>)coincidences.Query);
         Func<ContextoImportacionCarpetas,PlanImportacionCarpetas,PlanImportacionCarpetas> save=(c,p)=>{var prepared=Prepare(p);prepared.PlanId=(12+storedPlans.Count).ToString();storedPlans.Add(prepared);return ReadStored(StoredPlan(prepared));};
         var clock=new DateTime(2026,10,28,12,30,45,987,DateTimeKind.Utc);
-        var configured=new ServicioPreparacionImportacion(level=>fixture.Adapter.ResolverDestino(fixture.Http,level,"PREPARAR"),new AdaptadorPerfilImportacionOperativa(read,catalog,null),RequestLimits(16384),()=>{},catalog,coordinator,check,save,()=>clock);
+        var configured=new ServicioPreparacionImportacion(level=>fixture.Adapter.ResolverDestino(fixture.Http,level,"PREPARAR"),new AdaptadorPerfilImportacionOperativa(read,catalog,null),RequestLimits(16384),()=>{},catalog,coordinator,check,save,()=>clock,ValidatePreparationName);
         var preparedResult=configured.Preparar(request);
         Check(preparedResult.planId=="12" && preparedResult.revision==1 && preparedResult.planHash.Length==64 && preparedResult.resultado.PuedeConfirmar && preparedResult.resultado.UnidadesElegibles.SequenceEqual(new[]{"r1"}),"DOC111 service does not persist computed eligibility");
         Check(storedPlans[0].Manifiesto.Archivos.Count==2 && storedPlans[0].CreadoUtc=="2026-10-28T12:30:45Z" && preparedResult.expiraUtc=="2026-10-28T12:31:45Z" && storedPlans[0].Resultado.Incidencias.Any(i=>i.ArchivoIdCliente=="a2"),"DOC111 persisted plan loses original totals, issues or server TTL");
@@ -2382,6 +2389,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
 
     sealed class ConsolidationFixture : IDisposable {
         public DocumentPhaseFixture Phase=new DocumentPhaseFixture();public List<RaizImportacionCarpetas> Roots=new List<RaizImportacionCarpetas>();public List<IntentoImportacionCarpetas> Proofs=new List<IntentoImportacionCarpetas>();public int Writes,Events,FailAt;
+        public object[] CausalCertificates=new object[0];
         public ConsolidationFixture(){Roots.Add(Phase.Source.Root);CreationProof(Phase.Source.Root,"49");Elements();}
         public void CreationProof(RaizImportacionCarpetas root,string id){Proofs.Add(new IntentoImportacionCarpetas{IntentoId=id,LoteId="20",RaizId=root.RaizId,Fase="CREAR_EXPEDIENTE",Estado="CONFIRMADO",FinUtc="2026-10-30T12:00:00Z",TokenReclamacion=new string('a',32),SolicitudHash=new string('b',64),Resultado=new ResultadoEfectoImportacion{Estado="CONFIRMADO",Codigo="EXPEDIENTE_CONFIRMADO",Expediente=ReceiptClone(root.IdentidadExpediente),Creacion=new EvidenciaCreacionExpedienteImportacion{IntentoId=id,CicloArchivoId="13",CicloArchivoNombre="Archivo Gestión"}}});}
         public void Elements(){
@@ -2389,7 +2397,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             foreach(var root in Roots)Phase.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="RAIZ",RaizIdCliente=root.ClienteRaizId,Valores=ReceiptClone(root.ValoresPlan)});
             foreach(var file in Phase.Files.Values){var root=Roots.Single(r=>r.RaizId==file.RaizId);Phase.Plan.Resultado.Elementos.Add(new ValoresElementoImportacion{Ambito="ARCHIVO",RaizIdCliente=root.ClienteRaizId,ArchivoIdCliente=file.ClienteArchivoId,Valores=ReceiptClone(file.ValoresPlan)});}
         }
-        public VistaConsolidacionImportacion View(){var attempts=Proofs.ToList();if(Phase.Source.Attempt!=null)attempts.Add(Phase.Source.Attempt);return new VistaConsolidacionImportacion{Lote=Phase.Source.Lot,Plan=Phase.Plan,Raices=Roots,Archivos=Phase.Files.Values.ToList(),Intentos=attempts};}
+        public VistaConsolidacionImportacion View(){var attempts=Proofs.ToList();if(Phase.Source.Attempt!=null)attempts.Add(Phase.Source.Attempt);var view=new VistaConsolidacionImportacion{Lote=Phase.Source.Lot,Plan=Phase.Plan,Raices=Roots,Archivos=Phase.Files.Values.ToList(),Intentos=attempts};CausalAttach(view,CausalCertificates);return view;}
         public ConsolidacionImportacion Evaluate(){return Consolidation(View());}
         public ConsolidacionImportacion Save(){
             var result=(ConsolidacionImportacion)RepositoryHelper("PersistirConsolidacion",View(),DateTime.UtcNow,new Func<string,object[],int>((sql,args)=>{
@@ -2419,9 +2427,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
     sealed class ReconciliationFixture : IDisposable {
         public ConsolidationFixture Source=new ConsolidationFixture();
         public int Reads,Verifies,Saves,Writes,Events,FailAt;public bool Verify=true,ThrowVerify,ThrowSave,LoseResponse,Allowed=true,RevokeAfterVerify;
+        public object RootCertificate,LotCertificate;
         public CoordinadorImportacionCarpetas Coordinator;
-        public ReconciliationFixture(){
-            Source.Phase.Source.VerifyResult=false;Source.Phase.Run();Source.Save();
+        public ReconciliationFixture(bool knownHistory=true){
+            Source.Phase.Source.VerifyResult=false;Source.Phase.Run();
+            // Simular la propagación nueva con procedencia, antes de marcar el lote.
+            // El caso knownHistory=false conserva después los marcadores sin prueba.
+            Source.Phase.Source.Lot.Estado="EN_CURSO";
+            Source.Phase.Plan.Huella=Hex(PerfilImportacionJson.HuellaPlan(Source.Phase.Plan));
+            var initial=Source.View();RootCertificate=CausalCall("CrearAntecedenteConsolidacion",initial,"RAIZ",initial.Raices[0].RaizId,initial.Raices[0].Revision+1);LotCertificate=CausalCall("CrearAntecedenteConsolidacion",initial,"LOTE",initial.Lote.LoteId,initial.Lote.Revision+1);
+            Check(RootCertificate!=null&&LotCertificate!=null,"Reconciliation fixture cannot attribute its new uncertainty");Source.Save();
+            if(knownHistory)Source.CausalCertificates=new[]{RootCertificate,LotCertificate};
             var p=Source.Phase;var s=p.Source;
             Coordinator=new CoordinadorImportacionCarpetas(()=>ReceiptClone(s.Lot.Contexto),p,n=>ReceiptClone(s.Lot.Contexto),
                 (c,config)=>{if(!Allowed)throw new PerfilImportacionException("ACCESO_DENEGADO","fixture");},
@@ -2432,8 +2448,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
                     var normal=Save(expected,View(),result);
                     s.Attempt.Estado="CONFIRMADO";s.Attempt.Resultado=ReceiptClone(normal);s.Attempt.FinUtc="2026-10-30T12:00:00Z";
                     s.FileRecord.EstadoEfecto="COMPLETADO";s.FileRecord.Resultado=ReceiptClone(normal);s.FileRecord.IntentoActivoId=null;s.FileRecord.Revision++;
-                    if(s.Root.Estado=="INCIERTO"){s.Root.Estado="EXPEDIENTE_CONFIRMADO";s.Root.Revision++;}
-                    s.Lot.Estado=s.Lot.DetencionSolicitada||s.Lot.Estado=="DETENIDO"?"DETENIDO":"LISTO";s.Lot.Revision++;Source.Save();
+                    s.Lot.Revision++;Source.Save();
                     if(LoseResponse)throw new Exception("PRIVATE_RECON_LOST_RESPONSE");return normal;
                 });
         }
@@ -2533,9 +2548,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
         CloseUnstartedReservationCases();
         using(var f=new ReconciliationFixture()){
             var original=ReceiptClone(f.View());var revision=f.Source.Phase.Source.Lot.Revision;var result=f.Run();var s=f.Source.Phase.Source;
-            Check(result.Resuelta&&!result.Repeticion&&f.Verifies==1&&f.Saves==1&&f.Writes==4&&f.Events==1&&s.Lot.Estado=="COMPLETADO"&&s.Root.Estado=="COMPLETADA"&&s.Writers==1,"Reconciliation did not durably confirm and consolidate known document");
+            Check(result.Resuelta&&!result.Repeticion&&f.Verifies==1&&f.Saves==1&&f.Writes==3&&f.Events==1&&s.Lot.Estado=="COMPLETADO"&&s.Root.Estado=="COMPLETADA"&&s.Writers==1,"Reconciliation did not durably confirm and consolidate known document");
             var replay=f.Coordinator.ReconciliarIntento("20","50",revision);Check(replay.Resuelta&&replay.Repeticion&&f.Verifies==1&&f.Saves==1&&s.Writers==1,"Reconciliation replay rechecks or repeats effects");
-            f.Save(original,f.View(),s.Attempt.Resultado);Check(f.Writes==4&&f.Events==1,"Repeated reconciliation checkpoint writes/events again");
+            f.Save(original,f.View(),s.Attempt.Resultado);Check(f.Writes==3&&f.Events==1,"Repeated reconciliation checkpoint writes/events again");
         }
         foreach(var fail in new Action<ReconciliationFixture>[] {f=>f.Verify=false,f=>f.ThrowVerify=true,f=>f.ThrowSave=true})using(var f=new ReconciliationFixture()){
             fail(f);var before=PerfilImportacionJson.Escribir(f.View());var r=f.Run();Check(!r.Resuelta&&r.Resultado.Estado=="INCIERTO"&&PerfilImportacionJson.Escribir(f.View())==before&&f.Events==0&&f.Source.Phase.Source.Writers==1&&!PerfilImportacionJson.Escribir(r).Contains("PRIVATE_"),"Failed reconciliation changed durable evidence or leaked error");
@@ -2562,7 +2577,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             f.Source.AddFile();var other=ReceiptClone(f.Source.Phase.Source.Attempt);other.IntentoId="53";other.ArchivoId="31";f.Source.Proofs.Add(other);var file=f.Source.Phase.Files["31"];file.EstadoEfecto="INCIERTO";file.IntentoActivoId="53";
             Check(f.Run().Resuelta&&f.Source.Phase.Source.Lot.Estado=="PENDIENTE_VERIFICACION"&&file.IntentoActivoId=="53","One reconciliation cleared another uncertain effect");
         }
-        foreach(var failAt in new[]{1,2,3,4})using(var f=new ReconciliationFixture()){
+        foreach(var failAt in new[]{1,2,3})using(var f=new ReconciliationFixture()){
             f.FailAt=failAt;var expected=ReceiptClone(f.View());var result=f.Verifier().Verificar(expected);var before=PerfilImportacionJson.Escribir(f.View());Rejected("CONFLICTO_REVISION",()=>f.Save(expected,f.View(),result));Check(f.Events==0&&PerfilImportacionJson.Escribir(f.View())==before,"Failed CAS emits confirmation or mutates input");
         }
         using(var f=new ReconciliationFixture()){
@@ -2741,11 +2756,17 @@ public static partial class ImportacionCarpetasBehaviorTests {
             int reads=0;Func<string,string,object[],DataTable> query=(origin,sql,args)=>{
                 reads++;Check(sql.StartsWith("SELECT ")&&sql.EndsWith("LIMIT 2")&&!sql.Contains("FOR UPDATE"),"DOC111 document verification mutates or not bounded");
                 if(sql.Contains("AS tabla_presente")){Check(origin=="DA"&&sql.Contains("s.id_gabinete=@gabinete")&&sql.Contains("s.NOMBRE=@nombreGabinete"),"Filename metadata loses cabinet scope");return DocumentRow(new Dictionary<string,object>{{"tabla_presente","1"},{"DATA_TYPE",nameColumnPresent?(object)"varchar":DBNull.Value},{"nombre_configuraciones",da.Rows.Count==0?"1":da.Rows[0]["nombre_configuraciones"]},{"nombre_visible",da.Rows.Count==0?"1":da.Rows[0]["nombre_visible"]}});}
-                if(origin=="DA"){Check(sql.Contains("FROM `gab_fixture`")&&sql.Contains("g.ID=@documento")&&sql.Contains("g.ID_INVENTARIO_DOCUMENTAL=@inventario")&&sql.Contains("CAST(g.`CODIGO_DOC` AS CHAR) AS valor_0"),"DOC111 document verification ignores fixed IDs/index");Check(nameColumnPresent||(!sql.Contains("g.NOMBRE")&&sql.Contains("NULL AS nombre")),"Missing optional filename still referenced in SQL");}return origin=="RA"?ra:da;
+                if(origin=="DA"){Check(sql.Contains("FROM `gab_fixture`")&&sql.Contains("g.ID=@documento")&&sql.Contains("g.ID_INVENTARIO_DOCUMENTAL=@inventario")&&sql.Contains("CAST(g.`CODIGO_DOC` AS CHAR CHARACTER SET utf8) AS valor_0"),"DOC111 document verification ignores fixed IDs/index");Check(nameColumnPresent||(!sql.Contains("g.NOMBRE")&&sql.Contains("NULL AS nombre")),"Missing optional filename still referenced in SQL");}return origin=="RA"?ra:da;
             };
             var result=(ResultadoEfectoImportacion)RepositoryHelper("EvidenciaInicialDocumento",command);result.DocumentoId="90";result.InventarioId="100";
             Func<bool> verify=()=>(bool)DocumentCatalogHelper("LeerAlmacenamiento",command,f.Data,result,query);
             Check(verify()&&reads==3,"DOC111 exact documentary relations not verified");
+            Func<RevisionDocumentoImportacion> review=()=>(RevisionDocumentoImportacion)DocumentCatalogHelper("LeerRevisionAlmacenamiento",command,f.Data,result,query,true);
+            var report=review();Check(report.Completa&&report.Coincide&&report.Campos.Count==21,"DOC133 native projection incomplete");
+            var savedIndex=da.Rows[0]["nombre_indice"];var savedListing=da.Rows[0]["segundo_nombre"];
+            da.Rows[0]["nombre_indice"]="PRIVATE_INDEX";da.Rows[0]["segundo_nombre"]="PRIVATE_LISTING";
+            report=review();Check(report.Completa&&!report.Coincide&&report.Diferencias.Count==2&&report.Diferencias.Any(d=>d.Clave=="nombre_indice"&&d.Actual=="PRIVATE_INDEX")&&report.Diferencias.Any(d=>d.Clave=="segundo_nombre"&&d.Actual=="PRIVATE_LISTING"),"DOC133 native review hides subsequent mismatch");
+            da.Rows[0]["nombre_indice"]=savedIndex;da.Rows[0]["segundo_nombre"]=savedListing;
             foreach(var key in new[]{"segundo_nombre","nombre","formato_inventario","valor_0","usuario","tipologia"}){
                 var saved=da.Rows[0][key];da.Rows[0][key]="PRIVATE_DIFFERENT_VALUE";
                 var row=CapturarDiagnostico(c,()=>{Check(!verify(),"DOC132 discrepant document accepted");return new RespuestaPerfilImportacion{codigo="RESULTADO_INCIERTO"};});da.Rows[0][key]=saved;
@@ -2768,7 +2789,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             // Escala numerica fisica frente a texto con ceros y fechas DATE.
             var rule=f.Lot.Snapshot.Reglas.Single(x=>x.DestinoRef=="91");rule.TipoValor="DECIMAL";rule.ValorConstante="1.2";f.FileRecord.ValoresEfectivos[1].TipoValor="DECIMAL";f.FileRecord.ValoresEfectivos[1].Valor="1.2";f.Data.Campos[0].Valor="1.2";f.Rehash();command=f.Prepare();result.ValoresEfectivos=command.Archivo.ValoresEfectivos;da.Rows[0]["valor_0"]="1.20";Check(verify(),"DOC111 decimal physical scale causes false uncertainty");da.Rows[0]["valor_0"]="2.20";Check(!verify(),"DOC111 changed decimal accepted");
             rule.TipoValor="FECHA";rule.FormatoFecha="yyyy-MM-dd";rule.ValorConstante="2026-10-30";f.FileRecord.ValoresEfectivos[1].TipoValor="FECHA";f.FileRecord.ValoresEfectivos[1].Valor="2026-10-30";f.Data.Campos[0].Valor="2026-10-30";f.Rehash();command=f.Prepare();result.ValoresEfectivos=command.Archivo.ValoresEfectivos;da.Rows[0]["valor_0"]="2026-10-30";Check(verify(),"DOC111 canonical DATE not verified");
-            var record=da.Rows[0].ItemArray;da.Clear();Check(!verify(),"DOC111 missing document accepted");da.Rows.Add(record);da.Columns.Remove("valor_0");Rejected("SOLICITUD_INVALIDA",()=>verify());
+            var record=da.Rows[0].ItemArray;da.Clear();Check(!verify()&&!review().Completa,"DOC111 missing document accepted");da.Rows.Add(record);da.Columns.Remove("valor_0");Check(!review().Completa&&!review().Coincide,"DOC133 missing field produced complete review");Rejected("SOLICITUD_INVALIDA",()=>verify());
         }
         Console.WriteLine("DOC-111 documentary verification checks cabinet inventory incorporation names and fixed indices (synthetic SELECT): passed");
     }

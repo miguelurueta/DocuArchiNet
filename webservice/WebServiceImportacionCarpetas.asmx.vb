@@ -103,6 +103,58 @@ Public Partial Class WebServiceImportacionCarpetas
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").ReconciliarRecurso(r))
     End Function
 
+    Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
+    Friend Property CierreLoteOperativo As Func(Of HttpContext, ServicioCierreLoteImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function VerificarCerrarLote(solicitud As VerificarCerrarLoteSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r)
+                                                           http.Server.ScriptTimeout = 360
+                                                           Return If(CierreLoteOperativo, AddressOf ComposicionCierreLoteImportacion.Crear)(http).VerificarCerrar(r)
+                                                       End Function, False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoCierreLote(solicitud As ConsultarResultadoCierreLoteSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(CierreLoteOperativo, AddressOf ComposicionCierreLoteImportacion.Crear)(http).ConsultarResultado(r), False)
+    End Function
+    Friend Property ContinuidadSeguraOperativa As Func(Of HttpContext, String, ServicioContinuidadSeguraImportacion)
+    Friend Property RestauracionDocumentoOperativa As Func(Of HttpContext, String, ServicioRestauracionDocumentoImportacion)
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRestauracionDocumento(solicitud As ConsultarRestauracionDocumentoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "CONSULTAR").Consultar(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoRestauracion(solicitud As ConsultarResultadoRestauracionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "CONSULTAR").ConsultarResultado(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function RestaurarMetadatosDocumento(solicitud As RestaurarMetadatosDocumentoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) If(RestauracionDocumentoOperativa, AddressOf ComposicionRestauracionDocumentoImportacion.Crear)(http, "RECONCILIAR").Restaurar(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarContinuidadSegura(solicitud As ConsultarContinuidadSeguraSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "CONSULTAR").Consultar(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoContinuidad(solicitud As ConsultarResultadoContinuidadSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "CONSULTAR").ConsultarResultado(r), False)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ContinuarPendientesSeguros(solicitud As ContinuarPendientesSegurosSolicitud) As RespuestaPerfilImportacion
+        'El control tiene auditoría durable propia en su misma transacción.
+        Return EjecutarEntradaOperativaNucleo(solicitud, Function(http, limites, r) ServicioContinuidad(http, "REANUDAR_LOTE").Continuar(r), False)
+    End Function
+    Private Function ServicioContinuidad(http As HttpContext, accion As String) As ServicioContinuidadSeguraImportacion
+        Return If(ContinuidadSeguraOperativa, AddressOf ComposicionContinuidadSeguraImportacion.Crear)(http, accion)
+    End Function
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRevisionDocumento(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud,
+            Function(http, limites, r)
+                Dim servicio = If(RevisionDocumentoOperativa, AddressOf ComposicionRevisionDocumentoImportacion.Crear)
+                Return servicio(http).Consultar(r)
+            End Function, registrarDiagnostico:=False)
+    End Function
+
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function CerrarReservaSinInicio(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").CerrarReservaSinInicio(r))
@@ -138,6 +190,15 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRecuperacionDocumentoV2(solicitud As RecuperarDocumentoV2ImportacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud,
+            Function(http, limites, r)
+                CoordinadorImportacionCarpetas.ValidarSolicitudRecuperacionV2(r)
+                Return _coordinacionOperativa(http, _autoridadOperativa, "RECUPERAR_DOCUMENTO_V2").ConsultarRecuperacionDocumentoV2(r)
+            End Function)
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function ConsultarDiagnosticosImportacion(solicitud As ConsultarDiagnosticosImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _consultaOperativa(http, _autoridadOperativa).ConsultarDiagnosticos(r))
     End Function
@@ -155,7 +216,8 @@ Public Partial Class WebServiceImportacionCarpetas
         Dim perfiles = CrearSeleccionOperativa(http, autoridad, catalogos, coordinador)
         Dim ra = ModuleSessionConnectionStringResolver.Resolve(http, "RA_")
         Dim repositorio As New MySqlImportacionCarpetasRepository(ra)
-        Return New ServicioPreparacionImportacion(Function(nivel) autoridad.ResolverDestino(http, nivel, "PREPARAR"), perfiles, limites, AddressOf repositorio.VerificarEsquema, catalogos, coordinador, AddressOf repositorio.ComprobarCoincidencias, AddressOf repositorio.GuardarPlan)
+        Return New ServicioPreparacionImportacion(Function(nivel) autoridad.ResolverDestino(http, nivel, "PREPARAR"), perfiles, limites, AddressOf repositorio.VerificarEsquema, catalogos, coordinador, AddressOf repositorio.ComprobarCoincidencias, AddressOf repositorio.GuardarPlan,
+            validarArchivo:=catalogos.CrearValidadorArchivoPreparacion(http.Server.MapPath("~/")))
     End Function
 
     Private Shared Function CrearSeleccionOperativa(http As HttpContext, autoridad As ImportacionCarpetasContextAdapter, ByRef catalogos As PerfilImportacionCatalogAdapter, ByRef coordinador As CoordinadorProveedorIndices) As AdaptadorPerfilImportacionOperativa
@@ -177,6 +239,10 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     Private Function EjecutarEntradaOperativa(Of T As Class)(solicitud As T, accion As Func(Of HttpContext, LimitesImportacionCarpetas, T, Object)) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativaNucleo(solicitud, accion, True)
+    End Function
+
+    Private Function EjecutarEntradaOperativaNucleo(Of T As Class)(solicitud As T, accion As Func(Of HttpContext, LimitesImportacionCarpetas, T, Object), registrarDiagnostico As Boolean) As RespuestaPerfilImportacion
         Dim salida As New RespuestaPerfilImportacion With {.operacionId = Guid.NewGuid().ToString("N")}
         Dim http = HttpContext.Current
         DiagnosticoOperacionImportacion.InstalarCaptura(http, Nothing)
@@ -191,7 +257,7 @@ Public Partial Class WebServiceImportacionCarpetas
             Dim contexto = _autoridadOperativa.Resolver(http)
             Dim limites = _politicaOperativa()
             Dim entrada = ImportacionCarpetasRequestGuard.LeerJson(Of T)(http, contexto, limites)
-            If _capturaOperativa IsNot Nothing Then
+            If registrarDiagnostico AndAlso _capturaOperativa IsNot Nothing Then
                 Try
                     captura = _capturaOperativa(http, salida.operacionId, entrada)
                     DiagnosticoOperacionImportacion.InstalarCaptura(http, captura)

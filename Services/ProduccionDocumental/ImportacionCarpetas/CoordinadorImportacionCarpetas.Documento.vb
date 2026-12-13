@@ -10,6 +10,8 @@ Imports System.Text.RegularExpressions
 
 Public Partial Class CoordinadorImportacionCarpetas
     Friend Property ValidarCapacidadNombreListado As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
+    Friend Property ValidarCapacidadTrabajo As Action(Of LoteImportacionCarpetas, ArchivoImportacionCarpetas)
+    Friend Property ValidarRepresentacionDocumental As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
     Private ReadOnly _almacenador As Func(Of IAlmacenStagingImportacion, IAlmacenamientoDocumentoImportacion)
     Private ReadOnly _validarNombreCorregido As Action(Of ContextoImportacionCarpetas, SnapshotPerfilImportacionOperativa, ArchivoImportacionCarpetas)
 
@@ -75,6 +77,8 @@ Public Partial Class CoordinadorImportacionCarpetas
         'Las incompatibilidades conocidas deben rechazarse antes de reservar.
         'El adaptador vuelve a validar inmediatamente antes del almacenamiento.
         ComandoAlmacenamientoCarpetas.ValidarNombreDocumento(CorreccionNombreImportacion.NombreEfectivo(archivo))
+        If ValidarRepresentacionDocumental IsNot Nothing Then ValidarRepresentacionDocumental.Invoke(contexto, vista.Lote.Snapshot, archivo)
+        If ValidarCapacidadTrabajo IsNot Nothing Then ValidarCapacidadTrabajo.Invoke(vista.Lote, archivo)
         If vista.Lote.Snapshot.Configuracion.NombreListadoDocumental IsNot Nothing Then
             If ValidarCapacidadNombreListado Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se puede acreditar el destino del nombre del listado.")
             ValidarCapacidadNombreListado.Invoke(contexto, vista.Lote.Snapshot, archivo)
@@ -160,7 +164,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         If intento Is Nothing OrElse Not ValidadorPerfilImportacion.ReferenciaValida(intento.IntentoId) OrElse intento.LoteId <> solicitud.LoteId OrElse intento.RaizId <> raizId OrElse intento.ArchivoId <> solicitud.RecursoId OrElse intento.Fase <> "ALMACENAR" OrElse intento.SolicitudHash <> solicitud.SolicitudHash OrElse Not EstadosImportacionCarpetas.EsIntento(intento.Estado) Then Throw NoPermitida()
     End Sub
     Private Shared Sub ExigirReservaDocumento(vista As VistaBarreraCreacionImportacion, archivo As ArchivoImportacionCarpetas, intento As IntentoImportacionCarpetas, revision As UInteger)
-        If vista.Lote.DetencionSolicitada OrElse vista.Lote.Estado <> "EN_CURSO" OrElse archivo Is Nothing OrElse archivo.ArchivoId <> intento.ArchivoId OrElse archivo.RaizId <> intento.RaizId OrElse archivo.Revision <> revision + 1UI OrElse archivo.IntentoActivoId <> intento.IntentoId OrElse archivo.EstadoEfecto <> "EN_CURSO" OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo, intento.IntentoId) Then Throw NoPermitida()
+        If vista.Lote.DetencionSolicitada OrElse Not ContinuidadSeguraImportacion.EstadoDocumentalActivo(vista.Lote) OrElse archivo Is Nothing OrElse archivo.ArchivoId <> intento.ArchivoId OrElse archivo.RaizId <> intento.RaizId OrElse archivo.Revision <> revision + 1UI OrElse archivo.IntentoActivoId <> intento.IntentoId OrElse archivo.EstadoEfecto <> "EN_CURSO" OrElse Not EvaluarBarreraAlmacenamiento(vista, archivo, intento.IntentoId) Then Throw NoPermitida()
     End Sub
 
     Private Shared Function ProyectarDocumento(vista As VistaBarreraCreacionImportacion, archivo As ArchivoImportacionCarpetas, solicitud As ReclamacionImportacionCarpetas, intento As IntentoImportacionCarpetas, observado As ResultadoEfectoImportacion, repeticion As Boolean) As ResultadoFaseDocumentoImportacion

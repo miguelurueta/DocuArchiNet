@@ -36,7 +36,7 @@ Public Partial Class CoordinadorImportacionCarpetas
         Return New DetencionLoteImportacionResultado With {.loteId = detenido.LoteId, .estado = detenido.Estado, .revision = detenido.Revision, .detencionSolicitada = detenido.DetencionSolicitada}
     End Function
 
-    Private Shared Function MismoContextoControl(a As ContextoImportacionCarpetas, b As ContextoImportacionCarpetas) As Boolean
+    Friend Shared Function MismoContextoControl(a As ContextoImportacionCarpetas, b As ContextoImportacionCarpetas) As Boolean
         Return a IsNot Nothing AndAlso b IsNot Nothing AndAlso a.UsuarioRef = b.UsuarioRef AndAlso a.AmbitoRef = b.AmbitoRef AndAlso a.NivelRef = b.NivelRef AndAlso a.RutaCanonica = b.RutaCanonica AndAlso a.SelloDestino = b.SelloDestino AndAlso b.PuedeImportar
     End Function
 
@@ -73,7 +73,7 @@ Public Partial Class CoordinadorImportacionCarpetas
                 "ALMACENADO>EN_CURSO,COMPLETADO,INCIERTO", "COMPLETADO>", "RECHAZADO>EN_CURSO", "INCIERTO>ALMACENADO,COMPLETADO,RECHAZADO", "CANCELADO>")},
             {"RAIZ", Tabla(
                 "PENDIENTE>CREANDO,BLOQUEADO,CANCELADA", "CREANDO>EXPEDIENTE_CONFIRMADO,INCIERTO,BLOQUEADO",
-                "EXPEDIENTE_CONFIRMADO>COMPLETADA,PARCIAL,INCIERTO", "INCIERTO>EXPEDIENTE_CONFIRMADO,BLOQUEADO",
+                "EXPEDIENTE_CONFIRMADO>COMPLETADA,PARCIAL,INCIERTO", "INCIERTO>EXPEDIENTE_CONFIRMADO,BLOQUEADO,PARCIAL,COMPLETADA",
                 "BLOQUEADO>CREANDO,CANCELADA", "COMPLETADA>", "PARCIAL>EXPEDIENTE_CONFIRMADO,COMPLETADA,INCIERTO", "CANCELADA>")},
             {"INTENTO", Tabla(
                 "RESERVADO>EN_CURSO,RECHAZADO,INCIERTO", "EN_CURSO>CONFIRMADO,RECHAZADO,INCIERTO",
@@ -82,7 +82,7 @@ Public Partial Class CoordinadorImportacionCarpetas
                 "RECIBIENDO>LISTO,EN_CURSO,PENDIENTE_VERIFICACION,DETENIDO,PARCIAL,FALLIDO",
                 "LISTO>RECIBIENDO,EN_CURSO,PENDIENTE_VERIFICACION,DETENIDO,COMPLETADO,PARCIAL,FALLIDO",
                 "EN_CURSO>RECIBIENDO,LISTO,PENDIENTE_VERIFICACION,DETENIDO,COMPLETADO,PARCIAL,FALLIDO",
-                "PENDIENTE_VERIFICACION>RECIBIENDO,LISTO,DETENIDO,COMPLETADO,PARCIAL,FALLIDO",
+                "PENDIENTE_VERIFICACION>RECIBIENDO,LISTO,EN_CURSO,DETENIDO,COMPLETADO,PARCIAL,FALLIDO",
                 "DETENIDO>RECIBIENDO,LISTO,EN_CURSO,PENDIENTE_VERIFICACION,COMPLETADO,PARCIAL,FALLIDO",
                 "COMPLETADO>", "PARCIAL>RECIBIENDO,LISTO,EN_CURSO,PENDIENTE_VERIFICACION,DETENIDO,COMPLETADO", "FALLIDO>")}}
     End Function
