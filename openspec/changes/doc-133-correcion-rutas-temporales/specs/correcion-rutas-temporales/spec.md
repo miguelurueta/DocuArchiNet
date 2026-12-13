@@ -1,4 +1,8 @@
 <!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16,D-17,D-18 -->
+## Purpose
+
+Garantizar copias temporales documentales compatibles e íntegras y recuperar importaciones interrumpidas mediante decisiones explícitas, verificables y auditadas, conservando documentos, originales, identidades e historia confirmados.
+
 ## ADDED Requirements
 
 ### Requirement: RQ-01 Copia de trabajo V2 privada e íntegra
