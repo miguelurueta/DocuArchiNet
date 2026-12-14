@@ -68,6 +68,20 @@ Constancias/inscripciones y anexos ENLASE comparten proveedor, pero tienen efect
 
 Entre los 80 trámites SII, **16** habilitan creación y **2** habilitan multiplicidad: locales **213 y 288**. Otros dos trámites, **303 y 304**, tienen bandera de creación pero `Id_ser_servicioIntegracion=0` y carecen de autorregistro; se detectaron por el filtro amplio de inspección y **no se contabilizan como trámites SII habilitados**.
 
+### Requisitos para crear un expediente nuevo desde SII
+
+La creación automática corresponde al recorrido de **constancias/inscripciones**. Los anexos **ENLASE no crean expedientes automáticamente**. Para crear uno nuevo deben cumplirse todas estas condiciones:
+
+1. **Trámite habilitado para crear expedientes.** En `docuarchi.tipo_doc_entrante`, el trámite local debe tener `Id_ser_servicioIntegracion=1`, asociado al proveedor SII activo, y **`util_Estado_Crea_ExpedienteSII=1`**. Su `nombre_gabinete_workflow` debe ser coherente con el destino de la tarea y su `ra_auto_registro_expediente_id_auto_registro` debe corresponder al gabinete: **1 MERCANTIL, 2 ESAL o 3 RUP**, según los registros comprobados en esta instalación.
+2. **Autorregistro completo.** Debe existir en `ra_auto_registro_expediente` con función `ConsultarRadicado`; sus campos de identidad deben estar definidos en `ra_auto_campo_unico_expediente` y ser resolubles. La identidad configurada utiliza `CODIGO_SERIE_TRD`, `CODIGO_SUB_SERIE_TRD` y `CODIGO_UNICO`. Además, `ra_auto_campos_gestion_expediente` debe referenciar fondo, instrumento, área, serie y subserie válidos, junto con los catálogos de creación indicados en la tabla anterior.
+3. **Datos suficientes de SII.** La inscripción y la consulta del sujeto deben permitir resolver una **matrícula válida para MERCANTIL/ESAL**, o un **número de proponente válido para RUP**, además de identificación y razón social. Esos datos permiten materializar los valores de identidad y los datos del expediente.
+4. **Importación autorizada y destino disponible.** La tarea debe cumplir las validaciones de contexto y permisos, los documentos deben tener una tipología válida para la planificación y el almacenamiento debe estar disponible. También deben estar resueltos el usuario de gestión y la empresa de la sesión. Activar la bandera de creación no reemplaza estas validaciones.
+5. **Ausencia de expediente con la misma identidad.** El sistema primero verifica la caché y busca el expediente físico. Si encuentra uno válido, **lo reutiliza**; si encuentra coincidencias ambiguas o conflictos, bloquea la operación. Solo crea cuando la búsqueda confirma que no existe un expediente correspondiente.
+
+Si el trámite requiere manejar varios expedientes, también debe tener **`util_Estado_Multiple_expedienteSII=1`**. Esta bandera no es necesaria para crear un único expediente ni sustituye la habilitación de creación.
+
+**No se debe insertar previamente el expediente ni sembrar la caché.** La aplicación crea el registro físico en `docuarchi.expediente_archivo` y persiste la caché y las relaciones correspondientes durante la ejecución. Configurar estos requisitos no crea por sí solo un expediente: la creación ocurre al ejecutar una importación válida.
+
 ### Configuración adicional para registrar tareas desde recibos
 
 | Tabla en `workflowdocument` | Registro mínimo / regla |
