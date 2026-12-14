@@ -7005,23 +7005,23 @@
     <Content Include="bin\itextsharp.dll" />
     <Content Include="bin\itextsharp.pdfa.dll" />
     <Content Include="bin\itextsharp.xtra.dll" />
-    <Content Include="bin\LICENSE.txt" />
-    <Content Include="bin\Microsoft.Data.Edm.dll" />
-    <Content Include="bin\Microsoft.Data.OData.dll" />
-    <Content Include="bin\Microsoft.Data.Services.Client.dll" />
+    <Content Include="bin\LICENSE.txt" Condition="Exists('bin\LICENSE.txt')" />
+    <Content Include="bin\Microsoft.Data.Edm.dll" Condition="Exists('bin\Microsoft.Data.Edm.dll')" />
+    <Content Include="bin\Microsoft.Data.OData.dll" Condition="Exists('bin\Microsoft.Data.OData.dll')" />
+    <Content Include="bin\Microsoft.Data.Services.Client.dll" Condition="Exists('bin\Microsoft.Data.Services.Client.dll')" />
     <Content Include="bin\Microsoft.Web.Infrastructure.dll" />
-    <Content Include="bin\Microsoft.WindowsAzure.Configuration.dll" />
-    <Content Include="bin\Microsoft.WindowsAzure.Storage.dll" />
+    <Content Include="bin\Microsoft.WindowsAzure.Configuration.dll" Condition="Exists('bin\Microsoft.WindowsAzure.Configuration.dll')" />
+    <Content Include="bin\Microsoft.WindowsAzure.Storage.dll" Condition="Exists('bin\Microsoft.WindowsAzure.Storage.dll')" />
     <Content Include="bin\Neodynamic.SDK.WebClientPrint.dll" />
     <Content Include="bin\Neodynamic.WebControls.ImageDraw.dll" />
     <Content Include="bin\Newtonsoft.Json.dll" />
-    <Content Include="bin\ReadMe.html" />
-    <Content Include="bin\SanitizerProviders\HtmlAgilityPack.dll" />
-    <Content Include="bin\SanitizerProviders\SanitizerProviders.dll" />
+    <Content Include="bin\ReadMe.html" Condition="Exists('bin\ReadMe.html')" />
+    <Content Include="bin\SanitizerProviders\HtmlAgilityPack.dll" Condition="Exists('bin\SanitizerProviders\HtmlAgilityPack.dll')" />
+    <Content Include="bin\SanitizerProviders\SanitizerProviders.dll" Condition="Exists('bin\SanitizerProviders\SanitizerProviders.dll')" />
     <Content Include="bin\System.Net.Http.dll" />
     <Content Include="bin\System.Net.Http.Formatting.dll" />
-    <Content Include="bin\System.Net.Http.WebRequest.dll" />
-    <Content Include="bin\System.Spatial.dll" />
+    <Content Include="bin\System.Net.Http.WebRequest.dll" Condition="Exists('bin\System.Net.Http.WebRequest.dll')" />
+    <Content Include="bin\System.Spatial.dll" Condition="Exists('bin\System.Spatial.dll')" />
     <Content Include="bin\System.Web.Http.dll" />
     <Content Include="bin\System.Web.Http.WebHost.dll" />
     <Content Include="bin\System.Web.Optimization.dll" />
@@ -7572,7 +7572,7 @@
     <Content Include="Resources\src\dynamsoft.viewer.js" />
     <Content Include="Resources\src\dynamsoft.webtwain.css" />
     <Content Include="help\help_searh_public_document.pdf" />
-    <Content Include="..\.editorconfig">
+    <Content Include="..\.editorconfig" Condition="Exists('..\.editorconfig')">
       <Link>.editorconfig</Link>
     </Content>
     <Content Include="FastExcel\Solicitud CONTASOFT.xlsx" />
@@ -8145,7 +8145,7 @@
     <Content Include="repositorio\plantillalibre_web_contendor_Footers.docx" />
     <Content Include="repositorio\plantilla_villavienda - copia.docx" />
     <Content Include="repositorio\plantilla_villavienda.docx" />
-    <Content Include="bin\ayuda\ayuda_general.pdf" />
+    <Content Include="bin\ayuda\ayuda_general.pdf" Condition="Exists('bin\ayuda\ayuda_general.pdf')" />
     <Content Include="ImageGen.ashx" />
     <Content Include="radicador\HandlerListaAyuda.ashx" />
     <Content Include="radicador\Handler_visualiza_imagen.ashx" />
@@ -8294,10 +8294,10 @@
     <Content Include="Styles\tabs.css" />
     <Content Include="Styles\tumb.css" />
     <Content Include="tempfirma\139.bmp" />
-    <Content Include="Temp_Image\Sintitulo.bmp" />
+    <Content Include="Temp_Image\Sintitulo.bmp" Condition="Exists('Temp_Image\Sintitulo.bmp')" />
     <Content Include="Temp_Workflow\Plantilla.tif" />
-    <Content Include="Temp_Image\DOC-LIBRE84.pdf" />
-    <Content Include="Temp_Image\DOC-LIBRE84.DOCX" />
+    <Content Include="Temp_Image\DOC-LIBRE84.pdf" Condition="Exists('Temp_Image\DOC-LIBRE84.pdf')" />
+    <Content Include="Temp_Image\DOC-LIBRE84.DOCX" Condition="Exists('Temp_Image\DOC-LIBRE84.DOCX')" />
     <Content Include="radicador\Handler_file_guardar_chkd.ashx" />
     <Content Include="Docuarchi\usuarios\ADMIN\DIG00005035.PDF" />
     <Content Include="Docuarchi\usuarios\ADMIN\DIG000050351.PDF" />
@@ -8352,8 +8352,8 @@
     <Content Include="ckeditor\skins\moono\readme.md" />
     <Content Include="Gestion\PrinterFilefil.ashx" />
     <Content Include="Gestion\printerf.ashx" />
-    <Content Include="Temp_Image\adjuntos_respuesta\168\15test.xls" />
-    <Content Include="Temp_Image\adjuntos_respuesta\NOBORRAR.xls" />
+    <Content Include="Temp_Image\adjuntos_respuesta\168\15test.xls" Condition="Exists('Temp_Image\adjuntos_respuesta\168\15test.xls')" />
+    <Content Include="Temp_Image\adjuntos_respuesta\NOBORRAR.xls" Condition="Exists('Temp_Image\adjuntos_respuesta\NOBORRAR.xls')" />
     <Content Include="Temp_Gestion\noborrar.docx" />
     <Content Include="radicador\WebClientPrintAPI.ashx" />
     <Content Include="radicador\Handler_lista_numero_solicitudes.ashx" />
@@ -8501,7 +8501,7 @@
     <Content Include="pdf-annotate.js-master\scripts\sandbox" />
     <Content Include="pdf-annotate.js-master\scripts\shared" />
     <Content Include="pdf-annotate.js-master\scripts\web" />
-    <Content Include="pdfjs\pdf_anotate_view\ojo.pdf" />
+    <Content Include="pdfjs\pdf_anotate_view\ojo.pdf" Condition="Exists('pdfjs\pdf_anotate_view\ojo.pdf')" />
     <Content Include="pdfjs\pdf_anotate_view\horizontal.pdf" />
     <Content Include="pdfjs\mobile\DIG00009623.PDF" />
     <Content Include="itextshare\sRGB_CS_profile.icm" />
