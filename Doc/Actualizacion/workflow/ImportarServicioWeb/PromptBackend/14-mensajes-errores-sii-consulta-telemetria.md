@@ -48,6 +48,16 @@ Una consulta manual encontró la tabla de telemetría vacía y una única fila a
 
 La exploración ejecutó 32 pruebas existentes, todas correctas, y dos reproducciones en memoria con módulos productivos: pérdida del mensaje/referencia de un error y pérdida del motivo de un resultado vacío. Esas pruebas describen el comportamiento anterior; no acreditan esta corrección ni una prueba contra el servidor.
 
+### Evidencia visual adicional: resultados de otra tarea después de un error
+
+La grabación revisada el 15 de diciembre de 2026 muestra este recorrido:
+
+- Hacia el segundo 13, la tarea A presenta una consulta exitosa con tres sellos y su recibo.
+- Hacia el segundo 23, se abre otra tarea B y la consulta falla con `SII_QUERY_PROVIDER_ERROR`, pero permanecen el recibo de A, el contador de tres documentos y sus mismas filas, con acciones de vista previa y preparación visibles.
+- Hacia el segundo 26, la mezcla de contexto y resultados continúa. La grabación no muestra que esas acciones hayan sido ejecutadas ni demuestra un almacenamiento incorrecto; sí acredita que los datos visibles no son un resultado válido de B.
+
+El fallo exige corregir la pertenencia y vigencia de los resultados, además del texto de error. No conservar las filas antiguas como fallback cuando una nueva consulta falla. La grabación es evidencia del comportamiento actual, no una E2E automatizada aprobada de la futura corrección.
+
 ## Lecturas y puntos de intervención
 
 Backend:
@@ -113,6 +123,10 @@ Problemas concretos que debes resolver:
 - Distingue acceso rechazado, tiempo agotado, conexión no disponible y respuesta inválida. Habilita reintento solo cuando corresponda.
 - Para errores desconocidos, conserva un fallback seguro con referencia. Los códigos técnicos pueden estar en un detalle de soporte; no deben ser la única explicación al usuario.
 - Actualiza tarea y recibo en el modal también al terminar sin resultados. Limpia filas, selecciones, modelos de preparación y vista previa de consultas anteriores; un resultado tardío de otra tarea o consulta no debe repoblar la pantalla actual.
+- Invalida resultados y acciones al iniciar cada consulta, incluso cuando se repita la misma tarea. No basta con limpiar el DOM al recibir el error: hay que invalidar también `resultData`, `trustedRadicado`, catálogo/selección de preparación y el modelo de lista del adaptador. Conserva intacta la lista de documentos ya almacenados de la tarea fuera del modal de importación.
+- Vincula cada consulta a un snapshot de tarea, proveedor, capacidad y generación de petición. Solo una respuesta vigente de ese contexto puede aportar recibo, filas y acciones. Al cerrar o cambiar de tarea, invalida la generación anterior; un callback tardío no debe actualizar el modal ni volver a habilitarlo.
+- `radicado(control)` no debe dar prioridad a un `trustedRadicado` obtenido para otra tarea o consulta. Si la respuesta vigente no confirma el recibo, usa únicamente una fuente actual y verificada o muestra un indicador de dato no disponible; nunca el recibo anterior.
+- Ante consulta pendiente, vacía o fallida, no deben existir filas antiguas operables. Los handlers de vista previa, selección y preparación también deben rechazar elementos de una generación invalidada, aunque se invoquen desde una referencia DOM conservada. No confiar solo en ocultar botones.
 - Una consulta vacía nunca habilita preparar/importar y no cambia tarea, documentos ni auditoría de negocio.
 
 ### 4. Telemetría que permita diagnosticar
@@ -142,6 +156,7 @@ Utiliza respuestas sintéticas. No copies los payloads completos de la conversac
 | Consulta vacía o normal sin `9998` | Una petición de token y una consulta de sellos; sin llamadas por fila. |
 | Error del servidor con mensaje, referencia y retry flag | La UI conserva los campos y presenta la explicación; no imprime solo el código. |
 | Abrir tarea A con resultados y luego tarea B vacía o fallida | No quedan filas, selección, contexto o preview de A. |
+| Reconsultar la misma tarea y fallar, o invocar un handler de una fila invalidada | Se descartan los resultados anteriores y no se abre preview/preparación ni se crea una intención con ellos. |
 | Respuesta tardía de una consulta anterior | No sobrescribe el contexto ni los resultados actuales. |
 | Falla del recorder SQL y del registro alternativo | Se conserva el resultado funcional; diagnóstico de mejor esfuerzo y cero repetición HTTP. |
 | Contenido externo con HTML, scripts, tokens o URLs firmadas sintéticos | No se ejecuta HTML ni se expone contenido sensible en mensajes, evidencia o logs. |
@@ -177,7 +192,7 @@ La entrega debe incluir y ejecutar pruebas E2E. Las pruebas unitarias, revisione
 | SII-DIAG-E2E-05 | `9998` repetido o renovación fallida | Fin acotado, mensaje comprensible y referencia visible; cero tercer intento y cero ciclo de reconsulta automática. |
 | SII-DIAG-E2E-06 | Otro `9999`, acceso rechazado, timeout o respuesta inválida | Cada variante tiene explicación y acción apropiadas; no se convierte en ausencia de inscripciones; no expone respuestas crudas. |
 | SII-DIAG-E2E-07 | Inscripción sin sello o con sellos ambiguos | Aviso funcional de falta/ambigüedad; no aparece una selección arbitraria o un documento importado. |
-| SII-DIAG-E2E-08 | Consultar tarea A con resultados y luego B vacía/fallida; incluir respuesta tardía de A | Solo queda el contexto de B; no sobreviven filas, selección, preparación ni preview de A. |
+| SII-DIAG-E2E-08 | Reproducir la grabación: A con tres sellos, cerrar, abrir B y fallar; repetir con B vacía, respuesta tardía de A y reconsulta fallida de la misma tarea | Desde el inicio de cada consulta desaparecen las tres filas y su contador; no se conserva el recibo de A ni una selección/preparación/preview anterior. No hay botones de filas antiguas operables; handlers invalidados tampoco hacen llamadas de preview, preflight o creación de intención. |
 | SII-DIAG-E2E-09 | Consulta con falla controlada de telemetría | El resultado funcional se conserva; diagnóstico alternativo verificable por correlación; no se repite HTTP ni se ejecutan mutaciones de negocio. |
 | SII-DIAG-E2E-10 | Abrir y cerrar el modal compartido de ENLASE | Continúan su contexto, estados y acciones correctos; sin heredar clasificación de sellos ni disparar importación/asignación. |
 
@@ -189,6 +204,7 @@ Ejecuta las variantes de error de forma determinista con el stub SII y las depen
 - Guarda capturas saneadas de los mensajes y controles, reporte del navegador, correlación y conteos por operación. No guardes HAR, trazas de red o logs sin sanear que contengan credenciales, tokens, cookies, documentos o URLs firmadas. El stub debe registrar contadores y metadatos seguros, no cuerpos sensibles.
 - Verifica con controles `SELECT` antes/después que no cambiaron tarea, documentos, expedientes ni auditoría de negocio. La telemetría de las consultas sí puede registrar nuevos intentos; no la confundas con una mutación de negocio prohibida.
 - Las E2E deben fallar si el mensaje vuelve a ser únicamente `SII_QUERY_PROVIDER_ERROR`, si otro `9999` se convierte en vacío, si hay un tercer intento, si quedan resultados de otra tarea o si se llama a `CreateImportIntent`/`ExecuteImportIntent` desde los escenarios de lectura.
+- Para SII-DIAG-E2E-08, conserva capturas saneadas antes/durante/después del cambio de tarea, verifica contador, recibo y ausencia de filas/acciones anteriores, y comprueba cero llamadas producidas por los handlers invalidados. No aceptes una aserción limitada a que cambió el identificador de tarea o apareció un mensaje de error.
 - No declares la corrección completamente cerrada solo con mocks o pruebas locales. Si falta autorización o infraestructura para la E2E completa o el smoke real, entrega el trabajo verificable e identifica esa validación como `BLOQUEADA/PENDIENTE`, con el motivo y alcance faltantes; no inventes resultados.
 
 ## Límites y entrega
