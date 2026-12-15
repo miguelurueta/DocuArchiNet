@@ -40,3 +40,20 @@ UTC:2026-12-15T13:11:43.010Z. Fuentes del manifiesto local comparadas contra el 
 El perfil de publicación aislado añade el ensamblado compilado desde la salida temporal como FilesForPackagingFromProject con DestinationRelativePath=bin\$(TargetFileName), después de PipelineCollectFilesPhase. Esto evita excluir la DLL al filtrar staging.tmp. La primera comprobación detectó esa exclusión; se corrigió el perfil local y la comprobación final pasó. No se modificó el perfil compartido ni se desplegó IIS.
 
 Inventario completo ligado al commit: 14 archivos de producto/proyecto cambiados desde26872d69, además de las suites de prueba versionadas. Fuentes locales iguales a sus objetos Git; hashes individuales en el manifiesto local excluido.
+
+## Publicación local autorizada y verificada
+
+El usuario autorizó la actualización preparada de cinco archivos en C:\inetpub\GestorIA: DLL principal y core/UI/mapper/adapter SII. Producto f71b164a5bad0427be72ba1e8fedfd288ab3184d; fechaUTC 2026-12-15T13:55:40.5952934Z. Se verificaron respaldos antes de copiar y hashes después; el marcador temporal app_offline.htm fue retirado. La DLL instalada coincide con SHA256 b5648efc4aaf79449aee0ae255f7ebb546155a89f4c644fa52e1932bc5befeb1; ReflectionOnly confirma SiiQueryResultClassifier, ImportQueryPresentationCatalog y QueryItemsResponseDto.MensajeVisible. No se modificaron configuración ni datos por SQL; no se reinició el pool compartido. La aplicación se recargó y su sesión requiere un nuevo ingreso manual.
+
+Controles antes/después de publicación:18 SELECT en cada snapshot,9 controles por cada una de dos tareas;18/18 huellas y conteos iguales en estado de tarea, intenciones, elementos, transiciones, expedientes, relaciones, caché, índices y auditoría de las tareas. Los archivos de ejecución y respaldos quedan excluidos en.tmp/doc134-refinement. La consulta adicional de preparación confirmó ambas tareas en el DSN; no se imprimieron credenciales ni conexiones.
+
+La ventana elegida inicialmente estaba en https://localhost/GestorIA/gestor.aspx y no exponía automatización. Se abrió una ventana Edge controlada con contexto no persistente e ingreso manual. Antes de publicar, dos consultas de identidad/contexto respondieron HTTP200/200 y confirmaron la cuenta indicada por el usuario; no se leyeron contraseñas ni se exportaron cookies. En su bandeja se ubicaron los casos reales siguientes; el perfil histórico de220585 no se usó para reemplazarlos.
+
+| Caso localizado | Tarea local | Recibo | Código de barras | Estado de consulta SII tras publicación |
+| --- | --- | --- | --- | --- |
+| Con sellos según evidencia del usuario |220607|S002470180|18333884|PENDIENTE nuevo ingreso manual|
+| Sin resultados según evidencia del usuario |220610|S002554261|18357362|PENDIENTE nuevo ingreso manual|
+
+El ASMX publicado se comprobó por HTTP real con request:null: HTTP200, Error.Codigo=INVALID_REQUEST, Items=[], campo aditivo MensajeVisible y mensaje de catálogo presentes. No llamó SII ni ejecutó importaciones. Es evidencia de publicación/contrato, no del listado autenticado ni de los diez recorridos completos.
+
+Al terminar este corte, la ventana estaba en el formulario de acceso. Las consultas SII de ambos casos y las E2E completas continúan pendientes; no se marcan aceptadas por estas comprobaciones. La autorización de esta publicación no concede inyectar fallos al proveedor real o modificar configuración/datos de negocio.

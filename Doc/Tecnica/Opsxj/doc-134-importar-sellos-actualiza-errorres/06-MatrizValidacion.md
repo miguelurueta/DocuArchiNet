@@ -79,3 +79,9 @@ Los diez IDs SII-DIAG-E2E-01..10 siguen BLOQUEADOS en nivel E, incluidas todas s
 La revisión de refinamiento puede aprobar el plan con bloqueos documentados. La implementación no se considera aceptada hasta cumplir U/I/B/E/A/R, build/publicación y documentación por SHA;0FAIL/0 skip, sin escenarios ignorados. La matriz debe marcar cada variante PASS/FAIL/BLOQUEADO; no aceptar un agregado verde que oculte un caso. Los controles del ambiente son SELECT y prueban que tarea/documentos/expedientes/auditoría no cambiaron; nuevos intentos de telemetría se contabilizan aparte. Ante un fallo, conservar la primera evidencia y explicar cualquier repetición, sin ocultar flakiness con retries del runner.
 
 Producto verificado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md. Estado:28/34 tareas; integración autenticada y aceptación final pendientes.
+
+## Actualización de B-02 y publicación local
+
+Ambiente real localizado:https://localhost/GestorIA/, carpeta C:\inetpub\GestorIA. Cuenta indicada por el usuario verificada mediante ingreso manual y servicios oficiales de identidad/contexto; tareas220607/220610 localizadas en su bandeja. La publicación de cinco archivos fue autorizada y aplicada;18 controlesSELECT iguales antes/después y ASMX real con entrada inválida PASS. La recarga dejó pendiente un nuevo ingreso manual.
+
+B-02 está parcialmente resuelto: se conocen ambiente/cuenta/recursos/version instalada. Persisten ingreso para el smoke, definición/implementación y ejecución de las diez E2E completas con proveedor controlado. A e I/E completos siguen PENDIENTE/BLOQUEADO; no se convierten en PASS por la publicación o por autenticación anterior a ella. Task7.4 conserva su pendiente hasta vincular ventana/perfil/presupuesto para todas las corridas correspondientes.
