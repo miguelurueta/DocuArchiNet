@@ -152,13 +152,52 @@ Extiende o reutiliza las suites existentes de core, query contract, mapper, adap
 
 Mantén .NET Framework 4.6.1 y las dependencias compatibles del repositorio. Ejecuta las pruebas pertinentes con `node:test`, los escenarios de comportamiento VB.NET/.NET Framework con dependencias simuladas y MSBuild del proyecto. Para la interfaz, usa el arnés local existente sin red real; verifica el texto y los controles visibles, no solo los estados internos. No introduzcas otro framework de pruebas ni un runner paralelo de autenticación.
 
+## E2E obligatorias y criterio de cierre
+
+La entrega debe incluir y ejecutar pruebas E2E. Las pruebas unitarias, revisiones con expresiones regulares, contratos estáticos y reproducciones en memoria son complementarias; no sustituyen la evidencia de la aplicación operando desde el navegador.
+
+### Infraestructura y niveles de evidencia
+
+- Lee `tools/e2e/AGENT-RUNBOOK.md` y reutiliza la plataforma `tools/e2e/scripts/run-workflow-e2e-platform.cjs`, su registro de escenarios y el adaptador `tools/e2e/scripts/adapters/importar-servicio-web-e2e-adapter.cjs`. Extiéndelos de forma focalizada; no crees otro login, runner, proyecto Playwright ni almacén de secretos.
+- Usa Playwright/Chromium de `tools/e2e` y los assets productivos. La prueba debe abrir el modal mediante la acción normal del usuario y verificar mensajes, contexto, controles y limpieza de resultados en el DOM visible.
+- Distingue tres evidencias: integración local de navegador con respuestas simuladas; E2E completa con WebForms/ASMX y backend productivos frente a un stub SII controlado; smoke de lectura contra SII real en el ambiente autorizado. Cada informe debe identificar cuál se ejecutó.
+- Para demostrar la renovación `9998` y su conteo, la E2E completa debe recorrer navegador -> ASMX -> cliente HTTP productivo -> stub SII. Simular solamente la respuesta ASMX con `page.route` no demuestra la renovación del backend ni acredita esa E2E completa.
+- El stub de token/consulta solo puede usarse en un ambiente aislado autorizado, como dependencia externa de la composición productiva. No agregar endpoints de diagnóstico a producción, puertas por usuario ni ramas de negocio exclusivas de pruebas.
+- Usa escenarios de consulta/lectura. El escenario histórico `import-sii-retry` corresponde a ejecución: no lo reutilices para justificar un reintento de importación o almacenamiento en esta corrección.
+- Las E2E autenticadas requieren autorización explícita del ambiente, cuentas y recursos de prueba. No reutilices ventanas o autorizaciones históricas del runbook como autorización para una corrida nueva. La solicitud de estas pruebas no identifica por sí sola ese alcance.
+
+### Matriz mínima de E2E
+
+| ID | Recorrido desde la pantalla | Aserciones obligatorias |
+| --- | --- | --- |
+| SII-DIAG-E2E-01 | Abrir consulta con `0000` y varias inscripciones | Lista visible completa de sellos `505`; soportes `518`/`519` excluidos; tarea y recibo correctos. |
+| SII-DIAG-E2E-02 | Abrir consulta con el `9999` conocido sin resultados | Aviso informativo específico, lista vacía, sin código técnico como explicación principal ni controles habilitados para importar. |
+| SII-DIAG-E2E-03 | Abrir consulta con `0000` y array vacío | Estado vacío informativo y contexto actualizado; cero preparación o ejecución. |
+| SII-DIAG-E2E-04 | Primer `9998`, renovación y consulta exitosa | El usuario llega al listado; stub confirma exactamente dos tokens y dos consultas; ningún endpoint de ejecución invocado. |
+| SII-DIAG-E2E-05 | `9998` repetido o renovación fallida | Fin acotado, mensaje comprensible y referencia visible; cero tercer intento y cero ciclo de reconsulta automática. |
+| SII-DIAG-E2E-06 | Otro `9999`, acceso rechazado, timeout o respuesta inválida | Cada variante tiene explicación y acción apropiadas; no se convierte en ausencia de inscripciones; no expone respuestas crudas. |
+| SII-DIAG-E2E-07 | Inscripción sin sello o con sellos ambiguos | Aviso funcional de falta/ambigüedad; no aparece una selección arbitraria o un documento importado. |
+| SII-DIAG-E2E-08 | Consultar tarea A con resultados y luego B vacía/fallida; incluir respuesta tardía de A | Solo queda el contexto de B; no sobreviven filas, selección, preparación ni preview de A. |
+| SII-DIAG-E2E-09 | Consulta con falla controlada de telemetría | El resultado funcional se conserva; diagnóstico alternativo verificable por correlación; no se repite HTTP ni se ejecutan mutaciones de negocio. |
+| SII-DIAG-E2E-10 | Abrir y cerrar el modal compartido de ENLASE | Continúan su contexto, estados y acciones correctos; sin heredar clasificación de sellos ni disparar importación/asignación. |
+
+Ejecuta las variantes de error de forma determinista con el stub SII y las dependencias aisladas autorizadas. No provoques expiraciones, fallas SQL o indisponibilidad deliberada en producción para cubrirlas. El smoke real debe comprobar al menos una referencia autorizada con sellos y otra sin resultados; acredita el `9998` real solo si existe una condición autorizada y reproducible, sin reemplazar la E2E controlada.
+
+### Evidencia y condiciones para aprobar
+
+- Por cada escenario, conserva resultado `PASS`, `FAIL` o `BLOQUEADO`, versión/commit del código, ambiente, nivel de evidencia y aserciones observadas. Solo marca `PASS` después de ejecutarlo.
+- Guarda capturas saneadas de los mensajes y controles, reporte del navegador, correlación y conteos por operación. No guardes HAR, trazas de red o logs sin sanear que contengan credenciales, tokens, cookies, documentos o URLs firmadas. El stub debe registrar contadores y metadatos seguros, no cuerpos sensibles.
+- Verifica con controles `SELECT` antes/después que no cambiaron tarea, documentos, expedientes ni auditoría de negocio. La telemetría de las consultas sí puede registrar nuevos intentos; no la confundas con una mutación de negocio prohibida.
+- Las E2E deben fallar si el mensaje vuelve a ser únicamente `SII_QUERY_PROVIDER_ERROR`, si otro `9999` se convierte en vacío, si hay un tercer intento, si quedan resultados de otra tarea o si se llama a `CreateImportIntent`/`ExecuteImportIntent` desde los escenarios de lectura.
+- No declares la corrección completamente cerrada solo con mocks o pruebas locales. Si falta autorización o infraestructura para la E2E completa o el smoke real, entrega el trabajo verificable e identifica esa validación como `BLOQUEADA/PENDIENTE`, con el motivo y alcance faltantes; no inventes resultados.
+
 ## Límites y entrega
 
 - No modificar `ClassAlmacenamiento`, los endpoints legacy, la política de duplicados/reimportación ni la persistencia documental para resolver mensajes de consulta.
 - No descargar los archivos ni abrir las URLs firmadas aportadas en la conversación.
 - No ejecutar llamadas reales a SII, E2E autenticadas, carga, despliegue o cambios en bases del ambiente sin el alcance y autorización correspondientes. Las pruebas locales simuladas sí forman parte de esta implementación.
-- Si posteriormente se autoriza una prueba real, reutiliza `tools/e2e` y el runbook aplicable; registra ambiente y cuentas autorizadas sin publicar secretos.
+- Prepara y ejecuta las E2E obligatorias según la sección anterior dentro de la autorización disponible; registra el alcance autorizado sin publicar secretos y deja explícitas las validaciones reales bloqueadas.
 - Si agregas fuentes VB.NET o recursos JavaScript/CSS, inclúyelos explícitamente en el `.vbproj`, valida su publicación y actualiza las versiones de assets necesarias para evitar caché antigua. Preserva los cambios locales previos del proyecto.
 - Documenta la clasificación, los mensajes, el límite de renovación, el conteo de llamadas y el diagnóstico de telemetría. Distingue evidencia local, evidencia del ambiente y comprobaciones pendientes.
 - Entrega cambios en la carpeta principal, pruebas con resultados verificables y commit Git. Informa la sincronización con remoto; publica o fusiona únicamente dentro de la autorización de la sesión.
-- El informe final debe explicar qué ve ahora el usuario, qué se corrigió, cómo se probó y qué falta verificar en el ambiente. No declares solucionado el almacenamiento de telemetría solo porque exista un fallback.
+- El informe final debe explicar qué ve ahora el usuario, qué se corrigió, cómo se probó y qué falta verificar en el ambiente, incluyendo la matriz E2E y sus resultados reales. No declares solucionado el almacenamiento de telemetría solo porque exista un fallback.
