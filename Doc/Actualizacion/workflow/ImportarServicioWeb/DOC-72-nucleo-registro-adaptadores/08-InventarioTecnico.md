@@ -11,7 +11,7 @@
 | Función JS | misma | registro retornado | `register` | `providerId: any`, `adapter: Object` | registro | almacena identidad y copia capacidades | `copyCapabilities` |
 | Función JS | misma | registro retornado | `resolve` | `providerId: any` | resultado de resolución | resuelve o falla cerrado | mapas internos |
 | Módulo JS | `js/workflow/importar-servicio-web/importar-servicio-web-core.js` | `ImportarServicioWebCore` | `create` | `options.registry: Object` | core | valida registro e inicializa estado | registro |
-| Función JS | misma | core retornado | `open` | `providerId: String` | `Promise<Snapshot>` | resuelve y consulta | `registry.resolve`, `query` |
+| Función JS | misma | core retornado | `open` | `providerId: String, request: Object` | `Promise<Snapshot>` | resuelve y consulta el contexto capturado | `registry.resolve`, `query` |
 | Función JS | misma | core retornado | `query` | `request: Object` | `Promise<Snapshot>` | consulta y decide vacío/resultados/error | `adapter.queryItems` |
 | Función JS | misma | core retornado | `execute` | `request: Object` | `Promise<Snapshot>` | reutiliza una promesa por instancia | `adapter.executeImportIntent` |
 | Función JS | misma | core retornado | `transition` | `next: String`, `update: Object` | `Snapshot` | valida tabla de transiciones | `transitions` |

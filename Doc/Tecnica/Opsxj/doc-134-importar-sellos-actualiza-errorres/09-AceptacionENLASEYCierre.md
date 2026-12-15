@@ -50,3 +50,9 @@ El generador admite `--account` y `--enlase-task`; el lector limita los SELECT a
 Revisión visual de las capturas reales de renovación rechazada y reapertura ENLASE: texto legible, referencia humana visible, tabla/contador correctos y ningún listado anterior en error. Es QA técnico realizado por Codex; no se atribuye una firma manual de aceptación al usuario.
 
 B-01 y B-02 resueltos. Sin requisitos o escenarios omitidos, cambios productivos ajenos al diseño, activación por usuarios ni alteraciones de ClassAlmacenamiento. Las puertas OPSXJ se ejecutan con unit/build/documentation/e2e/manual_qa ligadas al commit de entrega, más revisión OpenSpec confirmada; su reporte local conserva el SHA. El archivo del cambio y cualquier transición Jira son operaciones posteriores distintas de esta verificación.
+
+## Coherencia documental detectada en CI
+
+La primera validación remota del PR149 detectó que el contrato AST de DOC-72 aún declaraba Core.open(providerId), mientras DOC-134 captura el contexto con Core.open(providerId, request). Se reprodujo localmente3PASS/1FAIL. Se sincronizaron el contrato exacto, secuencia Mermaid, inventario y tabla de estados; no se cambió el test ni se relajó la comprobación por AST. El comportamiento productivo y las E2E aprobadas permanecen iguales. El primer log remoto queda conservado en la evidencia privada y en GitHub Actions.
+
+Verificación de esa corrección:16/16 pruebas documentales DOC-72/80/81/82 y104/104 elementos OpenSpec estrictos. La validación remota del PR es una puerta adicional antes de integrar; no se sustituye por esos resultados locales.

@@ -27,7 +27,7 @@
     "JS.Registry.create": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-provider-registry.js", "function": "create", "parameters": ["options"] },
     "JS.Registry.resolve": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-provider-registry.js", "function": "resolve", "parameters": ["providerId"] },
     "JS.Core.create": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-core.js", "function": "create", "parameters": ["options"] },
-    "JS.Core.open": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-core.js", "function": "open", "parameters": ["providerId"] },
+    "JS.Core.open": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-core.js", "function": "open", "parameters": ["providerId", "request"] },
     "JS.Core.query": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-core.js", "function": "query", "parameters": ["request"] },
     "JS.Core.execute": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-core.js", "function": "execute", "parameters": ["request"] },
     "JS.Ui.initialize": { "file": "js/workflow/importar-servicio-web/importar-servicio-web-ui.js", "function": "initialize", "parameters": ["options"] },
