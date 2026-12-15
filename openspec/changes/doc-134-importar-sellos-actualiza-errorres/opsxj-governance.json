@@ -5,6 +5,9 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
+    "build",
+    "documentation",
+    "e2e",
     "manual_qa"
   ],
   "documentation": [
@@ -12,7 +15,8 @@
     "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/02-ImpactoUI.md",
     "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/03-ServiciosYReglas.md",
     "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/04-ContratosIntegracion.md",
-    "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/05-PruebasEvidencia.md"
+    "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/05-PruebasEvidencia.md",
+    "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md"
   ],
   "documentationContract": [
     {
@@ -107,6 +111,26 @@
         "open_checklist",
         "template_instruction"
       ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md",
+      "requiredSections": [
+        "## Niveles y matriz",
+        "## Baseline y bloqueos",
+        "## Criterios de salida"
+      ],
+      "minimumContentLength": 180,
+      "identity": {
+        "issueKey": "DOC-134",
+        "changeName": "doc-134-importar-sellos-actualiza-errorres",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
     }
   ],
   "refinement": {
@@ -116,5 +140,10 @@
     "state": "approved",
     "taskOriginFormat": "Origen: D-XX, RQ-XX",
     "enforcement": "Cada decision debe llegar a design, spec y tasks; no se admiten reglas de framework ajeno al perfil tecnologico."
+  },
+  "technologyProfile": {
+    "name": "legacy-webforms-vb",
+    "version": 1,
+    "description": "ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual."
   }
 }
