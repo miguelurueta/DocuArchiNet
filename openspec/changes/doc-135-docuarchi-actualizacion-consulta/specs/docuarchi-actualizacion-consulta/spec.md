@@ -1,219 +1,234 @@
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14 -->
+## Purpose
+
+Definir la consulta y navegacion autorizada de Gabinetes a gran volumen, la pertenencia de resultados y acciones al contexto vigente y la aceptacion funcional y de rendimiento verificable sin romper consumidores existentes.
+
 ## ADDED Requirements
-### Requirement: DOCUARCHI-ACTUALIZACION-CONSULTA
-El sistema SHALL implementar el alcance definido para DOC-135.
-#### Scenario: Flujo principal
-- **WHEN** se ejecuta el caso de uso principal del ticket
-- **THEN** el comportamiento coincide con las reglas funcionales esperadas
-#### Scenario: No-regresion
-- **WHEN** se valida el modulo afectado
-- **THEN** no se rompen flujos existentes
-## Perfil tecnologico
 
-- Perfil de revision: legacy-webforms-vb (v1).
-- Alcance: ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual.
-- Este perfil orienta la revision tecnica; no reemplaza los requisitos funcionales ni arquitectonicos del ticket.
+### Requirement: RQ-01 — Contexto autorizado y origen de datos
 
-### Requirement: Detalle funcional Jira
-El sistema SHALL considerar las reglas detalladas del ticket.
+El sistema SHALL cumplir D-01: Resolver identidad, permisos, gabinete, tabla y conexion en servidor por solicitud; listado y autocomplete comparten el origen DA autorizado.
 
-#### Scenario: Reglas del ticket
-- Prompt de implementación: búsqueda y navegación de Gabinetes a gran volumen
-- Actúa como arquitecto de software y especialista en   Web Forms,  , ASMX, JavaScript y MySQL. Implementa una corrección precisa y verificable del módulo Docuarchi/WebFormDaPrincipal.aspx, preservando sus funciones y la compatibilidad de los módulos que comparten sus bibliotecas.
-- Tu objetivo es que la búsqueda y navegación funcionen con un conjunto representativo de más de 4.500.000 registros, con consultas acotadas, contexto coherente y mensajes útiles. Debes demostrar la corrección con pruebas de integración, regresión y E2E realizadas desde la interfaz real del navegador. No cierres el trabajo con un diagnóstico, pruebas simuladas o una compilación exitosa solamente.
-- 1. Contexto y límites de la evidencia
-- Repositorio principal: D:\\imagenesda\\DocuachiNet\\DocuArchiNet.
-- Lee AGENTS.md y las instrucciones aplicables antes de trabajar. Conserva los cambios existentes; la carpeta principal es la fuente de verdad. Lee estos informes y sus evidencias locales:
-- Diagnóstico arquitectónico, en Doc/Diagnostico/DocuArchi/Prompt/diagnostico.md.
-- 
-- Revisión HTML/JavaScript y regresión, en Doc/Diagnostico/DocuArchi/Prompt/revision-html-js-regresion.md.
-- 
-- Reproducciones y metadatos referidos por ambos documentos. Sus artefactos de ejecución permanecen locales, excluidos de Git, en .tmp/da-principal-diagnostico/; si no están disponibles en otro checkout, reproduce las comprobaciones y documenta esa limitación.
-- 
-- La exploración se realizó sobre main en 117d55e3. Verifica el estado actual y vuelve a comprobar los hallazgos frente al código vigente antes de editar. No uses números de línea antiguos como única evidencia.
-- La tabla local equivalente se llama mercantil. Se verificó MySQL 5.1.37/InnoDB y aproximadamente 2.306 filas según metadatos, con índices locales únicamente sobre ID. Producción tiene muchos más registros y puede tener otros índices, versión, estadísticas o configuración. No atribuyas a producción los metadatos locales ni extrapoles su rendimiento.
-- No ejecutes E2E autenticadas, mutaciones, carga o DDL sobre un ambiente sin autorización explícita para ese ambiente y sus cuentas. Las autorizaciones de DOC-134 no se trasladan a este trabajo. Avanza con implementación y verificaciones independientes mientras precisas el alcance faltante. No almacenes credenciales, cookies, cadenas de conexión ni enlaces autenticados en Git o evidencias compartidas. Las consultas de control deben ser SELECT.
-- 2. Recorrido que debes revisar de extremo a extremo
-- Docuarchi/WebFormDaPrincipal.aspx y su code-behind.
-- 
-- js/Docuarchi/WebFormDaPrincipal.js.
-- 
-- js/Docuarchi/JSOptionConsultaGabinete.js.
-- 
-- js/Docuarchi/JSIndiceGabinete.js.
-- 
-- webservice/WebServiceDocuarchi.asmx.vb.
-- 
-- Docuarchi/ClassDaGabinete.vb.
-- 
-- Docuarchi/Class_DETALLE_GABIENETE.vb.
-- 
-- Defaul/conect.vb.
-- 
-- js/java_general/ASMXClient.js.
-- 
-- js/java_general/BootstrapTable.js.
-- 
-- js/table_boo/table_boot_config.js.
-- 
-- Controladores de visor, versiones y detalle que realmente utiliza la página.
-- 
-- Inspecciona también el HTML renderizado, controles dinámicos, eventos, formularios, postbacks parciales y orden de dependencias. El análisis previo del ASPX estático no sustituye esa comprobación.
-- 3. Defectos comprobados y riesgos que debes resolver
-- La búsqueda general y el autocompletado construyen OR de LIKE '%valor%' sobre múltiples campos. Hay valores concatenados a SQL y falta agrupación: A OR B AND DBT <= 1 restringe únicamente el último término. Se reprodujeron SQL con apóstrofes sin parametrizar y búsqueda vacía convertida en LIKE '%%'.
-- 
-- La pantalla pagina en cliente un lote limitado a 5.000 filas. El endpoint no recibe criterios completos de paginación. LIMIT limita lo devuelto, no necesariamente lo examinado por MySQL.
-- 
-- El autocompletado puede recuperar 500 filas para mostrar 15 sugerencias. Reabrirlo acumula listeners: tres inicializaciones produjeron tres solicitudes para una sola entrada en una reproducción controlada.
-- 
-- Las respuestas no se validan contra gabinete y generación vigentes. Se reprodujo que una consulta antigua sobrescribe la nueva y que filas del gabinete A se aplican después de cambiar al B.
-- 
-- La selección alimenta indexación y eliminación. Una selección obsoleta, especialmente con paginación de servidor, puede enviar IDs que no pertenecen al contexto visible.
-- 
-- La acción active_view_detail_row depende de Show_detail_registro_migracion y GABINETE_MIG, ausentes del inventario local cargado por esta página. El callback aislado produjo ReferenceError; confirma el comportamiento en navegador antes de corregirlo.
-- 
-- La exportación obtiene los datos presentes en Bootstrap Table. Con paginación de servidor, esa memoria no representa todas las coincidencias.
-- 
-- ASMX utiliza sesión y el acceso SQL es síncrono. Evalúa la espera por sesión y la materialización/serialización del lote sin desactivar permisos ni asumir que cancelar fetch cancela la consulta SQL.
-- 
-- Hay imports duplicados y varias versiones de jQuery UI. Su existencia no acredita por sí sola una falla concreta; limpia únicamente dependencias cuyo impacto puedas verificar.
-- 
-- 4. Diseño obligatorio y compatibilidad
-- Consultas y seguridad
-- Parametriza todos los valores de búsqueda general, avanzada y autocompletado mediante el proveedor de datos realmente utilizado. No reemplaces esta medida por quitar comillas, concatenar valores escapados o validar solo en JavaScript.
-- 
-- Resuelve tablas, gabinete y campos en servidor usando metadatos autorizados. Los identificadores SQL no se parametrizan como valores: requieren una lista permitida derivada de configuración confiable. Valida también campo/dirección de orden, operadores, tamaños y cursores.
-- 
-- Aplica DBT <= 1 a todo el grupo de predicados correspondiente y conserva los demás controles de acceso. Determina con el dominio qué representa DBT; no inventes su significado.
-- 
-- Separa criterios por tipo: igualdad de identificadores, números, fechas/rangos y texto. Prueba desde/hasta individual y conjuntamente, límites inclusivos, nulos y vacíos según el contrato existente.
-- 
-- Documenta la semántica de %, _, apóstrofes y acentos. Parametrizar evita inyección, pero no convierte automáticamente comodines en caracteres literales.
-- 
-- Rechaza en servidor la búsqueda general vacía o demasiado corta según el contrato definido. Si existe una función legítima de listar sin filtro, impleméntala como operación explícita, autorizada y paginada.
-- 
-- No cambies silenciosamente una búsqueda por subcadena a igualdad, prefijo o búsqueda por palabras. Conserva los casos de negocio y presenta modos de búsqueda claros. Si la subcadena arbitraria sobre todo el volumen requiere otro índice de búsqueda o una evolución de infraestructura, explicita esa dependencia y no declares resuelto el rendimiento antes de medirla.
-- 
-- Paginación y orden
-- Introduce una consulta paginada específica de Gabinetes y un adaptador por instancia. Conserva los endpoints y contratos usados por otros consumidores, o añade una versión compatible.
-- 
-- Define un DTO tipado con gabinete, filtros, orden permitido y tamaño máximo de página; devuelve filas y metadatos suficientes para navegar y distinguir vacío, fin de resultados y error.
-- 
-- Propón páginas de 50/100 filas con un máximo validado en servidor. Usa orden determinista con ID como desempate. Para navegación profunda, evalúa cursor compatible con el orden elegido; no fuerces OFFSET creciente sobre millones sin medirlo.
-- 
-- Define qué ocurre cuando el usuario cambia filtro, orden, tamaño o gabinete. Invalida el cursor previo. No incluyas un COUNT exacto por pulsación para acomodar un paginador; si la interfaz necesita totales o salto arbitrario, resuelve y mide ese requisito expresamente.
-- 
-- Elimina el truncamiento silencioso de 5.000 coincidencias. La interfaz debe permitir recorrer el conjunto conforme al contrato de navegación, sin descargarlo completo al cliente.
-- 
-- Preserva ID, DBT, ESTADO_FIRMA_DIGITAL y los metadatos necesarios para columnas, formatos, eventos y permisos, aunque no sean visibles.
-- 
-- Contexto, eventos y experiencia de usuario
-- Modela un contexto inmutable de consulta: gabinete, filtros, orden y generación. Cada operación debe comprobar que sigue vigente antes de modificar filas, mensajes, títulos, selección o spinner.
-- 
-- General y avanzada deben coordinar su estado; el autocomplete debe disponer de identidad de solicitud y vinculación al mismo contexto para no invalidar accidentalmente una búsqueda válida.
-- 
-- Invalida al cambiar gabinete/filtros, cerrar, reabrir o lanzar una consulta nueva. Descarta éxitos y errores antiguos. Un finally antiguo no debe ocultar el spinner de una consulta nueva.
-- 
-- Inicializa el autocomplete de manera idempotente, con limpieza de listeners y temporizadores, debounce único y supresión de respuestas obsoletas. Aplica un límite real en backend antes de materializar resultados, sin perder arbitrariamente sugerencias válidas por deduplicación posterior.
-- 
-- Implementa cancelación y plazos explícitos de interfaz donde corresponda. Maneja red, sesión expirada, timeout, permiso denegado, respuesta inválida y error de base de datos con mensajes accionables y un identificador de correlación, sin filtrar SQL ni secretos.
-- 
-- Separa estados cargando, sin coincidencias, error y consulta cancelada. Evita doble envío por Enter y regresiones de foco, modales, postback, resize e iframe.
-- 
-- Selección, detalle, acciones y exportación
-- Define la selección entre páginas. Como base conservadora, usa selección de la página actual y límpiala al cambiar página o contexto; conserva otro comportamiento únicamente si está requerido y probado. Nunca conviertas implícitamente seleccionar una página en seleccionar todas las coincidencias.
-- 
-- Usa ID estable y gabinete explícito, nunca el índice visual. Revalida permisos y pertenencia a gabinete en servidor para indexación, eliminación y demás acciones.
-- 
-- Ninguna búsqueda, cancelación de diálogo o respuesta tardía debe generar mutaciones. Evita doble operación por doble clic o listeners repetidos y trata correctamente fallos parciales de lote.
-- 
-- Resuelve detalle mediante una dependencia propia y contexto explícito. No importes el controlador completo de otra página para obtener una función global.
-- 
-- Define y comunica el alcance real de exportación: página, seleccionados o todos los filtrados, según la función existente y el alcance acordado. No implementes modalidades innecesarias. Una exportación completa grande necesita un recorrido de servidor separado, permisos coherentes y lectura por bloques; no aumentes el límite del listado ni materialices millones de filas en un DataSet.
-- 
-- Sesión, SQL e índices
-- Inspecciona dependencias de sesión y conexión antes de modificar EnableSession. No uses Task.Run como solución a consultas costosas ni desactives autenticación para evitar esperas.
-- 
-- Separa mediciones de espera, SQL, materialización, serialización, bytes y render. No registres términos sensibles ni contenidos de documentos.
-- 
-- Obtén versión, motor, índices, tipos y EXPLAIN compatibles con el servidor objetivo. No presupongas herramientas modernas como EXPLAIN ANALYZE en MySQL 5.1.
-- 
-- Diseña índices por consultas y selectividad verificadas. Entrega scripts separados, propósito, coste y reversión; no apliques DDL a producción sin autorización. No elimines índices existentes por considerarlos redundantes sin revisar dependencias.
-- 
-- Si el objetivo sigue en MySQL 5.1/InnoDB, no propongas FULLTEXT sobre esa combinación como solución inmediata. Un índice B-tree convencional no resuelve por sí solo un comodín inicial.
-- 
-- Bibliotecas compartidas
-- La revisión encontró referencias explícitas de ASMXClient en tres páginas, BootstrapTable en trece y table_boot_config en catorce. Repite el inventario, incluyendo cargas dinámicas relevantes.
-- Conserva comportamiento predeterminado, nombres globales, firmas y envoltorios ASMX existentes. Prefiere opciones por instancia y adaptadores de Gabinetes frente a cambios globales. Verifica los consumidores afectados de Workflow, Radicación, Producción, Correspondencia, Migración y Consulta Pública. Actualiza versiones de assets en los consumidores correspondientes si cambias una biblioteca compartida.
-- 5. Pruebas obligatorias
-- Primero caracteriza el comportamiento actual y construye casos que detecten los defectos. Conserva evidencia antes/después. Las cuatro pruebas existentes de contrato global son una base y no acreditan este módulo completo.
-- Integración con backend y base reales de prueba
-- Prueba ASMX, autorización, resolución de gabinete, parámetros y materialización con un motor compatible con el objetivo. Cubre:
-- DBT aplicado a todas las ramas OR, gabinete permitido y acceso denegado.
-- 
-- Apóstrofes, cadenas de intento de inyección, comodines, Unicode, números y fechas inválidas. No debe alterarse la estructura SQL ni ampliarse el acceso.
-- 
-- Filtros generales/avanzados, combinaciones, valores vacíos y rangos.
-- 
-- 0, 1, 50, 51, 5.000 y 5.001 coincidencias; navegación y orden deterministas sobre datos estables, sin duplicados ni omisiones.
-- 
-- Cursores inválidos, reutilizados con otro contexto o fuera de permiso; tamaño y orden manipulados.
-- 
-- Contrato nuevo y consumidores del contrato antiguo, incluyendo errores de sesión/red/backend y límites de respuesta.
-- 
-- Regresión de interfaz y concurrencia
-- Usa respuestas controladas para reproducir A tardía después de B, consultas sucesivas en el mismo gabinete, error tardío, cerrar/reabrir y cambiar filtros/orden durante una petición. Comprueba que solo el contexto vigente modifica la interfaz y puede habilitar acciones.
-- Reabre el autocomplete 1, 3 y 10 veces, escribe rápido y borra el término. Verifica un solo listener activo por evento previsto, solicitudes acotadas y ninguna respuesta vieja aplicada. Prueba los controles dinámicos, metadatos ocultos, inicialización/destrucción de tabla y compatibilidad de helpers.
-- E2E desde la interfaz real del navegador
-- Reproduce el criterio usado en DOC-134: navegar por la aplicación auténtica, iniciar sesión con cuentas autorizadas y operar sus controles visibles. Las llamadas directas a ASMX, un DOM simulado o stubs de servicio son pruebas complementarias; no sustituyen esta aceptación.
-- Con el HTML, JavaScript y backend candidatos desplegados en el ambiente de prueba:
-- Abrir Gabinetes desde la navegación normal; realizar búsqueda general y avanzada con resultados y sin resultados; comprobar mensajes, foco y finalización de carga.
-- 
-- Cambiar gabinete, filtro y orden con solicitudes pendientes; repetir cierres y reaperturas; verificar que no aparecen filas ni acciones de otro contexto.
-- 
-- Usar autocomplete tras reaperturas y escritura rápida. Revisar la red para detectar duplicación, límites y respuestas tardías.
-- 
-- Recorrer páginas iniciales, intermedias y finales; ordenar por columnas permitidas y verificar IDs y selección.
-- 
-- Abrir visor, versiones y detalle antes y después de paginar/ordenar; comprobar gabinete, documento e iframe correctos.
-- 
-- Probar indexación y eliminación individual/lote exclusivamente con fixtures aisladas autorizadas. Cubrir confirmación, cancelación, permiso denegado, doble clic y fallo parcial. Verificar valores y estado, no solo mensajes.
-- 
-- Exportar según el alcance implementado y comprobar el archivo descargado: contenido, filas, columnas y permisos.
-- 
-- Recorrer funciones representativas de los demás módulos afectados por cambios compartidos.
-- 
-- Registra ruta recorrida, cuenta por alias no secreto, ambiente, versión/commit desplegado, datos de prueba, resultado esperado/obtenido y evidencia visual. Revisa consola y errores de red, justificando los que sean preexistentes o parte de una prueba negativa.
-- Realiza controles SELECT antes/después de los intervalos de consulta y de las acciones. Distingue cambios de preparación/navegación de las mutaciones propias del caso. Una consulta debe causar cero cambios de negocio; una acción autorizada debe causar únicamente los esperados. No confundas telemetría técnica permitida con cambios de documentos.
-- Rendimiento y carga
-- Ejecuta en un ambiente autorizado con al menos 4,5 millones de registros sintéticos o anonimizados y distribuciones representativas, sin copiar indiscriminadamente producción. Incluye términos frecuentes, raros e inexistentes, identificadores, texto, rangos y concurrencia de varias sesiones. Añade peticiones simultáneas de la misma sesión para evaluar esperas.
-- Antes de ejecutar, registra hardware, versión/configuración, perfiles de concurrencia, duración y presupuestos numéricos de aceptación para p95, errores, tamaño de respuesta y recursos. Si faltan, propón valores explícitos para acordarlos; no declares aceptable el rendimiento con criterios inventados después de medir.
-- Compara antes/después con la misma carga y datos. Reporta p50/p95, throughput, errores, consultas, filas examinadas/devueltas cuando el motor permita medirlas, bytes, memoria y tiempos por etapa. Separa caché fría/caliente cuando sea relevante. Las pruebas sobre la pequeña tabla local no acreditan escala de producción.
-- 6. Secuencia y entrega
-- Verifica instrucciones, estado Git, contratos, consumidores y evidencias. Identifica lo comprobado, lo hipotético y lo pendiente de medición.
-- 
-- Presenta un diseño concreto: contrato paginado, semántica de búsqueda, estado de interfaz/selección, exportación, compatibilidad y mediciones. Avanza en decisiones reversibles autorizadas; pide únicamente información que no pueda obtenerse del repositorio o del ambiente permitido.
-- 
-- Implementa por pasos revisables: SQL seguro y agrupado; contexto y listeners; API/listado paginados; acciones/detalle/exportación; optimización guiada por planes.
-- 
-- Compila, ejecuta integración y regresión; después ejecuta E2E de navegador y carga con el alcance autorizado. Corrige fallos y vuelve a probar los recorridos afectados.
-- 
-- Entrega código en la carpeta principal, documentación, cambios de configuración/DDL separados, estrategia de reversión y matriz de pruebas con evidencia y limitaciones. Registra en Git los cambios del alcance autorizado y comunica el estado real de sincronización. No publiques, merges ni despliegues a producción por inferencia de este prompt.
-- 
-- 7. Criterios de cierre
-- SQL parametrizado e identificadores autorizados; agrupación DBT verificada y permisos preservados.
-- 
-- Paginación real sin truncamiento silencioso ni carga completa del universo en el navegador.
-- 
-- Respuestas obsoletas descartadas; inicialización idempotente; selección y acciones ligadas al contexto correcto.
-- 
-- Visor, versiones, detalle, indexación, eliminación y exportación conservan su contrato probado.
-- 
-- Bibliotecas y módulos compartidos sin regresiones detectadas en la matriz correspondiente.
-- 
-- Compilación, integración, regresión y E2E de navegador aprobadas sobre la misma versión candidata identificada.
-- 
-- Rendimiento acreditado sobre volumen representativo contra presupuestos establecidos previamente.
-- 
-- Evidencias reproducibles y sin secretos, con fallos y limitaciones expresos.
-- 
-- Si falta autorización o infraestructura para una prueba obligatoria, informa exactamente qué quedó implementado y verificado y qué aceptación sigue pendiente. No marques el trabajo completamente validado, no conviertas un bloqueo en un PASS y no prometas ausencia absoluta de regresiones.
+#### Scenario: Contexto manipulado
+- **WHEN** se alteran gabinete, nombre de tabla, proveedor o campos enviados por el navegador
+- **THEN** se rechaza el acceso o se usan exclusivamente metadatos autorizados; no se ejecuta SQL sobre el destino manipulado
+
+#### Scenario: Permisos por gabinete
+- **WHEN** un usuario tiene permiso en A y carece de permiso en B, incluso tras abrir A o en otra pestana
+- **THEN** cada consulta, sugerencia, accion y exportacion valida B independientemente de los permisos guardados al abrir A
+
+#### Scenario: Origen coherente
+- **WHEN** el usuario consulta y solicita sugerencias sobre el mismo gabinete
+- **THEN** ambos recorridos usan el origen de datos resuelto en servidor y no una seleccion RA/WF enviada por el cliente
+
+### Requirement: RQ-02 — SQL parametrizado y DBT global
+
+El sistema SHALL cumplir D-02: Construir consultas con parametros tipados, identificadores permitidos y DBT <= 1 AND (predicados); cubrir general, avanzada y sugerencias.
+
+#### Scenario: DBT en todas las ramas
+- **WHEN** un termino coincide con distintos campos y existen filas fuera de DBT <= 1
+- **THEN** ninguna rama OR permite devolver esas filas
+
+#### Scenario: Valores adversos
+- **WHEN** se consultan apostrofes, Unicode, porcentajes, guiones bajos o una cadena de intento de inyeccion
+- **THEN** los valores se procesan mediante parametros y semantica de literales definida, sin alterar la estructura ni ampliar permisos
+
+#### Scenario: Identificadores invalidos
+- **WHEN** se manipulan columnas, operadores, orden o valores de cursor
+- **THEN** el servidor valida el contrato y no concatena identificadores arbitrarios ni ejecuta SQL invalido
+
+### Requirement: RQ-03 — Semantica de busqueda explicita
+
+El sistema SHALL cumplir D-03: Conservar Contiene como modo general; ofrecer Exacto/Prefijo de texto por campo y criterios numericos/fechas tipados; validar vacios y extremos de rango.
+
+#### Scenario: Contiene y modos explicitos
+- **WHEN** se usa el modo general Contiene o se elige Exacto/Prefijo para un campo autorizado
+- **THEN** se conserva la subcadena en el primer caso y el modo elegido en el segundo, con acentos/caja conforme a collation
+
+#### Scenario: Rangos inclusivos
+- **WHEN** se proporcionan solo desde, solo hasta o ambos para numeros o fechas
+- **THEN** cada extremo se aplica sobre su tipo y los limites invertidos o invalidos producen validacion visible
+
+#### Scenario: Vacio y tipado
+- **WHEN** se envia termino vacio, mas de 256 caracteres o un criterio que contradice el tipo real
+- **THEN** se rechaza sin busqueda universal ni conversion implicita que cambie los identificadores
+
+### Requirement: RQ-04 — Paginacion de servidor por cursor
+
+El sistema SHALL cumplir D-04: Endpoint aditivo con 50 filas por defecto, opciones 50/100, maximo 100, orden estable por campo permitido e ID; N+1 y cursores protegidos sin COUNT por pagina.
+
+#### Scenario: Conjunto superior al lote antiguo
+- **WHEN** existen 5001 coincidencias estables y el usuario navega por ellas
+- **THEN** puede recorrerlas sin truncamiento silencioso, duplicados u omisiones y cada respuesta contiene como maximo 100 filas
+
+#### Scenario: Orden estable
+- **WHEN** se ordena por un campo permitido con valores repetidos o NULL en ambas direcciones
+- **THEN** ID desempata consistentemente y la navegacion respeta el orden y tipo de comparacion
+
+#### Scenario: Cursor ligado a contexto
+- **WHEN** vence, se manipula o se reutiliza un cursor con otra identidad, gabinete, filtro, orden o tamano
+- **THEN** se rechaza con mensaje seguro y posibilidad de reiniciar; nunca se usa como autorizacion
+
+#### Scenario: Datos vivos
+- **WHEN** hay cambios concurrentes entre paginas
+- **THEN** la interfaz no promete una fotografia transaccional y permite reiniciar el recorrido sin mantener una transaccion de usuario abierta
+
+### Requirement: RQ-05 — Vigencia y ciclo de vida de interfaz
+
+El sistema SHALL cumplir D-05: Estado unico para general/avanzada/paginacion y una generacion por consulta; autocomplete lleva secuencia independiente y contexto padre; descartar callbacks antiguos.
+
+#### Scenario: Respuesta anterior tras cambio
+- **WHEN** A responde despues de cambiar a B, cerrar o reabrir
+- **THEN** A no cambia filas, titulo, gabinete, mensajes, spinner ni acciones
+
+#### Scenario: Orden de finalizacion invertido
+- **WHEN** una consulta antigua termina despues de la nueva en el mismo gabinete, con exito o error
+- **THEN** solo la generacion nueva permanece visible
+
+#### Scenario: Invalidacion de acciones
+- **WHEN** se cambia filtro, orden o pagina mientras existen referencias a filas previas
+- **THEN** esas referencias no pueden habilitar ni ejecutar acciones del contexto nuevo
+
+### Requirement: RQ-06 — Autocomplete idempotente y acotado
+
+El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300 ms, minimo 4 caracteres y maximo 15 sugerencias unicas; cancelar y descartar solicitudes reemplazadas.
+
+#### Scenario: Reaperturas
+- **WHEN** se abre el buscador 1, 3 o 10 veces y se escribe una vez tras el debounce
+- **THEN** existe una sola suscripcion activa y una solicitud estabilizada prevista
+
+#### Scenario: Limite real
+- **WHEN** se solicita autocomplete con menos de 4 caracteres o hay mas de 15 sugerencias
+- **THEN** no se consulta por terminos cortos y se devuelven como maximo 15 valores unicos con limite de backend
+
+#### Scenario: Respuesta tardia y limpieza
+- **WHEN** se borra el termino, cambia gabinete o cierra el modal antes de responder
+- **THEN** no se muestran sugerencias antiguas ni quedan timers/listeners que produzcan solicitudes adicionales
+
+### Requirement: RQ-07 — Seleccion y acciones seguras
+
+El sistema SHALL cumplir D-07: Seleccion explicita de pagina actual; limpiar al paginar, ordenar, filtrar o cambiar gabinete; validar permiso y pertenencia de cada ID en servidor y prevenir doble envio.
+
+#### Scenario: Seleccion de pagina
+- **WHEN** se seleccionan filas y despues se cambia pagina, filtro, orden o gabinete
+- **THEN** la seleccion se limpia y nunca significa todos los resultados
+
+#### Scenario: Confirmacion cancelada o doble clic
+- **WHEN** se cancela una edicion/eliminacion o se repite el clic de confirmar durante la operacion
+- **THEN** cancelar causa cero mutaciones y el doble clic no repite la operacion
+
+#### Scenario: Permiso y lote parcial
+- **WHEN** se envia un ID ajeno o falla parte de una accion de lote
+- **THEN** el servidor protege pertenencia/permisos e identifica resultados por ID sin reejecutar exitos
+
+### Requirement: RQ-08 — Visor, versiones y detalle con identidad estable
+
+El sistema SHALL cumplir D-08: Conservar ID, DBT y ESTADO_FIRMA_DIGITAL; todas las acciones reciben gabinete e ID explicitos; implementar detalle aislado sin importar controladores completos de Migracion.
+
+#### Scenario: Documento correcto
+- **WHEN** se abren visor, versiones o detalle tras ordenar y paginar
+- **THEN** se usa el ID y gabinete de la fila vigente y se conserva la autorizacion y URL esperadas
+
+#### Scenario: Detalle disponible
+- **WHEN** se pulsa la accion de detalle desde el HTML real
+- **THEN** el detalle funciona sin dependencias globales ausentes ni controladores completos de otro modulo
+
+#### Scenario: Metadatos internos
+- **WHEN** se ocultan columnas o reduce proyeccion
+- **THEN** se conservan los campos necesarios para formato, firma, estado y acciones sin exponer columnas no autorizadas
+
+### Requirement: RQ-09 — Exportacion con alcance declarado
+
+El sistema SHALL cumplir D-09: Ofrecer pagina actual y resultados filtrados; conservar XLSX y columnas permitidas; exportacion filtrada por servidor en bloques, con permisos y limites explicitos, separada del listado.
+
+#### Scenario: Alcance del archivo
+- **WHEN** se elige pagina actual o resultados filtrados
+- **THEN** el archivo XLSX descargado contiene el alcance y las columnas declarados y no solo una cache tomada por el total
+
+#### Scenario: Conjunto amplio
+- **WHEN** la exportacion filtrada requiere varios bloques u hojas
+- **THEN** se generan partes completas con memoria acotada, conteos explicitos y tratamiento correcto del limite de formato
+
+#### Scenario: Error o permiso
+- **WHEN** falta permiso de exportar, cambia el contexto antes de iniciar o se agota la cuota/presupuesto
+- **THEN** se rechaza o comunica el error sin entregar un archivo parcial como completo ni revelar datos ajenos
+
+### Requirement: RQ-10 — Compatibilidad HTML y bibliotecas
+
+El sistema SHALL cumplir D-10: Adaptadores locales y opciones por instancia; preservar API ASMX antigua, helpers/globales y consumidores; retirar imports duplicados solo con prueba de dependencia y versionar assets afectados.
+
+#### Scenario: Clientes anteriores
+- **WHEN** otros modulos llaman sus endpoints y helpers compartidos tras desplegar DOC-135
+- **THEN** mantienen firmas, valores predeterminados, columnas y envoltorios ASMX anteriores
+
+#### Scenario: HTML y ciclo de pagina
+- **WHEN** se carga, reabre, redimensiona, pulsa Enter o ocurre postback parcial
+- **THEN** no aparecen excepciones, doble envio, listeners acumulados, modales bloqueados ni spinners permanentes
+
+#### Scenario: Assets y dependencias
+- **WHEN** se actualiza un script compartido o se retira una inclusion duplicada
+- **THEN** todos los consumidores afectados cargan la version coherente y sus funciones caracterizadas siguen operativas
+
+### Requirement: RQ-11 — Plazos, sesion, errores y observabilidad
+
+El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con timeout explicito y resultado publico catalogado; medir esperas, SQL, serializacion y render por separado sin datos sensibles.
+
+#### Scenario: Estados distinguibles
+- **WHEN** una consulta queda vacia, expira sesion, se deniega acceso, vence plazo o falla red/backend
+- **THEN** la interfaz distingue el resultado, muestra mensaje accionable/correlacion y finaliza solo su carga vigente
+
+#### Scenario: Sesion y cancelacion
+- **WHEN** coinciden peticiones de la misma sesion o el navegador aborta una
+- **THEN** la medicion separa espera y ejecucion y no declara SQL cancelado sin comprobarlo ni desactiva autenticacion
+
+#### Scenario: Diagnostico seguro
+- **WHEN** ocurre una excepcion con SQL, configuracion o datos sensibles
+- **THEN** ni respuesta publica ni evidencia compartida incluyen esos datos; la telemetria usa categorias y referencias
+
+### Requirement: RQ-12 — Optimizacion demostrada e indices reversibles
+
+El sistema SHALL cumplir D-12: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa.
+
+#### Scenario: Escala representativa
+- **WHEN** se evalua el candidato en el ambiente autorizado con 4,5 millones de registros y distribucion/concurrencia acordadas
+- **THEN** cada modo de busqueda se compara contra presupuestos numericos previos con p50/p95, errores y recursos medidos
+
+#### Scenario: DDL sustentado
+- **WHEN** se propone un indice para una consulta real
+- **THEN** se entregan plan, compatibilidad de motor/version, coste y rollback sin aplicarlo a produccion por inferencia
+
+#### Scenario: Resultado insuficiente
+- **WHEN** una subcadena o cualquier recorrido incumple presupuesto o solo se probo la base pequena
+- **THEN** se informa el limite y la aceptacion de escala queda bloqueada sin cambiar silenciosamente la semantica
+
+### Requirement: RQ-13 — Regresion, integracion y E2E reales
+
+El sistema SHALL cumplir D-13: Casos negativos con codigo productivo, ASMX/base de prueba reales y recorridos de navegador; fixtures aisladas, autorizacion por ambiente/cuenta y controles SELECT por intervalo.
+
+#### Scenario: Integracion real
+- **WHEN** se valida seguridad, paginacion y acciones
+- **THEN** se ejercitan componentes compilados, ASMX y base real compatible, con casos positivos/negativos y sin sustituirlos por mocks finales
+
+#### Scenario: E2E de navegador
+- **WHEN** se declara aprobada la aceptacion funcional
+- **THEN** existen recorridos por navegacion y controles reales, archivo descargado, acciones sobre fixtures y evidencia visual/SELECT por SHA
+
+#### Scenario: Insumos ausentes
+- **WHEN** no hay autorizacion, ambiente, cuentas, fixtures o volumen requeridos
+- **THEN** los casos correspondientes figuran BLOQUEADO o NO EJECUTADO y no se cierra el cambio como aceptado
+
+### Requirement: RQ-14 — Publicacion, reversion y cierre verificables
+
+El sistema SHALL cumplir D-14: Registrar nuevos archivos en el vbproj, compilar/publicar aislado y versionar JS; documentar despliegue y retorno a version previa por capacidad; cerrar solo con evidencia de todos los niveles.
+
+#### Scenario: Paquete candidato
+- **WHEN** se compila y prepara la publicacion
+- **THEN** las fuentes y assets nuevos figuran una sola vez, el paquete conserva contratos y no incluye secretos ni evidencia privada
+
+#### Scenario: Reversion
+- **WHEN** el piloto del candidato falla
+- **THEN** existe una ruta probada de retorno o contencion segura sin deshacer documentos de negocio ni restituir automaticamente SQL vulnerable
+
+#### Scenario: Cierre
+- **WHEN** se solicita finalizar DOC-135
+- **THEN** documentacion, trazabilidad, compilacion, regresion, integracion, E2E y carga corresponden a la version candidata sin bloqueos omitidos

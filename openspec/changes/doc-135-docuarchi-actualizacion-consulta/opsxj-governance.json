@@ -5,14 +5,19 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "build",
+    "e2e",
+    "manual_qa",
+    "documentation"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/01-ResumenTecnico.md",
     "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/02-ImpactoUI.md",
     "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/03-ServiciosYReglas.md",
     "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/04-ContratosIntegracion.md",
-    "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/05-PruebasEvidencia.md"
+    "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/05-PruebasEvidencia.md",
+    "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/06-MatrizValidacion.md",
+    "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/07-DespliegueYRollback.md"
   ],
   "documentationContract": [
     {
@@ -96,6 +101,45 @@
         "## QA/E2E WebForms"
       ],
       "minimumContentLength": 180,
+      "identity": {
+        "issueKey": "DOC-135",
+        "changeName": "doc-135-docuarchi-actualizacion-consulta",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/06-MatrizValidacion.md",
+      "requiredSections": [
+        "## E2E de interfaz",
+        "## Escala y presupuestos",
+        "## Bloqueos operativos"
+      ],
+      "minimumContentLength": 300,
+      "identity": {
+        "issueKey": "DOC-135",
+        "changeName": "doc-135-docuarchi-actualizacion-consulta",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/07-DespliegueYRollback.md",
+      "requiredSections": [
+        "## Preparacion del candidato",
+        "## Reversion segura"
+      ],
+      "minimumContentLength": 300,
       "identity": {
         "issueKey": "DOC-135",
         "changeName": "doc-135-docuarchi-actualizacion-consulta",

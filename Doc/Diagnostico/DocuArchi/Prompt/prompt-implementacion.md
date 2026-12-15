@@ -1,5 +1,7 @@
 # Prompt de implementación: búsqueda y navegación de Gabinetes a gran volumen
 
+## ROL ESPERADO
+
 Actúa como arquitecto de software y especialista en ASP.NET Web Forms, VB.NET, ASMX, JavaScript y MySQL. Implementa una corrección precisa y verificable del módulo `Docuarchi/WebFormDaPrincipal.aspx`, preservando sus funciones y la compatibilidad de los módulos que comparten sus bibliotecas.
 
 Tu objetivo es que la búsqueda y navegación funcionen con un conjunto representativo de más de 4.500.000 registros, con consultas acotadas, contexto coherente y mensajes útiles. Debes demostrar la corrección con pruebas de integración, regresión y E2E realizadas desde la interfaz real del navegador. No cierres el trabajo con un diagnóstico, pruebas simuladas o una compilación exitosa solamente.
@@ -18,7 +20,17 @@ La exploración se realizó sobre `main` en `117d55e3`. Verifica el estado actua
 
 La tabla local equivalente se llama `mercantil`. Se verificó MySQL 5.1.37/InnoDB y aproximadamente 2.306 filas según metadatos, con índices locales únicamente sobre ID. Producción tiene muchos más registros y puede tener otros índices, versión, estadísticas o configuración. No atribuyas a producción los metadatos locales ni extrapoles su rendimiento.
 
+### RESTRICCIONES CRÍTICAS
+
 No ejecutes E2E autenticadas, mutaciones, carga o DDL sobre un ambiente sin autorización explícita para ese ambiente y sus cuentas. Las autorizaciones de DOC-134 no se trasladan a este trabajo. Avanza con implementación y verificaciones independientes mientras precisas el alcance faltante. No almacenes credenciales, cookies, cadenas de conexión ni enlaces autenticados en Git o evidencias compartidas. Las consultas de control deben ser SELECT.
+
+## PRECONDICIONES DE RUTAS
+
+Continua exclusivamente en DOC-135, cambio OpenSpec `doc-135-docuarchi-actualizacion-consulta`, sin ejecutar opsxj:new otra vez. Antes de implementar, lee refinement.md, design.md, spec.md y tasks.md de ese cambio y el inventario previo de archivos exactos en design.md.
+
+Las rutas aprobadas son: modelos en `Modelo/Docuarchi/ConsultaGabinete/GabineteQueryDefinition.vb`; DTOs en `DTOs/Docuarchi/ConsultaGabinete/GabineteQueryDtos.vb`; servicios en `Services/Docuarchi/ConsultaGabinete/GabineteQueryService.vb` y `GabineteExportService.vb`; repositorios en `Infrastructure/Repositories/Docuarchi/ConsultaGabinete/GabineteQueryRepository.vb`; adaptadores SQL/permisos/cursores en `Infrastructure/Docuarchi/ConsultaGabinete/`; servicio web en `webservice/WebServiceDocuarchi.asmx` y `webservice/WebServiceDocuarchi.asmx.vb`; descarga en `webservice/GabineteQueryExport.ashx` y su code-behind. El inventario completo incluye archivos JavaScript y pruebas exactos. No crear capas paralelas ni mover responsabilidades al code-behind de pagina.
+
+Registrar cada .vb nuevo como Compile y assets/handlers como Content una sola vez en `GestionDocumental-Docuarchi.net.vbproj`; excluir evidencia y secretos. Todo archivo adicional requiere actualizar el inventario y revisar compatibilidad antes de crearlo. No ejecutar producto ni carga al completar solo refinamiento; los bloqueos de aceptacion B-01..B-03 permanecen explicitos en la matriz.
 
 ## 2. Recorrido que debes revisar de extremo a extremo
 
@@ -126,6 +138,12 @@ Reabre el autocomplete 1, 3 y 10 veces, escribe rápido y borra el término. Ver
 
 Reproduce el criterio usado en DOC-134: navegar por la aplicación auténtica, iniciar sesión con cuentas autorizadas y operar sus controles visibles. Las llamadas directas a ASMX, un DOM simulado o stubs de servicio son pruebas complementarias; no sustituyen esta aceptación.
 
+Las E2E son parte integral del mismo cambio DOC-135: código, pruebas, validación autorizada y evidencia saneada forman la unidad de entrega. Reutilizar exclusivamente la infraestructura existente de `tools/e2e`, incluida autenticación, configuración, validadores, Playwright, controles y utilidades de evidencia. No crear login, arnés, proyecto Playwright ni configuración `.env` paralelos; agregar únicamente los casos y puntos de entrada específicos de esta capacidad, siguiendo los patrones existentes.
+
+Antes de autenticar, leer `AGENTS.md` y `tools/e2e/AGENT-RUNBOOK.md`. Exigir ambiente, cuentas y datos descartables expresamente autorizados para DOC-135. Usar secretos efímeros; no exponer, imprimir ni persistir credenciales, cookies, tokens o cadenas de conexión. Registrar evidencia saneada y controles solo SELECT. Cubrir autorización y control de acceso, lectura sin mutación, escrituras autorizadas sobre fixtures, concurrencia y regresión relacionada.
+
+Respetar la configuración y los feature flags/gates existentes, sin habilitarlos arbitrariamente ni agregar listas de usuarios/grupos como activación. No cerrar sin validación autorizada; si falta algún insumo, registrar bloqueo explícito. No sustituir esa aceptación con mocks, simulaciones o evidencia ficticia. La matriz E01..E16 del refinamiento es parte obligatoria del cierre.
+
 Con el HTML, JavaScript y backend candidatos desplegados en el ambiente de prueba:
 
 1. Abrir Gabinetes desde la navegación normal; realizar búsqueda general y avanzada con resultados y sin resultados; comprobar mensajes, foco y finalización de carga.
@@ -157,7 +175,15 @@ Compara antes/después con la misma carga y datos. Reporta p50/p95, throughput, 
 4. Compila, ejecuta integración y regresión; después ejecuta E2E de navegador y carga con el alcance autorizado. Corrige fallos y vuelve a probar los recorridos afectados.
 5. Entrega código en la carpeta principal, documentación, cambios de configuración/DDL separados, estrategia de reversión y matriz de pruebas con evidencia y limitaciones. Registra en Git los cambios del alcance autorizado y comunica el estado real de sincronización. No publiques, merges ni despliegues a producción por inferencia de este prompt.
 
-## 7. Criterios de cierre
+## DOCUMENTACIÓN TÉCNICA
+
+Ubicar y actualizar documentación existente en `Doc/Diagnostico/DocuArchi/Prompt/` y `Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/`. Mantener los siete documentos técnicos de DOC-135 y sus vínculos con decisiones, requisitos, tareas y casos. Si una referencia o evidencia no existe, registrar su ausencia y ruta requerida. Conservar el contexto Jira original como fuente histórica y actualizar los artefactos de diseño ante cualquier cambio de alcance.
+
+## ENTREGABLE FINAL
+
+La entrega debe incluir código de producto y pruebas del mismo cambio, documentación actualizada, scripts DDL/reversa separados cuando correspondan y evidencia reproducible de comandos y resultados. Exigir compilación MSBuild del proyecto y paquete aislado con hashes; pruebas unitarias de comportamiento productivo, integración real, regresión, E2E de navegador y QA manual verificable. Una tabla de evidencia debe identificar comando, fecha, candidato, resultado, referencia y limitaciones para cada nivel. El informe final debe distinguir implementación, pruebas aprobadas y bloqueos operativos.
+
+## 7. CRITERIOS DE ACEPTACIÓN
 
 - SQL parametrizado e identificadores autorizados; agrupación DBT verificada y permisos preservados.
 - Paginación real sin truncamiento silencioso ni carga completa del universo en el navegador.
