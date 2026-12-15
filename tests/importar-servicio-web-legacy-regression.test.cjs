@@ -1,3 +1,5 @@
+// Baseline revisada DOC-134: DOC-85/88/90 y DOC-132 (d6fe8b46).
+// Procedencia y diff completos: Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/05-PruebasEvidencia.md.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -21,7 +23,7 @@ test("coexisten descriptor moderno y endpoints legacy", () => {
 
 test("superficies legacy conservan huellas canónicas", () => {
   const expected = {
-    "workflow/ClassAlmacenamiento.vb": "78e9fcd8bdd2325043a5b024db7eef49277fb76f",
+    "workflow/ClassAlmacenamiento.vb": "c1cbbd757afc5a0d67cc22f24022aa4e13cf0510",
     "Gestion/ClassGaExpediente.vb": "2998523902ec2d455ac4b96a644297674d6d14b9",
     "webservice/WebServiceGaExpediente.asmx.vb": "11a60af88f9b3591e70ca3e91567d34fe39fce7f",
     "webservice/WebService_integracion_sii.asmx.vb": "580c3832343205f2246aa0acbfcc8f703f2a0ebe"

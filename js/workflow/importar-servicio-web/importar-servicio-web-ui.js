@@ -37,11 +37,11 @@
             return true;
         }
         return { canOpen: function (id) { return !!resolve(id); }, open: open };
+    }
+
     function publicErrorCode(error) {
         var code = text(error && error.message).toUpperCase();
         return /^[A-Z][A-Z0-9_]{2,50}$/.test(code) ? code : "PREFLIGHT_NOT_EXECUTABLE";
-    }
-
     }
 
     function text(value, fallback) {
@@ -83,11 +83,7 @@
     }
 
     function radicado(control) {
-        var input = document.getElementById(control.trigger.getAttribute("data-import-radicado-input-id"));
-        var trusted = text(control.trustedRadicado);
-        if (trusted && trusted !== "-1") { return trusted; }
-        var candidate = text(input && input.value);
-        return candidate === "-1" ? "" : candidate;
+        return text(control.trustedRadicado);
     }
 
     function createBackendAdapter(api, control) {
@@ -134,7 +130,27 @@
         });
     }
 
+    function currentResults(control) {
+        var captured = control.resultContext;
+        return !control.executionCloseLocked && !!captured && Number(captured.TaskId) === taskId(control) && text(captured.ProviderId) === text(control.providerId) && text(captured.Capability) === text(control.trigger.getAttribute("data-import-capability")) && (!control.core || control.resultGeneration === control.core.getState().generation);
+    }
+
+    function clearQuery(control) {
+        control.resultData = null; control.resultContext = null; control.trustedRadicado = ""; control.preparationCatalog = []; control.preparationModel = null; control.previewItem = null;
+        clear(control.results); clear(control.preparationItems);
+        if (control.contextRecord) { control.contextRecord.textContent = "—"; }
+        if (control.preparationPanel) { control.preparationPanel.hidden = true; }
+        if (control.listPanel) { control.listPanel.hidden = false; }
+        if (control.preparationConfirm) { control.preparationConfirm.disabled = true; }
+        if (control.preparationStatus) { control.preparationStatus.textContent = ""; }
+        if (control.preview) { control.preview.close(); }
+        if (control.previewPanel) { control.previewPanel.hidden = true; }
+        if (control.dialog) { control.dialog.classList.remove("importar-servicio-web__dialog--preview"); }
+        if (control.siiAdapter && typeof control.siiAdapter.invalidate === "function") { control.siiAdapter.invalidate(); }
+    }
+
     function itemByKey(control, key) {
+        if (!currentResults(control)) { return null; }
         return (control.resultData && control.resultData.Items || []).filter(function (item) { return text(item.externalKey || item.ExternalKey) === key; })[0];
     }
 
@@ -198,6 +214,7 @@
     }
 
     function executeCreatedIntent(control, intent) {
+        if (!currentResults(control)) { return Promise.reject(new Error("QUERY_CONTEXT_STALE")); }
         var request = Object.assign(requestContext(control), { IntentId: intent.IntentId, VersionToken: intent.VersionToken });
         var fresh = Object.assign({}, requestContext(control), { Items: control.preparationModel.items });
         control.taskContextGuard.assertCurrent(); setExecutionCloseLock(control, true); control.preparationPanel.hidden = true; control.listPanel.hidden = true; setStage(control, 3); control.progressView.renderPending(); control.progressTitle.focus();
@@ -216,11 +233,14 @@
     }
 
     function prepareCurrent(control) {
+        if (!currentResults(control) || !control.preparationModel) { return; }
+        var generation = control.resultGeneration;
         control.preparationStatus.textContent = "Validando requisitos de importación…"; control.preparationConfirm.disabled = true;
-        control.intentClient.preflight(requestContext(control), control.preparationModel.items).then(function () { control.preparationStatus.textContent = "Preparación validada. Puede crear la intención."; control.preparationConfirm.disabled = false; }).catch(function (error) { control.preparationStatus.textContent = "No fue posible validar la preparación (" + publicErrorCode(error) + ")."; control.preparationConfirm.disabled = true; });
+        control.intentClient.preflight(requestContext(control), control.preparationModel.items).then(function () { if (!currentResults(control) || generation !== control.resultGeneration) { return; } control.preparationStatus.textContent = "Preparación validada. Puede crear la intención."; control.preparationConfirm.disabled = false; }).catch(function (error) { if (!currentResults(control) || generation !== control.resultGeneration) { return; } control.preparationStatus.textContent = "No fue posible validar la preparación (" + publicErrorCode(error) + ")."; control.preparationConfirm.disabled = true; });
     }
 
     function openPreparation(control, keys, trigger) {
+        if (!currentResults(control) || !trigger || !control.results.contains(trigger)) { return; }
         var rows = keys.map(function (key) { return itemByKey(control, key); }).filter(Boolean);
         if (!rows.length) { control.status.textContent = "No hay documentos válidos para preparar la importación."; return; }
         if (control.documentTypeRequired && !control.preparationCatalog.length) { control.status.textContent = "No hay catálogo autorizado para preparar la importación."; return; }
@@ -286,6 +306,7 @@
     }
 
     function openPreview(control, button) {
+        if (!currentResults(control) || !button || !control.results.contains(button) || !itemByKey(control, text(button.getAttribute("data-external-key")))) { return; }
         var item = { externalKey: text(button.getAttribute("data-external-key")), internalDocumentId: text(button.getAttribute("data-internal-document-id")) };
         if (!item.externalKey) { return; }
         control.previewItem = item;
@@ -308,12 +329,35 @@
             "cerrado": "", "resolviendo-proveedor": "Resolviendo proveedor…", "consultando": "Consultando documentos…",
             "vacio": "No hay documentos disponibles.", "resultados": "Documentos disponibles.", "preparando": "Preparando importación…",
             "ejecutando": "Importando documentos. Espere…", "reconciliando": "Verificando resultado…",
-            "completado": "Importación finalizada.", "error": "No fue posible abrir la importación: " + text(snapshot.message, "error no disponible") + "."
+            "completado": "Importación finalizada.", "error": "No fue posible consultar los documentos. Comuníquese con soporte."
         };
         control.modal.setAttribute("data-import-state", snapshot.state);
-        control.status.textContent = messages[snapshot.state] || text(snapshot.message);
+        var detail = snapshot.error, reference = text(detail && detail.ReferenciaTrazabilidad);
+        var fallback = {
+            SII_TOKEN_INVALID: "No fue posible renovar el acceso a SII. Intente consultar nuevamente.",
+            SII_TOKEN_RENEWAL_FAILED: "No fue posible renovar el acceso a SII. Intente consultar nuevamente.",
+            SII_TOKEN_INVALID_CREDENTIALS: "SII rechazó el acceso del servicio. Solicite a soporte revisar la integración.",
+            SII_TOKEN_REJECTED: "SII rechazó el acceso del servicio. Solicite a soporte revisar la integración.",
+            SII_QUERY_PROVIDER_ERROR: "SII rechazó la consulta de inscripciones. Comuníquese con soporte.",
+            SII_QUERY_REJECTED: "SII rechazó la consulta de inscripciones. Comuníquese con soporte.",
+            SII_QUERY_INVALID_RESPONSE: "SII devolvió una respuesta que no se puede interpretar. Comuníquese con soporte.",
+            SII_INSCRIPTION_SEAL_MISSING: "Hay inscripciones cuyo sello no está disponible en SII. Solicite verificar los documentos de origen.",
+            SII_INSCRIPTION_SEAL_AMBIGUOUS: "SII devolvió varios sellos para una inscripción. Solicite verificar los documentos de origen.",
+            EXTERNAL_TIMEOUT: "SII tardó demasiado en responder. Intente consultar nuevamente.",
+            EXTERNAL_UNAVAILABLE: "No fue posible conectar con SII. Intente consultar nuevamente.",
+            EXTERNAL_ACCESS_DENIED: "SII denegó el acceso. Solicite a soporte revisar la integración.",
+            EXTERNAL_INVALID_RESPONSE: "SII devolvió una respuesta que no se puede interpretar. Comuníquese con soporte."
+        };
+        control.status.textContent = snapshot.state === "error" ? text(detail && detail.MensajeVisible, fallback[snapshot.message] || messages.error) + (reference ? " Referencia de seguimiento: " + reference + "." : "") : (snapshot.state === "vacio" ? text(snapshot.message, messages.vacio) : (messages[snapshot.state] || text(snapshot.message)));
+        if (snapshot.state === "error") { control.status.setAttribute("data-error-code", text(detail && detail.Codigo, snapshot.message)); control.status.setAttribute("data-retry-allowed", detail && detail.EsReintentable === true ? "true" : "false"); }
+        else { control.status.removeAttribute("data-error-code"); control.status.removeAttribute("data-retry-allowed"); }
         control.status.setAttribute("data-status-kind", snapshot.state === "error" ? "error" : "information");
-        if (snapshot.state === "resultados" || snapshot.state === "completado") { renderItems(control, snapshot.data); }
+        if (["cerrado", "resolviendo-proveedor", "consultando", "vacio", "error"].indexOf(snapshot.state) >= 0) {
+            clearQuery(control);
+            control.trustedRadicado = text(snapshot.state === "error" ? detail && detail.Radicado : snapshot.data && snapshot.data.Radicado);
+            if (control.contextRecord) { control.contextRecord.textContent = control.trustedRadicado || "—"; }
+        }
+        if (snapshot.state === "resultados" || snapshot.state === "completado") { control.resultContext = snapshot.queryContext; control.resultGeneration = snapshot.generation; renderItems(control, snapshot.data); }
     }
 
     function focusable(dialog) {
@@ -374,7 +418,7 @@
         if (control.contextTask) { control.contextTask.textContent = String(taskId(control) || "—"); }
         if (control.contextRecord) { control.contextRecord.textContent = radicado(control) || "—"; }
         control.closeButton.focus();
-        control.core.open(control.providerId);
+        control.core.open(control.providerId, requestContext(control));
         return false;
     }
 
@@ -400,9 +444,9 @@
         siiFactory = options.sii || window.ImportarServicioWebSiiAdapter;
         enlaseFactory = options.enlase || window.ImportarServicioWebEnlaseAdapter;
         assignmentBridgeFactory = options.assignmentBridge || window.ImportarServicioWebEnlaseAssignmentBridge;
-        if (siiFactory && registryFactory.normalizeProviderId(control.providerId) === siiFactory.canonicalId) { control.siiAdapter = siiFactory.create({ api: api, mapper: options.siiMapper, list: options.siiList, contextFactory: function () { return requestContext(control); } }); control.enlaseAdapter = enlaseFactory ? enlaseFactory.create({ base: control.siiAdapter, contextFactory: function () { return requestContext(control); } }) : null; control.adapter = { queryItems: function (request) { return activeAdapter(control).queryItems(request); }, renderItems: function (container, data) { return activeAdapter(control).renderItems(container, data); } }; registry.register(siiFactory.canonicalId, control.adapter); }
+        if (siiFactory && registryFactory.normalizeProviderId(control.providerId) === siiFactory.canonicalId) { control.siiAdapter = siiFactory.create({ api: api, mapper: options.siiMapper, list: options.siiList, contextFactory: function () { return requestContext(control); } }); control.enlaseAdapter = enlaseFactory ? enlaseFactory.create({ base: control.siiAdapter, contextFactory: function () { return requestContext(control); } }) : null; control.adapter = { invalidate: function () { control.siiAdapter.invalidate(); }, queryItems: function (request) { return activeAdapter(control).queryItems(request); }, renderItems: function (container, data) { return activeAdapter(control).renderItems(container, data); } }; registry.register(siiFactory.canonicalId, control.adapter); }
         else if (control.providerId) { control.adapter = createBackendAdapter(api, control); registry.register(control.providerId, control.adapter); }
-        control.core = coreFactory.create({ registry: registry });
+        control.core = coreFactory.create({ registry: registry, isContextCurrent: function (captured) { return Number(captured.TaskId) === taskId(control) && text(captured.ProviderId) === text(control.providerId) && text(captured.Capability) === text(control.trigger.getAttribute("data-import-capability")); } });
         if (!options.preview && (!window.ImportarServicioWebPreview || !window.ImportarServicioWebPreviewState)) { return null; }
         control.importedViewer = options.importedViewer || createImportedViewerAdapter(control);
         control.preview = (options.preview || window.ImportarServicioWebPreview).create({ api: api, state: options.previewState || window.ImportarServicioWebPreviewState });
@@ -449,15 +493,15 @@
         control.modal.addEventListener("click", function (event) { if (event.target && event.target.getAttribute("data-import-close") === "true") { close(control); } });
         control.dialog.addEventListener("keydown", function (event) { onKeydown(control, event); });
         control.results.addEventListener("click", function (event) { var target = event.target, keys; if (!target) { return; } if (target.getAttribute("data-import-preview") === "true") { event.preventDefault(); openPreview(control, target); } else if (target.getAttribute("data-import-prepare") === "true") { event.preventDefault(); openPreparation(control, [text(target.getAttribute("data-external-key"))], target); } else if (target.getAttribute("data-import-prepare-selected") === "true") { keys = Array.prototype.map.call(control.results.querySelectorAll('[data-import-select="true"]:checked'), function (input) { return text(input.getAttribute("data-external-key")); }); openPreparation(control, keys, target); } });
-        control.results.addEventListener("change", function (event) { var target = event.target, checked; if (!target) { return; } if (target.getAttribute("data-import-select-all") === "true") { checked = target.checked; Array.prototype.forEach.call(control.results.querySelectorAll('[data-import-select="true"]:not([disabled])'), function (input) { input.checked = checked; }); updateSelectionState(control); } else if (target.getAttribute("data-import-select") === "true") { updateSelectionState(control); } });
-        control.preparationItems.addEventListener("change", function (event) { var target = event.target, entry; if (!target || !target.getAttribute("data-import-document-type")) { return; } entry = control.preparationCatalog.filter(function (candidate) { return Number(candidate.Id || candidate.DocumentTypeId) === Number(target.value); })[0]; control.preparationModel.items = control.preparation.assignDocumentType(control.preparationModel.items, target.getAttribute("data-import-document-type"), entry, control.preparationCatalog); control.preparationConfirm.disabled = true; if (window.ImportarServicioWebRequirements.complete(control.preparationModel.items)) { prepareCurrent(control); } });
+        control.results.addEventListener("change", function (event) { var target = event.target, checked; if (!target || !currentResults(control) || !control.results.contains(target)) { return; } if (target.getAttribute("data-import-select-all") === "true") { checked = target.checked; Array.prototype.forEach.call(control.results.querySelectorAll('[data-import-select="true"]:not([disabled])'), function (input) { input.checked = checked; }); updateSelectionState(control); } else if (target.getAttribute("data-import-select") === "true") { updateSelectionState(control); } });
+        control.preparationItems.addEventListener("change", function (event) { var target = event.target, entry; if (!target || !currentResults(control) || !control.preparationModel || !control.preparationItems.contains(target) || !target.getAttribute("data-import-document-type")) { return; } entry = control.preparationCatalog.filter(function (candidate) { return Number(candidate.Id || candidate.DocumentTypeId) === Number(target.value); })[0]; control.preparationModel.items = control.preparation.assignDocumentType(control.preparationModel.items, target.getAttribute("data-import-document-type"), entry, control.preparationCatalog); control.preparationConfirm.disabled = true; if (window.ImportarServicioWebRequirements.complete(control.preparationModel.items)) { prepareCurrent(control); } });
         control.preparationClose.addEventListener("click", function () { closePreparation(control); });
         control.preparationCancel.addEventListener("click", function () { closePreparation(control); });
-        control.preparationConfirm.addEventListener("click", function () { control.preparationConfirm.disabled = true; control.preparationStatus.textContent = "Creando intención…"; control.intentClient.confirm({ IdempotencyKey: "ui-" + String(new Date().getTime()), Radicado: radicado(control) }).then(function (response) { return executeCreatedIntent(control, response); }).catch(function (error) { if (!control.preparationPanel.hidden) { control.preparationStatus.textContent = error && error.message === "PREFLIGHT_STALE" ? "El plan cambió; prepare nuevamente." : "No fue posible crear la intención."; } }); });
+        control.preparationConfirm.addEventListener("click", function () { if (!currentResults(control) || !control.preparationModel) { return; } var generation = control.resultGeneration; control.preparationConfirm.disabled = true; control.preparationStatus.textContent = "Creando intención…"; control.intentClient.confirm({ IdempotencyKey: "ui-" + String(new Date().getTime()), Radicado: radicado(control) }).then(function (response) { if (!currentResults(control) || generation !== control.resultGeneration) { return; } return executeCreatedIntent(control, response); }).catch(function (error) { if (currentResults(control) && generation === control.resultGeneration && !control.preparationPanel.hidden) { control.preparationStatus.textContent = error && error.message === "PREFLIGHT_STALE" ? "El plan cambió; prepare nuevamente." : "No fue posible crear la intención."; } }); });
         control.previewBack.addEventListener("click", function () { control.preview.close(); restoreListContext(control); });
-        control.previewRenew.addEventListener("click", function () { control.preview.renew(control.previewItem, requestContext(control)); });
+        control.previewRenew.addEventListener("click", function () { if (currentResults(control) && control.previewItem && itemByKey(control, control.previewItem.externalKey)) { control.preview.renew(control.previewItem, requestContext(control)); } });
         control.previewImported.addEventListener("click", function () { viewImported(control); });
-        window.addEventListener("workflow:task-context-changed", function (event) { if (control.taskContextGuard.observeTaskSignal(event && event.detail)) { control.status.textContent = "La tarea cambió. Consulte el estado autoritativo antes de continuar."; } });
+        window.addEventListener("workflow:task-context-changed", function (event) { var captured = control.core.getState().queryContext, conflict = control.taskContextGuard.observeTaskSignal(event && event.detail); if (!control.executionCloseLocked && captured && Number(captured.TaskId) !== taskId(control)) { control.core.close(); } if (conflict) { control.status.textContent = "La tarea cambió. Consulte el estado autoritativo antes de continuar."; } });
         activeControl = control;
         return control;
     }

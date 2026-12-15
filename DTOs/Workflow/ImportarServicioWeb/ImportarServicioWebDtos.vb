@@ -107,6 +107,7 @@ End Class
     End Sub
     Public Property Items As IList(Of ExternalItemDto)
     Public Property ContinuationToken As String
+    Public Property MensajeVisible As String
     Public Property ProviderResultCode As String
     Public Property InscriptionCount As Integer
     Public Property ImageCount As Integer

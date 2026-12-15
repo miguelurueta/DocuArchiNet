@@ -226,7 +226,7 @@ test('listado ENLASE oculta documento válido y rehabilita únicamente el recurs
   const status = fs.readFileSync('Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportItemStatusRepository.vb', 'utf8');
   assert.match(web, /presentation\.EnrichItems\(importContext,request\.ProviderId,response\)/);
   assert.doesNotMatch(web, /If Not SiiImportProvider\.IsAnnexRequest\(request\) Then presentation\.EnrichItems/);
-  assert.match(web, /Catch ex As MySql\.Data\.MySqlClient\.MySqlException When ex\.Number = 1054[\s\S]*FailureQuery\(request, "IMPORT_SCHEMA_MIGRATION_REQUIRED"\)[\s\S]*Catch ex As InvalidOperationException/);
+  assert.match(web, /Catch ex As MySql\.Data\.MySqlClient\.MySqlException When ex\.Number = 1054[\s\S]*FailureQuery\(request, "IMPORT_SCHEMA_MIGRATION_REQUIRED", trustedReceipt\)[\s\S]*Catch ex As InvalidOperationException/);
   assert.match(status, /i\.capability=@capability/);
   assert.match(status, /ResolverGabinetes\(contexto,rows\)/);
   assert.match(status, /SELECT GABINETE FROM logdocuarchi/);

@@ -309,10 +309,10 @@ Public Class Webworkflow
 
         RegisterImportarServicioWebScript("importarServicioWebApiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-api.js?v=20260921-doc72core1")
         RegisterImportarServicioWebScript("importarServicioWebProviderRegistryScript", "../js/workflow/importar-servicio-web/importar-servicio-web-provider-registry.js?v=20260921-doc72core1")
-        RegisterImportarServicioWebScript("importarServicioWebCoreScript", "../js/workflow/importar-servicio-web/importar-servicio-web-core.js?v=20260921-doc72core1")
-        RegisterImportarServicioWebScript("importarServicioWebSiiMapperScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-contract-mapper.js?v=20260928-doc83fix4")
+        RegisterImportarServicioWebScript("importarServicioWebCoreScript", "../js/workflow/importar-servicio-web/importar-servicio-web-core.js?v=20261215-doc134query1")
+        RegisterImportarServicioWebScript("importarServicioWebSiiMapperScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-contract-mapper.js?v=20261215-doc134query1")
         RegisterImportarServicioWebScript("importarServicioWebSiiListScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-list.js?v=20260921-doc73sii1")
-        RegisterImportarServicioWebScript("importarServicioWebSiiAdapterScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js?v=20260928-doc83fix17")
+        RegisterImportarServicioWebScript("importarServicioWebSiiAdapterScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js?v=20261215-doc134query1")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseListScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-list.js?v=20260928-doc83fix17")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseAdapterScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-adapter.js?v=20260926-doc82ui1")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseAssignmentBridgeScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-assignment-bridge.js?v=20260926-doc82ui1")
@@ -328,7 +328,7 @@ Public Class Webworkflow
         RegisterImportarServicioWebScript("importarServicioWebWorkflowDocumentListScript", "../js/workflow/importar-servicio-web/importar-servicio-web-workflow-document-list-adapter.js?v=20260929-doc84projection1")
         RegisterImportarServicioWebScript("importarServicioWebTaskContextGuardScript", "../js/workflow/importar-servicio-web/importar-servicio-web-task-context-guard.js?v=20260926-doc82ui1")
         RegisterImportarServicioWebScript("importarServicioWebRecoveryScript", "../js/workflow/importar-servicio-web/importar-servicio-web-recovery.js?v=20260923-doc78context1")
-        RegisterImportarServicioWebScript("importarServicioWebUiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-ui.js?v=20260929-doc84projection1")
+        RegisterImportarServicioWebScript("importarServicioWebUiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-ui.js?v=20261215-doc134query1")
     End Sub
 
     Private Sub RegisterImportarServicioWebScript(ByVal controlId As String, ByVal source As String)

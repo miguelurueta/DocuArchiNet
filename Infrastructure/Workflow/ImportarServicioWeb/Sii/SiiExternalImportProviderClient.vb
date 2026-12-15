@@ -18,6 +18,7 @@ Public NotInheritable Class SiiExternalImportProviderClient
     Private ReadOnly _timeout As TimeSpan
     Private ReadOnly _maximumResponseBytes As Long
     Private ReadOnly _allowedDownloadHosts As ISet(Of String)
+    Private ReadOnly _fallback As IExternalServiceTelemetryFallback
     Private ReadOnly _attempts As IExternalServiceAttemptRecorder
     Private ReadOnly _resolvedMetadata As New ConcurrentDictionary(Of String, MetadatosDocumentoSii)(StringComparer.Ordinal)
 
@@ -30,7 +31,8 @@ Public NotInheritable Class SiiExternalImportProviderClient
     Public Sub New(ByVal transport As ExternalImportHttpTransport, ByVal baseUri As Uri,
                    ByVal companyCode As String, ByVal serviceUser As String, ByVal servicePassword As String,
                    ByVal timeout As TimeSpan, ByVal maximumResponseBytes As Long, ByVal allowedDownloadHosts As IEnumerable(Of String),
-                   ByVal attempts As IExternalServiceAttemptRecorder)
+                   ByVal attempts As IExternalServiceAttemptRecorder,
+                   Optional ByVal fallback As IExternalServiceTelemetryFallback = Nothing)
         If transport Is Nothing Then Throw New ArgumentNullException("transport")
         If baseUri Is Nothing OrElse Not baseUri.IsAbsoluteUri OrElse
            (baseUri.Scheme <> Uri.UriSchemeHttp AndAlso baseUri.Scheme <> Uri.UriSchemeHttps) Then
@@ -40,6 +42,7 @@ Public NotInheritable Class SiiExternalImportProviderClient
         If companyCode.Trim().Length > 2 OrElse serviceUser.Trim().Length > 20 OrElse servicePassword.Length > 64 Then Throw New ArgumentException("SII_CREDENTIAL_FIELDS_INVALID_LENGTH")
         If attempts Is Nothing Then Throw New ArgumentNullException("attempts")
         _transport = transport : _baseUri = baseUri : _companyCode = companyCode.Trim() : _serviceUser = serviceUser.Trim() : _servicePassword = servicePassword : _attempts = attempts
+        _fallback = If(fallback, New ExternalServiceTelemetryFallback())
         _timeout = timeout : _maximumResponseBytes = maximumResponseBytes
         _allowedDownloadHosts = New HashSet(Of String)(If(allowedDownloadHosts, New String() {}), StringComparer.OrdinalIgnoreCase)
         If _allowedDownloadHosts.Count = 0 Then _allowedDownloadHosts.Add(baseUri.Host)
@@ -48,8 +51,60 @@ Public NotInheritable Class SiiExternalImportProviderClient
     Public Function QueryItemsAsync(ByVal request As QueryItemsRequestDto, ByVal cancellationToken As CancellationToken) As Task(Of Byte())
         If request Is Nothing OrElse String.IsNullOrWhiteSpace(request.CodigoBarras) Then Throw New ArgumentException("Código de barras obligatorio.", "request")
         If request.CodigoBarras.Trim().Length > 15 Then Throw New ArgumentException("SII_BARCODE_INVALID", "request")
-        Return QuerySealAsync(request.CodigoBarras.Trim(), request.CorrelationId, cancellationToken, Nothing, Nothing,
-            request.OperationId, request.TaskId, Nothing, request.CodigoBarras.Trim(), request.CodigoBarras.Trim())
+        Return QueryListAsync(request, cancellationToken)
+    End Function
+
+    Private Async Function QueryListAsync(ByVal request As QueryItemsRequestDto, ByVal cancellationToken As CancellationToken) As Task(Of Byte())
+        Dim watch = Stopwatch.StartNew()
+        Dim budget = TimeSpan.FromTicks(_timeout.Ticks * 2)
+        Dim barcode = request.CodigoBarras.Trim()
+        For attempt As Integer = 0 To 1
+            cancellationToken.ThrowIfCancellationRequested()
+            Dim token As String
+            Try
+                token = Await ObserveAsync("SOLICITAR_TOKEN", request.CorrelationId,
+                    Async Function()
+                        Dim bytes = Await PostAsync(Endpoint("solicitarToken"), New Dictionary(Of String, String) From {
+                            {"codigoempresa", _companyCode}, {"usuariows", _serviceUser}, {"clavews", _servicePassword}},
+                            request.CorrelationId, cancellationToken, Remaining(watch, budget, cancellationToken)).ConfigureAwait(False)
+                        Dim source As JObject
+                        Try
+                            source = SiiImportContractMapper.NormalizeSource(Encoding.UTF8.GetString(bytes))
+                        Catch
+                            Throw New SiiQueryProviderException("SII_QUERY_INVALID_RESPONSE", Nothing)
+                        End Try
+                        Dim code = Value(source, "codigoerror"), tokenValue = Value(source, "token")
+                        If code = "9999" Then Throw New SiiQueryProviderException("SII_TOKEN_INVALID_CREDENTIALS", code)
+                        If code <> "0000" OrElse tokenValue.Length = 0 OrElse tokenValue.Length > 256 OrElse Value(source, "mensajeerror").Length > 0 Then Throw New SiiQueryProviderException("SII_TOKEN_REJECTED", code)
+                        Return tokenValue
+                    End Function, Nothing, Nothing, request.OperationId, request.TaskId, Nothing, barcode, barcode, "0000").ConfigureAwait(False)
+            Catch ex As ExternalImportHttpException When ex.ErrorDetail IsNot Nothing AndAlso
+                (ex.ErrorDetail.Code = "EXTERNAL_TIMEOUT" OrElse ex.ErrorDetail.Code = "EXTERNAL_CANCELLED")
+                Throw
+            Catch ex As Exception When attempt = 1 AndAlso Not cancellationToken.IsCancellationRequested
+                Throw New SiiQueryProviderException("SII_TOKEN_RENEWAL_FAILED", Nothing)
+            End Try
+            Try
+                Return Await ObserveAsync("CONSULTAR_SELLO", request.CorrelationId,
+                    Async Function()
+                        Dim bytes = Await PostAsync(Endpoint("consultarInformacionSello"), New Dictionary(Of String, String) From {
+                            {"codigoempresa", _companyCode}, {"usuariows", _serviceUser}, {"token", token}, {"radicado", barcode}},
+                            request.CorrelationId, cancellationToken, Remaining(watch, budget, cancellationToken)).ConfigureAwait(False)
+                        SiiQueryResultClassifier.Classify(bytes)
+                        Return bytes
+                    End Function, Nothing, Nothing, request.OperationId, request.TaskId, Nothing, request.CodigoBarras.Trim(), request.CodigoBarras.Trim()).ConfigureAwait(False)
+            Catch ex As SiiQueryProviderException When ex.Message = "SII_TOKEN_INVALID"
+                If attempt = 1 Then Throw New SiiQueryProviderException("SII_TOKEN_RENEWAL_FAILED", ex.DependencyCode)
+            End Try
+        Next
+        Throw New SiiQueryProviderException("SII_TOKEN_RENEWAL_FAILED", "9998")
+    End Function
+
+    Private Function Remaining(ByVal watch As Stopwatch, ByVal budget As TimeSpan, ByVal cancellationToken As CancellationToken) As TimeSpan
+        cancellationToken.ThrowIfCancellationRequested()
+        Dim left = budget - watch.Elapsed
+        If left <= TimeSpan.Zero Then Throw New ExternalImportHttpException(New ExternalImportHttpError("EXTERNAL_TIMEOUT", "El proveedor excedió el tiempo permitido.", Nothing))
+        Return If(left < _timeout, left, _timeout)
     End Function
 
     Public Async Function QueryAnnexesAsync(ByVal request As QueryItemsRequestDto, ByVal cancellationToken As CancellationToken) As Task(Of QueryItemsResponseDto)
@@ -348,21 +403,24 @@ Public NotInheritable Class SiiExternalImportProviderClient
         Throw New InvalidOperationException("SII_ITEM_NOT_FOUND")
     End Function
 
-    Private Function PostAsync(ByVal uri As Uri, ByVal values As IDictionary(Of String, String), ByVal correlationId As String, ByVal cancellationToken As CancellationToken) As Task(Of Byte())
-        Return SendAsync(uri, HttpMethod.Post, Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(values)), "application/json", correlationId, New String() {"application/json", "text/json"}, cancellationToken)
+    Private Function PostAsync(ByVal uri As Uri, ByVal values As IDictionary(Of String, String), ByVal correlationId As String, ByVal cancellationToken As CancellationToken, Optional ByVal callTimeout As Nullable(Of TimeSpan) = Nothing) As Task(Of Byte())
+        Return SendAsync(uri, HttpMethod.Post, Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(values)), "application/json", correlationId, New String() {"application/json", "text/json"}, cancellationToken, callTimeout)
     End Function
-    Private Function SendAsync(ByVal uri As Uri, ByVal method As HttpMethod, ByVal body As Byte(), ByVal contentType As String, ByVal correlationId As String, ByVal mediaTypes As IEnumerable(Of String), ByVal cancellationToken As CancellationToken) As Task(Of Byte())
+    Private Function SendAsync(ByVal uri As Uri, ByVal method As HttpMethod, ByVal body As Byte(), ByVal contentType As String, ByVal correlationId As String, ByVal mediaTypes As IEnumerable(Of String), ByVal cancellationToken As CancellationToken, Optional ByVal callTimeout As Nullable(Of TimeSpan) = Nothing) As Task(Of Byte())
         Dim headers As New Dictionary(Of String, String) From {{"X-Correlation-Id", correlationId}}
-        Return _transport.SendAsync(New ExternalImportHttpRequest(uri, method, body, contentType, headers, _timeout, _maximumResponseBytes, mediaTypes, correlationId), cancellationToken)
+        Return _transport.SendAsync(New ExternalImportHttpRequest(uri, method, body, contentType, headers, If(callTimeout, _timeout), _maximumResponseBytes, mediaTypes, correlationId), cancellationToken)
     End Function
     Private Async Function ObserveAsync(Of T)(ByVal operation As String, ByVal correlationId As String, ByVal action As Func(Of Task(Of T)),
                                               Optional ByVal intentId As String = Nothing, Optional ByVal clientItemId As String = Nothing,
                                               Optional ByVal operationId As String = Nothing, Optional ByVal taskId As Nullable(Of Long) = Nothing,
                                               Optional ByVal radicado As String = Nothing, Optional ByVal codigoBarras As String = Nothing,
-                                              Optional ByVal referenciaProveedor As String = Nothing) As Task(Of T)
+                                              Optional ByVal referenciaProveedor As String = Nothing,
+                                              Optional ByVal successDependencyCode As String = Nothing) As Task(Of T)
         Dim started = DateTime.UtcNow, watch = Stopwatch.StartNew(), failure As Exception = Nothing
+        Dim outcome As T = Nothing
         Try
-            Return Await action().ConfigureAwait(False)
+            outcome = Await action().ConfigureAwait(False)
+            Return outcome
         Catch ex As Exception
             failure = ex
             Throw
@@ -370,12 +428,40 @@ Public NotInheritable Class SiiExternalImportProviderClient
             watch.Stop()
             Try
                 _attempts.Registrar(ExternalServiceAttemptNormalizer.Create("INTEGRACIONSII", operation, correlationId, started, DateTime.UtcNow,
-                    watch.ElapsedMilliseconds, failure, intentId, clientItemId, operationId, taskId, radicado, codigoBarras, referenciaProveedor))
-            Catch
+                    watch.ElapsedMilliseconds, failure, intentId, clientItemId, operationId, taskId, radicado, codigoBarras, referenciaProveedor,
+                    If(failure Is Nothing AndAlso successDependencyCode IsNot Nothing, successDependencyCode, DependencyCode(outcome, failure)), FunctionalResult(outcome)))
+            Catch recorderFailure As Exception
                 ' La telemetria nunca cambia ni duplica el resultado funcional de SII.
+                Try
+                    Dim databaseFailure = TryCast(recorderFailure, MySql.Data.MySqlClient.MySqlException)
+                    _fallback.Write(operation, correlationId, If(databaseFailure Is Nothing, "RECORDER_FAILURE", "DATABASE_FAILURE"), If(databaseFailure Is Nothing, 0, databaseFailure.Number))
+                Catch
+                    ' Incluso un sink inyectado puede fallar sin alterar el resultado.
+                End Try
             End Try
         End Try
     End Function
+    Private Shared Function DependencyCode(Of T)(ByVal outcome As T, ByVal failure As Exception) As String
+        Dim providerFailure = TryCast(failure, SiiQueryProviderException)
+        If providerFailure IsNot Nothing Then Return providerFailure.DependencyCode
+        Dim bytes = TryCast(CType(outcome, Object), Byte())
+        If bytes Is Nothing Then Return Nothing
+        Try
+            Return SiiQueryResultClassifier.Classify(bytes).DependencyCode
+        Catch
+            Return Nothing
+        End Try
+    End Function
+    Private Shared Function FunctionalResult(Of T)(ByVal outcome As T) As String
+        Dim bytes = TryCast(CType(outcome, Object), Byte())
+        If bytes Is Nothing Then Return Nothing
+        Try
+            Return SiiQueryResultClassifier.Classify(bytes).ResultCode
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
     Private Shared Function CacheKey(ByVal externalKey As String, ByVal correlationId As String) As String
         Return If(correlationId, String.Empty) & "|" & If(externalKey, String.Empty)
     End Function

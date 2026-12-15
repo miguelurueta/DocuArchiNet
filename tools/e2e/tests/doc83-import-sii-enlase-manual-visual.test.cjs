@@ -55,7 +55,9 @@ test('DOC-83 limita la aceptación visual, abre navegador visible y restaura con
   assert.match(runner, /parts\[1\] !== id/);
   assert.match(runner, /Number\(parts\[5\]\) !== Number\(taskId\)/);
   assert.match(runner, /headless: !plan\.scenario\.expectations\.some/);
-  assert.match(runner, /\['manual-visual-execution', 'manual-layout-review'\]\.includes\(expectation\)/);
+  // El runner integrado también abre la revisión visual de escáner DOC-89.
+  // Esa rama ya estaba en HEAD antes de DOC-134; conservar las tres condiciones.
+  assert.match(runner, /\['manual-visual-execution', 'manual-layout-review', 'scanner-link-overlay-ui'\]\.includes\(expectation\)/);
   assert.match(runner, /finally\s*\{\s*await restoreConfiguration\(\)/);
   assert.match(platform, /expectations\.includes\('manual-visual-execution'\)/);
   assert.match(consoleSupport, /function promptWithTimeout/);

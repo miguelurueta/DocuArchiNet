@@ -401,6 +401,20 @@ const IMPORTAR_SERVICIO_WEB_E2E_ADAPTER = Object.freeze({
 
   async executeRead({ invoke, consumePreview, taskId, budgetMs, profile }) {
     const latencies = [];
+    if (['import-sii-diagnostics-ready', 'import-sii-diagnostics-empty', 'import-sii-diagnostics-error'].includes(profile.scenarioId)) {
+      const result = await invoke('QueryItems', request({ ...base(taskId), Capability: 'CONSTANCIAS_INSCRIPCION', PageSize: 50 }));
+      if (!result || result.elapsedMs < 0 || result.elapsedMs > budgetMs) fail('DOC134_QUERY_BUDGET_INVALID');
+      const dto = result.dto, code = errorCode(dto), entries = items(dto);
+      if (profile.scenarioId === 'import-sii-diagnostics-ready') {
+        if (code || !entries.length || dto.ProviderResultCode !== 'SII_ITEMS_READY') fail('DOC134_READY_MISMATCH');
+      } else if (profile.scenarioId === 'import-sii-diagnostics-empty') {
+        if (code || entries.length || dto.ProviderResultCode !== 'SII_INSCRIPTIONS_EMPTY' || typeof dto.MensajeVisible !== 'string' || !dto.MensajeVisible.includes('no encontró')) fail('DOC134_EMPTY_MISMATCH');
+      } else {
+        const allowed = ['SII_TOKEN_RENEWAL_FAILED', 'SII_TOKEN_INVALID_CREDENTIALS', 'SII_TOKEN_REJECTED', 'SII_QUERY_PROVIDER_ERROR', 'SII_QUERY_REJECTED', 'SII_QUERY_INVALID_RESPONSE', 'SII_INSCRIPTION_SEAL_MISSING', 'SII_INSCRIPTION_SEAL_AMBIGUOUS', 'EXTERNAL_TIMEOUT', 'EXTERNAL_UNAVAILABLE', 'EXTERNAL_ACCESS_DENIED', 'EXTERNAL_INVALID_RESPONSE'];
+        if (!allowed.includes(code) || entries.length || !dto.Error.MensajeVisible || !dto.Error.ReferenciaTrazabilidad || typeof dto.Error.EsReintentable !== 'boolean') fail('DOC134_ERROR_CONTRACT_INVALID');
+      }
+      return Object.freeze({ codes: Object.freeze({ query: code || dto.ProviderResultCode }), count: entries.length, latenciesMs: Object.freeze([result.elapsedMs]) });
+    }
     if (profile.scenarioId === 'import-sii-recovery') {
       const get = await invoke('GetImportIntent', request({ ...base(taskId), IntentId: profile.intentId }));
       const dto = assertResult(get, budgetMs, 'IMPORT_E2E_GET_FAILED');

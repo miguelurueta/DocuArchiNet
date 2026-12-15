@@ -6,19 +6,21 @@
     function appendHeader(row, value, className) { var header = row.ownerDocument.createElement("th"); header.scope = "col"; header.textContent = value; header.className = "importar-servicio-web-sii__data-heading" + (className ? " " + className : ""); row.appendChild(header); }
     function create(options) {
         options = options || {};
-        var api = options.api, mapper = options.mapper || root.ImportarServicioWebSiiContractMapper, model = options.list || root.ImportarServicioWebSiiList, contextFactory = options.contextFactory || function () { return {}; }, list;
+        var api = options.api, mapper = options.mapper || root.ImportarServicioWebSiiContractMapper, model = options.list || root.ImportarServicioWebSiiList, contextFactory = options.contextFactory || function () { return {}; }, list, generation = 0;
         if (!api || !mapper || !model) { throw new Error("SII_ADAPTER_DEPENDENCY_REQUIRED"); }
         list = model.create({ pageSize: 50 });
         return {
+            invalidate: function () { generation += 1; list.replace([]); },
             queryItems: function (request) {
+                var current = ++generation; list.replace([]);
                 var context = Object.assign({}, contextFactory(), request || {}), resolvedCapabilities;
                 return api.resolveCapabilities(context).then(function (capabilities) {
                     if (!capabilities || capabilities.ContextAllowed !== true) { throw new Error("SII_CONTEXT_NOT_ALLOWED"); }
                     resolvedCapabilities = capabilities;
                     return api.queryItems(context);
                 }).then(function (response) {
-                    var mapped = mapper.mapResponse(response), snapshot = list.replace(mapped.items);
-                    return { Items: snapshot.items, DocumentTypes: (resolvedCapabilities && resolvedCapabilities.DocumentTypes) || [], DocumentTypeRequired: !resolvedCapabilities || resolvedCapabilities.DocumentTypeRequired !== false, ContinuationToken: mapped.continuationToken, Radicado: text(response && response.Radicado) };
+                    var mapped = mapper.mapResponse(response), snapshot = current === generation ? list.replace(mapped.items) : { items: [] };
+                    return { Items: snapshot.items, DocumentTypes: (resolvedCapabilities && resolvedCapabilities.DocumentTypes) || [], DocumentTypeRequired: !resolvedCapabilities || resolvedCapabilities.DocumentTypeRequired !== false, ProviderResultCode: mapped.providerResultCode, MensajeVisible: mapped.mensajeVisible, CorrelationId: mapped.correlationId, ContinuationToken: mapped.continuationToken, Radicado: text(response && response.Radicado) };
                 });
             },
             renderItems: function (container, data) {

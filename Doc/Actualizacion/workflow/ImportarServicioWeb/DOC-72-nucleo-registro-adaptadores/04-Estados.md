@@ -4,7 +4,7 @@
 
 | Estado origen | Destinos permitidos | Entrada implementada |
 | --- | --- | --- |
-| `cerrado` | `resolviendo-proveedor` | `open(providerId)` |
+| `cerrado` | `resolviendo-proveedor` | `open(providerId, request)` |
 | `resolviendo-proveedor` | `consultando`, `error`, `cerrado` | resolución del registro |
 | `consultando` | `vacio`, `resultados`, `error`, `cerrado` | `adapter.queryItems` |
 | `vacio` | `consultando`, `cerrado` | reconsulta programática o cierre |

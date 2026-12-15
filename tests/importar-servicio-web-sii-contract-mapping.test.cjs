@@ -33,8 +33,10 @@ test("mapper normaliza campos SII y prepara comando documental", () => {
   assert.doesNotMatch(mapper, /DateTime\.TryParse\(token\.ToString\(\)/);
   assert.match(mapper, /SII_INSCRIPTIONS_MISSING|SII_INSCRIPTIONS_EMPTY|SII_IMAGES_EMPTY/);
   assert.match(mapper, /Case "tif", "tiff" : Return "image\/tiff"/);
-  assert.match(mapper, /SII_TOKEN_INVALID/);
-  assert.match(mapper, /SII_QUERY_PROVIDER_ERROR/);
+  assert.match(mapper, /SiiQueryResultClassifier\.Classify\(payload\)/);
+  const classifier = fs.readFileSync(path.join(root, "Infrastructure/Workflow/ImportarServicioWeb/Sii/SiiQueryResultClassifier.vb"), "utf8");
+  assert.match(classifier, /SII_TOKEN_INVALID/);
+  assert.match(classifier, /SII_QUERY_PROVIDER_ERROR/);
   assert.match(mapper, /CreateDocumentCommand/);
   assert.match(mapper, /DocumentTypeName = item\.DocumentTypeName/);
   assert.doesNotMatch(mapper, /Authorization|apiKey|ClassAlmacenamiento/i);
