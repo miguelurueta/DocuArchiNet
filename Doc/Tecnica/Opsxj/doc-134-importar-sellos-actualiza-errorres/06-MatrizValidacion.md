@@ -57,7 +57,7 @@ Cada corrida guarda SHA, fechaUTC, nivel, comando, conteos PASS/FAIL/skip, IDs d
 
 B-01 RESUELTO por procedencia y corrección estricta de expectativas (detalle05). Referencia histórica: baseline 2026-12-15 12:32 UTC, SHA928e794ca58e2149a16f4ecfa9303bae341286b4;126 archivos;534 pruebas;530 PASS/4 FAIL/0 skip. Fallos y hashes en05-PruebasEvidencia.md. Investigar procedencia y resolver expectativa o defecto demostrado de forma trazada antes de aceptar la regresión. No omitir casos, actualizar constantes sin evidencia, ni modificar ClassAlmacenamiento por este ticket.
 
-B-02: no se han acreditado ambiente, versión a desplegar, cuenta/buzón o recurso de prueba, perfil de sesión, referencias con/sin sellos, presupuesto de llamadas y ventana para las corridas autenticadas. La continuación habilita producto/pruebas locales, pero no concede ese alcance autenticado. Marcar las corridas correspondientes BLOQUEADO hasta resolver esos insumos, conservando el trabajo local comprobable.
+B-02 parcialmente resuelto: el ambiente, versión instalada, cuenta y ambos recursos de sellos se acreditaron para el smoke real completado. Falta autorizar instalación/ejecución del laboratorio controlado y un recurso ENLASE válido, vinculando perfil, presupuesto y ventana. Marcar esas corridas BLOQUEADO hasta resolver sus insumos, conservando la evidencia real ya comprobada.
 
 ## Estado de implementación local
 
@@ -68,20 +68,20 @@ B-02: no se han acreditado ambiente, versión a desplegar, cuenta/buzón o recur
 | I completo | BLOQUEADO B-02 | Falta cadena autenticada ASMX→cliente→stub |
 | B | PASS |18 recorridos Chromium, markup/scripts productivos, capturas sintéticas; DTO ASMX simulado |
 | E01..10 | BLOQUEADO B-02 | Las18 pruebas locales no acreditan navegador→IIS→ASMX→SII stub |
-| A con/sin sellos | BLOQUEADO B-02 | No se contactó SII real |
-| R | PASS |545/545 oficial;28/28 frontend;191/191 DOC-83;0fallos/0omisiones; no sumar por superposición |
+| A con/sin sellos | PASS | Tres consultas reales; dos con3 filas y una vacía;18/18 controles iguales por consulta; detalle07 |
+| R | PASS |549/549 oficial;28/28 frontend;191/191 DOC-83;0fallos/0omisiones; no sumar por superposición |
 | Build/publicación | PASS | Debug/Release y FileSystem aislado; Compile/assets/binario y exclusiones verificados |
 
-Los diez IDs SII-DIAG-E2E-01..10 siguen BLOQUEADOS en nivel E, incluidas todas sus variantes. Se implementó el stub local y el registro de lectura ready/empty/error, con perfil saneado; resta implementar/acoplar el recorrido autenticado completo cuando se defina el ambiente. No se marca aceptación ni cierre por los resultados locales. El reporte de cada prueba Chromium queda en el log local y capturas por caso, sin retries para ocultar errores.
+Los diez IDs SII-DIAG-E2E-01..10 siguen BLOQUEADOS en nivel E, incluidas todas sus variantes. Se implementó el stub local, el registro de lectura ready/empty/error y un host/runner con19 pruebas controladas registradas pero no ejecutadas. El caso10 positivo requiere además contexto ENLASE autorizado. No se marca aceptación ni cierre por preparación/listado de pruebas o resultados locales. El reporte de cada prueba Chromium local queda en log/capturas, sin retries para ocultar errores.
 
 ## Criterios de salida
 
 La revisión de refinamiento puede aprobar el plan con bloqueos documentados. La implementación no se considera aceptada hasta cumplir U/I/B/E/A/R, build/publicación y documentación por SHA;0FAIL/0 skip, sin escenarios ignorados. La matriz debe marcar cada variante PASS/FAIL/BLOQUEADO; no aceptar un agregado verde que oculte un caso. Los controles del ambiente son SELECT y prueban que tarea/documentos/expedientes/auditoría no cambiaron; nuevos intentos de telemetría se contabilizan aparte. Ante un fallo, conservar la primera evidencia y explicar cualquier repetición, sin ocultar flakiness con retries del runner.
 
-Producto verificado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md. Estado:28/34 tareas; integración autenticada y aceptación final pendientes.
+Producto instalado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md; consultas reales en07-SmokeRealYLaboratorio.md. Estado:29/34 tareas; integración controlada y aceptación final pendientes.
 
 ## Actualización de B-02 y publicación local
 
-Ambiente real localizado:https://localhost/GestorIA/, carpeta C:\inetpub\GestorIA. Cuenta indicada por el usuario verificada mediante ingreso manual y servicios oficiales de identidad/contexto; tareas220607/220610 localizadas en su bandeja. La publicación de cinco archivos fue autorizada y aplicada;18 controlesSELECT iguales antes/después y ASMX real con entrada inválida PASS. La recarga dejó pendiente un nuevo ingreso manual.
+Ambiente real localizado:https://localhost/GestorIA/, carpeta C:\inetpub\GestorIA. Cuenta indicada por el usuario verificada mediante ingreso manual y servicios oficiales de identidad/contexto; tareas220607/220610 localizadas en su bandeja. La publicación de cinco archivos fue autorizada y aplicada;18 controlesSELECT iguales antes/después y ASMX real con entrada inválida PASS. Después del nuevo ingreso manual se ejecutó el smoke real completo con resultados correctos; detalle07.
 
-B-02 está parcialmente resuelto: se conocen ambiente/cuenta/recursos/version instalada. Persisten ingreso para el smoke, definición/implementación y ejecución de las diez E2E completas con proveedor controlado. A e I/E completos siguen PENDIENTE/BLOQUEADO; no se convierten en PASS por la publicación o por autenticación anterior a ella. Task7.4 conserva su pendiente hasta vincular ventana/perfil/presupuesto para todas las corridas correspondientes.
+B-02 está parcialmente resuelto: se conocen ambiente/cuenta/recursos/versión instalada y A está PASS con controles de consulta. El laboratorio de negativos está preparado y compilado, pendiente de autorización de instalación/ejecución. Falta recurso ENLASE positivo autorizado. I/E completos siguen BLOQUEADOS; el rechazo ENLASE desde tarea de sellos no sustituye el recorrido10 válido. Task7.4 conserva su pendiente hasta vincular ventana/perfil/presupuesto para todas las corridas correspondientes. La navegación legítima retoma/cierra tareas y modifica estado/fecha; no se incluye en la afirmación de consultas sin efectos. La comparación global16/18 se conserva y explica en07.

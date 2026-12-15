@@ -44,7 +44,7 @@ Public Class WebServiceImportarServicioWebModern
             If Not TryBuildImportContext(request, importContext, session, contextFailure) Then Return FailureQuery(request, contextFailure)
             If Not TryResolveTrustedSiiReferences(importContext, trustedReceipt, trustedBarcode) Then Return FailureQuery(request, "SERVER_SII_REFERENCE_UNAVAILABLE")
             request.CodigoBarras = trustedBarcode
-            Dim provider = ResolveProvider(request.ProviderId, CreateAttemptRecorder(session, importContext))
+            Dim provider = ResolveQueryProvider(request.ProviderId, CreateAttemptRecorder(session, importContext))
             If Not provider.Encontrado Then Return FailureQuery(request, provider.Codigo, trustedReceipt)
             Dim response=provider.Cliente.QueryItemsAsync(request, CancellationToken.None).GetAwaiter().GetResult()
             Dim presentation=CreatePresentation(session,importContext)
@@ -62,6 +62,13 @@ Public Class WebServiceImportarServicioWebModern
         Catch
             Return FailureQuery(request, "EXTERNAL_PROVIDER_UNAVAILABLE", trustedReceipt)
         End Try
+    End Function
+
+    ' Punto de composición de la consulta para hosts de integración derivados.
+    ' La ruta productiva conserva su resolución y las validaciones de sesión anteriores.
+    Protected Overridable Function ResolveQueryProvider(ByVal providerId As String,
+                                                        ByVal attempts As IExternalServiceAttemptRecorder) As ResultadoResolucionClienteProveedorImportacion
+        Return ResolveProvider(providerId, attempts)
     End Function
 
     Private Shared Function TryResolveTrustedSiiReferences(ByVal context As ContextoImportacionServicio,

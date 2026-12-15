@@ -95,7 +95,8 @@
     "migrate:doc81:intent-schema": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/apply-doc81-intent-schema-interactive.ps1",
     "test:doc116:expedientes": "node scripts/run-doc116-expedientes-importacion.cjs",
     "test:doc134:browser": "playwright test tests/doc134-sii-query-diagnostics.spec.cjs --grep @doc134-browser-local",
-    "test:doc134:read": "node scripts/run-workflow-e2e-platform.cjs"
+    "test:doc134:read": "node scripts/run-workflow-e2e-platform.cjs",
+    "test:doc134:controlled": "node scripts/run-doc134-controlled-lab.cjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",

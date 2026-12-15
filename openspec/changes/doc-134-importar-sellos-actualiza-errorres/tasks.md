@@ -1,7 +1,7 @@
 <!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
 # Plan atómico DOC-134
 
-El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se marca por haber definido sus pruebas. La instrucción posterior «continua» autoriza implementar y verificar localmente; las E2E autenticadas conservan su autorización específica pendiente. Bloqueos B-01/B-02 y niveles U/I/B/E/A/R en `Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`.
+El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se marca por haber definido sus pruebas. La instrucción posterior «continua» autoriza implementar y verificar localmente. El smoke real fue autorizado y completado (07); el laboratorio de negativos y el recurso ENLASE conservan su alcance específico pendiente. Bloqueos B-01/B-02 y niveles U/I/B/E/A/R en `Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`.
 
 ## 1. Refinamiento y línea base
 
@@ -51,7 +51,7 @@ El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se
 - [ ] 7.3 [M] Implementar los diez recorridos de aceptación visibles del modal. Área/archivos: `tools/e2e/tests/doc134-sii-query-diagnostics.spec.cjs`. Origen: D-08, RQ-08. Verificación: cada ID01..10 verifica mensaje,controles,contexto y efectos esperados,con aserciones negativas.
 - [ ] 7.4 [S] Resolver B-02 mediante alcance explícito de ambiente,cuentas y recursos. Área/archivos: `Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md; tools/e2e/AGENT-RUNBOOK.md`. Origen: D-08, RQ-08. Verificación: autorización concreta,perfil,versión,presupuesto y ventana documentados sin reutilizar corridas históricas.
 - [ ] 7.5 [M] Ejecutar las diez E2E completas sobre WebForms/ASMX frente al stub. Área/archivos: `tools/e2e/scripts/run-workflow-e2e-platform.cjs; tools/e2e/tests/doc134-sii-query-diagnostics.spec.cjs`. Origen: D-08, RQ-08. Verificación: matriz01..10PASS por variante con capturas saneadas,conteos backend y cero mutaciones de negocio segúnSELECT.
-- [ ] 7.6 [M] Ejecutar el smoke autorizado de lectura contra SII real. Área/archivos: `tools/e2e/scripts/run-workflow-e2e-platform.cjs; Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`. Origen: D-08, RQ-08. Verificación: referencia con sellos y referencia sin resultados producen mensajes/contexto correctos con controlesSELECT antes/después.
+- [x] 7.6 [M] Ejecutar el smoke autorizado de lectura contra SII real. Área/archivos: `tools/e2e/scripts/run-workflow-e2e-platform.cjs; Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`. Origen: D-08, RQ-08. Verificación: referencia con sellos y referencia sin resultados producen mensajes/contexto correctos con controlesSELECT antes/después. Evidencia: `07-SmokeRealYLaboratorio.md`; tres consultas reales y pares de18 SELECT iguales; preparación/cierre de tarea documentados aparte.
 
 ## 8. Compilación,publicación y documentación
 

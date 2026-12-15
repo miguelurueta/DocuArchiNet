@@ -50,6 +50,14 @@ Se ajustan seis pruebas estáticas de contrato/huella bajo tests y dos de tools/
 
 ## Decisions
 
+### Extensión de validación controlada después del smoke real
+
+El smoke real confirma las tareas220607/220610 y muestra que QueryItems requiere la selección legítima del servidor. Para las variantes9998/HTTP/contrato/recorder se añade un único punto protegido virtual ResolveQueryProvider en el ASMX, cuya implementación productiva delega al resolver existente después de autorizar y resolver referencias. No se añade un WebMethod, parámetro público, switch de configuración de producto, gate o vía de ejecución. Una subclase compilada exclusivamente para un host IIS aislado inyecta el cliente productivo hacia un stub loopback con credenciales sintéticas y recorder de pruebas; las comprobaciones de sesión y pertenencia son las productivas.
+
+Inventario adicional de pruebas: tests/Fixtures/Workflow/ImportarServicioWeb/query-diagnostics-v1/Doc134LabService.cs y tools/e2e/scripts/prepare-doc134-controlled-lab.cjs. La instalación temporal IIS usa configuración heredada del padre y un Web.config hijo sin secretos; no copia conexiones o credenciales. Archivo de escenario y observaciones quedan fuera del directorio web. El host controla solo QueryItems; la suite bloquea preview/preflight/creación/ejecución y verifica llamadas a SII simulado, errores visibles y controles SELECT. La instalación requiere alcance concreto y no modifica la publicación GestorIA ya comprobada.
+
+Completan el inventario tools/e2e/scripts/manage-doc134-controlled-lab.ps1, run-doc134-controlled-lab.cjs, capture-doc134-query-controls.ps1, tools/e2e/tests/support/doc134-controlled-tests.cjs y tests/importar-servicio-web-query-stub.test.cjs. El verificador de contexto tests/importar-servicio-web-preview-mediation.test.cjs exige el resolver exacto de cada método y que la implementación protegida delegue al resolver original. Comando test:doc134:controlled en tools/e2e/package.json. Estado de autorización, operación, evidencia y límites en Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/07-SmokeRealYLaboratorio.md; preparación no equivale a ejecución.
+
 ### D-01 / RQ-01 — Clasificación estricta de respuestas de sellos
 
 Nuevo SiiQueryResultClassifier.vb, con resultado tipado y excepción de proveedor tipada en el mismo archivo. El cliente y MapQuery usan la misma clasificación; no se cambia el JSON externo. Solo 9999 + mensaje exacto aprobado tras normalizar espacios/mayúsculas + inscripciones array vacío es ausencia comprobada. 0000 + mensaje vacío + array vacío también es vacío. Propiedad ausente, tipo incorrecto, código ausente, mensaje contradictorio o datos no vacíos junto al rechazo son contrato inválido. Sellos 505 ausentes o múltiples mantienen error; 518/519 no son sellos.

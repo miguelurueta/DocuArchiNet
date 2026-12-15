@@ -14,10 +14,10 @@ D-01 a D-09 / RQ-01 a RQ-09 delimitan clasificador, cliente SII, DTO/ASMX, adapt
 
 ## Evidencia local de implementación
 
-Regresión oficial:545/545,0FAIL/0skip; frontend28/28; vecinos DOC-83:191/191. Chromium local:18 recorridos PASS. Harness .NET compilado:101 aserciones y secuencia HTTP loopback PASS. Las suites se superponen; sus conteos no se suman. Build Debug/Release y publicación aislada verificados.
+Regresión oficial actual:549/549,0FAIL/0skip; frontend28/28; vecinos DOC-83:191/191. Chromium local:18 recorridos PASS. Harness .NET compilado:101 aserciones y secuencia HTTP loopback PASS. Las suites se superponen; sus conteos no se suman. Build Debug/Release y publicación aislada verificados; preparación del host controlado compilada, sin instalar.
 
-B-01 está resuelto por procedencia documentada, sin modificar ClassAlmacenamiento. B-02 sigue pendiente de ambiente/cuentas/recursos; no se acredita ASMX autenticado, diez E2E completas ni smoke SII real. Posteriormente se publicó en GestorIA con autorización explícita y verificación de cinco archivos; detalle en05. La aceptación E2E permanece pendiente.
+B-01 está resuelto por procedencia documentada, sin modificar ClassAlmacenamiento. Se publicó en GestorIA con autorización explícita y verificación de cinco archivos; detalle en05. El smoke real autenticado ya pasó en ambos casos: tres sellos y ausencia de resultados con aviso comprensible. B-02 permanece para instalar/ejecutar el laboratorio controlado y autorizar un recurso ENLASE válido; las diez E2E completas siguen pendientes.
 
-Producto verificado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md. Estado:28/34 tareas; integración autenticada y aceptación final pendientes.
+Producto instalado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md; consultas reales en07-SmokeRealYLaboratorio.md. Estado:29/34 tareas; integración controlada y aceptación final pendientes.
 
-Publicación local autorizada: DLL y cuatro scripts aplicados en GestorIA,18/18 controles sin cambios y contrato ASMX HTTP real correcto. Casos locales identificados:220607/220610. Pendiente ingreso manual posterior a la recarga para consultas SII reales;28/34 tareas.
+Publicación local autorizada: DLL y cuatro scripts aplicados en GestorIA,18/18 controles sin cambios y contrato ASMX HTTP real correcto. Casos locales220607/220610 consultados con SII real,18/18 controles iguales por consulta y seis intentos de telemetría comprobados. La navegación para retomar/cerrar tareas tiene efectos propios, separados del intervalo de consulta y documentados en07. El laboratorio está preparado y compilado; no instalado ni ejecutado.

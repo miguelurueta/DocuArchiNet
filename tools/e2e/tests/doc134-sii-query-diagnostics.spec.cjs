@@ -11,6 +11,7 @@ const row=i=>({ExternalKey:'fixture-'+i,DisplayName:'Sello '+i,PreviewAvailable:
 const success=(count=1)=>({Items:Array.from({length:count},(_,i)=>row(i)),ProviderResultCode:'SII_ITEMS_READY',Radicado:'S-FIXTURE-A',CorrelationId:'fixture-correlation'});
 const empty=()=>({Items:[],ProviderResultCode:'SII_INSCRIPTIONS_EMPTY',MensajeVisible:'SII no encontró inscripciones disponibles para el código de barras 12345678.',Radicado:'S-FIXTURE-B'});
 const failure=(code,message,retry=false)=>({Items:[],Radicado:'S-FIXTURE-B',Error:{Codigo:code,MensajeVisible:message,ReferenciaTrazabilidad:'fixture-ref-B',EsReintentable:retry}});
+if(process.env.DOC134_CONTROLLED_MANIFEST)require('./support/doc134-controlled-tests.cjs').register();
 
 // Nivel B: DOM real y módulos productivos, transporte ASMX controlado en memoria.
 // No acredita por sí solo WebForms/ASMX/IIS, SQL ni renovación backend E2E.

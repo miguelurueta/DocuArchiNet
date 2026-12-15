@@ -35,8 +35,16 @@ test("ASMX valida contexto antes de resolver proveedor", () => {
     const start = service.indexOf(`Function ${method}`);
     const body = service.slice(start, service.indexOf("End Function", start));
     assert.ok(body.indexOf("TryBuildImportContext(") >= 0);
-    assert.ok(body.indexOf("TryBuildImportContext(") < body.indexOf("ResolveProvider("));
+    const resolver = method === "QueryItems" ? "ResolveQueryProvider(" : "ResolveProvider(";
+    assert.ok(body.indexOf(resolver) >= 0, `${method} conserva la resolución de proveedor`);
+    assert.ok(body.indexOf("TryBuildImportContext(") < body.indexOf(resolver));
+    if (method === "QueryItems") {
+      assert.ok(body.indexOf("TryResolveTrustedSiiReferences(") < body.indexOf(resolver));
+    }
   }
+  const seam = service.match(/Protected Overridable Function ResolveQueryProvider\([\s\S]*?End Function/)[0];
+  assert.match(seam, /Return ResolveProvider\(providerId, attempts\)/);
+  assert.doesNotMatch(seam, /WebMethod|Request\.|ConfigurationManager|Session\./);
   assert.doesNotMatch(service, /FeatureEnabled|FEATURE_DISABLED|ImportarServicioWebFeatureGate/);
   assert.match(service, /provider\.Cliente\.[A-Za-z]+Async\([^\r\n]+\)\.GetAwaiter\(\)\.GetResult\(\)/);
   assert.doesNotMatch(service, /\.Result\b|\.Wait\s*\(/);
