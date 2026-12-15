@@ -8768,7 +8768,9 @@
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionExcel\ImportacionExcelContextAdapter.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionExcel\ImportacionExcelConexionAdapter.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionExcel\ImportacionExcelRequestGuard.vb" />
-    <Compile Include="webservice\WebServiceImportacionExcel.asmx.vb" />
+    <Compile Include="webservice\WebServiceImportacionExcel.asmx.vb">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionModels.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\NombreListadoDocumentalImportacion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.NombreListado.vb" />
@@ -8802,7 +8804,9 @@
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionCatalogAdapter.Preparacion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ConsultaFocal.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioConsultaImportacion.Focal.vb" />
-    <Compile Include="webservice\WebServiceImportacionCarpetas.PreparacionSegmentada.vb" />
+    <Compile Include="webservice\WebServiceImportacionCarpetas.PreparacionSegmentada.vb">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.PreparacionEsquema.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.PlanSegmentado.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\DocumentosAlmacenamientoV2Importacion.vb" />
@@ -8940,8 +8944,12 @@
     <Content Include="js\gestion\ImportacionCarpetas\ImportacionCarpetas.css" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionCatalogAdapter.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\PerfilImportacionDtos.vb" />
-    <Compile Include="webservice\WebServiceImportacionCarpetas.asmx.vb" />
-    <Compile Include="webservice\WebServiceImportacionCarpetas.Composicion.vb" />
+    <Compile Include="webservice\WebServiceImportacionCarpetas.asmx.vb">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="webservice\WebServiceImportacionCarpetas.Composicion.vb">
+      <SubType>Component</SubType>
+    </Compile>
     <Content Include="webservice\WebServiceImportacionCarpetas.asmx" />
     <Content Include="webservice\WebServiceImportacionExcel.asmx" />
     <Content Include="js\gestion\ImportacionCarpetas\PerfilImportacionEditor.js" />
@@ -10224,9 +10232,9 @@
     <Compile Include="Domain\Shared\ContextoModulo.vb" />
     <Compile Include="Domain\Shared\ContextoPreautenticacionModulo.vb" />
     <Compile Include="Infrastructure\Shared\Data\ModuleDataContracts.vb" />
-      <Compile Include="Infrastructure\Shared\Data\ModuleConnectionFactory.vb" />
-      <Compile Include="Infrastructure\Shared\Data\ModuleSessionConnectionStringResolver.vb" />
-      <Compile Include="Infrastructure\Shared\Data\AdoNetDataInfrastructure.vb" />
+    <Compile Include="Infrastructure\Shared\Data\ModuleConnectionFactory.vb" />
+    <Compile Include="Infrastructure\Shared\Data\ModuleSessionConnectionStringResolver.vb" />
+    <Compile Include="Infrastructure\Shared\Data\AdoNetDataInfrastructure.vb" />
     <Compile Include="Infrastructure\Shared\Data\WorkflowModuleConnectionFactory.vb" />
     <Compile Include="Modelo\Workflow\RegistroTareaRutaSii\RegistroTareaRutaSiiModels.vb" />
     <Compile Include="Modelo\Workflow\RegistroTareaRutaSii\RegistroTareaRutaSiiInterfaces.vb" />
