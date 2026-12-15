@@ -55,9 +55,24 @@ Cada corrida guarda SHA, fechaUTC, nivel, comando, conteos PASS/FAIL/skip, IDs d
 
 ## Baseline y bloqueos
 
-B-01: baseline 2026-12-15 12:32 UTC, SHA928e794ca58e2149a16f4ecfa9303bae341286b4;126 archivos;534 pruebas;530 PASS/4 FAIL/0 skip. Fallos y hashes en05-PruebasEvidencia.md. Investigar procedencia y resolver expectativa o defecto demostrado de forma trazada antes de aceptar la regresión. No omitir casos, actualizar constantes sin evidencia, ni modificar ClassAlmacenamiento por este ticket.
+B-01 RESUELTO por procedencia y corrección estricta de expectativas (detalle05). Referencia histórica: baseline 2026-12-15 12:32 UTC, SHA928e794ca58e2149a16f4ecfa9303bae341286b4;126 archivos;534 pruebas;530 PASS/4 FAIL/0 skip. Fallos y hashes en05-PruebasEvidencia.md. Investigar procedencia y resolver expectativa o defecto demostrado de forma trazada antes de aceptar la regresión. No omitir casos, actualizar constantes sin evidencia, ni modificar ClassAlmacenamiento por este ticket.
 
-B-02: no se han acreditado ambiente, versión a desplegar, cuenta/buzón o recurso de prueba, perfil de sesión, referencias con/sin sellos, presupuesto de llamadas y ventana para las corridas autenticadas. La autorización de refinamiento no concede ese alcance. Marcar las corridas correspondientes BLOQUEADO hasta resolver esos insumos, conservando el trabajo local comprobable.
+B-02: no se han acreditado ambiente, versión a desplegar, cuenta/buzón o recurso de prueba, perfil de sesión, referencias con/sin sellos, presupuesto de llamadas y ventana para las corridas autenticadas. La continuación habilita producto/pruebas locales, pero no concede ese alcance autenticado. Marcar las corridas correspondientes BLOQUEADO hasta resolver esos insumos, conservando el trabajo local comprobable.
+
+## Estado de implementación local
+
+| Nivel | Estado | Evidencia |
+| --- | --- | --- |
+| U | PASS |101 aserciones .NET;10 pruebas JS de estado/adaptación/plataforma; fixtures sintéticos |
+| I parcial | PASS | HTTP productivo loopback con secuencia de cuatro llamadas; ASMX compilado y contrato de fallo/entrada inválida |
+| I completo | BLOQUEADO B-02 | Falta cadena autenticada ASMX→cliente→stub |
+| B | PASS |18 recorridos Chromium, markup/scripts productivos, capturas sintéticas; DTO ASMX simulado |
+| E01..10 | BLOQUEADO B-02 | Las18 pruebas locales no acreditan navegador→IIS→ASMX→SII stub |
+| A con/sin sellos | BLOQUEADO B-02 | No se contactó SII real |
+| R | PASS |545/545 oficial;28/28 frontend;191/191 DOC-83;0fallos/0omisiones; no sumar por superposición |
+| Build/publicación | PASS | Debug/Release y FileSystem aislado; Compile/assets/binario y exclusiones verificados |
+
+Los diez IDs SII-DIAG-E2E-01..10 siguen BLOQUEADOS en nivel E, incluidas todas sus variantes. Se implementó el stub local y el registro de lectura ready/empty/error, con perfil saneado; resta implementar/acoplar el recorrido autenticado completo cuando se defina el ambiente. No se marca aceptación ni cierre por los resultados locales. El reporte de cada prueba Chromium queda en el log local y capturas por caso, sin retries para ocultar errores.
 
 ## Criterios de salida
 

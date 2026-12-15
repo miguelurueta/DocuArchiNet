@@ -320,6 +320,36 @@ const SCENARIO_REGISTRY = Object.freeze({
     transport: Object.freeze({ session: 'workflow', service: 'workflow-enlase-assignment' }),
     expectations: Object.freeze(['enlase-context', 'explicit-assignment-ui', 'authoritative-document-validation', 'temporary-feature-gate', 'sanitized-evidence'])
   }),
+  'import-sii-diagnostics-ready': Object.freeze({
+    id: 'import-sii-diagnostics-ready', doc: 'doc134', stage: 'read', adapterId: 'importar-servicio-web',
+    requiredAuthorizations: Object.freeze(['environment']),
+    requiredSecrets: Object.freeze(['workflow-account', 'workflow-password', 'readonly-db-user', 'readonly-db-password']),
+    resource: Object.freeze({ kind: 'workflow-task', role: 'read', profileField: 'taskId', mutating: false }),
+    controls: Object.freeze([...IMPORT_CONTROLS, 'workflow-assignment-state']),
+    controlExpectations: Object.freeze({ ...IMPORT_CONTROLS_UNCHANGED, 'workflow-assignment-state': 'unchanged' }),
+    transport: Object.freeze({ session: 'workflow', service: 'importar-servicio-web-modern' }),
+    expectations: Object.freeze(['no-state-change', 'query-diagnostics', 'sanitized-evidence'])
+  }),
+  'import-sii-diagnostics-empty': Object.freeze({
+    id: 'import-sii-diagnostics-empty', doc: 'doc134', stage: 'read', adapterId: 'importar-servicio-web',
+    requiredAuthorizations: Object.freeze(['environment']),
+    requiredSecrets: Object.freeze(['workflow-account', 'workflow-password', 'readonly-db-user', 'readonly-db-password']),
+    resource: Object.freeze({ kind: 'workflow-task', role: 'read', profileField: 'taskId', mutating: false }),
+    controls: Object.freeze([...IMPORT_CONTROLS, 'workflow-assignment-state']),
+    controlExpectations: Object.freeze({ ...IMPORT_CONTROLS_UNCHANGED, 'workflow-assignment-state': 'unchanged' }),
+    transport: Object.freeze({ session: 'workflow', service: 'importar-servicio-web-modern' }),
+    expectations: Object.freeze(['no-state-change', 'query-diagnostics', 'sanitized-evidence'])
+  }),
+  'import-sii-diagnostics-error': Object.freeze({
+    id: 'import-sii-diagnostics-error', doc: 'doc134', stage: 'read', adapterId: 'importar-servicio-web',
+    requiredAuthorizations: Object.freeze(['environment']),
+    requiredSecrets: Object.freeze(['workflow-account', 'workflow-password', 'readonly-db-user', 'readonly-db-password']),
+    resource: Object.freeze({ kind: 'workflow-task', role: 'read', profileField: 'taskId', mutating: false }),
+    controls: Object.freeze([...IMPORT_CONTROLS, 'workflow-assignment-state']),
+    controlExpectations: Object.freeze({ ...IMPORT_CONTROLS_UNCHANGED, 'workflow-assignment-state': 'unchanged' }),
+    transport: Object.freeze({ session: 'workflow', service: 'importar-servicio-web-modern' }),
+    expectations: Object.freeze(['no-state-change', 'query-diagnostics', 'sanitized-evidence'])
+  }),
   'import-sii-read': Object.freeze({
     id: 'import-sii-read', doc: 'doc56', stage: 'read', adapterId: 'importar-servicio-web',
     requiredAuthorizations: Object.freeze(['environment', 'gate']),

@@ -29,4 +29,4 @@ Cliente HTTP SII, mapper, DTO, ASMX, core/UI y telemetría. Detalle e inventario
 
 ## Validación y alcance autorizado
 
-El usuario autorizó completar el refinamiento con rigor de regresión/integración/aceptación. Esto no autoriza implementar, desplegar ni ejecutar E2E autenticadas en un ambiente no identificado. Fuente inmutable del ticket: specs/importar-sellos-actualiza-errorres/jira-context.md. Evidencia y bloqueos verificables: Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md.
+El usuario autorizó completar el refinamiento con rigor de regresión/integración/aceptación. La instrucción posterior «continua» autoriza la implementación y las verificaciones locales. Despliegue compartido y E2E autenticadas requieren el alcance concreto de ambiente/cuentas/recursos. Fuente inmutable del ticket: specs/importar-sellos-actualiza-errorres/jira-context.md. Evidencia y bloqueos verificables: Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md.

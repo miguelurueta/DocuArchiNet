@@ -8,22 +8,26 @@ Public NotInheritable Class NullExternalServiceAttemptRecorder
 End Class
 
 Public NotInheritable Class ExternalServiceAttemptNormalizer
-    Private Shared ReadOnly SafeCode As New Regex("^[A-Z][A-Z0-9_]{2,99}$", RegexOptions.CultureInvariant)
-
     Public Shared Function Create(ByVal providerId As String, ByVal operation As String, ByVal correlationId As String,
                                   ByVal startedUtc As DateTime, ByVal finishedUtc As DateTime, ByVal durationMs As Long,
                                   ByVal failure As Exception, Optional ByVal intentId As String = Nothing,
                                   Optional ByVal clientItemId As String = Nothing, Optional ByVal operationId As String = Nothing,
                                   Optional ByVal taskId As Nullable(Of Long) = Nothing, Optional ByVal radicado As String = Nothing,
-                                  Optional ByVal codigoBarras As String = Nothing, Optional ByVal referenciaProveedor As String = Nothing) As IntentoServicioExterno
+                                  Optional ByVal codigoBarras As String = Nothing, Optional ByVal referenciaProveedor As String = Nothing,
+                                  Optional ByVal dependencyCode As String = Nothing, Optional ByVal functionalResult As String = Nothing) As IntentoServicioExterno
         Dim result As New IntentoServicioExterno With {.ProviderId=providerId,.Operacion=operation,.CorrelationId=Limit(correlationId,128),
             .IntentId=Limit(intentId,32),.ClientItemId=Limit(clientItemId,128),.OperationId=Limit(operationId,128),
             .TaskId=taskId,.Radicado=Limit(radicado,40),.CodigoBarras=Limit(codigoBarras,20),.ReferenciaProveedor=Limit(referenciaProveedor,120),
             .FechaInicioUtc=startedUtc,.FechaFinUtc=finishedUtc,.DuracionMs=Math.Max(0,durationMs),.Exitoso=(failure Is Nothing)}
-        If failure Is Nothing Then Return result
+        If dependencyCode IsNot Nothing AndAlso Text.RegularExpressions.Regex.IsMatch(dependencyCode, "^[0-9]{4}$") Then result.CodigoDependencia = dependencyCode
+        If failure Is Nothing Then
+            If functionalResult = "SII_INSCRIPTIONS_EMPTY" Then result.MensajeDiagnostico = "Consulta completada sin inscripciones."
+            Return result
+        End If
         Dim external = TryCast(failure, ExternalImportHttpException)
         Dim code = If(external IsNot Nothing AndAlso external.ErrorDetail IsNot Nothing, external.ErrorDetail.Code, SafeFailureCode(failure))
-        result.CodigoError = code : result.CodigoDependencia = code
+        result.CodigoError = code
+        If result.CodigoDependencia Is Nothing AndAlso Not TypeOf failure Is SiiQueryProviderException Then result.CodigoDependencia = code
         If external IsNot Nothing AndAlso external.ErrorDetail IsNot Nothing Then result.EstadoHttp = external.ErrorDetail.HttpStatus
         Select Case code
             Case "EXTERNAL_TIMEOUT" : result.CategoriaError="TIMEOUT" : result.Reintentable=True
@@ -41,7 +45,14 @@ Public NotInheritable Class ExternalServiceAttemptNormalizer
     Private Shared Function SafeFailureCode(ByVal failure As Exception) As String
         If failure Is Nothing Then Return Nothing
         Dim candidate = If(failure.Message, String.Empty).Trim().ToUpperInvariant()
-        If SafeCode.IsMatch(candidate) Then Return candidate
+        Select Case candidate
+            Case "SII_TOKEN_INVALID", "SII_TOKEN_INVALID_CREDENTIALS", "SII_TOKEN_REJECTED", "SII_TOKEN_RENEWAL_FAILED",
+                 "SII_QUERY_PROVIDER_ERROR", "SII_QUERY_REJECTED", "SII_QUERY_INVALID_RESPONSE", "SII_ITEM_NOT_FOUND",
+                 "SII_INSCRIPTION_SEAL_MISSING", "SII_INSCRIPTION_SEAL_AMBIGUOUS", "SII_ANNEX_QUERY_REJECTED",
+                 "SII_SUBJECT_NOT_FOUND", "SII_SUBJECT_REJECTED", "SII_SUBJECT_TOKEN_INVALID",
+                 "SII_RESOURCE_HOST_NOT_ALLOWED", "SII_RESOURCE_URL_INVALID", "SII_RESOURCE_SCHEME_NOT_ALLOWED", "SII_RESOURCE_FORMAT_UNSUPPORTED"
+                Return candidate
+        End Select
         If TypeOf failure Is OperationCanceledException Then Return "EXTERNAL_TIMEOUT"
         Return "EXTERNAL_INVALID_RESPONSE"
     End Function

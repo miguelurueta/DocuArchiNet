@@ -37,29 +37,30 @@ Public Class WebServiceImportarServicioWebModern
     <System.Web.Script.Services.ScriptMethod(ResponseFormat:=System.Web.Script.Services.ResponseFormat.Json)>
     Public Function QueryItems(ByVal request As QueryItemsRequestDto) As QueryItemsResponseDto
         If Not ValidRequest(request) Then Return FailureQuery(request, "INVALID_REQUEST")
+        Dim trustedBarcode As String = String.Empty, trustedReceipt As String = String.Empty
         Try
             Dim importContext As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
             Dim contextFailure As String = Nothing
             If Not TryBuildImportContext(request, importContext, session, contextFailure) Then Return FailureQuery(request, contextFailure)
-            Dim trustedBarcode As String = String.Empty, trustedReceipt As String = String.Empty
             If Not TryResolveTrustedSiiReferences(importContext, trustedReceipt, trustedBarcode) Then Return FailureQuery(request, "SERVER_SII_REFERENCE_UNAVAILABLE")
             request.CodigoBarras = trustedBarcode
             Dim provider = ResolveProvider(request.ProviderId, CreateAttemptRecorder(session, importContext))
-            If Not provider.Encontrado Then Return FailureQuery(request, provider.Codigo)
+            If Not provider.Encontrado Then Return FailureQuery(request, provider.Codigo, trustedReceipt)
             Dim response=provider.Cliente.QueryItemsAsync(request, CancellationToken.None).GetAwaiter().GetResult()
             Dim presentation=CreatePresentation(session,importContext)
             presentation.EnrichItems(importContext,request.ProviderId,response)
             presentation.ApplyPagination(request,response)
+            If response.ProviderResultCode = "SII_INSCRIPTIONS_EMPTY" Then response.MensajeVisible = "SII no encontró inscripciones disponibles para el código de barras " & trustedBarcode & "."
             response.Radicado = trustedReceipt
             Return response
         Catch ex As ExternalImportHttpException
-            Return FailureQuery(request, SafeExternalCode(ex))
+            Return FailureQuery(request, SafeExternalCode(ex), trustedReceipt)
         Catch ex As MySql.Data.MySqlClient.MySqlException When ex.Number = 1054
-            Return FailureQuery(request, "IMPORT_SCHEMA_MIGRATION_REQUIRED")
+            Return FailureQuery(request, "IMPORT_SCHEMA_MIGRATION_REQUIRED", trustedReceipt)
         Catch ex As InvalidOperationException
-            Return FailureQuery(request, SafeProviderCode(ex.Message))
+            Return FailureQuery(request, SafeProviderCode(ex.Message), trustedReceipt)
         Catch
-            Return FailureQuery(request, "EXTERNAL_PROVIDER_UNAVAILABLE")
+            Return FailureQuery(request, "EXTERNAL_PROVIDER_UNAVAILABLE", trustedReceipt)
         End Try
     End Function
 
@@ -458,9 +459,9 @@ Public Class WebServiceImportarServicioWebModern
             .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .ContextAllowed = False, .Error = ErrorDto(result.Codigo)}
     End Function
 
-    Private Shared Function FailureQuery(ByVal request As QueryItemsRequestDto, ByVal code As String) As QueryItemsResponseDto
+    Private Shared Function FailureQuery(ByVal request As QueryItemsRequestDto, ByVal code As String, Optional ByVal trustedReceipt As String = Nothing) As QueryItemsResponseDto
         Return New QueryItemsResponseDto With {.OperationId = If(request Is Nothing, String.Empty, request.OperationId),
-            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .Error = ErrorDto(code)}
+            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .Radicado = trustedReceipt, .Error = ImportQueryPresentationCatalog.Failure(code, If(request Is Nothing, String.Empty, request.CorrelationId))}
     End Function
 
     Private Shared Function FailurePreview(ByVal request As GetPreviewRequestDto, ByVal code As String) As GetPreviewResponseDto
@@ -484,7 +485,8 @@ Public Class WebServiceImportarServicioWebModern
            code = "SII_RESOURCE_FORMAT_UNSUPPORTED" OrElse code = "SII_ITEM_NOT_FOUND" OrElse
            code = "SII_INSCRIPTION_SEAL_MISSING" OrElse code = "SII_INSCRIPTION_SEAL_AMBIGUOUS" OrElse
            code = "SII_TOKEN_INVALID" OrElse code = "SII_TOKEN_INVALID_CREDENTIALS" OrElse code = "SII_TOKEN_REJECTED" OrElse
-           code = "SII_QUERY_PROVIDER_ERROR" OrElse code = "SII_QUERY_REJECTED" Then Return code
+           code = "SII_QUERY_PROVIDER_ERROR" OrElse code = "SII_QUERY_REJECTED" OrElse
+           code = "SII_QUERY_INVALID_RESPONSE" OrElse code = "SII_TOKEN_RENEWAL_FAILED" Then Return code
         Return "EXTERNAL_PROVIDER_UNAVAILABLE"
     End Function
 

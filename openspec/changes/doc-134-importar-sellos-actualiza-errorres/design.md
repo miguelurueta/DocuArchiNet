@@ -8,7 +8,7 @@ Base inspeccionada: 928e794c. El código actual falla antes del mapping semánti
 
 ## Goals / Non-Goals
 
-Corregir clasificación, token, mensajes, contexto vigente y diagnóstico del listado; demostrar regresión, integración y aceptación. Se excluyen cambios de almacenamiento/reimportación, DDL/DML, activaciones por usuario, E2E real no autorizada e implementación de producto en esta fase de refinamiento.
+Corregir clasificación, token, mensajes, contexto vigente y diagnóstico del listado; demostrar regresión, integración y aceptación. Se excluyen cambios de almacenamiento/reimportación, DDL/DML, activaciones por usuario, E2E real no autorizada y despliegue compartido sin alcance concreto. La continuación del usuario autoriza implementar localmente.
 
 ## PRECONDICIONES DE RUTAS
 
@@ -43,6 +43,10 @@ Las responsabilidades se resuelven en rutas exactas del repositorio. Inventario 
 | `tools/e2e/package.json` | modificar | Comando de aceptación dentro de plataforma/Playwright actuales |
 
 Se extienden las suites existentes bajo tests/importar-servicio-web-*.test.cjs, en especial query, HTTP, telemetría, autorización, task-context-guard, multi-tab, preview, ENLASE, ejecución, idempotencia y reconciliación. El repositorio SQL de telemetría y el transporte HTTP se preservan salvo un ajuste estrictamente justificado por prueba; no se usa su modificación para suponer resuelta la tabla vacía. Las tres fuentes VB.NET nuevas se registran como Compile. Los scripts que ya existen mantienen Content; si se agrega un recurso de runtime, actualizar el inventario y el proyecto antes de implementarlo. Tests, perfiles privados y evidencia no se incluyen en la publicación.
+
+## Inventario adicional confirmado al implementar
+
+Se ajustan seis pruebas estáticas de contrato/huella bajo tests y dos de tools/e2e/tests: doc82-import-sii-enlase-ui.test.cjs sigue las versiones de assets nuevas; doc83-import-sii-enlase-manual-visual.test.cjs reconoce la condición de escáner DOC-89 ya integrada. La función publicErrorCode de UI estaba anidada por una llave incorrecta: se corrige su ámbito y Chromium acredita un preflight fallido sin crear/ejecutar intención. No se añade otra fuente de runtime, gate, transporte o persistencia.
 
 ## Decisions
 

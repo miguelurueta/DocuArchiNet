@@ -1,4 +1,6 @@
 'use strict';
+// Baseline revisada DOC-134: DOC-85/88/90 y DOC-132 (d6fe8b46).
+// Procedencia y diff completos: Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/05-PruebasEvidencia.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,7 +12,7 @@ const hash = (content) => {
 };
 
 test('ClassAlmacenamiento y JSProgresBar conservan sus huellas aprobadas', () => {
-  assert.equal(hash(fs.readFileSync('workflow/ClassAlmacenamiento.vb', 'utf8')), '78e9fcd8bdd2325043a5b024db7eef49277fb76f');
+  assert.equal(hash(fs.readFileSync('workflow/ClassAlmacenamiento.vb', 'utf8')), 'c1cbbd757afc5a0d67cc22f24022aa4e13cf0510');
   const progress = fs.readFileSync('js/java_general/JSProgresBar.js', 'utf8');
   assert.doesNotMatch(progress, /WebServiceImportarServicioWebModern|ExecuteImportIntent|CreateImportIntent/);
 });

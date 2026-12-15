@@ -53,16 +53,13 @@ Public NotInheritable Class SiiImportContractMapper
 
     Public Function MapQuery(ByVal payload As Byte(), ByVal request As QueryItemsRequestDto) As QueryItemsResponseDto
         If payload Is Nothing OrElse request Is Nothing Then Throw New ArgumentNullException("payload")
-        Dim source = NormalizeSource(Encoding.UTF8.GetString(payload))
-        Dim resultCode = Value(source, "codigoerror")
-        If resultCode = "9998" Then Throw New InvalidOperationException("SII_TOKEN_INVALID")
-        If resultCode = "9999" Then Throw New InvalidOperationException("SII_QUERY_PROVIDER_ERROR")
-        If Value(source, "mensajeerror").Length > 0 OrElse (resultCode.Length > 0 AndAlso resultCode <> "0000") Then Throw New InvalidOperationException("SII_QUERY_REJECTED")
-        Dim response As New QueryItemsResponseDto With {.OperationId = request.OperationId, .CorrelationId = request.CorrelationId}
-        Dim inscriptions = TryCast(Token(source, "inscripciones"), JArray)
-        If inscriptions Is Nothing Then response.ProviderResultCode = "SII_INSCRIPTIONS_MISSING" : Return response
+        Dim classified = SiiQueryResultClassifier.Classify(payload)
+        Dim source = classified.Source
+        Dim inscriptions = classified.Inscriptions
+        Dim response As New QueryItemsResponseDto With {.OperationId = request.OperationId, .CorrelationId = request.CorrelationId,
+            .ProviderResultCode = classified.ResultCode, .MensajeVisible = ImportQueryPresentationCatalog.Message(classified.ResultCode)}
         response.InscriptionCount = inscriptions.Count
-        If inscriptions.Count = 0 Then response.ProviderResultCode = "SII_INSCRIPTIONS_EMPTY" : Return response
+        If inscriptions.Count = 0 Then Return response
         For Each inscription As JObject In inscriptions
             Dim images = TryCast(Token(inscription, "imagenes"), JArray)
             If images Is Nothing Then Throw New InvalidOperationException("SII_INSCRIPTION_SEAL_MISSING")

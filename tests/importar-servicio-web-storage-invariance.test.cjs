@@ -1,3 +1,5 @@
+// Baseline revisada DOC-134: DOC-85/88/90 y DOC-132 (d6fe8b46).
+// Procedencia y diff completos: Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/05-PruebasEvidencia.md.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -7,14 +9,14 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const legacyPath = path.join(root, "workflow/ClassAlmacenamiento.vb");
 const adapterPath = path.join(root, "Infrastructure/Workflow/ImportarServicioWeb/Storage/LegacyImportDocumentStorageAdapter.vb");
-const expectedLegacyBlob = "78e9fcd8bdd2325043a5b024db7eef49277fb76f";
+const expectedLegacyBlob = "c1cbbd757afc5a0d67cc22f24022aa4e13cf0510";
 
 const gitBlobHash = (buffer) => {
   const header = Buffer.from(`blob ${buffer.length}\0`);
   return crypto.createHash("sha1").update(Buffer.concat([header, buffer])).digest("hex");
 };
 
-test("ClassAlmacenamiento conserva la linea base aditiva caracterizada por DOC-81", () => {
+test("ClassAlmacenamiento conserva la linea base integrada hasta DOC-132", () => {
   const normalized = Buffer.from(fs.readFileSync(legacyPath, "utf8").replace(/\r\n/g, "\n"), "utf8");
   assert.equal(gitBlobHash(normalized), expectedLegacyBlob);
 });

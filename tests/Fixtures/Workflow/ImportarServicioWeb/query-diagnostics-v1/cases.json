@@ -1,0 +1,170 @@
+[
+  {
+    "id": "known-empty",
+    "payload": "{\"codigoerror\":\"9999\",\"mensajeerror\":\"No se encontraron resultados para el radicado solicitado\",\"inscripciones\":[]}",
+    "expected": "SII_INSCRIPTIONS_EMPTY",
+    "items": 0
+  },
+  {
+    "id": "normalized-empty",
+    "payload": "{\"codigoerror\":\"9999\",\"mensajeerror\":\"  NO se encontraron   resultados para EL radicado solicitado  \",\"inscripciones\":[]}",
+    "expected": "SII_INSCRIPTIONS_EMPTY",
+    "items": 0
+  },
+  {
+    "id": "success-empty",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[]}",
+    "expected": "SII_INSCRIPTIONS_EMPTY",
+    "items": 0
+  },
+  {
+    "id": "one-seal-filter-supports",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]}]}",
+    "expected": "SII_ITEMS_READY",
+    "items": 1
+  },
+  {
+    "id": "three-seals",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]},{\"libro\":\"RM01\",\"registro\":\"900002\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]},{\"libro\":\"RM01\",\"registro\":\"900003\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]}]}",
+    "expected": "SII_ITEMS_READY",
+    "items": 3
+  },
+  {
+    "id": "expired",
+    "payload": "{\"codigoerror\":\"9998\",\"mensajeerror\":\"Token Expirado\",\"inscripciones\":[]}",
+    "expected": "SII_TOKEN_INVALID",
+    "items": 0
+  },
+  {
+    "id": "unknown-9999",
+    "payload": "{\"codigoerror\":\"9999\",\"mensajeerror\":\"Other rejection token=synthetic\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_PROVIDER_ERROR",
+    "items": 0
+  },
+  {
+    "id": "html-message",
+    "payload": "{\"codigoerror\":\"9999\",\"mensajeerror\":\"<script>synthetic()</script>\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_PROVIDER_ERROR",
+    "items": 0
+  },
+  {
+    "id": "other-code",
+    "payload": "{\"codigoerror\":\"1234\",\"mensajeerror\":\"\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_REJECTED",
+    "items": 0
+  },
+  {
+    "id": "missing-array",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\"}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "null-array",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":null}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "object-array",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":{}}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "string-array",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":\"[]\"}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "missing-code",
+    "payload": "{\"mensajeerror\":\"\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "number-code",
+    "payload": "{\"codigoerror\":0,\"mensajeerror\":\"\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "missing-message",
+    "payload": "{\"codigoerror\":\"0000\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "null-message",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":null,\"inscripciones\":[]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "contradictory-success",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"rejected\",\"inscripciones\":[]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "contradictory-empty",
+    "payload": "{\"codigoerror\":\"9999\",\"mensajeerror\":\"No se encontraron resultados para el radicado solicitado\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]}]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "invalid-inscription",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[42]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "invalid-image",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[42]}]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "invalid-json",
+    "payload": "{",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "missing-seal",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"tipoanexo\":\"518\"}]}]}",
+    "expected": "SII_INSCRIPTION_SEAL_MISSING",
+    "items": 0
+  },
+  {
+    "id": "missing-images",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\"}]}",
+    "expected": "SII_INSCRIPTION_SEAL_MISSING",
+    "items": 0
+  },
+  {
+    "id": "ambiguous-seal",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-seal-2\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"}]}]}",
+    "expected": "SII_INSCRIPTION_SEAL_AMBIGUOUS",
+    "items": 0
+  },
+  {
+    "id": "missing-book",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"},{\"idanexo\":\"fixture-support-518\",\"tipoanexo\":\"518\"},{\"idanexo\":\"fixture-support-519\",\"tipoanexo\":\"519\"}]}]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "missing-attachment",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"\",\"tipoanexo\":\"505\",\"formato\":\"pdf\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"}]}]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  },
+  {
+    "id": "invalid-format",
+    "payload": "{\"codigoerror\":\"0000\",\"mensajeerror\":\"\",\"inscripciones\":[{\"libro\":\"RM01\",\"registro\":\"900001\",\"fecha\":\"20260101\",\"imagenes\":[{\"idanexo\":\"fixture-seal\",\"tipoanexo\":\"505\",\"formato\":\"exe\",\"nombre\":\"SOCIEDAD DE PRUEBA\",\"url\":\"https://documents.invalid/fixture.pdf\"}]}]}",
+    "expected": "SII_QUERY_INVALID_RESPONSE",
+    "items": 0
+  }
+]

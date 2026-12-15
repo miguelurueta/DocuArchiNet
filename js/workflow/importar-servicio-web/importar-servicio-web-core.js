@@ -4,7 +4,7 @@
     var transitions = {
         "cerrado": ["resolviendo-proveedor"],
         "resolviendo-proveedor": ["consultando", "error", "cerrado"],
-        "consultando": ["vacio", "resultados", "error", "cerrado"],
+        "consultando": ["consultando", "vacio", "resultados", "error", "cerrado"],
         "vacio": ["consultando", "cerrado"],
         "resultados": ["preparando", "consultando", "cerrado"],
         "preparando": ["ejecutando", "error", "resultados", "cerrado"],
@@ -21,11 +21,12 @@
         var listeners = [];
         var execution = null;
         var context = {};
+        var generation = 0;
 
         if (!registry || typeof registry.resolve !== "function") { throw new Error("PROVIDER_REGISTRY_REQUIRED"); }
 
         function snapshot(extra) {
-            var value = { state: state, providerId: context.providerId || "", message: context.message || "", data: context.data || null };
+            var value = { state: state, providerId: context.providerId || "", message: context.message || "", data: context.data || null, error: context.error || null, queryContext: context.queryContext || null, generation: generation };
             Object.keys(extra || {}).forEach(function (key) { value[key] = extra[key]; });
             return value;
         }
@@ -40,8 +41,9 @@
             return snapshot();
         }
 
-        function open(providerId) {
+        function open(providerId, request) {
             var resolution;
+            if (state !== "cerrado") { close(); }
             transition("resolviendo-proveedor", { providerId: providerId || "", message: "Resolviendo proveedor.", data: null });
             resolution = registry.resolve(providerId);
             if (!resolution.found) {
@@ -49,7 +51,7 @@
                 return Promise.resolve(snapshot({ resolution: resolution }));
             }
             context.resolution = resolution;
-            return query({});
+            return query(request || {});
         }
 
         function query(request) {
@@ -58,13 +60,22 @@
                 transition("error", { message: "PROVIDER_QUERY_UNAVAILABLE" });
                 return Promise.resolve(snapshot());
             }
-            transition("consultando", { message: "Consultando documentos." });
-            return Promise.resolve(resolution.adapter.queryItems(request || {})).then(function (response) {
+            var current = ++generation, captured = Object.freeze(Object.assign({}, request || {}, { ProviderId: context.providerId }));
+            function isCurrent() {
+                if (current !== generation || state === "cerrado") { return false; }
+                if (typeof options.isContextCurrent === "function" && !options.isContextCurrent(captured)) { close(); return false; }
+                return true;
+            }
+            if (typeof resolution.adapter.invalidate === "function") { resolution.adapter.invalidate(); }
+            transition("consultando", { message: "Consultando documentos.", data: null, error: null, queryContext: captured });
+            return Promise.resolve().then(function () { return isCurrent() ? resolution.adapter.queryItems(captured) : null; }).then(function (response) {
+                if (!isCurrent()) { return snapshot(); }
                 var items = response && Array.isArray(response.Items) ? response.Items : [];
-                transition(items.length ? "resultados" : "vacio", { message: items.length ? "Documentos disponibles." : "No hay documentos disponibles.", data: response || { Items: [] } });
+                transition(items.length ? "resultados" : "vacio", { message: response && response.MensajeVisible || (items.length ? "Documentos disponibles." : "No hay documentos disponibles."), data: response || { Items: [] } });
                 return snapshot();
             }).catch(function (error) {
-                transition("error", { message: error && error.message ? error.message : "PROVIDER_QUERY_FAILED" });
+                if (!isCurrent()) { return snapshot(); }
+                transition("error", { message: error && error.message ? error.message : "PROVIDER_QUERY_FAILED", data: null, error: error || null });
                 return snapshot();
             });
         }
@@ -88,6 +99,8 @@
         }
 
         function close() {
+            generation += 1;
+            if (context.resolution && typeof context.resolution.adapter.invalidate === "function") { context.resolution.adapter.invalidate(); }
             if (state !== "cerrado") { transition("cerrado", { message: "", data: null }); }
             execution = null;
             context = {};
