@@ -19,6 +19,7 @@ El contrato normativo, mapeo de estados, propiedad de la ejecución y orden cruz
 11. [`11-preflight-plan-efectos-destino.md`](11-preflight-plan-efectos-destino.md)
 12. [`12-gate-autorizacion-endpoints-modernos.md`](12-gate-autorizacion-endpoints-modernos.md)
 13. [`13-importacion-sin-expediente-por-configuracion.md`](13-importacion-sin-expediente-por-configuracion.md)
+14. [`14-mensajes-errores-sii-consulta-telemetria.md`](14-mensajes-errores-sii-consulta-telemetria.md) — Corrección transversal de mensajes, consultas sin resultados, renovación acotada del token y diagnóstico, con matriz E2E obligatoria y evidencia de navegador/backend. Sigue la política moderna oficial de `AGENTS.md`; las referencias históricas a gates de los prompts anteriores no aplican a esta entrega.
 
 Cada prompt debe ejecutarse mediante un cambio OpenSpec propio o tareas atómicas trazables. Antes de implementar, debe resolver o registrar como bloqueo las preguntas abiertas que afecten su alcance; una suposición no puede convertirse silenciosamente en contrato productivo.
 
