@@ -1,5 +1,7 @@
 # Smoke real y preparación de integración DOC-134
 
+Este documento conserva el corte de preparación. La autorización posterior, ejecución, fallo inicial del test ENLASE, repetición dirigida y retiro del laboratorio se registran en `08-IntegracionIISAutorizada.md`. Estado actual30/34; solo falta recurso ENLASE válido para aceptación integral.
+
 ## Aceptación real de lectura: PASS
 
 Ambiente autorizado: `https://localhost/GestorIA/`, IIS local. Cuenta indicada por el usuario: `yadira.duque-abo`, verificada mediante ingreso manual y servicios oficiales de identidad/contexto. Sin lectura de contraseñas, exportación de cookies, storageState o trazas de autenticación. Producto instalado: f71b164a5bad0427be72ba1e8fedfd288ab3184d; DLL SHA256 b5648efc4aaf79449aee0ae255f7ebb546155a89f4c644fa52e1932bc5befeb1.

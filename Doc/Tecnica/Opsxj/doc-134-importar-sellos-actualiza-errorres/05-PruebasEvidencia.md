@@ -15,7 +15,8 @@ La instrucción «continua» habilitó implementación y pruebas locales. No hab
 | npm.cmd --prefix tools/e2e run test:doc134:browser -- --reporter=list |18PASS/0FAIL/0skip | Nivel B, markup y scripts productivos; fetch ASMX simulado |
 | MSBuild Debug/Release y FileSystem aislado | PASS; inventario y hashes en verificación local | Sin despliegue IIS; excluir Web.config/transforms, tools,tests,Doc,staging |
 | openspec.cmd validate doc-134-importar-sellos-actualiza-errorres --strict | PASS al consolidar evidencia | Validación de artefactos, no aceptación funcional |
-| Integración ASMX→stub y diez E2E completas | BLOQUEADO/B-02 | Laboratorio compilado y preparado; pendiente instalación autorizada y recurso ENLASE válido |
+| Integración ASMX→stub y E2E01..09 | PASS | Laboratorio autorizado y ejecutado;18variantes PASS;08 |
+| E2E ENLASE rechazo / contexto válido | PASS tras corregir test / BLOQUEADO | Rechazo1PASS en repetición dirigida; primer fallo conservado; falta recurso ENLASE válido;08 |
 | Smoke autenticado SII real | PASS posterior a publicación | Ambos casos y controles completos en07-SmokeRealYLaboratorio.md |
 
 La matriz06 conserva los diez recorridos obligatorios. No se suman las suites superpuestas ni se presenta el mocking del ASMX como renovación backend E2E. El cliente compilado sí recorrió HTTP real loopback contra el stub sintético y el servidor contó exactamente TOKEN0000,QUERY9998,TOKEN0000,QUERY0000.
@@ -61,10 +62,12 @@ El corte de publicación inicialmente dejó la ventana en el formulario de acces
 
 ## Verificación posterior al smoke y preparación del laboratorio
 
-Regresión actual:549/549,129 archivos,0FAIL/0skip; incluye cuatro pruebas HTTP nuevas del stub. Frontend28/28 y DOC-83:191/191,0FAIL/0skip. El harness productivo mantiene101 aserciones y DOC134_LOOPBACK_PASS. C# del host de prueba compila contra el ensamblado productivo actual; Check del administrador de laboratorio y del runner PASS, Installed=False. No se ha ejecutado la cadena autenticada hacia ese host.
+Regresión actual:549/549,129 archivos,0FAIL/0skip; incluye cuatro pruebas HTTP nuevas del stub. Frontend28/28 y DOC-83:191/191,0FAIL/0skip. El harness productivo mantiene101 aserciones y DOC134_LOOPBACK_PASS. C# del host compila contra el ensamblado productivo. En el corte inicial Check dio Installed=False; la autorización posterior permitió ejecutar la cadena autenticada y retirar el host, detalle08.
 
 La primera regresión de esta preparación dio544PASS/1FAIL: una expectativa textual buscaba ResolveProvider dentro de QueryItems, que ahora llama ResolveQueryProvider. La corrección exige el resolver exacto según método, el orden posterior a TryBuildImportContext y referencias confiables, y delegación directa del método protegido al resolver original. Se conservó el fallo inicial en regression-lab-prepared.log; la repetición pasó545/545 antes de agregar las cuatro pruebas del stub. No se relajó la validación de permisos ni se omitió la prueba.
 
 Chromium local mantiene18/18 PASS. La primera invocación de este corte imprimió18passed pero PowerShell terminó1 por una advertencia de Node al heredar NO_COLOR y FORCE_COLOR simultáneamente; no fue un fallo de aserción. Se conservó browser-lab-final.log. La repetición con entorno de color coherente y código del proceso hijo comprobado dio exitCode=0,18passed, sin cambiar ni reintentar casos fallidos del runner. Evidencia: browser-lab-clean.log.
 
-El único ajuste posterior de producto es el punto de composición protegido del ASMX para pruebas, cuya implementación por defecto conserva el resolver original. GestorIA continúa con la DLL publicada f71; la compilación del laboratorio contiene este ajuste. No se afirma que ese binario de laboratorio esté desplegado en el sitio principal. El inventario y operación están en07;29/34 tareas, sin cierre de aceptación ni merge mientras falten I/E completos y ENLASE positivo.
+El único ajuste posterior de producto es el punto de composición protegido del ASMX para pruebas, cuya implementación por defecto conserva el resolver original. GestorIA continúa con la DLL publicada f71; la compilación del laboratorio contiene este ajuste. Ese binario no reemplazó el principal. Inventario/operación en07 y ejecución real en08. Estado30/34 tareas, sin cierre ni merge mientras falte ENLASE positivo.
+
+Laboratorio autorizado: primera corrida18PASS/1FAIL/0skip, repetición exclusiva del test corregido10b1PASS/0FAIL/0skip.396 comparaciones de control iguales,25tokens/24consultas sintéticas,49intentos y2fallbacks. Aplicación/pool propios retirados y cinco hashes principales intactos. No se repitieron suites ya aprobadas: las modificaciones posteriores afectan solo lanzamiento y comprobación negativa del arnés, verificadas mediante esa E2E dirigida, comprobaciones de sintaxis y validación OpenSpec/OPSXJ. No son cambios adicionales al producto que aprobó549regresiones.

@@ -38,7 +38,7 @@ function register(){
   test.beforeAll(async()=>{
    test.setTimeout(360000);
    if(lab.status!=='INSTALLED_CONTROLLED_LAB')throw new Error('DOC134_LAB_NOT_INSTALLED');
-   browser=await chromium.connectOverCDP(process.env.DOC134_CONTROLLED_BROWSER);
+   browser=process.env.DOC134_CONTROLLED_OWN_BROWSER==='true'?await chromium.launch({channel:'msedge',headless:false}):await chromium.connectOverCDP(process.env.DOC134_CONTROLLED_BROWSER);
    context=await browser.newContext({ignoreHTTPSErrors:true});page=await context.newPage();
    await page.route('**/WebServiceImportarServicioWebModern.asmx/*',async route=>{const operation=new URL(route.request().url()).pathname.split('/').pop();if(['ResolveCapabilities','QueryItems'].includes(operation))return route.continue();blocked.push(operation);return route.abort();});
    await page.goto(new URL('gestor.aspx',lab.baseUrl).toString(),{waitUntil:'domcontentloaded'});
@@ -84,12 +84,16 @@ function register(){
   test('10b ENLASE rechaza un contexto de sellos y limpia su lista',async()=>{
    await selectTask(lab.tasks.ready);await closeModal();state('e2e10-enlase-denied');const before=snapshot();
    const capability=await page.evaluate(()=>window.ImportarServicioWebUi.getActiveControl().trigger.getAttribute('data-import-capability'));
+   const operations=[];
+   const observe=request=>{if(request.url().includes(modern))operations.push(new URL(request.url()).pathname.split('/').pop());};
+   page.on('request',observe);
    try{
-    const pending=page.waitForResponse(response=>response.url().endsWith(modern+'QueryItems'));
+    const pending=page.waitForResponse(response=>response.url().endsWith(modern+'ResolveCapabilities'),{timeout:15000});
     await page.evaluate(()=>{const c=window.ImportarServicioWebUi.getActiveControl();c.trigger.setAttribute('data-import-capability','ANEXOS_RADICADO_ENLASE');window.ImportarServicioWebUi.open(c);});
     const envelope=await(await pending).json();const dto=typeof envelope.d==='string'?JSON.parse(envelope.d):envelope.d;
-    expect(dto.Error.Codigo).toBe('ENLASE_ACTIVITY_REQUIRED');await expect(rows()).toHaveCount(0);expect(counts('e2e10-enlase-denied').tokens).toBe(0);unchanged('e2e10-enlase-denied',before);
-   }finally{await page.evaluate(value=>{const trigger=window.ImportarServicioWebUi.getActiveControl().trigger;if(value===null)trigger.removeAttribute('data-import-capability');else trigger.setAttribute('data-import-capability',value);},capability);}
+    expect(dto.Error.Codigo).toBe('ENLASE_ACTIVITY_REQUIRED');await expect(page.locator('#importar-servicio-web-modal')).toHaveAttribute('data-import-state','error');await expect(rows()).toHaveCount(0);expect(counts('e2e10-enlase-denied').tokens).toBe(0);expect(operations).toEqual(['ResolveCapabilities']);unchanged('e2e10-enlase-denied',before);
+    await page.evaluate(value=>{const trigger=window.ImportarServicioWebUi.getActiveControl().trigger;if(value===null)trigger.removeAttribute('data-import-capability');else trigger.setAttribute('data-import-capability',value);},capability);
+   }finally{page.off('request',observe);}
   });
  });
 }

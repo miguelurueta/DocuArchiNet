@@ -13,15 +13,18 @@ async function main(){
  fs.writeFileSync(path.join(lab.control,'queries.json'),JSON.stringify(controls,null,2));
  const accountIndex=process.argv.indexOf('--account'),account=accountIndex>=0?process.argv[accountIndex+1]:null;
  if(!account||crypto.createHash('sha256').update(account.toLowerCase()).digest('hex')!==lab.accountSha256)throw new Error('DOC134_MANUAL_ACCOUNT_SCOPE_REQUIRED');
- const browserState=JSON.parse(fs.readFileSync(path.join(root,'.tmp/doc134-refinement/manual-browser-session.json'),'utf8'));
- if(browserState.status!=='OPEN'||Date.parse(browserState.expiresUtc)-Date.now()<12*60*1000)throw new Error('DOC134_BROWSER_WINDOW_NEEDS_TWELVE_MINUTES');
+ const ownBrowser=process.argv.includes('--own-browser');
+ const browserState=ownBrowser?null:JSON.parse(fs.readFileSync(path.join(root,'.tmp/doc134-refinement/manual-browser-session.json'),'utf8'));
+ if(!ownBrowser&&(browserState.status!=='OPEN'||Date.parse(browserState.expiresUtc)-Date.now()<12*60*1000))throw new Error('DOC134_BROWSER_WINDOW_NEEDS_TWELVE_MINUTES');
  const stub=await startSiiStub({scenarioSource:()=>JSON.parse(fs.readFileSync(lab.stateFile,'utf8')),onRecord:counts=>{const target=path.join(lab.control,'backend-counts.json');fs.writeFileSync(target+'.next',JSON.stringify(counts,null,2));fs.renameSync(target+'.next',target);}});
  try{
   const initial=JSON.parse(fs.readFileSync(lab.stateFile,'utf8'));initial.endpoint=stub.baseUrl;initial.caseId='initial';initial.sequence=['success-empty'];fs.writeFileSync(lab.stateFile,JSON.stringify(initial,null,2));
   fs.writeFileSync(path.join(lab.control,'backend-counts.json'),'[]');
-  const env={...process.env,DOC134_CONTROLLED_MANIFEST:manifest,DOC134_CONTROLLED_BROWSER:browserState.endpoint,DOC134_MANUAL_ACCOUNT:account};
+  const env={...process.env,FORCE_COLOR:'0',DOC134_CONTROLLED_MANIFEST:manifest,DOC134_CONTROLLED_OWN_BROWSER:ownBrowser?'true':'false',DOC134_MANUAL_ACCOUNT:account};delete env.NO_COLOR;
+  if(browserState)env.DOC134_CONTROLLED_BROWSER=browserState.endpoint;else delete env.DOC134_CONTROLLED_BROWSER;
   const cli=require.resolve('@playwright/test/cli');
-  const result=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[cli,'test','tests/doc134-sii-query-diagnostics.spec.cjs','--grep','@doc134-controlled','--workers=1','--retries=0','--reporter=list'],{cwd:path.resolve(__dirname,'..'),env,stdio:'inherit',windowsHide:true});child.once('error',reject);child.once('close',resolve);});
+  const filter=process.argv.includes('--enlase-only')?'@doc134-controlled.*10b':'@doc134-controlled';
+  const result=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[cli,'test','tests/doc134-sii-query-diagnostics.spec.cjs','--grep',filter,'--workers=1','--retries=0','--reporter=list'],{cwd:path.resolve(__dirname,'..'),env,stdio:'inherit',windowsHide:true});child.once('error',reject);child.once('close',resolve);});
   delete env.DOC134_MANUAL_ACCOUNT;
   if(result!==0)process.exitCode=result||1;
  }finally{await stub.close();}

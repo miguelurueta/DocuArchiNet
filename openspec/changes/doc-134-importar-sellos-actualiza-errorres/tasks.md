@@ -1,7 +1,7 @@
 <!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09 -->
 # Plan atómico DOC-134
 
-El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se marca por haber definido sus pruebas. La instrucción posterior «continua» autoriza implementar y verificar localmente. El smoke real fue autorizado y completado (07); el laboratorio de negativos y el recurso ENLASE conservan su alcance específico pendiente. Bloqueos B-01/B-02 y niveles U/I/B/E/A/R en `Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`.
+El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se marca por haber definido sus pruebas. El smoke real y el laboratorio fueron autorizados y ejecutados (07/08). E01..09 e integración6.4 están acreditados; el recurso ENLASE válido sigue pendiente. Bloqueos B-01/B-02 y niveles U/I/B/E/A/R en `Doc/Tecnica/Opsxj/doc-134-importar-sellos-actualiza-errorres/06-MatrizValidacion.md`.
 
 ## 1. Refinamiento y línea base
 
@@ -41,7 +41,7 @@ El refinamiento documenta el trabajo; ninguna tarea de producto o aceptación se
 - [x] 6.1 [S] Crear fixtures sintéticos de casos válidos,negativos y contradictorios. Área/archivos: `tests/Fixtures/Workflow/ImportarServicioWeb/query-diagnostics-v1/cases.json`. Origen: D-07, RQ-07. Verificación: tabla de casos cubre códigos/estructura505/token y carece de URLs firmadas o datos de la conversación.
 - [x] 6.2 [M] Ejecutar clasificador y cliente productivos compilados con transporte simulado. Área/archivos: `tests/ImportarServicioWebQueryDiagnosticsBehaviorTests.cs; tests/importar-servicio-web-query-diagnostics.behavior.test.cjs`. Origen: D-07, RQ-07. Verificación: casos unitarios e integraciónHTTP fallan si se confunde9999,existe tercer intento o se reinicia el deadline.
 - [x] 6.3 [M] Cubrir mensajes y generación con módulos JavaScript productivos. Área/archivos: `tests/importar-servicio-web-query-diagnostics-ui.test.cjs`. Origen: D-07, RQ-07. Verificación: se detectan pérdidas de metadatos,recibo viejo,callbacks tardíos y handlers inválidos; sin copiar la lógica productiva al test.
-- [ ] 6.4 [M] Acreditar la integración del contrato ASMX hasta el cliente HTTP. Área/archivos: `tests/ImportarServicioWebQueryDiagnosticsBehaviorTests.cs; tools/e2e/tests/doc134-sii-query-diagnostics.spec.cjs`. Origen: D-08, RQ-08. Verificación: servicio productivo compilado conserva clasificación,mensaje,contexto y conteos frente a stub; no basta simular el DTO final.
+- [x] 6.4 [M] Acreditar la integración del contrato ASMX hasta el cliente HTTP. Área/archivos: `tests/ImportarServicioWebQueryDiagnosticsBehaviorTests.cs; tools/e2e/tests/doc134-sii-query-diagnostics.spec.cjs`. Origen: D-08, RQ-08. Verificación: servicio productivo compilado conserva clasificación,mensaje,contexto y conteos frente a stub; no basta simular el DTO final. E2E autenticada IIS del laboratorio: listo/vacío/renovación/rechazos/HTTP/timeout/JSON comprobados con cliente productivo y controlesSELECT iguales.
 - [x] 6.5 [M] Ejecutar regresión completa de importación y sus flujos vecinos. Área/archivos: `tools/validation/Verify-ImportarServicioWebModern.ps1; tools/validation/Verify-ImportarServicioWebFrontend.ps1; tools/e2e/scripts/run-doc83-regression.cjs`. Origen: D-07, RQ-07. Verificación: cero FAIL/cero SKIP en suites afectadas y B-01 resuelto, incluyendo autorización,preview,ENLASE,almacenamiento,idempotencia y reconciliación.
 
 ## 7. E2E y aceptación
