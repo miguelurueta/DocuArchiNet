@@ -17,3 +17,5 @@ D-01 a D-09 / RQ-01 a RQ-09 delimitan clasificador, cliente SII, DTO/ASMX, adapt
 Regresión oficial:545/545,0FAIL/0skip; frontend28/28; vecinos DOC-83:191/191. Chromium local:18 recorridos PASS. Harness .NET compilado:101 aserciones y secuencia HTTP loopback PASS. Las suites se superponen; sus conteos no se suman. Build Debug/Release y publicación aislada verificados.
 
 B-01 está resuelto por procedencia documentada, sin modificar ClassAlmacenamiento. B-02 sigue pendiente de ambiente/cuentas/recursos; no se acredita ASMX autenticado, diez E2E completas ni smoke SII real. No se desplegó la corrección ni se mergea como aceptada.
+
+Producto verificado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md. Estado:28/34 tareas; integración autenticada y aceptación final pendientes.

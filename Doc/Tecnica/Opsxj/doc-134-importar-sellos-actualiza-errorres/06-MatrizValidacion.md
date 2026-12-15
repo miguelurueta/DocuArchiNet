@@ -77,3 +77,5 @@ Los diez IDs SII-DIAG-E2E-01..10 siguen BLOQUEADOS en nivel E, incluidas todas s
 ## Criterios de salida
 
 La revisión de refinamiento puede aprobar el plan con bloqueos documentados. La implementación no se considera aceptada hasta cumplir U/I/B/E/A/R, build/publicación y documentación por SHA;0FAIL/0 skip, sin escenarios ignorados. La matriz debe marcar cada variante PASS/FAIL/BLOQUEADO; no aceptar un agregado verde que oculte un caso. Los controles del ambiente son SELECT y prueban que tarea/documentos/expedientes/auditoría no cambiaron; nuevos intentos de telemetría se contabilizan aparte. Ante un fallo, conservar la primera evidencia y explicar cualquier repetición, sin ocultar flakiness con retries del runner.
+
+Producto verificado:f71b164a5bad0427be72ba1e8fedfd288ab3184d. Evidencia de fuente/binario y límites en05-PruebasEvidencia.md. Estado:28/34 tareas; integración autenticada y aceptación final pendientes.
