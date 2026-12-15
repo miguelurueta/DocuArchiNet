@@ -2,6 +2,8 @@
 
 Ticket:DOC-134. Cambio:doc-134-importar-sellos-actualiza-errorres. Clasificación:cross_cutting.
 
+Este corte conserva el pendiente ENLASE existente entonces. El usuario aportó después220609/villavicencio; el recorrido positivo pasó y la verificación final está en09-AceptacionENLASEYCierre.md.
+
 El usuario respondió «autorizado» a la propuesta del laboratorio. Autorización registrada2026-12-15T14:59:15.8755108Z. Se instaló `https://localhost/GestorIA/doc134-bf390d1a/`, con pool propio, sobre el candidato preparado de07. Cuenta de ingreso manual `yadira.duque-abo`; tareas220607/220610. El host conserva autenticación, contexto confiable y autorización del ASMX; inyecta únicamente el cliente productivo hacia HTTP loopback y un recorder/sink observables. Ningún DTO final fue simulado en navegador.
 
 Fuentes de producto compiladas desde7787ef65, incluido el método protegido cuya implementación por defecto delega al resolver original. DLL del laboratorio SHA256:108122986e31a3975fc1dc526dbdd6aa438d37fcac5874f9f276871b963a8404. Fixture SHA256:b9954c93101316083ae47b0654e0b28457242230365b318114d8b9eb9aec6bc3. El arnés añadió apertura de Edge privado propio para no depender de la ventana anterior próxima a expirar. No se leyeron contraseñas, copiaron cookies o secretos, ni guardaron storageState/trazas.

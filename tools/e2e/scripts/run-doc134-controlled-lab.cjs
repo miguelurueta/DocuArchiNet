@@ -23,7 +23,9 @@ async function main(){
   const env={...process.env,FORCE_COLOR:'0',DOC134_CONTROLLED_MANIFEST:manifest,DOC134_CONTROLLED_OWN_BROWSER:ownBrowser?'true':'false',DOC134_MANUAL_ACCOUNT:account};delete env.NO_COLOR;
   if(browserState)env.DOC134_CONTROLLED_BROWSER=browserState.endpoint;else delete env.DOC134_CONTROLLED_BROWSER;
   const cli=require.resolve('@playwright/test/cli');
-  const filter=process.argv.includes('--enlase-only')?'@doc134-controlled.*10b':'@doc134-controlled';
+  const positiveEnlase=process.argv.includes('--enlase-positive');
+  if(positiveEnlase&&(!Number.isSafeInteger(lab.tasks.enlase)||lab.tasks.enlase<=0))throw new Error('DOC134_ENLASE_SCOPE_REQUIRED');
+  const filter=positiveEnlase?'@doc134-controlled.*10a':process.argv.includes('--enlase-only')?'@doc134-controlled.*10b':'@doc134-controlled';
   const result=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[cli,'test','tests/doc134-sii-query-diagnostics.spec.cjs','--grep',filter,'--workers=1','--retries=0','--reporter=list'],{cwd:path.resolve(__dirname,'..'),env,stdio:'inherit',windowsHide:true});child.once('error',reject);child.once('close',resolve);});
   delete env.DOC134_MANUAL_ACCOUNT;
   if(result!==0)process.exitCode=result||1;

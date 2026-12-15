@@ -1,6 +1,6 @@
 # Smoke real y preparación de integración DOC-134
 
-Este documento conserva el corte de preparación. La autorización posterior, ejecución, fallo inicial del test ENLASE, repetición dirigida y retiro del laboratorio se registran en `08-IntegracionIISAutorizada.md`. Estado actual30/34; solo falta recurso ENLASE válido para aceptación integral.
+Este documento conserva el corte de preparación. La ejecución inicial está en08 y ENLASE positivo/cierre en09. Los pendientes inferiores corresponden al corte histórico.
 
 ## Aceptación real de lectura: PASS
 

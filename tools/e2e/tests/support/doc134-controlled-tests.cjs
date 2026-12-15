@@ -11,7 +11,7 @@ function register(){
  function counts(id){return JSON.parse(fs.readFileSync(path.join(lab.control,'backend-counts.json'),'utf8')).find(value=>value.caseId===id)||{tokens:0,queries:0,events:[]};}
  function attempts(id){return fs.readFileSync(path.join(lab.control,'observations.jsonl'),'utf8').split(/\r?\n/).map(line=>line.replace(/^\uFEFF/,'')).filter(Boolean).map(line=>JSON.parse(line)).filter(row=>row.caseId===id);}
  function snapshot(){try{return JSON.parse(execFileSync('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.resolve(__dirname,'../../scripts/capture-doc134-query-controls.ps1'),'-Manifest',process.env.DOC134_CONTROLLED_MANIFEST],{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe']}));}catch{throw new Error('DOC134_READONLY_CONTROLS_FAILED');}}
- function unchanged(id,before){const after=snapshot();fs.writeFileSync(path.join(lab.control,id+'-controls.json'),JSON.stringify({before,after},null,2));expect(before).toHaveLength(18);expect(after).toEqual(before);}
+ function unchanged(id,before){const after=snapshot();fs.writeFileSync(path.join(lab.control,id+'-controls.json'),JSON.stringify({before,after},null,2));expect(before).toHaveLength(9*(lab.controlTaskIds||[lab.tasks.ready,lab.tasks.empty]).length);expect(after).toEqual(before);}
  async function closeModal(){await page.evaluate(()=>{const control=window.ImportarServicioWebUi?.getActiveControl();if(control&&!control.modal.hidden)window.ImportarServicioWebUi.close(control);});}
  async function closeTask(){
   await closeModal();
@@ -49,10 +49,32 @@ function register(){
    const identity=await page.evaluate(async base=>{const response=await fetch(base+'webservice/WebServiceInicioGestor.asmx/web_service_loguin_user',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({DName:''})});if(!response.ok)return null;const envelope=await response.json();if(typeof envelope.d!=='string')return null;const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(envelope.d.trim().toLowerCase()));return Array.from(new Uint8Array(hash)).map(value=>value.toString(16).padStart(2,'0')).join('');},lab.baseUrl);
    expect(identity).toBe(lab.accountSha256);
    await page.goto(new URL('workflow/Webworkflow.aspx',lab.baseUrl).toString(),{waitUntil:'domcontentloaded'});
-   await expect(page.locator('[tip_event="seleccion_tarea_wf"][idd="'+lab.tasks.ready+'"]')).not.toHaveCount(0);
+   if(!lab.tasks.enlase)await expect(page.locator('[tip_event="seleccion_tarea_wf"][idd="'+lab.tasks.ready+'"]')).not.toHaveCount(0);
   });
   test.afterAll(async()=>{try{if(page&&!page.isClosed())await closeTask();}finally{try{await context?.close();}finally{await browser?.close();}}});
   test.afterEach(async({},info)=>{if(page&&!page.isClosed()&&!await page.locator('#ContentPlacenter_TextBoxpasw:visible').count()&&await page.locator('#importar-servicio-web-dialog').isVisible())await page.locator('#importar-servicio-web-dialog').screenshot({path:info.outputPath('modal-controlado.png'),timeout:5000});await noWrites();});
+  if(lab.tasks.enlase)test('10a ENLASE válido abre cierra y reabre sin contexto anterior',async({},info)=>{
+   const {selectWorkflowTask}=require('../../scripts/run-workflow-e2e-platform.cjs');
+   await selectWorkflowTask(page,{profile:{taskId:lab.tasks.enlase,baseUrl:lab.baseUrl,budgetMs:30000},scenario:{id:'import-sii-enlase-read',resource:{profileField:'taskId'}}});
+   await expect(page.locator('#HiddenIdFlujo')).toHaveValue(new RegExp('^'+lab.tasks.enlase+'\\|.*\\|ENLASE$'));
+   let expectedReceipt=null;const observations=[];
+   for(const phase of ['first','reopened']){
+    await closeModal();state('e2e10-enlase-'+phase,{delayMs:250});const before=snapshot();
+    const pending=page.waitForResponse(response=>response.url().endsWith(modern+'QueryItems'),{timeout:20000});
+    await page.evaluate(()=>document.querySelector('#a_adj_service_web').click());
+    await expect(page.locator('#importar-servicio-web-modal')).toHaveAttribute('data-import-capability','ANEXOS_RADICADO_ENLASE');
+    const response=await pending;expect(response.status()).toBe(200);const envelope=await response.json();const dto=typeof envelope.d==='string'?JSON.parse(envelope.d):envelope.d;
+    expect(dto.Error).toBeFalsy();expect(dto.ProviderResultCode).toBe('0000');expect(dto.Items).toHaveLength(1);expect(dto.Items[0].ExternalKey).toBe('fixture-annex');expect(dto.Radicado).toMatch(/^S\d+$/);
+    if(expectedReceipt===null)expectedReceipt=dto.Radicado;else expect(dto.Radicado).toBe(expectedReceipt);
+    await expect(rows()).toHaveCount(1);await expect(page.locator('#importar-servicio-web-title')).toHaveText('Importar anexos desde SII');await expect(page.locator('#importar-servicio-web-context-task')).toHaveText(String(lab.tasks.enlase));await expect(page.locator('#importar-servicio-web-context-record')).toHaveText(expectedReceipt);
+    await expect(page.locator('#importar-servicio-web-results caption')).toHaveText('Anexos disponibles desde SII');await expect(page.locator('[data-import-preview="true"]')).toHaveCount(1);await expect(status()).not.toContainText('inscripciones');
+    expect(counts('e2e10-enlase-'+phase).tokens).toBe(1);expect(counts('e2e10-enlase-'+phase).queries).toBe(1);
+    await page.locator('#importar-servicio-web-dialog').screenshot({path:info.outputPath('enlase-'+phase+'.png')});
+    observations.push({phase,taskId:lab.tasks.enlase,receipt:dto.Radicado,code:dto.ProviderResultCode,items:dto.Items.length,correlation:dto.CorrelationId});
+    await page.locator('#importar-servicio-web-close').click();await expect(page.locator('#importar-servicio-web-modal')).toBeHidden();await expect(rows()).toHaveCount(0);unchanged('e2e10-enlase-'+phase,before);
+   }
+   fs.writeFileSync(path.join(lab.control,'enlase-positive-observations.json'),JSON.stringify(observations,null,2));await noWrites();
+  });
   test('01 muestra tres sellos505 sin soportes518/519',async()=>{const dto=await query('e2e01-ready');expect(dto.Error).toBeFalsy();expect(dto.ProviderResultCode).toBe('SII_ITEMS_READY');await expect(rows()).toHaveCount(3);expect(counts('e2e01-ready').tokens).toBe(1);expect(counts('e2e01-ready').queries).toBe(1);});
   for(const [id,fixture] of [['02','known-empty'],['03','success-empty']])test(id+' vacío válido es informativo',async()=>{const key='e2e'+id+'-empty';const dto=await query(key,{sequence:[fixture]});expect(dto.Error).toBeFalsy();expect(dto.ProviderResultCode).toBe('SII_INSCRIPTIONS_EMPTY');await expect(rows()).toHaveCount(0);await expect(status()).toContainText('no encontró inscripciones');expect(counts(key).queries).toBe(1);});
   test('04 renueva una vez y recupera el listado',async()=>{const dto=await query('e2e04-renew',{sequence:['expired','three-seals']});expect(dto.Error).toBeFalsy();await expect(rows()).toHaveCount(3);expect(counts('e2e04-renew').tokens).toBe(2);expect(counts('e2e04-renew').queries).toBe(2);const records=attempts('e2e04-renew').filter(value=>value.kind==='attempt');expect(records).toHaveLength(4);expect(new Set(records.map(value=>value.correlation)).size).toBe(1);expect(records.some(value=>value.dependency==='9998'&&!value.success)).toBe(true);});

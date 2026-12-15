@@ -1555,6 +1555,7 @@ if (require.main === module) main().catch((error) => {
 });
 
 module.exports = {
+  selectWorkflowTask,
   collectAuthorizations,
   inspectEnlaseAssignmentUi,
   inspectImportPreviewUi,

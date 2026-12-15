@@ -14,6 +14,6 @@ D-06/D-08, RQ-06/RQ-08: integración exige ASMX, DTO, clasificador y transporte 
 
 ## Verificación disponible y límite
 
-Se compila el ASMX real y se prueba su contrato de fallo, DTO serializado y rechazo de entrada inválida. Por separado, el cliente HTTP/mapper/telemetría productivos ejecutan la secuencia real loopback token→9998→token→0000, con cuatro llamadas contadas por el stub. Eso no acredita todavía la cadena autenticada ASMX→cliente ni navegador→IIS. Permanecen pendientes tarea6.4 y E2E completa por B-02.
+Además del harness compilado y HTTP loopback, los laboratorios autorizados08/09 completaron navegador→IIS→ASMX→cliente/transporte productivos→stub. Tarea6.4 y matriz01..10 acreditadas; B-02 resuelto. El smoke07 recorrió SII real con y sin sellos. Cada nivel conserva sus controles y límites, sin presentar el mock de DTO del navegador local como integración backend.
 
 Escenarios nuevos de plataforma: import-sii-diagnostics-ready/empty/error; etapa read, recurso no mutante, controles SELECT sin cambios y autorización de ambiente; sin gate ni escenario de ejecución/reintento de importación. Perfil de ejemplo saneado y validado. test:doc134:browser ejecuta nivel B; test:doc134:read delega al runner autenticado existente y requiere alcance antes de invocarlo.

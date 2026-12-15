@@ -2,6 +2,18 @@
 
 Ticket:DOC-134. Cambio:doc-134-importar-sellos-actualiza-errorres. Clasificación:cross_cutting.
 
+- Ticket: DOC-134
+- Cambio OpenSpec: doc-134-importar-sellos-actualiza-errorres
+- Clasificacion: cross_cutting
+
+## Evidencia requerida
+
+Unit:554/554 y101 aserciones .NET; build:MSBuild/paquete e integridad; documentation:01..09 y trazabilidad; e2e:matriz01..10 completa; manual_qa:revisión técnica de capturas IIS por Codex, sin atribuir firma del usuario. El registro OPSXJ local liga estas cinco categorías al SHA de entrega. Los cortes históricos siguientes se conservan; resultado final en09-AceptacionENLASEYCierre.md.
+
+## QA/E2E WebForms
+
+Veinte variantes únicas aprobadas en tres corridas:18PASS/1FAIL inicial,1PASS del rechazo corregido y1PASS ENLASE positivo. El último utilizó220609/villavicencio, reciboS002470260, apertura/cierre/reapertura y18 controles iguales. Los dos casos SII reales pasaron. Evidencias, capturas, conteos y el fallo inicial quedan excluidos de Git; los laboratorios fueron retirados. B-01/B-02 resueltos.
+
 ## Corrida de implementación
 
 La instrucción «continua» habilitó implementación y pruebas locales. No habilitó un ambiente ni cuentas concretas para E2E autenticadas. Producto verificado en commit f71b164a5bad0427be72ba1e8fedfd288ab3184d; base26872d69. Las modificaciones posteriores de documentación no cambian esas fuentes. Evidencia detallada local excluida en.tmp/doc134-refinement; capturas Chromium sintéticas en tools/e2e/artifacts/test-results.
@@ -16,7 +28,7 @@ La instrucción «continua» habilitó implementación y pruebas locales. No hab
 | MSBuild Debug/Release y FileSystem aislado | PASS; inventario y hashes en verificación local | Sin despliegue IIS; excluir Web.config/transforms, tools,tests,Doc,staging |
 | openspec.cmd validate doc-134-importar-sellos-actualiza-errorres --strict | PASS al consolidar evidencia | Validación de artefactos, no aceptación funcional |
 | Integración ASMX→stub y E2E01..09 | PASS | Laboratorio autorizado y ejecutado;18variantes PASS;08 |
-| E2E ENLASE rechazo / contexto válido | PASS tras corregir test / BLOQUEADO | Rechazo1PASS en repetición dirigida; primer fallo conservado; falta recurso ENLASE válido;08 |
+| E2E ENLASE rechazo / contexto válido | PASS ambos | Rechazo1PASS tras corregir test; positivo1PASS con220609/villavicencio;08/09 |
 | Smoke autenticado SII real | PASS posterior a publicación | Ambos casos y controles completos en07-SmokeRealYLaboratorio.md |
 
 La matriz06 conserva los diez recorridos obligatorios. No se suman las suites superpuestas ni se presenta el mocking del ASMX como renovación backend E2E. El cliente compilado sí recorrió HTTP real loopback contra el stub sintético y el servidor contó exactamente TOKEN0000,QUERY9998,TOKEN0000,QUERY0000.

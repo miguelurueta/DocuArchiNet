@@ -1,5 +1,7 @@
 # Reglas y fronteras de consulta SII
 
+Evidencia final adicional: los laboratorios IIS de08/09 ejecutaron clientes productivos autenticados frente a stub, controles SELECT y fallback observable. El smoke real07 comprobó escritura SQL de intentos. Estas corridas son distintas del harness nativo descrito después; no amplían reintentos al flujo ENLASE.
+
 - Ticket: DOC-134
 - Cambio OpenSpec: doc-134-importar-sellos-actualiza-errorres
 - Clasificacion: cross_cutting (Transversal)

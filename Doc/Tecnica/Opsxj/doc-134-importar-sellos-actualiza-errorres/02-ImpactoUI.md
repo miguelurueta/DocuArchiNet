@@ -1,5 +1,7 @@
 # Presentación y vigencia del modal SII
 
+Resultado final: E2E IIS01..10 acreditadas en08/09, incluidos anexos de220609/villavicencio y cierre/reapertura sin contexto anterior. La revisión visual técnica de capturas IIS confirma mensajes legibles y referencias visibles. Las pruebas de navegador local descritas después conservan su alcance propio.
+
 - Ticket: DOC-134
 - Cambio OpenSpec: doc-134-importar-sellos-actualiza-errorres
 - Clasificacion: cross_cutting (Transversal)

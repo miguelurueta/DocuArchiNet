@@ -7,12 +7,14 @@ $expected=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot ('../../../.tmp/doc134
 if([IO.Path]::GetFullPath($lab.control) -ne (Join-Path $expected 'control')){throw 'DOC134_CONTROL_PATH_INVALID'}
 $controls=Get-Content -LiteralPath (Join-Path $lab.control 'queries.json') -Raw|ConvertFrom-Json
 if(@($controls).Count -ne 9){throw 'DOC134_CONTROL_COUNT_INVALID'}
+$taskIds=if($null -ne $lab.controlTaskIds){@($lab.controlTaskIds)}else{@($lab.tasks.ready,$lab.tasks.empty)}
+if($taskIds.Count -lt 1 -or $taskIds.Count -gt 3 -or @($taskIds|Select-Object -Unique).Count -ne $taskIds.Count){throw 'DOC134_CONTROL_TASK_SCOPE_INVALID'}
+foreach($scopedTask in $taskIds){$parsedTask=0L;if(-not [long]::TryParse([string]$scopedTask,[ref]$parsedTask) -or $parsedTask -le 0 -or $parsedTask -notin @($lab.tasks.ready,$lab.tasks.empty,$lab.tasks.enlase)){throw 'DOC134_CONTROL_TASK_INVALID'}}
 $connection=[Data.Odbc.OdbcConnection]::new('DSN=workflowdocument;Connection Timeout=5;')
 $results=@()
 try {
     $connection.Open()
-    foreach($taskId in @($lab.tasks.ready,$lab.tasks.empty)) {
-        if($taskId -notin @(220607,220610)){throw 'DOC134_CONTROL_TASK_INVALID'}
+    foreach($taskId in $taskIds) {
         foreach($control in $controls) {
             $sql=[string]$control.sql
             if($sql -notmatch '^SELECT\s' -or $sql -match ';|\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|CALL|EXEC|GRANT|REVOKE|TRUNCATE|SET|USE|LOAD|OUTFILE|INTO)\b' -or ([regex]::Matches($sql,'\?')).Count -ne 1){throw 'DOC134_SQL_OUTSIDE_READONLY_SCOPE'}
