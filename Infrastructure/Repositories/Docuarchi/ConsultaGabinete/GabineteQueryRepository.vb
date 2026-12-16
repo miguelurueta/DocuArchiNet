@@ -76,11 +76,15 @@ Public Class GabineteQueryRepository
 
     Public Overridable Function ForBackgroundRead() As GabineteQueryRepository
         ' Credentials stay only in this private factory; they are never in a job/file/response.
-        Dim configuration As String
-        Using connection = openConnection()
-            Dim settings As New MySqlConnectionStringBuilder(connection.ConnectionString) With {.ConnectionTimeout = 5}
-            configuration = settings.ConnectionString
+        Using connection = openConnection(), snapshot = connection.Clone()
+            ' After Open, PersistSecurityInfo=false removes credentials from ConnectionString.
+            ' An unopened connector clone retains its original settings without changing that policy.
+            Dim settings As New MySqlConnectionStringBuilder(snapshot.ConnectionString) With {.ConnectionTimeout = 5}
+            Return CreateBackgroundReader(settings.ConnectionString)
         End Using
+    End Function
+
+    Protected Overridable Function CreateBackgroundReader(configuration As String) As GabineteQueryRepository
         Return New GabineteQueryRepository(Function()
                                                Dim connection As New MySqlConnection(configuration)
                                                Try

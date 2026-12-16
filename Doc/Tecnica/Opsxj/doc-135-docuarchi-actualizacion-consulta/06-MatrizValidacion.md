@@ -79,3 +79,17 @@ Resultado local: **165 comprobaciones compiladas**, **34 pruebas Node PASS** (28
 Se completan 2.1, 2.3 y 3.3 a nivel de componente: **15/38 tareas iniciales**. Los dobles cubren fronteras de metadatos/lectura, no acreditan ACL/collation/paginacion MySQL reales. E01..E16, carga de 4,5 millones, acciones mutantes sobre fixtures y piloto siguen pendientes de B-01/B-02/B-03. La aprobacion y evidencia SII no habilitan por derivacion estas pruebas de Gabinetes.
 
 No se modificaron `workflow/ClassAlmacenamiento.vb`, la DLL instalada, Web.config ni la configuracion/los datos de negocio. No se ejecuto HTTP/SQL real, despliegue o carga para esta continuacion. Las secciones 10..12 y su evidencia conservan su estado y alcance.
+
+## Conexion de segundo plano y archivos XLSX — cuarta continuacion, 2026-12-16
+
+Se completa 2.4 a nivel de componente y se mantiene 6.2 pendiente de su aceptacion externa. Avance inicial: **16/38**. No se instala un repositorio ni otra base: GabineteQueryRepository sigue usando la apertura DA existente y no modifica Defaul/conect.vb.
+
+Se caracterizo MySql.Data referenciado: con PersistSecurityInfo=false, ConnectionString oculta la credencial despues de abrir. Copiarla directamente para el lector de exportacion perdia la clave. Se usa un Clone sin abrir para recuperar la configuracion original en memoria; el lector independiente conserva destino y politica de seguridad, limita apertura a cinco segundos y dispone sus conexiones. La prueba usa credenciales publicas ficticias y simula unicamente hasBeenOpen por reflexion; no realiza una autenticacion ni TCP/SQL reales. Tambien comprueba disposicion al fallar la captura o ejecutar comandos sobre una conexion cerrada, aislamiento de parametros y rechazo sin sesion.
+
+El XLSX generado fallaba su roundtrip con ExcelDataReader para 1900-01-01: el calendario Excel difiere de OLE antes de marzo de 1900. Se corrige el numero serial solo en ese intervalo. La nueva matriz conserva fecha y hora en enero/febrero, el cambio de marzo y fechas actuales.
+
+Verificacion de partes: se escriben secuencialmente **1.048.576 filas** sinteticas de una columna en un archivo temporal. Se verifican dos hojas, 1.048.576 filas XML en la primera contando cabecera y dos en la segunda; se leen con XmlReader/ExcelDataReader sin convertir el millon de filas en un DataSet. El archivo de esta fixture se elimina al terminar. No es una medicion de 4,5 millones de registros MySQL ni certificacion de memoria/rendimiento de IIS.
+
+Cuotas verificadas por API del servicio con fronteras de lectura dobladas: un trabajo activo por usuario, dos globales, tercero rechazado antes de programar/consultar; cancelaciones limpian archivos propios sin lecturas SQL. Siguen sin acreditar cuotas de bytes/duracion en el ambiente, descarga HTTP autenticada y carga/sesion.
+
+Suite final: **196 comprobaciones compiladas y 34 pruebas Node PASS**, cero fallos/skips; paquete de 202 archivos verificado por hashes. Los intentos negativos previos y la evidencia vigente permanecen en .tmp local; el paquete se enlaza al commit mediante latest-evidence.json/latest-candidate.json. B-01/B-02/B-03 y las tareas de integracion/navegador/carga/piloto conservan su estado. El archivo de almacenamiento compartido, la DLL instalada, Web.config y los datos de negocio permanecen intactos. Las secciones SII no se modifican.

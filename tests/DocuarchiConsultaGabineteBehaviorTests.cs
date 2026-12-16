@@ -135,8 +135,9 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
     }
     private sealed class Authorization : P.GabineteQueryAuthorizationAdapter {
         public int Calls;
+        public int User=7;
         public bool DenyExport;
-        public override P.GabineteQueryContext Resolve(int id,string action) { Calls++; if(id!=1 || (DenyExport && action=="Export"))throw new P.GabineteQueryException("GAB_QUERY_FORBIDDEN");return Context(); }
+        public override P.GabineteQueryContext Resolve(int id,string action) { Calls++; if(id!=1 || (DenyExport && action=="Export"))throw new P.GabineteQueryException("GAB_QUERY_FORBIDDEN");return Context(User); }
     }
     private sealed class Repository : P.GabineteQueryRepository {
         public int Calls;
@@ -272,6 +273,68 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             http.Session.Clear();Invalid(()=>auth.ResolveByName("fixture_gabinete","Read"),"GAB_QUERY_SESSION_EXPIRED");
         } finally {HttpContext.Current=previous;}
     }
+    private sealed class DetachedConnectionRepository : P.GabineteQueryRepository {
+        public bool SettingsPreserved;
+        public bool BoundedConnectionTimeout;
+        public bool PublicSecurityPolicyPreserved;
+        public bool FailSnapshot;
+        public DetachedConnectionRepository(Func<MySqlConnection> factory):base(factory){}
+        protected override P.GabineteQueryRepository CreateBackgroundReader(string configuration) {
+            var settings=new MySqlConnectionStringBuilder(configuration);
+            SettingsPreserved=settings.Password=="doc135-public-fixture"&&settings.Database=="doc135_fixture"&&settings.Server=="localhost"&&settings.UserID=="doc135_fixture";
+            BoundedConnectionTimeout=settings.ConnectionTimeout==5;
+            PublicSecurityPolicyPreserved=!settings.PersistSecurityInfo;
+            if(FailSnapshot)throw new P.GabineteQueryException("GAB_EXPORT_UNAVAILABLE");
+            return new P.GabineteQueryRepository(()=>{throw new Exception("Detached fixture never opens a socket");});
+        }
+    }
+    private static void RepositoryBoundaries() {
+        const string fixture="Server=localhost;User Id=doc135_fixture;Password=doc135-public-fixture;Database=doc135_fixture;Persist Security Info=false";
+        int factoryCalls=0,disposed=0;
+        Func<MySqlConnection> factory=()=>{
+            factoryCalls++;
+            var connection=new MySqlConnection(fixture);
+            // Characterize the pinned connector's post-open disclosure policy without a real login.
+            var flag=typeof(MySqlConnection).GetField("hasBeenOpen",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            Check(flag!=null,"pinned connector exposes characterized open-history fixture boundary");
+            flag.SetValue(connection,true);
+            Check(new MySqlConnectionStringBuilder(connection.ConnectionString).Password=="","opened public connection string hides fixture credential");
+            connection.Disposed+=(sender,args)=>disposed++;
+            return connection;
+        };
+        var repository=new DetachedConnectionRepository(factory);
+        var detached=repository.ForBackgroundRead();
+        Check(repository.SettingsPreserved,"background snapshot retains authorized destination and credential in memory");
+        Check(repository.BoundedConnectionTimeout&&repository.PublicSecurityPolicyPreserved,"background copy bounds open time without enabling PersistSecurityInfo");
+        Check(factoryCalls==1&&disposed==1&&!ReferenceEquals(detached,repository),"background snapshot disposes source connection and returns an independent repository");
+        repository.FailSnapshot=true;
+        Invalid(()=>repository.ForBackgroundRead(),"GAB_EXPORT_UNAVAILABLE");
+        Check(factoryCalls==2&&disposed==2,"snapshot failure also disposes the source connection");
+        int closedCalls=0,closedDisposed=0;
+        var closedRepository=new P.GabineteQueryRepository(()=>{
+            closedCalls++;var connection=new MySqlConnection(fixture);
+            connection.Disposed+=(sender,args)=>closedDisposed++;
+            return connection;
+        });
+        var plan=new P.GabineteQuerySqlBuilder().Build(General(),Context(),null,0);
+        try{closedRepository.Read(plan,51);throw new Exception("Expected closed connection failure");}
+        catch(InvalidOperationException){Check(closedDisposed==1,"listing failure disposes actual MySqlConnection");}
+        try{closedRepository.ReadPhysicalColumns("fixture_gabinete");throw new Exception("Expected metadata failure");}
+        catch(InvalidOperationException){Check(closedDisposed==2&&closedCalls==2,"physical metadata uses same factory and disposes after command failure");}
+        Invalid(()=>closedRepository.Read(plan,0));
+        Check(closedCalls==2,"invalid row bound does not request a connection");
+        using(var first=P.GabineteQueryRepository.CreateCommand(plan,null))using(var second=P.GabineteQueryRepository.CreateCommand(plan,null)){
+            var original=plan.Parameters[0].Value;
+            first.Parameters[0].Value="other fixture";
+            Check(Equals(second.Parameters[0].Value,original)&&Equals(plan.Parameters[0].Value,original),"commands clone parameters without mutating another request or plan");
+        }
+        var previous=HttpContext.Current;HttpContext.Current=null;
+        try {
+            var productionFactory=new P.GabineteQueryRepository();
+            Invalid(()=>productionFactory.Read(plan,51),"GAB_QUERY_SESSION_EXPIRED");
+            Invalid(()=>productionFactory.ReadPhysicalColumns("fixture_gabinete"),"GAB_QUERY_SESSION_EXPIRED");
+        } finally {HttpContext.Current=previous;}
+    }
     private static void Workbook() {
         using(var output=new MemoryStream()) {
             using(var workbook=new P.GabineteExportWriter(output,Context().TableColumns)) {
@@ -299,6 +362,16 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         using(var output=new MemoryStream())using(var workbook=new P.GabineteExportWriter(output,Context().TableColumns)) {
             Invalid(()=>workbook.WriteRow(new Dictionary<string,object>{{"RAZONSOCIAL",new string('x',32768)}}),"GAB_EXPORT_LIMIT");
         }
+        var dates=new[]{new DateTime(1900,1,1),new DateTime(1900,2,28,12,30,0),new DateTime(1900,3,1),new DateTime(2026,12,16)};
+        using(var output=new MemoryStream()) {
+            using(var workbook=new P.GabineteExportWriter(output,Context().TableColumns))
+                foreach(var date in dates)workbook.WriteRow(new Dictionary<string,object>{{"FECHA",date}});
+            output.Position=0;
+            using(var excel=ExcelReaderFactory.CreateOpenXmlReader(output)) {
+                Check(excel.Read(),"date fixture has header");
+                foreach(var expected in dates)Check(excel.Read()&&excel.GetDateTime(2)==expected,"Excel date roundtrip "+expected.ToString("yyyy-MM-dd"));
+            }
+        }
     }
     private sealed class ExportRepository : P.GabineteQueryRepository {
         public int Calls;
@@ -310,6 +383,42 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             var first=after==null?1:Convert.ToInt32(after.Value)+1;
             return Enumerable.Range(first,Math.Max(0,Math.Min(maximumRows,2101-first))).Select(i=>new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase){{"ID",i},{"RAZONSOCIAL","FIXTURE"},{"MATRICULA",i},{"FECHA",null},{"DBT",0}}).ToList();
         }
+    }
+    private static void WorkbookParts() {
+        var file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"doc135-sheet-boundary-"+Guid.NewGuid().ToString("N")+".xlsx");
+        var columns=new List<P.class_campos_table_bostra_table>{new P.class_campos_table_bostra_table{field="VALOR",title="Valor",visible=true,viisble_sql=1}};
+        try {
+            using(var output=new FileStream(file,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            using(var writer=new P.GabineteExportWriter(output,columns)) {
+                var row=new Dictionary<string,object>{{"VALOR","fixture"}};
+                for(int i=0;i<1048576;i++)writer.WriteRow(row);
+                Check(writer.RowCount==1048576,"worksheet boundary counts every streamed row without a materialized result set");
+            }
+            using(var stream=File.OpenRead(file))using(var archive=new ZipArchive(stream,ZipArchiveMode.Read)){
+                Check(archive.GetEntry("xl/worksheets/sheet1.xml")!=null&&archive.GetEntry("xl/worksheets/sheet2.xml")!=null&&archive.GetEntry("xl/worksheets/sheet3.xml")==null,"large workbook creates exactly two worksheet parts");
+                var counts=new List<int>();
+                for(int i=1;i<=2;i++)using(var xml=archive.GetEntry("xl/worksheets/sheet"+i+".xml").Open())using(var reader=System.Xml.XmlReader.Create(xml)){
+                    int rows=0;while(reader.Read())if(reader.NodeType==System.Xml.XmlNodeType.Element&&reader.LocalName=="row")rows++;counts.Add(rows);
+                }
+                Check(counts[0]==1048576&&counts[1]==2,"each sheet respects Excel's row limit and repeats its header");
+            }
+            using(var stream=File.OpenRead(file))using(var excel=ExcelReaderFactory.CreateOpenXmlReader(stream)){
+                Check(excel.Read()&&excel.GetString(0)=="Valor"&&excel.NextResult(),"independent reader can navigate the generated worksheet parts");
+                Check(excel.Read()&&excel.GetString(0)=="Valor"&&excel.Read()&&excel.GetString(0)=="fixture"&&!excel.Read(),"second worksheet contains the exact remaining row and header");
+            }
+        } finally {if(File.Exists(file))File.Delete(file);}
+    }
+    private static void ExportCapacity() {
+        var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-quota-fixtures");Directory.CreateDirectory(root);
+        var auth=new Authorization{User=7001};var repo=new ExportRepository();var queued=new List<Action<CancellationToken>>();
+        var service=new P.GabineteExportService(auth,repo,()=>root,work=>queued.Add(work));
+        var first=service.Prepare(General());Check(first.Estado=="Working","first export reserves an available slot");
+        Check(service.Prepare(General()).Error.Codigo=="GAB_EXPORT_BUSY"&&queued.Count==1,"same user cannot queue a second job");
+        auth.User=7002;var second=service.Prepare(General());Check(second.Estado=="Working"&&queued.Count==2,"second authorized owner can use the second slot");
+        auth.User=7003;
+        Check(service.Prepare(General()).Error.Codigo=="GAB_EXPORT_BUSY"&&queued.Count==2&&repo.Calls==0,"third active export is rejected before document reads or scheduling");
+        foreach(var work in queued)work(new CancellationToken(true));
+        Check(repo.Calls==0&&!Directory.EnumerateFiles(root,"doc135-*.xlsx").Any(),"cancelled queued exports remove their own partial files without a query");
     }
     private static void ExportJobs() {
         var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-fixtures");Directory.CreateDirectory(root);
@@ -332,7 +441,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         } finally {HttpContext.Current=null;}
     }
     public static int Main() {
-        try { Queries();Cursors();Services();AuthorizationBoundaries();Workbook();ExportJobs();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

@@ -97,8 +97,12 @@ Public NotInheritable Class GabineteExportWriter
         sheet.WriteAttributeString("r", letters & rowNumber)
         If value IsNot Nothing AndAlso value IsNot DBNull.Value Then
             If TypeOf value Is DateTime AndAlso DirectCast(value, DateTime).Year >= 1900 Then
+                Dim dateValue = DirectCast(value, DateTime)
+                Dim serial = dateValue.ToOADate()
+                ' Excel's 1900 calendar starts one day after OLE until its fictitious leap day.
+                If dateValue < New DateTime(1900, 3, 1) Then serial -= 1
                 sheet.WriteAttributeString("s", "1")
-                sheet.WriteElementString("v", MainNs, DirectCast(value, DateTime).ToOADate().ToString("R", CultureInfo.InvariantCulture))
+                sheet.WriteElementString("v", MainNs, serial.ToString("R", CultureInfo.InvariantCulture))
             ElseIf TypeOf value Is Boolean Then
                 sheet.WriteAttributeString("t", "b")
                 sheet.WriteElementString("v", MainNs, If(CBool(value), "1", "0"))

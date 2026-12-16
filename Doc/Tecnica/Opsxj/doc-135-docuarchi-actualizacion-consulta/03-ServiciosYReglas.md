@@ -28,3 +28,7 @@ La segunda continuacion no cambia los endpoints ni las reglas de mutacion del se
 `GabineteQueryAuthorizationAdapter.Resolve/ResolveByName` leen identidad/grupo por llamada y delegan las consultas legacy a ReadAllowedCabinets, ReadCabinetName, ReadPermissions y ReadMetadata. La precedencia de permisos permanece en SolicitaPermisosGeneralesGabinete. Un grupo invalido no se transforma en grupo cero; una lista ambigua o metadatos incompletos se rechazan. El gabinete denegado no llega a la lectura fisica de columnas.
 
 `BuildSuggestions` solo admite CampoTexto en columnas Searchable, igual que el universo general de sugerencias. `GabineteQueryService.Query` devuelve Error sin filas/columnas parciales ni navegacion residual si falla el cursor. Las verificaciones compiladas usan la decision productiva con fronteras de lectura dobladas; no sustituyen autorizacion ni resultados reales en ASMX/MySQL.
+
+## Copia de conexion y seriales Excel — 2026-12-16
+
+ForBackgroundRead clona la conexion DA existente antes de leer sus settings: evita perder la credencial que el conector oculta despues de Open y conserva PersistSecurityInfo=false. CreateBackgroundReader mantiene los settings solo en la fabrica privada y dispone conexiones por lectura; las fronteras de prueba no cambian la resolucion global ni crean otro origen de datos. GabineteExportWriter ajusta el calendario Excel anterior a marzo de 1900 para conservar el valor de fecha/hora al leer el archivo. Ningun cambio afecta las funciones compartidas de almacenamiento.
