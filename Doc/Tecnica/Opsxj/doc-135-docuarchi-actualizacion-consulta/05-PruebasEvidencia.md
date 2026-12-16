@@ -112,3 +112,13 @@ En **5.2 se conserva el estado pendiente**: Editable se calcula con VISIBLE/SIST
 Resultado: **207 comprobaciones compiladas y 37 pruebas PASS**, cero fallos/skips. Dos pruebas usan Chromium, las otras capas conservan sus alcances anteriores. El manifiesto de entradas incorpora hashes de jQuery y Bootstrap usados por estas pruebas. Se renueva cache de WebFormDaPrincipal.js, consulta-gabinete-table.js y consulta-gabinete-detail.js a 20261216-doc135-3; el verificador del paquete exige esas versiones y conserva las restantes. Paquete local de 202 archivos, sin instalacion.
 
 B-01/B-02/B-03, navegacion real autenticada, acciones sobre fixtures, collation/SQL real, rendimiento y piloto siguen pendientes. Las secciones SII conservan su estado. No se modifica ClassAlmacenamiento, la DLL instalada, Web.config ni datos de negocio.
+
+## Indices y autorizacion — sexta continuacion, 2026-12-16
+
+Se registra **5.2 implementada y verificada a nivel de componentes**: avance inicial **18/38**. La aceptacion por ASMX/MySQL/navegador autenticado sigue pendiente en 7.2/7.4. No se ejecutaron UPDATE/DELETE de negocio ni se instalaron repositorios, datos, DLL o configuracion.
+
+Resultado: **267 comprobaciones compiladas y 39 pruebas PASS**, cero fallos/skips. Incluye 33 pruebas de UI (dos Chromium ya existentes), cuatro contratos globales y dos ejecuciones nativas/build/paquete. Las 60 comprobaciones compiladas nuevas cubren planes de indice/inventario/auditoria, parametros con apostrofes/Unicode/texto largo, tipos servidor, fechas, campos no editables, duplicados, NULL, reutilizacion de MySqlCommand y firmas publica/interna; tambien ejecutan los tres endpoints reales con entradas invalidas y sin sesion, antes de alcanzar SQL. Dos pruebas JS nuevas ejecutan el colector y aperturas de indices con contexto vigente/antiguo; conservan el contrato ajeno a DOCUARCHI.
+
+No se reemplaza el escritor por un doble para declarar una transaccion exitosa. No hay base ni IIS real en esta evidencia; commit/rollback, valores y auditoria final en fixtures requieren E11. E12 y regresion de consumidores requieren el mismo alcance autorizado B-01. B-02/B-03, rendimiento/piloto, y catalogo integral de errores legacy siguen pendientes. Las secciones SII permanecen intactas.
+
+Se renueva cache de JSIndiceGabinete.js y WebFormDaPrincipal.js a 20261216-doc135-4; table/detail conservan 20261216-doc135-3 y los demas assets su version previa. El verificador del paquete exige esas versiones. Build/publicacion aislados y paquete local de **202 archivos** verificados; despues del registro Git se renuevan al SHA final. ClassAlmacenamiento, DLL instalada y Web.config conservan sus hashes.

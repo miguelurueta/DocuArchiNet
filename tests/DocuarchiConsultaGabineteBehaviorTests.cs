@@ -111,6 +111,87 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         var oldSignature=typeof(P.ClassDaGabinete).GetMethod("SolicitasqlConsultaGabinete");
         Check(oldSignature.GetParameters()[1].ParameterType==typeof(int),"obsolete SQL builder preserves its original public signature");
     }
+    private static void IndexPlans() {
+        var columns=new[] {
+            new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),
+            new P.GabineteQueryColumn("NOMBRE","varchar",true,true,true,true,8000,true),
+            new P.GabineteQueryColumn("NUMERO","integer",true,true,true,true,0,true),
+            new P.GabineteQueryColumn("FECHA","date",true,true,true,true,0,true),
+            new P.GabineteQueryColumn("HORA","datetime",true,true,true,true,0,true)
+        };
+        var ctx=new P.GabineteQueryContext(7,37,"fixture_gabinete",columns,new List<P.class_campos_table_bostra_table>());
+        var builder=new P.GabineteQuerySqlBuilder();
+        Func<string,string,P.stru_campos_docuarchi> field=(name,value)=>new P.stru_campos_docuarchi {nombre_campo=name,valor_campo=value,tipo_campo="CLIENT_TYPE"};
+        foreach(var text in new[]{"O'BRIEN","x'; DROP TABLE logdocuarchi; --","100%_! CONSTITUCIÓN",new string('x',5000)}) {
+            var plan=builder.BuildIndexUpdate(ctx,123,new[]{field("nombre",text)});
+            Check(plan.CommandText=="UPDATE `fixture_gabinete` SET `NOMBRE`=@q0 WHERE `ID`=@q1 AND `DBT`<=1","index identifiers and global DBT come from authorized metadata");
+            Check(!plan.CommandText.Contains(text)&&plan.Parameters[0].Value.Equals(text),"index preserves literal text as a parameter");
+            Check(plan.Parameters[0].MySqlDbType==MySqlDbType.VarChar&&plan.Parameters[1].MySqlDbType==MySqlDbType.Int64,"index types ignore client declaration");
+        }
+        var empty=builder.BuildIndexUpdate(ctx,123,new[]{field("NUMERO",null),field("NOMBRE","")});
+        Check(empty.Parameters.Take(2).All(p=>p.Value==DBNull.Value),"empty values retain the legacy NULL contract");
+        var number=builder.BuildIndexUpdate(ctx,123,new[]{field("NUMERO","000123")});
+        Check(number.Parameters[0].Value.Equals(123L)&&columns[3].LegacyIndexType=="INT","numeric metadata supplies value and legacy type");
+        foreach(var day in new[]{"2026-12-16","2026/12/16","20261216"}) {
+            var plan=builder.BuildIndexUpdate(ctx,123,new[]{field("FECHA",day)});
+            Check(plan.Parameters[0].Value.Equals(new DateTime(2026,12,16))&&plan.Parameters[0].MySqlDbType==MySqlDbType.Date,"year-first legacy dates are bound as Date");
+        }
+        Check(builder.BuildIndexUpdate(ctx,123,new[]{field("HORA","2026-12-16T12:34:56")}).Parameters[0].Value.Equals(new DateTime(2026,12,16,12,34,56)),"datetime retains its time");
+        Invalid(()=>builder.BuildIndexUpdate(ctx,0,new[]{field("NOMBRE","a")}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,null));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new P.stru_campos_docuarchi[0]));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("ID","1")}),"GAB_QUERY_FORBIDDEN");
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("DBT","9")}),"GAB_QUERY_FORBIDDEN");
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("NOMBRE;--","x")}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("NOMBRE","x"),field("nombre","y")}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("NOMBRE",new string('x',8001))}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("NUMERO","1 OR 1=1")}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("FECHA","2026-02-30")}));
+        Invalid(()=>builder.BuildIndexUpdate(ctx,1,new[]{field("FECHA","16/12/2026")}));
+        var hostile="O'BRIEN'; -- CONSTITUCIÓN";
+        var inventory=builder.BuildIndexInventory(ctx,123,hostile);
+        Check(inventory.Parameters.Count==3&&!inventory.CommandText.Contains(hostile)&&inventory.Parameters[0].Value.Equals(hostile),"inventory fulltext is bound without removing quotes");
+        Check(inventory.Parameters[2].Value.Equals(ctx.TableName),"inventory predicate uses the authorized cabinet");
+        var audit=builder.BuildIndexAudit(ctx,123,new P.GabineteIndexAuditData {
+            UserName=hostile,OccurredAt=new DateTime(2026,12,16,12,34,56),DocumentPath=hostile,Changes=hostile,HostAddress=hostile,ModuleName=hostile,Receipt=hostile,TaskId=220611
+        });
+        Check(audit.Parameters.Count==15&&!audit.CommandText.Contains(hostile),"all fifteen audit fields are parameters");
+        Check(audit.Parameters[3].Value.Equals(new DateTime(2026,12,16))&&audit.Parameters[8].Value.Equals("12:34:56"),"audit preserves date/time representation");
+        Check(audit.Parameters[12].Value==DBNull.Value&&audit.Parameters[13].Value==DBNull.Value&&audit.Parameters[14].Value==DBNull.Value,"missing optional audit values bind NULL");
+        using(var connection=new MySqlConnection())using(var command=new MySqlCommand {Connection=connection}) {
+            foreach(var plan in new[]{number,inventory,audit}) {
+                P.GabineteQueryRepository.BindCommand(command,plan);
+                Check(command.Parameters.Count==plan.Parameters.Count&&command.CommandText==plan.CommandText,"rebinding clears previous statement parameters");
+                Check(ReferenceEquals(command.Connection,connection)&&command.CommandTimeout==10,"binding retains its connection and bounded timeout");
+                command.Parameters[0].Value="fixture change";
+                Check(!plan.Parameters[0].Value.Equals("fixture change"),"bound parameters are independent from the plan");
+            }
+        }
+        var legacy=typeof(P.ClassDaGabinete).GetMethod("ActualizaIndiceDocumentoGabinete");
+        Check(legacy!=null&&legacy.GetParameters().Length==8,"original eight-argument public signature is preserved");
+        var internalWriter=typeof(P.ClassDaGabinete).GetMethods(System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Single(m=>m.Name=="ActualizaIndiceDocumentoGabinete");
+        Check(internalWriter.IsAssembly&&internalWriter.GetParameters().Length==9,"authorized context overload is internal");
+    }
+    private static void IndexEndpointGuards() {
+        var previous=HttpContext.Current;HttpContext.Current=null;
+        try {
+            var endpoint=new P.WebServiceDocuarchi();
+            foreach(var input in new[]{null,new List<P.CDParamenterGabinete>(),new List<P.CDParamenterGabinete>{null},new List<P.CDParamenterGabinete>{null,null}}) {
+                var expected=P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_INVALID")).MensajeVisible;
+                var form=(List<P.Class_config_general_service>)endpoint.ServiceCreaInterfazindiceGabinete(input);
+                var update=(List<P.Class_config_general_service>)endpoint.ServiceActualizaIndiceBatchGabinete(input);
+                var delete=endpoint.ServiceEliminaDocumentoGabinete(input);
+                Check(form.Count==1&&form[0].error_gestion==expected,"index form rejects malformed input before metadata reads");
+                Check(update.Count==1&&update[0].error_gestion==expected,"index writer rejects malformed input before mutation");
+                Check(delete.Count==1&&delete[0].AppError==expected,"delete rejects malformed input before mutation");
+            }
+            var validShape=new List<P.CDParamenterGabinete>{new P.CDParamenterGabinete {IdGabinete=1,IdImagen=7,NombreGabinete="fixture_gabinete"}};
+            var expired=P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_SESSION_EXPIRED")).MensajeVisible;
+            Check(((List<P.Class_config_general_service>)endpoint.ServiceCreaInterfazindiceGabinete(validShape))[0].error_gestion==expired,"form cannot read indices without a session");
+            Check(((List<P.Class_config_general_service>)endpoint.ServiceActualizaIndiceBatchGabinete(validShape))[0].error_gestion==expired,"writer cannot update without a session");
+            Check(endpoint.ServiceEliminaDocumentoGabinete(validShape)[0].AppError==expired,"delete cannot run without a session");
+        } finally {HttpContext.Current=previous;}
+    }
     private static void Cursors() {
         var b=new P.GabineteQuerySqlBuilder();var p=new P.GabineteQueryCursorProtector();var ctx=Context();var request=b.Normalize(General(),ctx);
         var hash=p.Fingerprint(request,ctx);
@@ -451,7 +532,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         } finally {HttpContext.Current=null;}
     }
     public static int Main() {
-        try { Queries();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

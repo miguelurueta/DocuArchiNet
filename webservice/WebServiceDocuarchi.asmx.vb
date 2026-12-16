@@ -1283,6 +1283,8 @@ Public Class WebServiceDocuarchi
         Dim resultList = New List(Of Class_config_general_service)()
         Dim parameter_gestion As Class_config_general_service = New Class_config_general_service()
         Try
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Read")
             Dim Result As String = ""
             Dim ClassDaGabinete As New ClassDaGabinete
             Dim EstructuraGabinete() As estructura_gabinete = Nothing
@@ -1301,7 +1303,7 @@ Public Class WebServiceDocuarchi
                 Return resultList
             End If
         Catch ex As Exception
-            parameter_gestion.error_gestion = ex.Message
+            parameter_gestion.error_gestion = GabineteQueryService.PublicError(ex).MensajeVisible
             resultList.Add(parameter_gestion)
             Return resultList
         End Try
@@ -1835,14 +1837,15 @@ Public Class WebServiceDocuarchi
             Dim CamposUpdateIndiceBach As New List(Of CDCamposUpdateIndiceBach)
             For i As Integer = 0 To ConfigGeneralService.Count - 1
                 If ConfigGeneralService(i).atrib_chek = 1 Then
+                    Dim indexColumn = queryContext.FindEditableColumn(ConfigGeneralService(i).name_campo)
                     ReDim Preserve StruCamposDocuarchi(iConta)
-                    StruCamposDocuarchi(iConta).nombre_campo = ConfigGeneralService(i).name_campo
+                    StruCamposDocuarchi(iConta).nombre_campo = indexColumn.Name
                     StruCamposDocuarchi(iConta).valor_campo = ConfigGeneralService(i).texto_campo
-                    StruCamposDocuarchi(iConta).tipo_campo = ConfigGeneralService(i).tipo_campo
+                    StruCamposDocuarchi(iConta).tipo_campo = indexColumn.LegacyIndexType
                     Dim ItemCamposUpdateIndiceBach As New CDCamposUpdateIndiceBach
-                    ItemCamposUpdateIndiceBach.NombreCampo = ConfigGeneralService(i).name_campo
+                    ItemCamposUpdateIndiceBach.NombreCampo = indexColumn.Name
                     ItemCamposUpdateIndiceBach.ValorCampo = ConfigGeneralService(i).texto_campo
-                    ItemCamposUpdateIndiceBach.TipoCampo = ConfigGeneralService(i).tipo_campo
+                    ItemCamposUpdateIndiceBach.TipoCampo = indexColumn.LegacyIndexType
                     CamposUpdateIndiceBach.Add(ItemCamposUpdateIndiceBach)
                     iConta += 1
                 End If
@@ -1866,7 +1869,8 @@ Public Class WebServiceDocuarchi
                                                                                                            HttpContext.Current.Session.Item("GA_IDUSUARIOGESTION"),
                                                                                                            "",
                                                                                                            IdTareaWorkflow,
-                                                                                                           radicado)
+                                                                                                           radicado,
+                                                                                                           queryContext)
             ListClassConfigGeneralService.Add(ItemClassConfigGeneralService)
             Return ListClassConfigGeneralService
         Catch ex As Exception

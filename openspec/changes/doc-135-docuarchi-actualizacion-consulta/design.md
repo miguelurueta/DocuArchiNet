@@ -102,6 +102,16 @@ Una suscripcion activa por input, debounce de 300 ms, minimo 4 caracteres y maxi
 
 Seleccion explicita de pagina actual; limpiar al paginar, ordenar, filtrar o cambiar gabinete; validar permiso y pertenencia de cada ID en servidor y prevenir doble envio. Mantener reglas de edicion/eliminacion y manejar fallo parcial sin repetir operaciones exitosas.
 
+Implementacion local de D-07, sexta continuacion (2026-12-16):
+
+La apertura individual y multiple de indices toma gabinete/ID de QueryState y rechaza seleccion retenida. ServiceCreaInterfazindiceGabinete valida un unico parametro y AuthorizeAction(Read) antes de leer valores. ServiceActualizaIndiceBatchGabinete conserva AuthorizeAction(Update), ValidateIndexFields y la lista de campos editables; normaliza nombre/tipo con GabineteQueryColumn.LegacyIndexType. ServiceEliminaDocumentoGabinete conserva AuthorizeAction(Delete) y MasterDelete del contexto servidor.
+
+El endpoint de actualizacion pasa siempre el contexto a la sobrecarga Friend de nueve argumentos de ActualizaIndiceDocumentoGabinete: NombreModulo no permite elegir la ruta sin parametros. La firma publica de ocho argumentos sigue disponible; su rama DOCUARCHI resuelve contexto cuando falta. Las otras ramas legacy conservan sus permisos y comportamiento; no se afirma haber parametrizado todos los consumidores de todos los modulos. La sobrecarga interna verifica tabla/ID, prepara el UPDATE con campos editables y DBT<=1, y canoniza los tipos para las reglas legacy de fechas/cambios.
+
+GabineteQuerySqlBuilder.BuildIndexUpdate, BuildIndexInventory y BuildIndexAudit construyen las tres sentencias con parametros; GabineteQueryRepository.BindCommand clona parametros y limpia los anteriores sin reemplazar conexion/transaccion. El flujo conserva lectura previa, calculo legacy del fulltext, actualizacion opcional de inventario, indice y auditoria, y commit existente. En la ruta autorizada, excepcion o cero filas provoca rollback y error publico; una excepcion al revertir no sustituye el fallo inicial. No se agrega reintento automatico. Se conservan NULL para valor vacio, fechas con ano primero y auditoria de quince columnas; los apostrofes no se eliminan en DOCUARCHI. Se valida longitud fisica y tipo servidor; el limite de filtros de 4096 no se aplica a texto de indices.
+
+La revision no acredita transaccion MySQL real, triggers, collation, rutas/constraints de auditoria ni consumidores autenticados. Los textos devueltos como resultado por helpers legacy y el catalogo integral de errores siguen dentro de 3.4/7.2; no se declara saneamiento universal de todos los errores legacy. Las tres sentencias sin parametros se conservan solo para las otras ramas existentes, fuera de este endpoint protegido. ClassAlmacenamiento no se modifica.
+
 ### D-08: Visor, versiones y detalle con identidad estable
 
 Conservar ID, DBT y ESTADO_FIRMA_DIGITAL; todas las acciones reciben gabinete e ID explicitos; implementar detalle aislado sin importar controladores completos de Migracion. La dependencia ausente se confirma en navegador y se corrige sin globals de otro modulo.

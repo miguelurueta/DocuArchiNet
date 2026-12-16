@@ -47,7 +47,7 @@
     <script src="../js/java_general/JSProgresBar.js" type="text/javascript"></script>
     <script src="../js/versiondocumento/gestion_version_documento.js?v=20261215-doc135-1"></script>
     <script src="../js/Docuarchi/JSOptionConsultaGabinete.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261216-doc135-4"></script>
     <link href="../generic_control/UploadFile.css" rel="stylesheet" />
     <link href="../Awesome/css/fontawesome.css" rel="stylesheet" />
     <link href="../Awesome/css/brands.css" rel="stylesheet" />
@@ -60,7 +60,7 @@
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-3"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-3"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-4"></script>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
     <form id="form1" runat="server" style=" margin-top:0px" >

@@ -373,10 +373,12 @@ const EventActivaVisualizaDocumento = async (Idmagen) => {
  * @param {any} Idmagen
  */
 const EventActivaIdiceBatch = async (Idmagen) => {
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
     try {
         let Option = [{
-            IdGabineteConsulta: IdGabineteConsulta , NombreGabineteConsulta: NombreGabineteConsulta,
-            IdmagenGabinete: Idmagen, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
+            IdGabineteConsulta: selected.cabinet.id, NombreGabineteConsulta: selected.cabinet.name,
+            IdmagenGabinete: selected.row.ID, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
             NameModulo: "DOCUARCHI", NameTable: "table_consulta_gabinete", NameAsmxUpdaTeIndice: "ServiceActualizaIndiceBatchGabinete",
             OptionIndice:2
         }];
@@ -409,8 +411,11 @@ const EventActivaMultplexIndexBatch = async () => {
         let SelectionTable = new Array();
         SelectionTable = $('#' + 'table_consulta_gabinete').bootstrapTable('getSelections');
         if (SelectionTable.length == 0) { return  "Debe seleccionar los ítems de la tabla que desea actualizar." }
+        const app = Doc135EnsureApp();
+        if (!SelectionTable.every(row => app.state.owns(row))) return 'La selección no pertenece a la página vigente.';
+        const cabinet = app.state.cabinet;
         let Option = [{
-            IdGabineteConsulta: IdGabineteConsulta, NombreGabineteConsulta: NombreGabineteConsulta,
+            IdGabineteConsulta: cabinet.id, NombreGabineteConsulta: cabinet.name,
             IdmagenGabinete: SelectionTable[0].ID, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
             NameModulo: "DOCUARCHI", NameTable: "table_consulta_gabinete", NameAsmxUpdaTeIndice: "ServiceActualizaIndiceBatchGabinete"
         }];

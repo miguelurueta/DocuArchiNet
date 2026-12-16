@@ -126,10 +126,47 @@ async function indexHarness({selectedIds=[1],initialId=1,moduleName='DOCUARCHI',
  const declarations=acorn.parse(helper,{ecmaVersion:'latest'}).body.filter(node=>(node.type==='FunctionDeclaration'&&node.id.name==='buildFieldsToUpdate')||(node.type==='VariableDeclaration'&&node.declarations.some(value=>value.id.name==='updateRecordById')));
  vm.runInNewContext(declarations.map(node=>helper.slice(node.start,node.end)).join('\n')+'\n'+fs.readFileSync(path.join(__dirname,'../js/Docuarchi/JSIndiceGabinete.js'),'utf8')+'\nglobalThis.IndexComponent=JSindiceGabinete;',scope);
  const component=new scope.IndexComponent({NameModulo:moduleName,NameTable:'table_consulta_gabinete',IdGabineteConsulta:37,NombreGabineteConsulta:'FIXTURE',IdmagenGabinete:initialId,NameAsmxUpdaTeIndice:'ServiceActualizaIndiceBatchGabinete'});
+ const collect=component._SolicitaDatosControlIndiceBatch.bind(component);
  component._SolicitaDatosControlIndiceBatch=async()=> 'YES';component._ToggleModal=async()=> 'YES';
  const click=()=>component._EventElementClickPromiseIndex({currentTarget:dom.window.document.getElementById('btn_indice_Batch_gabinete_001')});
- return {dom,state,component,record,rows,click};
+ return {dom,state,component,record,rows,click,collect};
 }
+
+test('colector de indices DOCUARCHI conserva apostrofes sin cambiar el contrato de otros modulos',async()=>{
+ for(const moduleName of ['DOCUARCHI','WORKFLOW']) {
+  const h=await indexHarness({moduleName});
+  try {
+   const input=h.dom.window.document.createElement('input');input.id='fixture-index';input.className=h.component.settings.NameEspaceControl;input.value="O'BRIEN CONSTITUCIÓN %_";
+   const attrs={atrib_aleas_c:'Nombre',atrib_campo_o:'0',atrib_campo_n:'NOMBRE',atrib_campo_v:'',atrib_campo_nl:'1',atrib_campo_tip:'',atrib_campo_id:'0',atrib_campo_t:'VARCHAR',atrib_campo_tbl:'',atrib_control_tip_correo:'0',atrib_name_campo_id:'',atrib_drow_name_control_id:'',atrib_tom_alow:'null'};
+   for(const [name,value] of Object.entries(attrs))input.setAttribute(name,value);
+   const check=h.dom.window.document.createElement('input');check.type='checkbox';check.id='chek_item_'+input.id;check.checked=true;
+   h.dom.window.document.body.append(input,check);h.component._ElementDangerAlertClearClass=async()=>{};
+   assert.equal(await h.collect(),'YES');
+   const value=moduleName==='DOCUARCHI'?input.value:input.value.replace("'",'');
+   assert.equal(h.component.ArregloEstructuraControlesAsignados[0].value_campo,value);
+   assert.equal(h.component.ArregloEstructuraControlesAsignados[0].texto_campo,value);
+  } finally {h.dom.window.close();}
+ }
+});
+
+test('apertura de indice individual y batch usa gabinete vigente y rechaza filas retenidas',async()=>{
+ const state=new QueryState();state.open({id:37,name:'ACTUAL'});await state.query({query:async()=>response(1)},criteria());
+ const opened=[],record={selected:[state.rows[0]]};
+ const source=fs.readFileSync(path.join(__dirname,'../js/Docuarchi/WebFormDaPrincipal.js'),'utf8');
+ const names=['Doc135CurrentDocument','Doc135EnsureApp','EventActivaIdiceBatch','EventActivaMultplexIndexBatch'];
+ const declarations=acorn.parse(source,{ecmaVersion:'latest'}).body.filter(node=>(node.type==='FunctionDeclaration'&&names.includes(node.id.name))||(node.type==='VariableDeclaration'&&node.declarations.some(value=>names.includes(value.id.name))));
+ const scope={window:{DocuArchiGabineteApp:{state}},ID_GABINETE_CONSULTA:999,NOMBRE_GABINETE_CONSULTA:'OTRO',
+  $:()=>({bootstrapTable:()=>record.selected}),JSindiceGabinete:class{constructor(options){opened.push(options);}async _LoadIndexGabinete(){return 'YES';}}
+ };
+ vm.runInNewContext(declarations.map(node=>source.slice(node.start,node.end)).join('\n')+'\nglobalThis.sut={one:EventActivaIdiceBatch,many:EventActivaMultplexIndexBatch};',scope);
+ assert.equal(await scope.sut.one(1),'YES');assert.equal(await scope.sut.many(),'YES');
+ for(const options of opened){assert.equal(options.IdGabineteConsulta,37);assert.equal(options.NombreGabineteConsulta,'ACTUAL');assert.equal(options.IdmagenGabinete,1);}
+ await state.query({query:async()=>response(2)},criteria());
+ assert.match(await scope.sut.one(1),/página vigente/);assert.match(await scope.sut.many(),/página vigente/);assert.equal(opened.length,2);
+ record.selected=[state.rows[0]];assert.equal(await scope.sut.many(),'YES');
+ state.open({id:38,name:'NUEVO'});assert.match(await scope.sut.many(),/página vigente/);assert.equal(opened.length,3);
+ record.selected=[];assert.match(await scope.sut.many(),/seleccionar/);assert.equal(opened.length,3);
+});
 
 test('indexacion batch con una fila usa el ID seleccionado al confirmar',async()=>{
  const harness=await indexHarness({selectedIds:[2],initialId:1});await harness.click();

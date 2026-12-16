@@ -4,6 +4,20 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text.RegularExpressions
 
+Public NotInheritable Class GabineteIndexAuditData
+    Public Property UserName As String
+    Public Property OccurredAt As DateTime
+    Public Property DocumentPath As String
+    Public Property Changes As String
+    Public Property HostAddress As String
+    Public Property ModuleName As String
+    Public Property Receipt As String
+    Public Property TaskId As Long
+    Public Property RouteId As Long?
+    Public Property Owner As String
+    Public Property DocumentType As String
+End Class
+
 Public NotInheritable Class GabineteQueryException
     Inherits Exception
     Public ReadOnly Property Code As String
@@ -23,6 +37,11 @@ Public NotInheritable Class GabineteQueryColumn
     Public ReadOnly Property MaximumLength As Long
     Public ReadOnly Property CanSort As Boolean
     Public ReadOnly Property Editable As Boolean
+    Public ReadOnly Property LegacyIndexType As String
+        Get
+            Return If(DataType = "integer", "INT", DataType.ToUpperInvariant())
+        End Get
+    End Property
     Public Sub New(name As String, dataType As String, searchable As Boolean, Optional nullable As Boolean = True, Optional filterable As Boolean = True, Optional projected As Boolean = True, Optional maximumLength As Long = 0, Optional editable As Boolean = False)
         Me.Name = name
         Me.DataType = dataType.ToLowerInvariant()

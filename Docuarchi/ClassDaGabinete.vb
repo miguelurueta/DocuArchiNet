@@ -157,7 +157,7 @@ Public Class CDParamenterGabinete
     Property ClassConfigGeneralService As List(Of Class_config_general_service)
 End Class
 Public Class ClassDaGabinete
-    Function ActualizaIndiceDocumentoGabinete(ByVal IdImagen As Integer,
+    Overloads Function ActualizaIndiceDocumentoGabinete(ByVal IdImagen As Integer,
                                               ByVal NombreGabinete As String,
                                               ByVal StruCamposDocuarchi() As stru_campos_docuarchi,
                                               ByVal ModuloActualiza As String,
@@ -165,10 +165,24 @@ Public Class ClassDaGabinete
                                               ByRef TipoDocumento As String,
                                               ByVal IdTareaWorkflow As Long,
                                               ByVal radicado As String) As String
+        Return ActualizaIndiceDocumentoGabinete(IdImagen, NombreGabinete, StruCamposDocuarchi, ModuloActualiza, LoguinUsuario, TipoDocumento, IdTareaWorkflow, radicado, Nothing)
+    End Function
+
+    Friend Overloads Function ActualizaIndiceDocumentoGabinete(ByVal IdImagen As Integer,
+                                              ByVal NombreGabinete As String,
+                                              ByVal StruCamposDocuarchi() As stru_campos_docuarchi,
+                                              ByVal ModuloActualiza As String,
+                                              ByVal LoguinUsuario As String,
+                                              ByRef TipoDocumento As String,
+                                              ByVal IdTareaWorkflow As Long,
+                                              ByVal radicado As String,
+                                              ByVal authorizedContext As GabineteQueryContext) As String
         Dim result As String = ""
         Dim myConnection As New MySqlConnection
         Dim myTrans As MySqlTransaction
         Dim Switc As Integer = 0
+        Dim boundUpdate As GabineteQueryPlan = Nothing
+        Dim parameterized As New GabineteQuerySqlBuilder()
         Try
             '//---Valida persmisos por mdulo-----//
             Select Case ModuloActualiza
@@ -181,12 +195,18 @@ Public Class ClassDaGabinete
                         Return "El usuario no tiene persmiso para actualizar indice en modo batch en el moódulo de workflow."
                     End If
                 Case "DOCUARCHI"
-                    Dim queryContext = New GabineteQueryAuthorizationAdapter().ResolveByName(NombreGabinete, "Update")
-                    If Not New GabineteQueryRepository().ContainsDocument(queryContext, IdImagen) Then Return "El documento no pertenece al contexto autorizado."
-                    For Each field As stru_campos_docuarchi In StruCamposDocuarchi
-                        queryContext.FindEditableColumn(field.nombre_campo)
-                    Next
+                    If authorizedContext Is Nothing Then authorizedContext = New GabineteQueryAuthorizationAdapter().ResolveByName(NombreGabinete, "Update")
             End Select
+            If authorizedContext IsNot Nothing Then
+                If Not String.Equals(authorizedContext.TableName, NombreGabinete, StringComparison.OrdinalIgnoreCase) Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
+                If Not New GabineteQueryRepository().ContainsDocument(authorizedContext, IdImagen) Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
+                boundUpdate = parameterized.BuildIndexUpdate(authorizedContext, IdImagen, StruCamposDocuarchi)
+                For index As Integer = 0 To StruCamposDocuarchi.Length - 1
+                    Dim column = authorizedContext.FindEditableColumn(StruCamposDocuarchi(index).nombre_campo)
+                    StruCamposDocuarchi(index).nombre_campo = column.Name
+                    StruCamposDocuarchi(index).tipo_campo = column.LegacyIndexType
+                Next
+            End If
             Dim SqlUpdate As String = "UPDATE " & NombreGabinete & " SET "
             Dim Elimina As String = ""
             Dim starindex As Integer = 0
@@ -415,17 +435,33 @@ Public Class ClassDaGabinete
                     " set FULTEXT_DOCUMENTO='" & fultex_origen_image & "'" &
                     " where ID_DOCUMENTO_DOCUARCHI_ALMACEN=" & IdImagen &
                     " and NOMBRE_GABINETE='" & NombreGabinete & "'"
-                    myCommand2.CommandText = sqlinventario_fultex
+                    If authorizedContext IsNot Nothing Then
+                        GabineteQueryRepository.BindCommand(myCommand2, parameterized.BuildIndexInventory(authorizedContext, IdImagen, fultex_origen_image))
+                    Else
+                        myCommand2.CommandText = sqlinventario_fultex
+                    End If
                     Switc = myCommand2.ExecuteNonQuery()
                     If Switc = 0 Then
+                        If authorizedContext IsNot Nothing Then
+                            myTrans.Rollback()
+                            Return GabineteQueryService.PublicError(New GabineteQueryException("GAB_QUERY_UNAVAILABLE")).MensajeVisible
+                        End If
                         ActualizaIndiceDocumentoGabinete = "Imposible actualizar fultex invnetario  : " & sqlinventario_fultex
                         myConnection.Close()
                         Exit Function
                     End If
                 End If
-                myCommand2.CommandText = SqlUpdate
+                If authorizedContext IsNot Nothing Then
+                    GabineteQueryRepository.BindCommand(myCommand2, boundUpdate)
+                Else
+                    myCommand2.CommandText = SqlUpdate
+                End If
                 Switc = myCommand2.ExecuteNonQuery()
                 If Switc = 0 Then
+                    If authorizedContext IsNot Nothing Then
+                        myTrans.Rollback()
+                        Return GabineteQueryService.PublicError(New GabineteQueryException("GAB_QUERY_UNAVAILABLE")).MensajeVisible
+                    End If
                     ActualizaIndiceDocumentoGabinete = "Imposible actualizar la tabla docuarchi cambios  : " & SqlUpdate
                     If id_registro_producion <> 0 Then
                         myTrans.Rollback()
@@ -446,9 +482,29 @@ Public Class ClassDaGabinete
                 SqlTransac = SqlTransac & "'" & NombreGabinete & "',"
                 SqlTransac = SqlTransac & "'" & datos_campo & "','" & HttpContext.Current.Session.Item("ip_host_name") & "','" & hora & "','" & ModuloActualiza & "','" &
                     radicado & "'," & IdTareaWorkflow & "," & HttpContext.Current.Session.Item("Id_Ruta_Workflow") & "," & ref_user & "," & ref_Tipologia & ")"
-                myCommand2.CommandText = SqlTransac
+                If authorizedContext IsNot Nothing Then
+                    Dim route As Long? = Nothing
+                    Dim routeText = Convert.ToString(HttpContext.Current.Session.Item("Id_Ruta_Workflow"), Globalization.CultureInfo.InvariantCulture)
+                    If routeText.Length > 0 Then
+                        Dim routeValue As Long
+                        If Not Long.TryParse(routeText, routeValue) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                        route = routeValue
+                    End If
+                    Dim audit As New GabineteIndexAuditData With {
+                        .UserName = Convert.ToString(HttpContext.Current.Session.Item("DA_Login_Usuario")), .OccurredAt = hor2,
+                        .DocumentPath = Route_document, .Changes = datos_campo, .HostAddress = Convert.ToString(HttpContext.Current.Session.Item("ip_host_name")),
+                        .ModuleName = ModuloActualiza, .Receipt = radicado, .TaskId = IdTareaWorkflow, .RouteId = route,
+                        .Owner = stru_paramter_image.USER, .DocumentType = stru_paramter_image.TIPODOCUMENTO}
+                    GabineteQueryRepository.BindCommand(myCommand2, parameterized.BuildIndexAudit(authorizedContext, IdImagen, audit))
+                Else
+                    myCommand2.CommandText = SqlTransac
+                End If
                 Switc = myCommand2.ExecuteNonQuery()
                 If Switc = 0 Then
+                    If authorizedContext IsNot Nothing Then
+                        myTrans.Rollback()
+                        Return GabineteQueryService.PublicError(New GabineteQueryException("GAB_QUERY_UNAVAILABLE")).MensajeVisible
+                    End If
                     ActualizaIndiceDocumentoGabinete = "Imposible actualizar la tabla docuarchi cambios  : " & SqlUpdate
                     myTrans.Rollback()
                     myConnection.Close()
@@ -462,6 +518,14 @@ Public Class ClassDaGabinete
                 Exit Function
             End If
         Catch e As Exception
+            If authorizedContext IsNot Nothing OrElse ModuloActualiza = "DOCUARCHI" Then
+                Try
+                    If myTrans IsNot Nothing Then myTrans.Rollback()
+                Catch
+                    ' Preserve the original public failure; Close also ends an uncommitted transaction.
+                End Try
+                Return GabineteQueryService.PublicError(e).MensajeVisible
+            End If
             Try
                 myTrans.Rollback()
             Catch ex As MySqlException

@@ -1087,8 +1087,8 @@ class JSindiceGabinete {
                         }
                     }
                     this.ArregloEstructuraControlesAsignados.push({
-                        value_campo: valor_campo.replace("'", ""), tipo_control: ControlsElement[i].tagName, name_campo: atrib_name_campo,
-                        texto_campo: texto_campo.replace("'", ""), obligatorio_campo: atrib_campo_obliga, name_space_campo: NameEspaceControl,
+                        value_campo: this.settings.NameModulo === 'DOCUARCHI' ? valor_campo : valor_campo.replace("'", ""), tipo_control: ControlsElement[i].tagName, name_campo: atrib_name_campo,
+                        texto_campo: this.settings.NameModulo === 'DOCUARCHI' ? texto_campo : texto_campo.replace("'", ""), obligatorio_campo: atrib_campo_obliga, name_space_campo: NameEspaceControl,
                         max_leng_campo: ControlsElement[i].maxLength, aleas_campo: atrib_campo_aleas, alow_tipo_value: atrib_campo_v, alow_null: atrib_campo_nl,
                         campo_tip: atrib_campo_tip, dms_id_registro: atrib_campo_id, tipo_campo: atrib_campo_t, tbl_control: atrib_campo_tbl, atrib_chek: chek_itent,
                         value_campo_old: atrib_value_campo_old, name_campo_id: atrib_name_campo_id, drow_name_control_id: atrib_drow_name_control_id,

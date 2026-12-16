@@ -60,12 +60,19 @@ Public Class GabineteQueryRepository
     End Function
 
     Public Shared Function CreateCommand(plan As GabineteQueryPlan, connection As MySqlConnection) As MySqlCommand
-        Dim command As New MySqlCommand(plan.CommandText, connection) With {.CommandTimeout = plan.TimeoutSeconds}
+        Dim command As New MySqlCommand With {.Connection = connection}
+        BindCommand(command, plan)
+        Return command
+    End Function
+
+    Public Shared Sub BindCommand(command As MySqlCommand, plan As GabineteQueryPlan)
+        command.CommandText = plan.CommandText
+        command.CommandTimeout = plan.TimeoutSeconds
+        command.Parameters.Clear()
         For Each parameter In plan.Parameters
             command.Parameters.Add(DirectCast(parameter.Clone(), MySqlParameter))
         Next
-        Return command
-    End Function
+    End Sub
 
     Public Overridable Function ContainsDocument(context As GabineteQueryContext, documentId As Long) As Boolean
         If documentId <= 0 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")

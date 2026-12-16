@@ -33,6 +33,58 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         Return term
     End Function
 
+    Public Function BuildIndexUpdate(context As GabineteQueryContext, documentId As Long, fields As IEnumerable(Of stru_campos_docuarchi)) As GabineteQueryPlan
+        If context Is Nothing OrElse documentId <= 0 OrElse fields Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim assignments As New List(Of String)
+        Dim used As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each field In fields
+            Dim column = context.FindEditableColumn(field.nombre_campo)
+            If Not used.Add(column.Name) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim raw = If(field.valor_campo, String.Empty)
+            Dim value As Object = DBNull.Value
+            If raw.Length > 0 Then
+                If {"date", "datetime", "timestamp"}.Contains(column.DataType) Then
+                    Dim dateValue As DateTime
+                    Dim formats = {"yyyy-MM-dd", "yyyy/MM/dd", "yyyyMMdd", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffffff"}
+                    If Not DateTime.TryParseExact(raw.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, dateValue) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                    value = If(column.DataType = "date", dateValue.Date, dateValue)
+                Else
+                    If column.MaximumLength > 0 AndAlso raw.Length > column.MaximumLength Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                    value = If({"tinyint", "smallint", "mediumint", "int", "integer", "bigint", "bit", "decimal", "numeric", "float", "double", "real"}.Contains(column.DataType), column.ParseValue(raw), CObj(raw))
+                End If
+            End If
+            assignments.Add(GabineteQueryContext.QuoteIdentifier(column.Name) & "=" & AddParameter(plan, value, DbType(column)))
+        Next
+        If assignments.Count = 0 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        plan.CommandText = "UPDATE " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " SET " & String.Join(",", assignments) & " WHERE `ID`=" & AddParameter(plan, documentId, MySqlDbType.Int64) & " AND `DBT`<=1"
+        Return plan
+    End Function
+
+    Public Function BuildIndexInventory(context As GabineteQueryContext, documentId As Long, fullText As String) As GabineteQueryPlan
+        If context Is Nothing OrElse documentId <= 0 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        plan.CommandText = "UPDATE registro_producion_documental SET FULTEXT_DOCUMENTO=" & AddParameter(plan, If(fullText, String.Empty), MySqlDbType.LongText) & " WHERE ID_DOCUMENTO_DOCUARCHI_ALMACEN=" & AddParameter(plan, documentId, MySqlDbType.Int64) & " AND NOMBRE_GABINETE=" & AddParameter(plan, context.TableName, MySqlDbType.VarChar)
+        Return plan
+    End Function
+
+    Public Function BuildIndexAudit(context As GabineteQueryContext, documentId As Long, audit As GabineteIndexAuditData) As GabineteQueryPlan
+        If context Is Nothing OrElse documentId <= 0 OrElse audit Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim values As New List(Of String) From {
+            AddParameter(plan, documentId, MySqlDbType.Int64), AddParameter(plan, "EditarIndice", MySqlDbType.VarChar),
+            AddParameter(plan, If(audit.UserName, String.Empty), MySqlDbType.VarChar), AddParameter(plan, audit.OccurredAt.Date, MySqlDbType.Date),
+            AddParameter(plan, If(audit.DocumentPath, String.Empty), MySqlDbType.Text), AddParameter(plan, context.TableName, MySqlDbType.VarChar),
+            AddParameter(plan, If(audit.Changes, String.Empty), MySqlDbType.LongText), AddParameter(plan, If(audit.HostAddress, String.Empty), MySqlDbType.VarChar),
+            AddParameter(plan, audit.OccurredAt.ToString("H:m:s", CultureInfo.InvariantCulture), MySqlDbType.VarChar), AddParameter(plan, If(audit.ModuleName, String.Empty), MySqlDbType.VarChar),
+            AddParameter(plan, If(audit.Receipt, String.Empty), MySqlDbType.VarChar), AddParameter(plan, audit.TaskId, MySqlDbType.Int64),
+            AddParameter(plan, If(audit.RouteId.HasValue, CObj(audit.RouteId.Value), DBNull.Value), MySqlDbType.Int64),
+            AddParameter(plan, If(String.IsNullOrEmpty(audit.Owner), CObj(DBNull.Value), audit.Owner), MySqlDbType.VarChar),
+            AddParameter(plan, If(String.IsNullOrEmpty(audit.DocumentType), CObj(DBNull.Value), audit.DocumentType), MySqlDbType.VarChar)}
+        plan.CommandText = "INSERT INTO logdocuarchi (id_tran,desc_op,USER_OPER,DATE_TRANS,RUT_DOCU,GABINETE,CAMPOS,IP_TRANS,HORA_REGISTRO,MODULO_REGISTRO,RADICADO,ID_TAREA_WF,ID_RUTA_WF,USER_PROPIETARIO,TIPOLOGIA_DOCUMENTAL) VALUES (" & String.Join(",", values) & ")"
+        Return plan
+    End Function
+
     ''' <summary>Indica si el limite superior incluye el dia completo de una columna con hora.</summary>
     Private Shared Function IncludesUpperDay(column As GabineteQueryColumn, upper As String) As Boolean
         Return {"datetime", "timestamp"}.Contains(column.DataType) AndAlso upper.Length = 10
