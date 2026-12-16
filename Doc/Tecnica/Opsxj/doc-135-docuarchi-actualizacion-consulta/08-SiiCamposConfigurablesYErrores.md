@@ -44,3 +44,26 @@ Contexto visible: localhost, tarea `220611`, radicado `S002553629`, usuario `YAD
 Resultado: acredita manualmente la presentacion de codigo, campo faltante, mensaje, significado y referencia en el modal, y reproduce el bloqueo tras el rechazo. El codigo corresponde a validacion de campos obligatorios del expediente; la grabacion no demuestra una tabla faltante ni autoriza cambiar su obligatoriedad. La recuperacion permanece pendiente en el bloque 11; no se borra la intencion para resolverla.
 
 10.8 sigue abierta: falta demostrar relacion correcta con opcionales ausentes, almacenamiento/relacion/indices confirmados y ausencia de duplicados mediante controles reales y la E2E existente. Esta evidencia manual se conserva separada de la corrida anterior rechazada por `E2E_RESOURCE_CONSUMED`; no modifica ni invalida su resultado. El video no identifica el SHA de la DLL ejecutada ni aporta respuestas HTTP/consultas SQL para inferirlos. No se modifica codigo productivo ni almacenamiento compartido.
+
+## Cierre acotado de 10.8: E2E LOCAL positiva del 2026-12-16
+
+El usuario confirmo la preparacion de la tarea local `220611`, con `IDENTIFICACION_PERSONA_EXPEDIENTE` opcional, y el borrado de la intencion previa realizado por el mismo. Esta corrida reutiliza la E2E existente, no crea otro login ni modifica el producto. No hubo borrados, UPDATE de configuracion, alteracion de leases ni instalacion de DLL por parte del agente.
+
+| Verificacion | Resultado observado |
+|---|---|
+| Escenario / recurso | `import-sii-execution`, LOCAL, tarea 220611, cuenta autorizada yadira.duque-abo; muestra de un sello. |
+| Resultado global | `success=true`, `failureCode=null`, salida 0; fin UTC `2026-12-16T14:45:47.4898562Z`. |
+| Idempotencia | Dos CreateImportIntent con la misma clave devuelven la misma intencion/version: `idempotentCreate=CONFIRMED`; una ejecucion de almacenamiento. No se acredita repeticion de ExecuteImportIntent ni carrera concurrente. |
+| Documento | El adaptador exige exactamente un documento Disponible con ID positivo y PersistenceKnown=true tanto en Execute como en Get. |
+| Expediente y efectos | Modo `with-expedient`; relacion, cache, indice de gabinete, indice electronico SQL/XML, fase final y reconciliacion confirmadas por las aserciones 07/08/09/10. |
+| Controles reales | Siete SELECT registrados: intencion, item, transiciones, inscripciones, relaciones, cache e indices; todos cambiaron segun el contrato del escenario. Las huellas Workflow no sustituyen por si solas la prueba fisica: la confirmacion SQL/XML procede tambien de la reconciliacion productiva. |
+| Ciclo de recurso | READY -> RESERVED -> CONSUMED, observado por el contrato existente para esta generacion preparada, sin editar su historial. |
+| Integridad | dllUnchanged=true, webConfigUnchanged=true, storageSourceUnchanged=true. |
+
+Aserciones aprobadas: `DOC67-E2E-02`, `DOC67-E2E-06`, `DOC67-E2E-07`, `DOC67-E2E-08`, `DOC67-E2E-09`, `DOC67-E2E-10`. Sin evidencia en esta corrida: `DOC67-E2E-01`, `DOC67-E2E-03`, `DOC67-E2E-04`, `DOC67-E2E-05`; conservan `blocked` en el resultado original. El PASS corresponde al escenario positivo de una muestra, no a toda la matriz DOC67 ni a recuperacion/concurrencia/multiples expedientes. Los siete controles comprueban cambios de huellas; no se publican filas, payloads ni IDs documentales privados.
+
+Cierre de 10.8: el recorrido positivo se combina con la prueba manual anterior que mostro el rechazo de obligatorios y su mensaje completo en navegador. Se conserva esa prueba como manual y el ensayo anterior E2E_RESOURCE_CONSUMED como detenido. Los bloques 11 y 12 siguen pendientes; esta ejecucion no demuestra recuperar una intencion bloqueada, pues el usuario preparo el recurso antes. Las notas anteriores conservan el estado pendiente que existia al registrarlas.
+
+Artefactos locales saneados: `_build/sii-e2e-ready-220611-1797432132336/real-evidence-220611.json` (SHA-256 `9de4e446caca1426963e25b7f5987cf950efd9443de2cd5797dd543dd145d8d2`), `estado-real-220611.json` (SHA-256 `e0c946d9eab14e5bc10b4030d5c8eb1122af7225b329ca630f4381ee91f2a47e`) y `scope.json`. El perfil usa sampleSize=1 y el runner existente; no se conservan contrasenas, cookies ni respuestas HTTP en estos artefactos.
+
+DLL probada instalada: SHA-256 `ba19687b425c6987ca32e61b232d0c84c8eda33773448a81e9f99737ee355cbb`; no se atribuye automaticamente su build al HEAD del repositorio. Archivo protegido `workflow/ClassAlmacenamiento.vb`: SHA-256 `54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb`, igual antes y despues. No hubo despliegue a produccion.
