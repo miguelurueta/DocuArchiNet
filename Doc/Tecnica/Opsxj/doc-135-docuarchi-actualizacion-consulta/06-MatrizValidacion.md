@@ -27,9 +27,9 @@ U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion tran
 
 | ID | Recorrido | Decisiones | Aserciones de aceptacion | Estado |
 | --- | --- | --- | --- | --- |
-| E01 | Navegacion normal y permisos de gabinetes | D-01, D-10 | Abrir desde menu; A permitido/B denegado, sesion expirada; eludir UI no amplía acceso. | BLOQUEADO B-01 |
-| E02 | General con resultados y vacio | D-02, D-03, D-11 | Contiene/Exacto/Prefijo visibles, apostrofes/acento/%/_, vacio y error se distinguen; no DBT fuera de filtro. | BLOQUEADO B-01 |
-| E03 | Avanzada y restaurar | D-03 | Texto, entero, fechas, solo-desde/solo-hasta/ambos, invalido y restablecer controles. | BLOQUEADO B-01 |
+| E01 | Navegacion normal y permisos de gabinetes | D-01, D-10 | Abrir desde menu; A permitido/B denegado, sesion expirada; eludir UI no amplía acceso. | PARCIAL: menu y MERCANTIL permitido; negativos pendientes |
+| E02 | General con resultados y vacio | D-02, D-03, D-11 | Contiene/Exacto/Prefijo visibles, apostrofes/acento/%/_, vacio y error se distinguen; no DBT fuera de filtro. | PARCIAL: Contiene 510323, 6 filas; resto pendiente |
+| E03 | Avanzada y restaurar | D-03 | Texto, entero, fechas, solo-desde/solo-hasta/ambos, invalido y restablecer controles. | PARCIAL: abrir/restaurar/cerrar; filtros pendientes |
 | E04 | Autocomplete 1/3/10 reaperturas | D-06 | Escritura rapida, borrar, seleccionar, cerrar; una suscripcion, limites y ausencia de respuesta antigua. | BLOQUEADO B-01 |
 | E05 | Carrera A→B y cerrar/reabrir | D-05 | Retrasar respuesta real del endpoint en laboratorio; A no pinta en B ni modal nuevo. | BLOQUEADO B-01 |
 | E06 | Orden invertido y error tardio | D-05, D-11 | Ultima consulta gana; finally viejo no oculta spinner nuevo ni muestra error antiguo. | BLOQUEADO B-01 |
@@ -40,7 +40,7 @@ U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion tran
 | E11 | Indexacion individual/lote en fixtures | D-07 | Confirmar/cancelar/doble clic, denegado/fallo parcial; valores y auditoria esperados por ID. | BLOQUEADO B-01 |
 | E12 | Eliminacion individual/lote en fixtures | D-07 | Confirmar/cancelar/doble clic/ID ajeno/fallo parcial; cero efectos extra y controles SELECT. | BLOQUEADO B-01 |
 | E13 | Exportacion de pagina y filtrados | D-09 | Descargar y leer XLSX; alcance, columnas, tipos, filas, partes y error/permiso. | BLOQUEADO B-01 |
-| E14 | HTML y ciclo de vida | D-10 | Enter, postback parcial, resize, foco, modales y fallo externo; consola/red y spinner. | BLOQUEADO B-01 |
+| E14 | HTML y ciclo de vida | D-10 | Enter, postback parcial, resize, foco, modales y fallo externo; consola/red y spinner. | PARCIAL: arranque/layout IIS LOCAL; postback y QA pendientes |
 | E15 | Red, timeout y sesion | D-11 | Fallos controlados del backend/red, cancelacion y reintento permitido, sin mensajes sensibles ni solicitudes mutantes. | BLOQUEADO B-01 |
 | E16 | Regresion de consumidores afectados | D-10, D-13 | Workflow/Radicacion/Produccion/Migracion/Publico y cada pagina afectada por helper modificado. | BLOQUEADO B-01 |
 
@@ -157,3 +157,9 @@ Un cuarto caso nuevo prueba bootstrapTable ausente: mensaje publico de recarga, 
 Resultado: **44 PASS**, cero fallos/skips; **328 comprobaciones backend** y **46 del lector XLSX**, sin nuevas comprobaciones compiladas en esta continuacion. Hay 38 pruebas UI (seis Chromium), cuatro contratos globales y dos pruebas de compilacion/paquete. La prueba nativa incorpora los hashes de jQuery UI 1.12.1 JS/CSS y general_code_java como entradas; el paquete sigue en 202 archivos y se verifica al SHA final. La evidencia privada de la suite queda en .tmp/doc135-implementation/ninth-suite.txt.
 
 No se ejecutan E2E autenticadas ni SQL de negocio/carga; no se modifica almacenamiento, Web.config, DLL instalada ni secciones SII. Continuan pendientes B-01/B-02/B-03, 6.3, la aceptacion completa de 6.4 y regresion de consumidores 6.5/7.4/7.5.
+
+## Corte IIS LOCAL de lectura, 2026-12-16
+
+La autorizacion expresa yadira.duque-abo/MERCANTIL habilita exclusivamente navegacion y consulta en IIS LOCAL. La corrida asistida doc135-mercantil-real-20261216213538277 pasa 14 comprobaciones: menu normal, arranque sin duplicados, consulta real Contiene 510323 (6 filas/36 columnas), Enter con una solicitud y cero postback, avanzada restaurar/cerrar y layout en tres tamanos. Sin errores JS ni solicitudes bloqueadas. El detalle, huellas y limites estan en 05-PruebasEvidencia.
+
+E01/E02/E03/E14 cambian de bloqueo total a evidencia parcial; no se declaran PASS completos. El resto de E01..E16, SELECT de control, escenarios negativos, postback real y regresion permanecen pendientes. 6.4 y 7.3 siguen abiertas; avance inicial 20/38. Se usan fuentes del checkout con la DLL preexistente conservada, no una instalacion del candidato completo. La autorizacion local de lectura no habilita mutaciones, exportaciones, despliegue o carga.

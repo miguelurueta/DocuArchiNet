@@ -63,3 +63,9 @@ Los tres casos Chromium nuevos usan el orden de las referencias relevantes extra
 Los conteos explicitos ASMXClient/BootstrapTable/table_boot_config siguen en 3/13/14 paginas. Ninguno de esos helpers cambia; tampoco general_code_java ni las bibliotecas UI. Se retiran referencias solo de esta pagina; E16 y la aceptacion de 6.5 siguen pendientes. No se declara verificado el arranque completo ni el HTML generado por IIS. El caso de dependencia ausente usa JSDOM/QueryState/QueryTable reales con el plugin no disponible.
 
 Cache actual: consulta-gabinete-table.js=20261216-doc135-6; WebFormDaPrincipal.js y JSIndiceGabinete.js=20261216-doc135-4; detail=20261216-doc135-3; state/client/opciones mantienen 20261215-doc135-2. Versiones compartidas conserva doc135-1. El paquete exige estas referencias.
+
+## Contraste IIS LOCAL autenticado — decima continuacion, 2026-12-16
+
+La navegacion asistida de yadira.duque-abo por WORKFLOW REGISTRO -> grupo Workflow -> Consulta de documentos abre WebFormDaPrincipal.aspx real en el contenedor normal. MERCANTIL esta disponible; la consulta Contiene 510323 retorna 6 filas/36 columnas. El HTML generado carga una sola referencia a general_code_java.js, jQuery UI 1.12.1 sin referencias antiguas, bootstrapTable y Microsoft Ajax disponibles. Enter envia una sola consulta y cero postbacks; apertura/restaurar/cierre de avanzada y dimensiones en 1024x768, 800x600 y 1280x900 pasan sin errores JS.
+
+Se confirma arranque/layout del alcance LOCAL observado, manteniendo pendientes el postback HTTP real, foco y QA integral, fallos reales de dependencias y regresion transversal. 6.4 sigue abierta. No se modifica producto en esta continuacion; DLL, almacenamiento y Web.config intactos. La ejecucion necesitó asistencia para desplegar el grupo contraido del menu; no se considera incorporada al runner repetible 7.3. Evidencia y hashes en 05-PruebasEvidencia.
