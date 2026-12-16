@@ -152,15 +152,20 @@ Public Class WebServiceImportarServicioWebModern
     <WebMethod(EnableSession:=True)>
     <System.Web.Script.Services.ScriptMethod(ResponseFormat:=System.Web.Script.Services.ResponseFormat.Json)>
     Public Function ExecuteImportIntent(ByVal request As ExecuteImportIntentRequestDto) As ExecuteImportIntentResponseDto
-        If Not ValidRequest(request) Then Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("INVALID_REQUEST")}
+        If Not ValidRequest(request) Then Return ExecutionFailure(request, "INVALID_REQUEST")
         Try
             Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
+            If Not TryBuildImportContext(request, context, session) Then Return ExecutionFailure(request, "FORBIDDEN")
             Dim composition = Compose(session, request.ProviderId, context)
             Dim execution = composition.Orchestrator.Execute(context, request)
             Return composition.Reconciliation.ProjectExecutionResult(context, execution)
         Catch ex As Exception
-            Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("IMPORT_UNAVAILABLE", SafeExecutionDiagnostic(ex.Message))}
+            Dim reference = If(request Is Nothing, Nothing, request.CorrelationId)
+            Dim failure = ImportExecutionErrorCatalog.Crear(ImportExecutionErrorCatalog.CodigoExcepcion(ex.Message), "No fue posible completar la ejecucion de importacion.", reference)
+            System.Diagnostics.Trace.TraceError("Importacion {0}: {1} {2} {3}", failure.ReferenciaTrazabilidad, failure.Codigo, ex.GetType().FullName, ex.StackTrace)
+            Return New ExecuteImportIntentResponseDto With {.IntentId = If(request Is Nothing, Nothing, request.IntentId),
+                .VersionToken = If(request Is Nothing, Nothing, request.VersionToken),
+                .OperationId = If(request Is Nothing, Nothing, request.OperationId), .CorrelationId = reference, .Error = failure}
         End Try
     End Function
 
@@ -436,6 +441,13 @@ Public Class WebServiceImportarServicioWebModern
         If Integer.TryParse(ConfigurationManager.AppSettings("ImportarServicioWebPreviewTtlMinutes"), minutes) AndAlso
            minutes > 0 AndAlso minutes <= 30 Then Return TimeSpan.FromMinutes(minutes)
         Return TimeSpan.FromMinutes(5)
+    End Function
+
+    Private Shared Function ExecutionFailure(ByVal request As ExecuteImportIntentRequestDto, ByVal code As String) As ExecuteImportIntentResponseDto
+        Return New ExecuteImportIntentResponseDto With {.IntentId = If(request Is Nothing, Nothing, request.IntentId),
+            .VersionToken = If(request Is Nothing, Nothing, request.VersionToken),
+            .OperationId = If(request Is Nothing, Nothing, request.OperationId), .CorrelationId = If(request Is Nothing, Nothing, request.CorrelationId),
+            .Error = ImportExecutionErrorCatalog.Crear(code, "No fue posible iniciar la ejecucion de importacion.", If(request Is Nothing, Nothing, request.CorrelationId))}
     End Function
 
     Private Shared Function ErrorDto(ByVal code As String, Optional ByVal diagnostic As String = Nothing) As ErrorImportacionServicioDto

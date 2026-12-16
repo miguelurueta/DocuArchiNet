@@ -9,9 +9,9 @@ const mutationBridge = fs.readFileSync("Infrastructure/Workflow/ImportarServicio
 const composition = fs.readFileSync("webservice/WebServiceImportarServicioWebModern.asmx.vb", "utf8");
 
 test("precheck usa todos los campos únicos con valores parametrizados", () => {
-  assert.match(lookup, /For index As Integer = 0 To configuracion\.CamposIdentidad\.Count - 1/);
-  assert.match(lookup, /SafeIdentifier\.IsMatch/);
-  assert.match(lookup, /`=@identity/);
+  assert.match(lookup, /For index As Integer = 0 To fields\.Count - 1/);
+  assert.match(lookup, /ImportExpedientFieldPolicy\.Criterios\(configuracion\)/);
+  assert.match(lookup, /Append\(ChrW\(96\)\)\.Append\("=@identity"\)/);
   assert.match(lookup, /New MySqlParameter/);
   assert.match(lookup, /LIMIT 2/);
   assert.doesNotMatch(lookup, /field\.Valor[^\n]*Append/);

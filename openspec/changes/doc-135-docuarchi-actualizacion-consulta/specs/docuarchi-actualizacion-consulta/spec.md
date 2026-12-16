@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14 -->
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16 -->
 ## Purpose
 
 Definir la consulta y navegacion autorizada de Gabinetes a gran volumen, la pertenencia de resultados y acciones al contexto vigente y la aceptacion funcional y de rendimiento verificable sin romper consumidores existentes.
@@ -232,3 +232,52 @@ El sistema SHALL cumplir D-14: Registrar nuevos archivos en el vbproj, compilar/
 #### Scenario: Cierre
 - **WHEN** se solicita finalizar DOC-135
 - **THEN** documentacion, trazabilidad, compilacion, regresion, integracion, E2E y carga corresponden a la version candidata sin bloqueos omitidos
+
+
+### Requirement: RQ-15 — Criterios genericos de relacion de expediente
+
+El sistema SHALL cumplir D-15 y respetar estado_unico y estado_obligatorio para todos los campos configurados del autorregistro, sin validaciones fijas exclusivas de NIT o razon social.
+
+#### Scenario: Campo no unico opcional
+- **WHEN** un campo tiene estado_unico=0 y estado_obligatorio=0 y el proveedor no entrega valor
+- **THEN** su ausencia no bloquea la relacion, no se agrega al criterio de identidad y no se inventa un identificador 0
+
+#### Scenario: Campo no unico obligatorio
+- **WHEN** un campo tiene estado_unico=0 y estado_obligatorio=1 y no se puede materializar
+- **THEN** se rechaza antes de escribir o vincular con un error funcional que identifica el campo, aunque no sea NIT
+
+#### Scenario: Campo unico opcional
+- **WHEN** un campo tiene estado_unico=1 y estado_obligatorio=0
+- **THEN** se usa su valor informado como criterio y se omite si esta vacio, siempre conservando al menos un criterio efectivo y el gabinete autorizado
+
+#### Scenario: Campo unico obligatorio
+- **WHEN** un campo tiene estado_unico=1 y estado_obligatorio=1
+- **THEN** su ausencia bloquea sin mutaciones y su valor informado participa en la identidad compuesta de localizacion y verificacion
+
+#### Scenario: Configuracion invalida o identidad ambigua
+- **WHEN** no queda identidad efectiva, existen campos duplicados/invalidos o aparecen dos expedientes coincidentes
+- **THEN** se rechaza sin consulta universal, eleccion arbitraria ni creacion duplicada
+
+#### Scenario: Varias inscripciones y cambio de criterios
+- **WHEN** se resuelven sujetos distintos o cambia la configuracion entre preparacion y ejecucion
+- **THEN** cada inscripcion conserva sus propios valores y una huella de configuracion obsoleta no autoriza aplicar criterios anteriores
+
+### Requirement: RQ-16 — Error completo y explicativo en la importacion
+
+El sistema SHALL cumplir D-16 y entregar/presentar el codigo, mensaje publico completo, significado, referencia y posibilidad de reintento de los errores de importacion, conservando el contexto conocido.
+
+#### Scenario: Dato obligatorio ausente
+- **WHEN** ExecuteImportIntent falla al materializar un campo exigido por la configuracion
+- **THEN** la respuesta y el modal explican el criterio incumplido y muestran el mensaje publico completo y referencia sin requerir inspeccion de Network
+
+#### Scenario: Error anterior a la primera transicion
+- **WHEN** la intencion ya existe pero falla la resolucion del expediente antes de Validada
+- **THEN** se conservan sus identificadores/version y los datos completos del error, sin declarar importacion exitosa ni ejecutar un reintento automatico
+
+#### Scenario: Compatibilidad y representacion segura
+- **WHEN** falta Significado en un servidor anterior o el mensaje contiene texto con apariencia HTML
+- **THEN** se mantiene un aviso publico comprensible y el texto no ejecuta contenido, no se trunca silenciosamente y no revela detalles internos
+
+#### Scenario: Validacion real posterior a la correccion
+- **WHEN** se ejecuta una nueva E2E autorizada con campos opcionales vacios y con un obligatorio incumplido
+- **THEN** se demuestra respectivamente relacion/almacenamiento sin duplicados y rechazo explicativo visible, conservando separada la reproduccion fallida previa de 220611

@@ -458,6 +458,7 @@ End Class
 
 Public NotInheritable Class ConfiguracionExpedienteImportacion
     Public Sub New()
+        CamposConfigurados = New List(Of CampoIdentidadExpedienteImportacion)()
         CamposIdentidad = New List(Of CampoIdentidadExpedienteImportacion)()
         TipologiasSecundarias = New List(Of Integer)()
     End Sub
@@ -468,6 +469,7 @@ Public NotInheritable Class ConfiguracionExpedienteImportacion
     Public Property ExpedienteObligatorio As Boolean
     Public Property Modo As ModoExpedienteImportacion
     Public Property MultiplesExpedientes As Boolean
+    Public Property CamposConfigurados As IList(Of CampoIdentidadExpedienteImportacion)
     Public Property CamposIdentidad As IList(Of CampoIdentidadExpedienteImportacion)
     Public Property TipologiasSecundarias As IList(Of Integer)
 End Class
@@ -484,6 +486,10 @@ Public NotInheritable Class SujetoExpedienteSii
 End Class
 
 Public NotInheritable Class CampoIdentidadExpedienteImportacion
+    Public Sub New()
+        Unico = True
+    End Sub
+    Public Property Unico As Boolean
     Public Property NombreCampo As String
     Public Property Valor As String
     Public Property Obligatorio As Boolean
@@ -515,6 +521,8 @@ Public NotInheritable Class PlanExpedienteImportacion
     Public Property Destinos As IList(Of DestinoLogicoExpedienteImportacion)
     Public Property Estado As EstadoEfectoExpedienteImportacion
     Public Property Codigo As String
+    Public Property MensajeVisible As String
+    Public Property Reintentable As Boolean
     Public Property Modo As ModoExpedienteImportacion
 End Class
 

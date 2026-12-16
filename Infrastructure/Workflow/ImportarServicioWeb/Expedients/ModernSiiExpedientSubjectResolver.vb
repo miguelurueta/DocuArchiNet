@@ -10,15 +10,29 @@ Public NotInheritable Class ModernSiiExpedientSubjectResolver
     Private ReadOnly _normalizer As IImportExpedientIdentityNormalizer
     Private ReadOnly _legacyFallback As ISiiExpedientSubjectResolver
     Private ReadOnly _fallbackEnabled As Boolean
+    Private ReadOnly _materialize As Func(Of InscripcionImportacion, ConfiguracionExpedienteImportacion, ResultadoEfectoExpedienteImportacion)
 
     Public Sub New(ByVal provider As SiiImportProvider,
                    ByVal normalizer As IImportExpedientIdentityNormalizer,
                    ByVal legacyFallback As ISiiExpedientSubjectResolver,
                    ByVal fallbackEnabled As Boolean)
+        Me.New(provider, normalizer, legacyFallback, fallbackEnabled, Nothing)
+    End Sub
+
+    Public Sub New(ByVal provider As SiiImportProvider,
+                   ByVal normalizer As IImportExpedientIdentityNormalizer,
+                   ByVal legacyFallback As ISiiExpedientSubjectResolver,
+                   ByVal fallbackEnabled As Boolean,
+                   ByVal materialize As Func(Of InscripcionImportacion, ConfiguracionExpedienteImportacion, ResultadoEfectoExpedienteImportacion))
         If provider Is Nothing Then Throw New ArgumentNullException("provider")
         If normalizer Is Nothing Then Throw New ArgumentNullException("normalizer")
         _provider = provider : _normalizer = normalizer
         _legacyFallback = legacyFallback : _fallbackEnabled = fallbackEnabled
+        If materialize Is Nothing Then
+            _materialize = AddressOf LegacySiiExpedientSubjectResolver.MaterializeIdentityFields
+        Else
+            _materialize = materialize
+        End If
     End Sub
 
     Public Function Resolver(ByVal contexto As ContextoImportacionServicio,
@@ -43,10 +57,7 @@ Public NotInheritable Class ModernSiiExpedientSubjectResolver
             If normalized Is Nothing OrElse Not normalized.Valida Then Return Failure(If(normalized Is Nothing, "EXPEDIENT_IDENTITY_INVALID", normalized.Codigo), False)
             inscripcion.MatriculaNormalizada = normalized.ValorPersistencia
             If configuracion.Modo = ModoExpedienteImportacion.SinExpediente Then Return Confirmed()
-            If String.IsNullOrWhiteSpace(inscripcion.IdentificacionSujeto) OrElse String.IsNullOrWhiteSpace(inscripcion.RazonSocial) Then
-                Return FallbackOrFailure(contexto, inscripcion, configuracion, "SII_SUBJECT_INCOMPLETE", False)
-            End If
-            Dim identityResult = LegacySiiExpedientSubjectResolver.MaterializeIdentityFields(inscripcion, configuracion)
+            Dim identityResult = _materialize(inscripcion, configuracion)
             If identityResult IsNot Nothing Then Return identityResult
             Return Confirmed()
         Catch ex As ExternalImportHttpException

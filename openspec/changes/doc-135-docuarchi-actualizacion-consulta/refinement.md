@@ -64,3 +64,14 @@ El autocomplete decide DA/RA a partir de parametros y usa nombre de tabla del cl
 ## Resultado del refinamiento
 
 Plan tecnico definido con D-01..D-14 y RQ-01..RQ-14, desarrollo en design/spec, tareas atomicas y matriz en Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/06-MatrizValidacion.md. Las tareas de producto y aceptacion siguen abiertas. Ejecutar opsxj:refine con --sync para comprobar trazabilidad; ese comando no aprueba pruebas por haberlas documentado.
+
+## Ampliacion solicitada el 2026-12-16: SII
+
+El usuario solicita implementar los seguimientos SII-REL-01/SII-ERR-01 de la seccion 10. D-15/RQ-15 formalizan los criterios genericos de unicidad/obligatoriedad, y D-16/RQ-16 el error publico completo y su significado. Su definicion verificable esta en las nuevas secciones de design/spec. Esta autorizacion no cambia las decisiones ni la evidencia previa de Gabinetes.
+
+| Decision | Requisito | Seguimiento | Tareas |
+| --- | --- | --- | --- |
+| D-15 | RQ-15 | SII-REL-01 | 10.1, 10.2, 10.3, 10.4, 10.7, 10.8 |
+| D-16 | RQ-16 | SII-ERR-01 | 10.1, 10.5, 10.6, 10.7, 10.8 |
+
+La reproduccion real de 220611 confirma un fallo previo; no acredita esta correccion. Nuevas pruebas y cualquier instalacion local conservan su alcance y evidencia propios.

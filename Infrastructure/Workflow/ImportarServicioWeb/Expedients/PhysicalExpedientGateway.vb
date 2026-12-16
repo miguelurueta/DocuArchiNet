@@ -24,11 +24,18 @@ Public Interface IPhysicalExpedientIdentityLookup
                              ByVal valorIdentidad As String) As IList(Of Long)
 End Interface
 
+' Frontera aditiva: conserva el contrato historico para otros consumidores.
+Public Interface IConfiguredPhysicalExpedientGateway
+    Function LocalizarConfigurado(ByVal contexto As ContextoImportacionServicio,
+                                 ByVal configuracion As ConfiguracionExpedienteImportacion) As IList(Of ExpedienteFisicoImportacion)
+End Interface
+
 Public NotInheritable Class ExpedienteFisicoImportacion
     Public Sub New()
         Campos = New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
     End Sub
 
+    Public Property IdentidadConfiguradaVerificada As Boolean
     Public Property IdExpediente As Long
     Public Property NombreGabinete As String
     Public Property ValorIdentidad As String

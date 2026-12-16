@@ -27,11 +27,13 @@ test("consulta parametrizada materializa banderas y gabinete", () => {
   assert.match(repository, /EXPEDIENT_CONFIGURATION_SECONDARY_TYPES_QUERY_FAILED/);
 });
 
-test("campos de identidad incluyen exclusivamente estado_unico", () => {
-  assert.match(repository, /ra_auto_registro_expediente_id_auto_registro=@autoRegistrationId AND estado_unico=1/);
+test("metadatos completos conservan unicidad y obligatoriedad configuradas", () => {
+  assert.match(repository, /SELECT campo_expediente,estado_obligatorio,estado_unico/);
+  assert.doesNotMatch(repository, /AND estado_unico=1/);
   assert.match(repository, /P\("@autoRegistrationId", header\.AutoRegistrationId\)/);
-  assert.match(repository, /SafeIdentifier\(field\.NombreCampo\)/);
-  assert.match(repository, /fields\.Count = 0 Then Return Nothing/);
+  assert.match(repository, /ImportExpedientFieldPolicy\.ValidarMetadatos\(fields\)/);
+  assert.match(repository, /CamposIdentidad = ImportExpedientFieldPolicy\.Unicos\(fields\)/);
+  assert.match(repository, /CamposConfigurados = fields/);
   assert.match(models, /Class CampoIdentidadExpedienteImportacion[\s\S]*NombreCampo[\s\S]*Obligatorio/);
 });
 

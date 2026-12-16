@@ -26,6 +26,24 @@
         return value;
     }
 
+    function errorFromResponse(response, fallback) {
+        var detail = response && response.Error || {}, error = new Error(detail.Codigo || fallback || "IMPORT_EXECUTION_RESPONSE_INVALID");
+        ["Codigo", "MensajeVisible", "Significado", "ReferenciaTrazabilidad", "EsReintentable"].forEach(function (key) { error[key] = detail[key]; });
+        ["IntentId", "VersionToken", "OperationId", "CorrelationId", "Status"].forEach(function (key) { error[key] = response && response[key]; });
+        return error;
+    }
+
+    function describeError(error) {
+        error = error || {};
+        var code = error.Codigo || (/^[A-Z][A-Z0-9_]{2,80}$/.test(error.message || "") ? error.message : "IMPORT_UNAVAILABLE");
+        var parts = [code, error.MensajeVisible || "No fue posible confirmar el resultado de la importación."];
+        if (error.Significado) { parts.push(error.Significado); }
+        var reference = error.ReferenciaTrazabilidad || error.CorrelationId || error.OperationId;
+        if (reference) { parts.push("Referencia: " + reference); }
+        if (error.IntentId) { parts.push("Intención: " + error.IntentId); }
+        return parts.join(". ");
+    }
+
     function defaultTransport(url, options) {
         if (!root || typeof root.fetch !== "function") {
             return Promise.reject(new Error("IMPORT_TRANSPORT_UNAVAILABLE"));
@@ -64,7 +82,7 @@
         return client;
     }
 
-    var api = { create: create, unwrapAsmx: unwrapAsmx, operations: operations.slice(0) };
+    var api = { create: create, unwrapAsmx: unwrapAsmx, errorFromResponse: errorFromResponse, describeError: describeError, operations: operations.slice(0) };
     root.ImportarServicioWebApi = api;
     if (typeof module !== "undefined" && module.exports) { module.exports = api; }
 }(typeof window !== "undefined" ? window : globalThis));

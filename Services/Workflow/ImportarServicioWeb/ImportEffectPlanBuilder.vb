@@ -11,6 +11,7 @@ Public NotInheritable Class ImportEffectConfiguration
     Public Property ExpedientMode As ModoExpedienteImportacion
     Public Property AutomaticCreationEnabled As Boolean
     Public Property MultipleExpedients As Boolean
+    Public Property FieldCriteria As String
     Public Property IdentityFields As IList(Of String)
     Public Property SecondaryDocumentTypeIds As IList(Of Integer)
 
@@ -18,7 +19,7 @@ Public NotInheritable Class ImportEffectConfiguration
         Dim fields As New List(Of String)(IdentityFields) : fields.Sort(StringComparer.OrdinalIgnoreCase)
         Dim types As New List(Of Integer)(SecondaryDocumentTypeIds) : types.Sort()
         Return ExpedientMode.ToString() & "|" & ExpedientRequired.ToString() & "|" & AutomaticCreationEnabled.ToString() & "|" &
-            MultipleExpedients.ToString() & "|" & String.Join(",", fields.ToArray()) & "|" &
+            MultipleExpedients.ToString() & "|" & If(FieldCriteria, String.Empty) & "|" & String.Join(",", fields.ToArray()) & "|" &
             String.Join(",", types.ConvertAll(Function(value) value.ToString(CultureInfo.InvariantCulture)).ToArray())
     End Function
 End Class

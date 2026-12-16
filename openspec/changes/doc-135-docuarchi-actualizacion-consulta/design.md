@@ -1,4 +1,4 @@
-<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14 -->
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16 -->
 ## Context
 
 DOC-135 parte del diagnostico versionado en Doc/Diagnostico/DocuArchi/Prompt/ y del contexto Jira preservado en specs/docuarchi-actualizacion-consulta/jira-context.md. Base revisada 91b6523f9922b2d1394f13f1c96e1d896fbd19b1. No hay diferencias de producto en el recorrido estudiado desde 117d55e3. El proyecto declara .NET Framework 4.6.1 y MySql.Data 9.4; la compatibilidad efectiva del binario y MySQL objetivo se verificara en build/integracion, sin cambiar paquetes por suposicion. La base local pequena no representa la carga de produccion.
@@ -195,3 +195,33 @@ No hay decisiones funcionales delegadas a supuestos ocultos. B-01 requiere ambie
 Reutilizar exclusivamente el arnes existente de tools/e2e: autenticacion, Playwright, configuracion, preflights, controles y evidencia. Los archivos DOC-135 del inventario son extensiones de capacidad, sin login, proyecto, .env ni arnes paralelos. Leer AGENTS.md y tools/e2e/AGENT-RUNBOOK.md antes de autenticar. La evidencia real y autorizada forma parte del mismo cambio.
 
 OPSXJ admite los tipos de evidencia unit/build/e2e/manual_qa/documentation. Se conservan esos cinco tipos soportados: unit referencia tambien los resultados de integracion y regresion; e2e contiene E01..E16; manual_qa incluye QA y carga/rendimiento de la matriz, con enlaces y presupuesto aprobado. No registrar los tipos no soportados integration/regression/performance ni ampliar tooling para aparentar su validacion. La aprobacion de una categoria requiere acreditar todos sus niveles exigidos; el manifiesto y los documentos no convierten un resultado parcial en aceptacion completa.
+
+
+## Ampliacion SII solicitada el 2026-12-16
+
+La seccion 10 de tasks.md agrega, por instruccion del usuario, los criterios configurables de relacion de expediente y los errores visibles de importacion SII. Se conserva el alcance y el trabajo previo de Gabinetes; esta ampliacion no declara aceptados los requisitos anteriores ni autoriza desplegar silenciosamente todos sus cambios pendientes.
+
+### D-15: Criterios genericos configurados del expediente
+
+La autoridad funcional es cada fila de ra_auto_campo_unico_expediente del autorregistro resuelto por el tramite en servidor. Cargar todos sus campos y ambos indicadores; el subconjunto estado_unico=1 define una identidad compuesta por conjuncion, no una restriccion SQL UNIQUE individual por columna. El gabinete autorizado delimita siempre la consulta. No imponer una precondicion fija de NIT, identificacion o razon social por encima de estos indicadores. Las claves necesarias para consultar el proveedor SII conservan su contrato tecnico.
+
+| estado_unico | estado_obligatorio | Conducta |
+| --- | --- | --- |
+| 0 | 0 | Admitir ausencia; no participa en localizacion ni comparacion de identidad. |
+| 0 | 1 | Exigir valor antes de escribir o vincular; no participa en los predicados de identidad. |
+| 1 | 0 | Si tiene valor, participa en el criterio; si esta vacio, se omite de la identidad efectiva. |
+| 1 | 1 | Exigir valor y usarlo en la identidad efectiva. |
+
+Sin campos unicos configurados, sin ningun criterio efectivo, con indicadores invalidos o con campos duplicados/inseguros, rechazar antes de consultar una identidad sin filtro o crear un expediente. Dos coincidencias son conflicto, no autorizacion para elegir la primera. La ausencia opcional no se sustituye por identificadores ficticios como 0. La lectura del expediente debe verificar las columnas configuradas, no limitarse a un DTO historico con nombres fijos.
+
+Usar una copia de configuracion/valores por inscripcion para impedir que el ultimo sujeto sobrescriba los criterios de otra inscripcion. Buscar, verificar cache, crear y comprobar el resultado usan el mismo criterio efectivo. El bloqueo de creacion se acota a base/gabinete para cubrir solicitudes con conjuntos parciales distintos y equivalencias de collation sin permitir creaciones duplicadas; las consultas normales no adquieren ese bloqueo. Los valores opcionales no borran datos ya existentes. La huella del preflight incluye nombres, unicidad y obligatoriedad de todos los campos y el autorregistro/gabinete, de manera que un cambio de criterios invalide una preparacion anterior.
+
+La proyeccion de datos SII y gestion conserva las correspondencias existentes de campos. Esto no habilita nombres arbitrarios del cliente, nuevas fuentes de datos ni cambios globales en funciones legacy compartidas. Un campo obligatorio que no pueda materializarse produce un error funcional que identifica su nombre, sin inventar un valor.
+
+### D-16: Error publico completo, significado y contexto
+
+Conservar el Codigo de error, el MensajeVisible publico completo, EsReintentable y ReferenciaTrazabilidad. Agregar Significado como cadena opcional y aditiva en ErrorImportacionServicioDto; los consumidores anteriores pueden ignorarla. Conservar IntentId, VersionToken, OperationId y CorrelationId cuando ya se conocen, incluso si la ejecucion falla antes de la primera transicion. La ausencia de una intencion todavia inexistente no se suple con un ID inventado.
+
+Los mensajes se construyen a partir de codigos y metadatos de configuracion confiables: explicar que criterio falla y que puede revisar el usuario. No devolver excepciones crudas, SQL, stack traces, credenciales, tokens ni cuerpos completos del proveedor. El error de datos obligatorios no es reintentable automaticamente. Un error desconocido mantiene un mensaje publico seguro y una referencia.
+
+El modal muestra codigo, mensaje completo, significado y referencia, como texto seguro y sin exigir F12. La transformacion ASMX/cliente/progreso conserva estos datos; no los reemplaza por el codigo solamente ni por el mensaje generico de fallo. Mantener compatibilidad con servidores anteriores que aun no entregan Significado, accesibilidad del aviso e invalidacion por contexto/generacion. Mostrar un error no ejecuta reintentos ni elimina antecedentes.

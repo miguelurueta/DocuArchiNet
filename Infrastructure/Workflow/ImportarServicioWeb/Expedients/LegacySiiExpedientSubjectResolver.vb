@@ -24,7 +24,6 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
         inscripcion.NombrePropietario = If(legacy.NombrePropietario, String.Empty).Trim()
         inscripcion.IdentificacionPropietario = If(legacy.Identificacionpro, String.Empty).Trim()
         inscripcion.MatriculaPropietario = If(legacy.MatriculaPropietario, String.Empty).Trim()
-        If String.IsNullOrWhiteSpace(inscripcion.IdentificacionSujeto) OrElse String.IsNullOrWhiteSpace(inscripcion.RazonSocial) Then Return Result(EstadoEfectoExpedienteImportacion.Fallido, "SII_SUBJECT_INCOMPLETE")
         Dim normalized = _normalizer.Normalizar(contexto, configuracion.NombreGabinete, inscripcion.Matricula, inscripcion.Proponente)
         If Not normalized.Valida Then Return Result(EstadoEfectoExpedienteImportacion.Fallido, normalized.Codigo)
         inscripcion.MatriculaNormalizada = normalized.ValorPersistencia
@@ -35,7 +34,8 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
 
     Friend Shared Function MaterializeIdentityFields(ByVal inscripcion As InscripcionImportacion,
                                                      ByVal configuracion As ConfiguracionExpedienteImportacion) As ResultadoEfectoExpedienteImportacion
-        If configuracion.IdAutoRegistro <= 0 OrElse configuracion.CamposIdentidad Is Nothing OrElse configuracion.CamposIdentidad.Count = 0 Then
+        Dim fields = ImportExpedientFieldPolicy.Campos(configuracion)
+        If configuracion.IdAutoRegistro <= 0 OrElse Not ImportExpedientFieldPolicy.ValidarMetadatos(fields) Then
             Return Result(EstadoEfectoExpedienteImportacion.Fallido, "EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
         End If
 
@@ -48,11 +48,11 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
                 Return Result(EstadoEfectoExpedienteImportacion.Fallido, "EXPEDIENT_IDENTITY_FUNCTION_UNAVAILABLE")
             End If
 
-            Dim legacyFields(configuracion.CamposIdentidad.Count - 1) As stru_campos_expediente
-            For index As Integer = 0 To configuracion.CamposIdentidad.Count - 1
-                legacyFields(index).campo_expediente = configuracion.CamposIdentidad(index).NombreCampo
-                legacyFields(index).estado_obligatorio = If(configuracion.CamposIdentidad(index).Obligatorio, 1, 0)
-                legacyFields(index).estado_unico = 1
+            Dim legacyFields(fields.Count - 1) As stru_campos_expediente
+            For index As Integer = 0 To fields.Count - 1
+                legacyFields(index).campo_expediente = fields(index).NombreCampo
+                legacyFields(index).estado_obligatorio = If(fields(index).Obligatorio, 1, 0)
+                legacyFields(index).estado_unico = If(fields(index).Unico, 1, 0)
                 legacyFields(index).valor_campo_expediente = String.Empty
             Next
 
@@ -61,8 +61,8 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
                 .REGISTRO_SII = inscripcion.Registro,
                 .MATRICULA_SII = inscripcion.MatriculaNormalizada,
                 .PROPONENTE_SII = If(String.Equals(configuracion.NombreGabinete, "RUP", StringComparison.OrdinalIgnoreCase), inscripcion.MatriculaNormalizada, inscripcion.Proponente),
-                .NIT_SII = inscripcion.IdentificacionSujeto,
-                .RSOCIAL_SII = inscripcion.RazonSocial,
+                .NIT_SII = If(inscripcion.IdentificacionSujeto, String.Empty),
+                .RSOCIAL_SII = If(inscripcion.RazonSocial, String.Empty),
                 .RADICADO_SII = inscripcion.RadicadoSii
             }
             response = legacyAutoRegistration.SolicitaDatosFuncionAutoRegistro(dataFunction, authoritative, configuracion.IdAutoRegistro, legacyFields)
@@ -70,18 +70,36 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
                 Return Result(EstadoEfectoExpedienteImportacion.Fallido, "EXPEDIENT_IDENTITY_MATERIALIZATION_FAILED")
             End If
 
+            If String.Equals(dataFunction, "ConsultarRadicado", StringComparison.OrdinalIgnoreCase) Then AssignSiiValues(inscripcion, legacyFields)
             response = MaterializeManagementFields(configuracion.IdAutoRegistro, legacyFields)
             If Not String.Equals(response, "YES", StringComparison.OrdinalIgnoreCase) Then
                 Return Result(EstadoEfectoExpedienteImportacion.Fallido, response)
             End If
 
-            For index As Integer = 0 To configuracion.CamposIdentidad.Count - 1
-                configuracion.CamposIdentidad(index).Valor = If(legacyFields(index).valor_campo_expediente, String.Empty).Trim()
+            For index As Integer = 0 To fields.Count - 1
+                fields(index).Valor = If(legacyFields(index).valor_campo_expediente, String.Empty).Trim()
             Next
-            Return Nothing
+            Return ImportExpedientFieldPolicy.ValidarValores(configuracion)
         Catch
             Return Result(EstadoEfectoExpedienteImportacion.Fallido, "EXPEDIENT_IDENTITY_MATERIALIZATION_FAILED")
         End Try
+    End Function
+
+    Friend Shared Sub AssignSiiValues(ByVal inscription As InscripcionImportacion, ByRef fields() As stru_campos_expediente)
+        For index As Integer = 0 To fields.Length - 1
+            Select Case fields(index).campo_expediente
+                Case "CODIGO_UNICO"
+                    fields(index).valor_campo_expediente = If(inscription.MatriculaNormalizada, String.Empty).Trim()
+                Case "NOMBRE_PERSONA_EXPEDIENTE"
+                    fields(index).valor_campo_expediente = If(inscription.RazonSocial, String.Empty).Trim().Replace("'", "")
+                Case "IDENTIFICACION_PERSONA_EXPEDIENTE"
+                    fields(index).valor_campo_expediente = If(inscription.IdentificacionSujeto, String.Empty).Trim()
+            End Select
+        Next
+    End Sub
+
+    Private Shared Function ReferenceValue(ByVal value As Integer) As String
+        Return If(value > 0, value.ToString(Globalization.CultureInfo.InvariantCulture), String.Empty)
     End Function
 
     Private Shared Function MaterializeManagementFields(ByVal autoRegistrationId As Integer,
@@ -126,17 +144,17 @@ Public NotInheritable Class LegacySiiExpedientSubjectResolver
 
         For index As Integer = 0 To fields.Length - 1
             Select Case fields(index).campo_expediente
-                Case "CODIGO_AREA_TRD" : fields(index).valor_campo_expediente = areaId
+                Case "CODIGO_AREA_TRD" : fields(index).valor_campo_expediente = ReferenceValue(areaId)
                 Case "NOMBRE_AREA_TRD" : fields(index).valor_campo_expediente = areaName
-                Case "CODIGO_SERIE_TRD" : fields(index).valor_campo_expediente = seriesId
+                Case "CODIGO_SERIE_TRD" : fields(index).valor_campo_expediente = ReferenceValue(seriesId)
                 Case "NOMBRE_SERIE_TRD" : fields(index).valor_campo_expediente = seriesName
-                Case "CODIGO_SUB_SERIE_TRD" : fields(index).valor_campo_expediente = subseriesId
+                Case "CODIGO_SUB_SERIE_TRD" : fields(index).valor_campo_expediente = ReferenceValue(subseriesId)
                 Case "NOMBRE_SUBSERIE_TRD" : fields(index).valor_campo_expediente = subseriesName
                 Case "NOMBRE_TIPO_UNIDAD_DOCUMENTAL" : fields(index).valor_campo_expediente = conservationUnitName
-                Case "ID_TIPO_UNIDAD_DOCUMENTAL" : fields(index).valor_campo_expediente = conservationUnitId
-                Case "ID_FONDO" : fields(index).valor_campo_expediente = fundId
+                Case "ID_TIPO_UNIDAD_DOCUMENTAL" : fields(index).valor_campo_expediente = ReferenceValue(conservationUnitId)
+                Case "ID_FONDO" : fields(index).valor_campo_expediente = ReferenceValue(fundId)
                 Case "NOMBRE_FONDO" : fields(index).valor_campo_expediente = Convert.ToString(fundName)
-                Case "id_instrumento" : fields(index).valor_campo_expediente = instrumentId
+                Case "id_instrumento" : fields(index).valor_campo_expediente = ReferenceValue(instrumentId)
                 Case "FECHA_CREACION" : fields(index).valor_campo_expediente = creationDate
             End Select
         Next

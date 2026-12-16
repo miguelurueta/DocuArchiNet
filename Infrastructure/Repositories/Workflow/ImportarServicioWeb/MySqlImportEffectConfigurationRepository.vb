@@ -19,6 +19,7 @@ Public NotInheritable Class MySqlImportEffectConfigurationRepository
             .ExpedientRequired = source.ExpedienteObligatorio,
             .ExpedientMode = source.Modo,
             .AutomaticCreationEnabled = source.CreacionAutomaticaHabilitada,
+            .FieldCriteria = ImportExpedientFieldPolicy.Describir(source),
             .MultipleExpedients = source.MultiplesExpedientes}
         If source.CamposIdentidad IsNot Nothing Then
             For Each field In source.CamposIdentidad

@@ -11025,4 +11025,8 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <ItemGroup>
+    <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExpedientFieldPolicy.vb" />
+    <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExecutionErrorCatalog.vb" />
+  </ItemGroup>
 </Project>

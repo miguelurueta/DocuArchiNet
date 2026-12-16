@@ -5,6 +5,7 @@ Imports System.Collections.Generic
 <Serializable()> Public Class ErrorImportacionServicioDto
     Public Property Codigo As String
     Public Property MensajeVisible As String
+    Public Property Significado As String
     Public Property ReferenciaTrazabilidad As String
     Public Property EsReintentable As Boolean
 End Class
