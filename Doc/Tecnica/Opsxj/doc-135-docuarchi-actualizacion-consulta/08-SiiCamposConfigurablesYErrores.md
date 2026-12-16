@@ -20,3 +20,7 @@ Verificacion del 2026-12-16: compilacion completa 0 errores/310 advertencias; 96
 `npm.cmd --prefix tools/e2e exec -- playwright test tests/doc135-sii-execution-errors.spec.cjs --reporter=line`
 
 La E2E negativa anterior de tarea 220611 se conserva aparte y sigue siendo evidencia del defecto original. No se ha desplegado esta correccion en produccion. Se conservan los cambios previos de Gabinetes.
+
+Ensayo autenticado posterior del 2026-12-16, tarea LOCAL 220611: el runner existente rechazo el recurso durante su preflight con `E2E_RESOURCE_CONSUMED`, antes de invocar la importacion. No acredita la correccion real. La DLL original (SHA256 `548924ede1f7384404ae7d2f6d2d495ea8b932579280334928727422f562a82a`) y Web.config quedaron restaurados/verificados. La evidencia nueva se conserva separada en el workspace local, `_build/doc135-sii-implementacion/real-220611-1797424683117/real-evidence-220611.json`. No se eliminaron antecedentes ni se altero el recurso consumido. 10.8 sigue pendiente de otro recurso LOCAL asignado a la cuenta autorizada.
+
+Los cinco scripts modificados de API, intencion, adaptador/vista de progreso y UI tienen version de cache renovada en Webworkflow.aspx.vb.
