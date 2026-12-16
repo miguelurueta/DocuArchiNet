@@ -46,6 +46,87 @@ async function readActionsBrowser() {
  } catch(error){await browser.close();throw error;}
 }
 
+test('Chromium: las dependencias jQuery UI del ASPX eliminan una vez y conservan sus widgets',async()=>{
+ const root=path.resolve(__dirname,'..'),markup=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+ const scripts=Array.from(markup.window.document.querySelectorAll('script[src]'),node=>node.getAttribute('src')).filter(src=>/jquery-3\.4\.1|jquery-ui.*\.js|jquery\.ui\.core\.js/.test(src));markup.window.close();
+ const {chromium}=require('../tools/e2e/node_modules/@playwright/test');const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.route('**/*',route=>route.abort());
+  await page.setContent('<div id="fixture-remove"></div><div id="fixture-dialog"><input id="fixture-focus"></div><input id="fixture-auto"><input id="fixture-date"><div id="fixture-drag" style="position:absolute;left:20px;top:250px;width:100px;height:40px;background:gray">Mover</div>');
+  await page.addStyleTag({path:path.join(root,'js/jquery-ui-1.12.1.custom/jquery-ui.min.css')});
+  for(const src of scripts)await page.addScriptTag({path:path.resolve(root,'Docuarchi',src.split('?')[0])});
+  assert.equal(await page.evaluate(()=>jQuery.ui.version),'1.12.1');
+  const removed=await page.evaluate(()=>{let count=0;jQuery('#fixture-remove').on('remove',()=>count++).remove();return count;});
+  assert.equal(removed,1,'removing a node must emit one remove event rather than two cleanData wrappers');
+  await page.evaluate(()=>jQuery('#fixture-dialog').dialog({autoOpen:true,modal:false}));
+  assert.equal(await page.evaluate(()=>jQuery('#fixture-dialog').dialog('isOpen')),true);await page.locator('#fixture-focus').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.activeElement.id==='fixture-focus');
+  await page.evaluate(()=>jQuery('#fixture-dialog').dialog('close'));assert.equal(await page.evaluate(()=>jQuery('#fixture-dialog').dialog('isOpen')),false);
+  await page.evaluate(()=>jQuery('#fixture-auto').autocomplete({source:['MERCANTIL','ESAL'],minLength:1}).val('MER').autocomplete('search','MER'));
+  assert.match(await page.locator('.ui-autocomplete').textContent(),/MERCANTIL/);await page.evaluate(()=>jQuery('#fixture-auto').autocomplete('destroy'));
+  assert.equal(await page.evaluate(()=>{jQuery('#fixture-date').datepicker({dateFormat:'yy-mm-dd'}).datepicker('setDate',new Date(2026,11,16));return jQuery('#fixture-date').val();}),'2026-12-16');
+  await page.evaluate(()=>jQuery('#fixture-drag').draggable({containment:'window'}));const before=await page.locator('#fixture-drag').boundingBox();
+  await page.mouse.move(before.x+20,before.y+20);await page.mouse.down();await page.mouse.move(before.x+100,before.y+55,{steps:5});await page.mouse.up();
+  const after=await page.locator('#fixture-drag').boundingBox();assert.ok(Math.abs(after.x-before.x-80)<=1&&Math.abs(after.y-before.y-35)<=1,'real mouse gesture moves the draggable');
+  assert.deepEqual(errors,[]);
+ } finally {await browser.close();}
+});
+
+test('Chromium: general_code_java registra una sola respuesta por Escape y clic en Gabinetes',async()=>{
+ const root=path.resolve(__dirname,'..'),markup=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+ const scripts=Array.from(markup.window.document.querySelectorAll('script[src]'),node=>node.getAttribute('src')).filter(src=>/jquery-3\.4\.1|general_code_java\.js/.test(src));markup.window.close();
+ const {chromium}=require('../tools/e2e/node_modules/@playwright/test');const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.route('**/*',route=>route.abort());
+  await page.setContent('<input id="fixture-input"><div id="myDropdown" class="show_filter"></div><button type="button" id="fixture-outside">Fuera</button>');
+  await page.evaluate(()=>{window.__removeCount=0;const remove=DOMTokenList.prototype.remove;DOMTokenList.prototype.remove=function(...values){if(this===document.getElementById('myDropdown').classList&&values.includes('show_filter'))window.__removeCount++;return remove.apply(this,values);};});
+  for(const src of scripts)await page.addScriptTag({path:path.resolve(root,'Docuarchi',src.split('?')[0])});
+  await page.locator('#fixture-input').focus();await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>window.__removeCount),1,'one document keydown listener');
+  await page.evaluate(()=>{window.__removeCount=0;document.getElementById('myDropdown').classList.add('show_filter');});
+  await page.locator('#fixture-outside').click();assert.equal(await page.evaluate(()=>window.__removeCount),1,'one document click listener');assert.deepEqual(errors,[]);
+ } finally {await browser.close();}
+});
+
+test('Chromium: Microsoft Ajax real no multiplica endRequest tras 1, 3 o 10 cargas y admite postback sin elemento',async()=>{
+ const root=path.resolve(__dirname,'..'),markup=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+ const inline=Array.from(markup.window.document.querySelectorAll('script:not([src])'),node=>node.textContent).find(code=>code.includes('ApplicationLoadHandler'));markup.window.close();assert.ok(inline);
+ const extract="Add-Type -AssemblyName System.Web.Extensions; $assemblyDoc135=[System.Web.UI.ScriptManager].Assembly; $itemsDoc135=@(); foreach($nameDoc135 in @('MicrosoftAjax.js','MicrosoftAjaxWebForms.js')){$readerDoc135=New-Object IO.StreamReader($assemblyDoc135.GetManifestResourceStream($nameDoc135));try{$itemsDoc135+=@{name=$nameDoc135;code=$readerDoc135.ReadToEnd()}}finally{$readerDoc135.Dispose()}}; @{assembly=$assemblyDoc135.Location;scripts=$itemsDoc135}|ConvertTo-Json -Depth 4 -Compress";
+ const runtime=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-Command',extract],{encoding:'utf8',windowsHide:true,maxBuffer:4*1024*1024}));
+ const {chromium}=require('../tools/e2e/node_modules/@playwright/test');const browser=await chromium.launch({headless:true});
+ try {
+  for(const loads of [1,3,10]) {
+   const page=await browser.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));await page.route('**/*',route=>route.abort());
+   await page.setContent('<form id="form1"><input id="fixture-focus"><button type="button" id="ButtonConsultar">Prueba</button><div id="progres_bar" style="display:none"></div></form>');
+   for(const script of runtime.scripts)await page.addScriptTag({content:script.code});
+   await page.evaluate(()=>{
+    window.__lifecycle={resize:0,popup:0,shown:0,hidden:0,alerts:[]};window.alert=value=>window.__lifecycle.alerts.push(value);
+    window.auto_zise_docuarchi=()=>window.__lifecycle.resize++;window.auto_zise_popup_consulta=()=>window.__lifecycle.popup++;
+    window.posicion_update_pogres=()=>{window.__lifecycle.shown++;document.getElementById('progres_bar').style.display='block';};
+    window.progres_hiden=()=>{window.__lifecycle.hidden++;document.getElementById('progres_bar').style.display='none';};
+    Sys.WebForms.PageRequestManager._initialize('ScriptManager1','form1',[],[],[],90,'');
+   });
+   await page.addScriptTag({content:inline});
+   await page.evaluate(count=>{for(let i=0;i<count;i++)Sys.Application.raiseLoad();},loads);await page.locator('#fixture-focus').focus();
+   await page.evaluate(()=>{
+    const manager=Sys.WebForms.PageRequestManager.getInstance(),handler=manager._get_eventHandlerList().getHandler('initializeRequest');
+    handler(manager,new Sys.WebForms.InitializeRequestEventArgs(new Sys.Net.WebRequest(),document.getElementById('ButtonConsultar'),null));
+    manager._endPostBack(null,new Sys.Net.XMLHttpExecutor(),null);
+   });
+   assert.deepEqual(await page.evaluate(()=>({resize:__lifecycle.resize,popup:__lifecycle.popup,hidden:__lifecycle.hidden,alerts:__lifecycle.alerts})),{resize:1,popup:1,hidden:1,alerts:[]},'one endRequest callback after '+loads+' loads');
+   assert.equal(await page.locator('#progres_bar').evaluate(node=>node.style.display),'none');assert.equal(await page.evaluate(()=>document.activeElement.id),'fixture-focus');
+   await page.evaluate(()=>Sys.WebForms.PageRequestManager.getInstance()._endPostBack(null,new Sys.Net.XMLHttpExecutor(),null));
+   assert.equal(await page.evaluate(()=>__lifecycle.popup),1,'completion without a new initialization cannot reuse the previous element');
+   await page.evaluate(()=>{
+    const manager=Sys.WebForms.PageRequestManager.getInstance();manager._get_eventHandlerList().getHandler('initializeRequest')(manager,new Sys.WebForms.InitializeRequestEventArgs(new Sys.Net.WebRequest(),null,null));manager._endPostBack(null,new Sys.Net.XMLHttpExecutor(),null);
+   });
+   assert.deepEqual(await page.evaluate(()=>__lifecycle.alerts),[],'programmatic postback without an element is valid');assert.deepEqual(errors,[]);await page.close();
+  }
+  const evidence=path.join(root,'.tmp','doc135-implementation','webforms-runtime-evidence.json');
+  fs.mkdirSync(path.dirname(evidence),{recursive:true});
+  fs.writeFileSync(evidence,JSON.stringify({level:'framework_browser_component',assemblySha256:crypto.createHash('sha256').update(fs.readFileSync(runtime.assembly)).digest('hex'),resources:runtime.scripts.map(script=>({name:script.name,sha256:crypto.createHash('sha256').update(script.code).digest('hex')})),loads:[1,3,10],limitations:['Eventos de framework con transporte controlado; no hay peticion ni HTML generado por IIS.']},null,2));
+ } finally {await browser.close();}
+});
+
 test('Chromium: detalle y visor usan el documento vigente al paginar y cambiar gabinete',async()=>{
  const h=await readActionsBrowser();try {
   await h.page.evaluate(()=>window.__setReadPage(1));await h.page.locator('#fixture-detail').click();
@@ -84,6 +165,19 @@ test('Chromium: visor tardio y versiones conservan contexto sin cargar Migracion
   assert.equal(await h.page.evaluate(()=>window.__actions.versions[0].ContextIsCurrent()),false);
   assert.equal(await h.page.evaluate(()=>typeof window.JSPopupBusquedaMigracion),'undefined');assert.deepEqual(h.errors,[]);
  } finally {await h.browser.close();}
+});
+
+test('biblioteca de tabla ausente deja error visible, sin filas operables ni mensaje tecnico',async()=>{
+ const h=tableHarness({query:async()=>response(1)});
+ try {
+  delete h.tablePlugin.bootstrapTable;
+  const result=await h.table.run(criteria());
+  assert.equal(h.state.phase,'error');assert.equal(h.state.rows.length,0);
+  assert.match(result,/No fue posible cargar la tabla de resultados.*Recargue/);
+  assert.match(h.dom.window.document.getElementById('doc135_status').textContent,/Recargue/);
+  assert.equal(h.dom.window.document.getElementById('doc135_status').classList.contains('text-danger'),true);
+  assert.equal(h.dom.window.document.getElementById('table_consulta_gabinete').getAttribute('aria-busy'),'false');
+ } finally {h.table.dispose();h.dom.window.close();}
 });
 
 test('una consulta nueva cierra vistas relacionadas solo de la instancia vigente',async()=>{

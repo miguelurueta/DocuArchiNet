@@ -52,7 +52,7 @@ function validateProject(root){
  const page=fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8');
  for(const file of productAssets.filter(file=>file.startsWith('js/Docuarchi/'))){
   const references=[...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match=>match[1]);
-  const version=file==='js/Docuarchi/consulta-gabinete-table.js'?'20261216-doc135-5':['js/Docuarchi/WebFormDaPrincipal.js','js/Docuarchi/JSIndiceGabinete.js'].includes(file)?'20261216-doc135-4':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261216-doc135-3':'20261215-doc135-2';
+  const version=file==='js/Docuarchi/consulta-gabinete-table.js'?'20261216-doc135-6':['js/Docuarchi/WebFormDaPrincipal.js','js/Docuarchi/JSIndiceGabinete.js'].includes(file)?'20261216-doc135-4':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261216-doc135-3':'20261215-doc135-2';
   const expected='../'+file+'?v='+version;
   if(references.filter(reference=>reference===expected).length!==1)throw new Error('DOC135_CACHE_VERSION_INVALID: '+file);
  }

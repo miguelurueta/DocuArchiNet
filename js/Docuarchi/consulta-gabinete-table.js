@@ -57,6 +57,7 @@
             if (table) table.setAttribute('aria-busy', String(busy));
         }
         render(state) {
+            if (typeof this.$table.bootstrapTable !== 'function') throw new Error('No fue posible cargar la tabla de resultados. Recargue la página.');
             this.clear();
             const cabinet = state.cabinet, generation = state.generation;
             const columns = state.columns.map(metadata => {

@@ -140,6 +140,14 @@ Las cuotas/coordinacion de trabajos y el ledger de bytes son por AppDomain/proce
 
 Adaptadores locales y opciones por instancia; preservar API ASMX antigua, helpers/globales y consumidores; retirar imports duplicados solo con prueba de dependencia y versionar assets afectados. Inventario comprobado de 3/13/14 consumidores explicitos; inspeccionar tambien cargas dinamicas.
 
+Avance local de D-10, novena continuacion (2026-12-16):
+
+WebFormDaPrincipal.aspx deja una sola referencia a general_code_java.js y conserva la biblioteca jQuery UI 1.12.1 que ya cargaba; retira las referencias a jquery-ui-1.8.22.custom.js y jquery.ui.core.js. No actualiza versiones de jQuery/jQuery UI ni modifica sus archivos o los helpers compartidos. La doble carga de UI envolvia cleanData dos veces y emitia dos eventos remove para un solo nodo; la doble carga del helper registraba dos listeners de documento. Los estilos existentes permanecen, sujetos a la QA visual pendiente.
+
+ApplicationLoadHandler usa remove_endRequest(CheckStatus) antes de add_endRequest(CheckStatus). CheckStatus admite el elemento nulo de un postback programatico y elimina el elemento retenido en finally antes de ocultar progreso. Mantiene el resize general y la condicion anterior ButtonConsultar para el popup, sin reutilizar ese elemento en una finalizacion posterior. No modifica ScriptManager, UpdatePanel, servidor ni la API global.
+
+QueryTable.render detecta bootstrapTable ausente antes de intentar renderizar y lanza un mensaje publico de recarga. El manejo existente de QueryState pasa a error, elimina filas, libera aria-busy y muestra el mensaje; no queda una pagina operable ni se publica un nombre de funcion interna. La prueba representa una dependencia no disponible, no una caida real de un CDN o del backend.
+
 ### D-11: Plazos, sesion, errores y observabilidad
 
 Conservar autenticacion/sesion; comandos con timeout explicito y resultado publico catalogado; medir esperas, SQL, serializacion y render por separado sin datos sensibles. Cancelar fetch no acredita cancelar SQL ni resuelve la exclusion de sesion; no introducir Task.Run como sustituto.

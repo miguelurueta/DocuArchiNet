@@ -7,7 +7,6 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title>Docuarchi.net</title>
      <script src="../js/ui/jquery-3.4.1.min.js" type="text/javascript"></script>
-    <script src="../js/ui/jquery-ui-1.8.22.custom.js" type="text/javascript"></script>
      <script src="../js/jquery-ui-1.12.1.custom/jquery-ui.min.js" type="text/javascript"></script>
     <link href="../js/jquery-ui-1.12.1.custom/jquery-ui.min.css" rel="stylesheet" />
     <link href="../ccs/themes/base/jquery.ui.all.css" rel="stylesheet" type="text/css" />
@@ -38,10 +37,8 @@
     <link href="../Styles/Menu3.css" rel="stylesheet" />
     <link href="../Styles/tabs.css" rel="stylesheet" />    
     <script src="../js/java_general/JSReplaceScanFile.js" type="text/javascript"></script>
-    <script src="../js/ui/jquery.ui.core.js" type="text/javascript"></script>
     <script src="../js/jquery.contextMenu.js" type="text/javascript"></script>
     <script src="../js/java_general/GredviewControl.js" type="text/javascript"></script>
-    <script src="../js/java_general/general_code_java.js" type="text/javascript"></script>
     <script src="../generic_control/FileUploadHandler.js" type="text/javascript"></script>
     <script src="../js/java_general/ASMXClient.js" type="text/javascript"></script>
     <script src="../js/java_general/JSProgresBar.js" type="text/javascript"></script>
@@ -58,7 +55,7 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-5"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-6"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-4"></script>
 </head>
@@ -71,7 +68,9 @@
               Sys.Application.add_load(ApplicationLoadHandler)
               var elment_postbak;
               function ApplicationLoadHandler(sender, args) {
-                  Sys.WebForms.PageRequestManager.getInstance().add_endRequest(CheckStatus);
+                  var manager = Sys.WebForms.PageRequestManager.getInstance();
+                  manager.remove_endRequest(CheckStatus);
+                  manager.add_endRequest(CheckStatus);
               }
               function InitializeRequest(sender, args) {
                   elment_postbak = args.get_postBackElement();
@@ -80,13 +79,14 @@
               function CheckStatus(sender, args) {
                   try {
                       auto_zise_docuarchi();
-                      if (elment_postbak.id == "ButtonConsultar") {
+                      if (elment_postbak && elment_postbak.id == "ButtonConsultar") {
                           auto_zise_popup_consulta();
                       }
                   }
                   catch (err) {
                       alert(err.message + " Funcion CheckStatus");
                   } finally {
+                      elment_postbak = null;
                       progres_hiden('progres_bar');
                   }
               }
