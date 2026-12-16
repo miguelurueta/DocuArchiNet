@@ -40,7 +40,7 @@ U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion tran
 | E11 | Indexacion individual/lote en fixtures | D-07 | Confirmar/cancelar/doble clic, denegado/fallo parcial; valores y auditoria esperados por ID. | BLOQUEADO B-01 |
 | E12 | Eliminacion individual/lote en fixtures | D-07 | Confirmar/cancelar/doble clic/ID ajeno/fallo parcial; cero efectos extra y controles SELECT. | BLOQUEADO B-01 |
 | E13 | Exportacion de pagina y filtrados | D-09 | Descargar y leer XLSX; alcance, columnas, tipos, filas, partes y error/permiso. | BLOQUEADO B-01 |
-| E14 | HTML y ciclo de vida | D-10 | Enter, postback parcial, resize, foco, modales y fallo externo; consola/red y spinner. | PARCIAL: arranque/layout IIS LOCAL; postback y QA pendientes |
+| E14 | HTML y ciclo de vida | D-10 | Enter, postback parcial, resize, foco, modales y fallo externo; consola/red y spinner. | PASS LOCAL 6.4: 81 comprobaciones; alcance/limites en 05 |
 | E15 | Red, timeout y sesion | D-11 | Fallos controlados del backend/red, cancelacion y reintento permitido, sin mensajes sensibles ni solicitudes mutantes. | BLOQUEADO B-01 |
 | E16 | Regresion de consumidores afectados | D-10, D-13 | Workflow/Radicacion/Produccion/Migracion/Publico y cada pagina afectada por helper modificado. | BLOQUEADO B-01 |
 
@@ -163,3 +163,9 @@ No se ejecutan E2E autenticadas ni SQL de negocio/carga; no se modifica almacena
 La autorizacion expresa yadira.duque-abo/MERCANTIL habilita exclusivamente navegacion y consulta en IIS LOCAL. La corrida asistida doc135-mercantil-real-20261216213538277 pasa 14 comprobaciones: menu normal, arranque sin duplicados, consulta real Contiene 510323 (6 filas/36 columnas), Enter con una solicitud y cero postback, avanzada restaurar/cerrar y layout en tres tamanos. Sin errores JS ni solicitudes bloqueadas. El detalle, huellas y limites estan en 05-PruebasEvidencia.
 
 E01/E02/E03/E14 cambian de bloqueo total a evidencia parcial; no se declaran PASS completos. El resto de E01..E16, SELECT de control, escenarios negativos, postback real y regresion permanecen pendientes. 6.4 y 7.3 siguen abiertas; avance inicial 20/38. Se usan fuentes del checkout con la DLL preexistente conservada, no una instalacion del candidato completo. La autorizacion local de lectura no habilita mutaciones, exportaciones, despliegue o carga.
+
+## Cierre local de E14 / tarea 6.4, 2026-12-16
+
+81 comprobaciones PASS sobre IIS LOCAL autorizado: 10 postbacks parciales con delta HTTP real, ciclo/foco/progreso 1/3/10 sin duplicacion, Enter unico, modales, tres viewports, bloqueo real de recursos de tabla con mensaje publico y recuperacion por recarga, y reapertura por menu contraido. Suite conjunta 47 PASS (328 backend y 46 lector XLSX). Avance inicial 21/38.
+
+La evidencia incluye dos defectos de foco/resize reproducidos y corregidos solo en Gabinetes. E14 se acredita para 6.4 en este ambiente con DLL preexistente conservada. No extiende el PASS a autorizacion negativa, escritura, todos los consumidores ni E01..E16 completos; 6.5, 7.2/7.3/7.4 y carga/piloto conservan sus pendientes. Evidencia, comandos y huellas en 05-PruebasEvidencia y tools/e2e/README.md.

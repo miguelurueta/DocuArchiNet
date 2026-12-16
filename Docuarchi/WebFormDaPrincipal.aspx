@@ -57,7 +57,7 @@
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-6"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-4"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-6"></script>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
     <form id="form1" runat="server" style=" margin-top:0px" >
@@ -124,7 +124,7 @@
              </div>
         </div>
         </div>
-        <div class="modal fade modal_opacity" id="consulta_gabinete" role="dialog" data-backdrop="false">
+        <div class="modal fade modal_opacity" id="consulta_gabinete" role="dialog" tabindex="-1" data-backdrop="false">
             <div class="modal-dialog modal-fullscreen-sm-down">
                 <div class="modal-content-fullscreen modal-content-fullscreen-no-border">
                     <div id="header_consulta_gabinete" style="width: 100%">
@@ -270,7 +270,7 @@
         </div>
 
         <!--Termina popout visor migracion documento-->
-        <div class="modal fade modal_opacity_transparent" style="z-index: 100061" id="modal_option_search_gabinete" role="dialog" data-backdrop="false">
+        <div class="modal fade modal_opacity_transparent" style="z-index: 100061" id="modal_option_search_gabinete" role="dialog" tabindex="-1" data-backdrop="false">
             <div class="modal-dialog modal-dialog-centered modal-custom-size-75 modal-50w">
                 <div class="modal-content-fullscreen" id="modal_content_load_documento_006">
                     <div class="modal-header" id="modal_header_load_documento_006">

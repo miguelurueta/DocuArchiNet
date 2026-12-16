@@ -164,3 +164,23 @@ La evidencia se escribe en `tools/e2e/artifacts/` y solo conserva endpoint, resu
 Las etapas mutantes usan un contrato registrado de recursos: preflight de solo lectura, reserva exclusiva, ejecución y cierre. El núcleo no conoce tareas, actividades ni consultas Workflow; cada DOC o tipo de prueba aporta un adaptador registrado y un descriptor no sensible. Un perfil no puede escoger proveedor, SQL, scripts, rutas ni comandos.
 
 La reserva local evita que dos corridas desde el mismo espacio de trabajo reutilicen el recurso. Un ambiente que necesite exclusión entre equipos debe registrar un coordinador compartido; si no existe, la prueba mutante falla antes de iniciar. Tras una transición efectiva el recurso queda consumido hasta que el preflight observa una nueva generación preparada por el responsable del ambiente. La plataforma nunca intenta revertir datos de negocio de forma genérica.
+
+## DOC-135: ciclo de vida de consulta de Gabinetes (solo lectura)
+
+En el ambiente y cuenta previamente autorizados, el runner abre el menu normal y comprueba consulta/foco/modales, diez refrescos del UpdatePanel existente sin evento de negocio, resize, perdida y recuperacion de la dependencia de tabla y reapertura desde el grupo Workflow contraido. No realiza indexacion, eliminacion, importacion, exportacion ni instala una DLL. Es el subconjunto E14/6.4; no sustituye toda la matriz E01..E16.
+
+```powershell
+$env:DOC135_E2E_BASE_URL = 'https://localhost/GestionDocumental-Docuarchi.net/'
+$env:DOC135_E2E_USER = 'yadira.duque-abo'
+$env:DOC135_E2E_MODULE = 'WORKFLOW REGISTRO'
+$env:DOC135_E2E_CABINET = 'MERCANTIL'
+node tools/e2e/scripts/run-doc135-consulta-gabinete.cjs --manual-login
+```
+
+Ingrese la contraseña solo en la ventana de Chrome. Sin --manual-login se usa el helper autenticado existente y DOC135_E2E_PASSWORD efimera, sin persistirla; ese modo requiere sus variables y no se acredita como probado por la corrida manual. La omision de variables no cambia destinos del producto. TLS local se admite solo para localhost. DOC135_E2E_OUTPUT permite un directorio privado; por defecto .tmp/doc135-iis-<fecha>, excluido de Git. No active trace/HAR ni exporte storageState.
+
+Si el caso pausa y conserva la ventana, revise result.json (codigos estaticos) y escriba control.json con {"action":"resume"} en ese directorio para reintentar el modulo fijo; {"action":"close"} termina. Los intentos fallidos se conservan. El bloqueo de la biblioteca ocurre en red de Chromium y se retira antes de recuperar la consulta.
+
+```powershell
+node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-consulta-gabinete-ui.test.cjs tests/bootstrap-table-global-contract.test.cjs tests/doc135-gabinete-lifecycle.browser.test.cjs tools/e2e/tests/doc135-consulta-gabinete-runner.test.cjs
+```

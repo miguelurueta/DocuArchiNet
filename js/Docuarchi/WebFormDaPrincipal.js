@@ -735,7 +735,9 @@ function AutoZiseConsultaModal() {
         $('#Contenedorderecho').css("height", ((espacio_iframe - (60 + document.getElementById("tool_bar_version_document").clientHeight)) - 1) + "px");
         $('#contenido_table_boot_migracion').css("height", (document.getElementById("Contenedorderecho").clientHeight - (document.getElementById("contenido_icon_boton_migra").clientHeight + 5 )) + "px");
         let heig_table = document.getElementById('contenido_table_boot_migracion').clientHeight - 5;
-        table_reize_heigth("table_consulta_gabinete", heig_table, "", "table-borderless",true);
+        if (typeof $.fn.bootstrapTable === "function") {
+            table_reize_heigth("table_consulta_gabinete", heig_table, "", "table-borderless",true);
+        }
 
 
     } catch (ex) { alert("Funcion auto_zise_consulta " + ex.message); }
@@ -850,7 +852,17 @@ function Doc135EnsureApp() {
         EventSolicitaConsultaGeneralGabinete(input.value, 2).then(result => { if (result !== 'YES') table.message(result, true); });
     });
     ['doc135_search_mode','doc135_search_field'].forEach(id => document.getElementById(id).addEventListener('change', draftChanged));
-    $('#modal_option_search_gabinete').off('.doc135').on('input.doc135 change.doc135', 'input,select,textarea', draftChanged);
+    $('#modal_option_search_gabinete').off('.doc135')
+        .on('input.doc135 change.doc135', 'input,select,textarea', draftChanged)
+        .on('hidden.bs.modal.doc135', () => {
+            const parent = $('#consulta_gabinete');
+            if (!parent.hasClass('show')) return;
+            document.body.classList.add('modal-open');
+            // Bootstrap 4 removes the document focus trap when the child modal closes.
+            const modal = parent.data('bs.modal');
+            if (modal && typeof modal._enforceFocus === 'function') modal._enforceFocus();
+            document.getElementById('b_opcion_busqueda').focus();
+        });
     $('#consulta_gabinete').off('hidden.bs.modal.doc135').on('hidden.bs.modal.doc135', () => { app.disposeSuggestions(); app.clearRelatedViews(); state.close(); table.clear(); table.updateControls(); });
     table.updateControls();
     return app;
