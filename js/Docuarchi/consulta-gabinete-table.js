@@ -94,9 +94,10 @@
             return result.message || 'YES';
         }
         exportPage() {
-            if (this.state.phase !== 'ready' || !this.state.rows.length) return;
+            if (this.state.phase !== 'ready' || this.state.actionInFlight || !this.state.rows.length) return;
             if (!root.XLSX) { this.message('No fue posible cargar la herramienta de exportación. Recargue la página.', true); return; }
             const columns = this.state.columns.filter(column => column.visible && column.viisble_sql === 1);
+            if (!columns.length) { this.message('No hay columnas visibles autorizadas para exportar.', true); return; }
             const rows = [columns.map(column => column.title || column.field), ...this.state.rows.map(row => columns.map(column => row[column.field] == null ? '' : row[column.field]))];
             const book = root.XLSX.utils.book_new();
             root.XLSX.utils.book_append_sheet(book, root.XLSX.utils.aoa_to_sheet(rows), 'Página actual');

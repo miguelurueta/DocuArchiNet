@@ -58,7 +58,7 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-3"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-5"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-4"></script>
 </head>

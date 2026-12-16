@@ -120,6 +120,12 @@ Conservar ID, DBT y ESTADO_FIRMA_DIGITAL; todas las acciones reciben gabinete e 
 
 Ofrecer pagina actual y resultados filtrados; conservar XLSX y columnas permitidas; exportacion filtrada por servidor en bloques, con permisos y limites explicitos, separada del listado. No equiparar getData a todas las coincidencias ni agregar exportacion de seleccionados sin necesidad.
 
+Implementacion local de D-09, septima continuacion (2026-12-16):
+
+QueryTable.exportPage utiliza solo QueryState.rows de la pagina vigente y columnas con visible=true y viisble_sql=1; no consulta getData ni paginas anteriores. Rechaza fase distinta de ready, ausencia de filas y actionInFlight, incluso cuando se llama directamente al metodo. Si XLSX no esta disponible muestra el aviso de recarga; si no quedan columnas visibles autorizadas informa la causa sin generar un libro vacio. Los controles conservan el alcance Exportar pagina actual frente a resultados filtrados.
+
+La conversion conserva valores de texto literalmente, incluidos cadenas que parecen formulas y codigos con ceros iniciales; numeros y booleanos retienen su tipo y las fechas recibidas como texto no se reinterpretan por heuristica. No se afirma haber validado la serializacion ASMX de DateTime ni la visualizacion de fechas de la aplicacion real. Los controles de permiso/serializacion/descarga autenticada siguen en E13 y 7.2/7.4. El cambio no afecta la exportacion filtrada de servidor ni la funcion de almacenamiento.
+
 ### D-10: Compatibilidad HTML y bibliotecas
 
 Adaptadores locales y opciones por instancia; preservar API ASMX antigua, helpers/globales y consumidores; retirar imports duplicados solo con prueba de dependencia y versionar assets afectados. Inventario comprobado de 3/13/14 consumidores explicitos; inspeccionar tambien cargas dinamicas.

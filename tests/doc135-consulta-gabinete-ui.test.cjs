@@ -4,6 +4,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const crypto=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 const acorn=require('../tools/opsxj/node_modules/acorn');
 const {JSDOM}=require('../tools/opsxj/node_modules/jsdom');
 const {QueryState}=require('../js/Docuarchi/consulta-gabinete-state');
@@ -291,6 +293,66 @@ test('exportar pagina usa solo columnas visibles autorizadas y conserva texto li
  assert.equal(JSON.stringify(values),JSON.stringify([['Nombre','Código'],['=1+1','000123']]));
  assert.equal(filename,'Gabinete-pagina-1.xlsx');
  state.invalidate();values=null;table.exportPage();assert.equal(values,null);table.dispose();dom.window.close();
+});
+
+test('Chromium: descarga XLSX real de la pagina vigente y lector independiente verifica contenido y tipos',async()=>{
+ const root=path.resolve(__dirname,'..'),cache=path.join(root,'.tmp','doc135-dependencies','xlsx-0.17.1.js');
+ const expected='bacc2b047d45357186d226972092616d2b75c99ba1e0d0c7f56b3b6f941c94b7';
+ const libraryUrl='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.1/xlsx.full.min.js';
+ assert.ok(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8').includes('src="'+libraryUrl+'"'),'test uses the library already referenced by the page');
+ if(!fs.existsSync(cache)) {
+  const asset=await fetch(libraryUrl,{redirect:'error',signal:AbortSignal.timeout(20000)});
+  assert.equal(asset.status,200);const bytes=Buffer.from(await asset.arrayBuffer());
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),expected,'CDN fixture integrity');
+  fs.mkdirSync(path.dirname(cache),{recursive:true});fs.writeFileSync(cache,bytes);
+ }
+ assert.equal(crypto.createHash('sha256').update(fs.readFileSync(cache)).digest('hex'),expected,'cached library integrity');
+ const directory=fs.mkdtempSync(path.join(root,'.tmp','doc135-page-export-'));
+ const compiler=execFileSync('powershell.exe',['-NoProfile','-Command','(Get-Command csc.exe -ErrorAction Stop).Source'],{encoding:'utf8',windowsHide:true}).trim();
+ const exe=path.join(directory,'PageWorkbookTests.exe');
+ const reader=path.join(root,'bin','ExcelDataReader.dll');fs.copyFileSync(reader,path.join(directory,'ExcelDataReader.dll'));
+ execFileSync(compiler,['/nologo','/target:exe','/out:'+exe,...['System.dll','System.Core.dll','System.Data.dll','System.Xml.dll','System.Xml.Linq.dll','System.IO.Compression.dll',reader].map(file=>'/reference:'+file),path.join(__dirname,'Doc135PageExportWorkbookTests.cs')],{windowsHide:true});
+ const {chromium}=require('../tools/e2e/node_modules/@playwright/test');const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage(),errors=[],downloads=[];page.on('pageerror',error=>errors.push(error.message));page.on('download',download=>downloads.push(download));
+  await page.route('**/*',route=>route.abort());
+  const markup=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+  const ids=['doc135_export_page','doc135_next','doc135_previous','doc135_first','doc135_page_size','doc135_status','table_consulta_gabinete'];
+  await page.setContent(ids.map(id=>markup.window.document.getElementById(id).outerHTML).join('')+'<div id="contenido_table_boot_migracion"></div>');markup.window.close();
+  for(const file of ['js/ui/jquery-3.4.1.min.js','js/Docuarchi/consulta-gabinete-state.js','js/Docuarchi/consulta-gabinete-table.js'])await page.addScriptTag({path:path.join(root,file)});
+  await page.addScriptTag({path:cache});
+  await page.evaluate(async()=>{
+   // Only the table plug-in/ASMX data are boundaries; XLSX and its writeFile are real.
+   jQuery.fn.bootstrapTable=function(argument){if(argument==='destroy')this.removeData('bootstrap.table');else if(typeof argument==='object')this.data('bootstrap.table',argument);return this;};
+   const state=new DocuArchiGabinete.QueryState();state.open({id:37,name:'FIXTURE'});
+   const columns=[{field:'state',visible:true,viisble_sql:0},{field:'operate',visible:true,viisble_sql:0},{field:'ID',visible:false,viisble_sql:1},{field:'NOMBRE',title:'Nombre',visible:true,viisble_sql:1},{field:'CODIGO',title:'Código',visible:true,viisble_sql:1},{field:'MONTO',title:'Monto',visible:true,viisble_sql:1},{field:'FECHA',title:'Fecha',visible:true,viisble_sql:1},{field:'ACTIVO',title:'Activo',visible:true,viisble_sql:1},{field:'VACIO',title:'Vacío',visible:true,viisble_sql:1},{field:'INTERNO',visible:false,viisble_sql:1}];
+   const first=[{ID:1,NOMBRE:'=1+1',CODIGO:'000123',MONTO:123.5,FECHA:'2026-12-16',ACTIVO:true,VACIO:null,INTERNO:'privado'},{ID:2,NOMBRE:"O'BRIEN CONSTITUCIÓN 🙂",CODIGO:'001234',MONTO:0,FECHA:'2026-12-17',ACTIVO:false,INTERNO:'privado'}];
+   const second=[{ID:3,NOMBRE:'=HYPERLINK("https://example.invalid","x")',CODIGO:'000003',MONTO:3,FECHA:'2026-12-18',ACTIVO:false,INTERNO:'privado'}];
+   const client={query:async request=>({Estado:'Ready',Filas:request.Cursor?second:first,Columnas:columns,TieneMas:!request.Cursor,CursorSiguiente:request.Cursor?null:'fixture-page-2'})};
+   const table=new DocuArchiGabinete.QueryTable(state,client);window.__export={state,table,columns};
+   await state.query(client,{TipoConsulta:'General',Termino:'FIXTURE',TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}},table.hooks);
+  });
+  assert.equal(await page.evaluate(()=>XLSX.version),'0.17.1');
+  const files=[];
+  for(let number=1;number<=2;number++) {
+   if(number===2){await page.locator('#doc135_next').click();await page.waitForFunction(()=>window.__export.state.page===1&&window.__export.state.phase==='ready');}
+   const waiting=page.waitForEvent('download');await page.locator('#doc135_export_page').click();const download=await waiting;
+   assert.equal(download.suggestedFilename(),'Gabinete-pagina-'+number+'.xlsx');assert.equal(await download.failure(),null);
+   const file=path.join(directory,'pagina-'+number+'.xlsx');await download.saveAs(file);files.push(file);
+  }
+  const result=execFileSync(exe,files,{encoding:'utf8',windowsHide:true});assert.match(result,/DOC135_PAGE_XLSX_PASS assertions=\d+/);
+  process.stdout.write(result);
+  await page.evaluate(()=>{const h=window.__export;h.state.startAction(h.state.rows);h.table.updateControls();h.table.exportPage();});
+  assert.equal(await page.locator('#doc135_export_page').isDisabled(),true);await page.waitForTimeout(100);assert.equal(downloads.length,2,'direct export cannot bypass an active mutation');
+  await page.evaluate(()=>{const h=window.__export;h.state.finishAction();h.state.columns=[];h.table.updateControls();h.table.exportPage();});
+  await page.waitForTimeout(100);assert.equal(downloads.length,2,'no empty workbook without visible authorized columns');
+  assert.match(await page.locator('#doc135_status').textContent(),/columnas visibles/);
+  await page.evaluate(()=>{const h=window.__export;h.state.columns=h.columns;window.XLSX=undefined;h.table.exportPage();});
+  assert.match(await page.locator('#doc135_status').textContent(),/Recargue/);
+  await page.evaluate(()=>{const h=window.__export;h.state.invalidate();h.table.updateControls();h.table.exportPage();});
+  assert.equal(await page.locator('#doc135_export_page').isDisabled(),true);await page.waitForTimeout(100);assert.equal(downloads.length,2);assert.deepEqual(errors,[]);
+  fs.writeFileSync(path.join(directory,'evidence.json'),JSON.stringify({level:'browser_component_real_download',library:{url:libraryUrl,sha256:expected},readerSha256:crypto.createHash('sha256').update(fs.readFileSync(reader)).digest('hex'),downloads:files.map(file=>({name:path.basename(file),sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')})),result,limitations:['Datos ASMX y plugin de tabla controlados; sin IIS/login/MySQL reales.']},null,2));
+ } finally {await browser.close();}
 });
 
 test('detalle muestra valores como texto y rechaza una fila de una generacion anterior',async()=>{
