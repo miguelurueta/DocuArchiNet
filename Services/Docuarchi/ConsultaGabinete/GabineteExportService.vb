@@ -1,4 +1,5 @@
 Imports System.Collections.Concurrent
+Imports System.Collections.Generic
 Imports System.Diagnostics
 Imports System.Globalization
 Imports System.IO
@@ -8,7 +9,63 @@ Imports System.Web
 Imports System.Web.Hosting
 Imports Newtonsoft.Json
 
+Public NotInheritable Class GabineteExportLimits
+    Public ReadOnly Property FileBytes As Long
+    Public ReadOnly Property TotalBytes As Long
+    Public ReadOnly Property Seconds As Double
+    Public Sub New(Optional fileBytes As Long = 268435456, Optional totalBytes As Long = 536870912, Optional seconds As Double = 120)
+        If fileBytes <= 0 OrElse fileBytes > 268435456 OrElse totalBytes < fileBytes OrElse totalBytes > 536870912 OrElse Double.IsNaN(seconds) OrElse Double.IsInfinity(seconds) OrElse seconds <= 0 OrElse seconds > 120 Then Throw New ArgumentOutOfRangeException(NameOf(fileBytes))
+        Me.FileBytes = fileBytes
+        Me.TotalBytes = totalBytes
+        Me.Seconds = seconds
+    End Sub
+End Class
+
 Public NotInheritable Class GabineteExportService
+    Private NotInheritable Class BudgetStream
+        Inherits Stream
+        Private ReadOnly inner As Stream
+        Private ReadOnly validate As Action
+        Private ReadOnly writeBuffer As Action(Of Byte(), Integer, Integer)
+        Public Sub New(inner As Stream, validate As Action, writeBuffer As Action(Of Byte(), Integer, Integer))
+            Me.inner = inner
+            Me.validate = validate
+            Me.writeBuffer = writeBuffer
+        End Sub
+        Public Overrides ReadOnly Property CanRead As Boolean = False
+        Public Overrides ReadOnly Property CanSeek As Boolean = False
+        Public Overrides ReadOnly Property CanWrite As Boolean = True
+        Public Overrides ReadOnly Property Length As Long
+            Get
+                Return inner.Length
+            End Get
+        End Property
+        Public Overrides Property Position As Long
+            Get
+                Return inner.Position
+            End Get
+            Set(value As Long)
+                Throw New NotSupportedException()
+            End Set
+        End Property
+        Public Overrides Sub Flush()
+            validate()
+            inner.Flush()
+        End Sub
+        Public Overrides Sub Write(buffer As Byte(), offset As Integer, count As Integer)
+            writeBuffer(buffer, offset, count)
+        End Sub
+        Public Overrides Function Read(buffer As Byte(), offset As Integer, count As Integer) As Integer
+            Throw New NotSupportedException()
+        End Function
+        Public Overrides Function Seek(offset As Long, origin As SeekOrigin) As Long
+            Throw New NotSupportedException()
+        End Function
+        Public Overrides Sub SetLength(value As Long)
+            Throw New NotSupportedException()
+        End Sub
+    End Class
+
     Private NotInheritable Class ExportJob
         Public Id As String
         Public Owner As Integer
@@ -24,22 +81,30 @@ Public NotInheritable Class GabineteExportService
 
     Private Shared ReadOnly Jobs As New ConcurrentDictionary(Of String, ExportJob)(StringComparer.Ordinal)
     Private Shared ReadOnly Gate As New Object()
-    Private Const MaximumFileBytes As Long = 268435456
-    Private Const MaximumTotalBytes As Long = 536870912
+    Private Shared ReadOnly UntrackedBytes As New Dictionary(Of String, Long)(StringComparer.OrdinalIgnoreCase)
     Private ReadOnly authorization As GabineteQueryAuthorizationAdapter
     Private ReadOnly repository As GabineteQueryRepository
     Private ReadOnly directoryFactory As Func(Of String)
     Private ReadOnly schedule As Action(Of Action(Of CancellationToken))
+    Private ReadOnly limits As GabineteExportLimits
+    Private ReadOnly monotonicSeconds As Func(Of Double)
 
     Public Sub New()
         Me.New(New GabineteQueryAuthorizationAdapter(), New GabineteQueryRepository(), Function() HttpContext.Current.Server.MapPath("~/App_Data/Doc135Exports"), Sub(work) HostingEnvironment.QueueBackgroundWorkItem(work))
     End Sub
 
     Public Sub New(authorization As GabineteQueryAuthorizationAdapter, repository As GabineteQueryRepository, directoryFactory As Func(Of String), schedule As Action(Of Action(Of CancellationToken)))
+        Me.New(authorization, repository, directoryFactory, schedule, New GabineteExportLimits(), Function() Stopwatch.GetTimestamp() / CDbl(Stopwatch.Frequency))
+    End Sub
+
+    Public Sub New(authorization As GabineteQueryAuthorizationAdapter, repository As GabineteQueryRepository, directoryFactory As Func(Of String), schedule As Action(Of Action(Of CancellationToken)), limits As GabineteExportLimits, monotonicSeconds As Func(Of Double))
+        If authorization Is Nothing OrElse repository Is Nothing OrElse directoryFactory Is Nothing OrElse schedule Is Nothing OrElse limits Is Nothing OrElse monotonicSeconds Is Nothing Then Throw New ArgumentNullException(NameOf(limits))
         Me.authorization = authorization
         Me.repository = repository
         Me.directoryFactory = directoryFactory
         Me.schedule = schedule
+        Me.limits = limits
+        Me.monotonicSeconds = monotonicSeconds
     End Sub
 
     Public Function Prepare(request As GabineteQueryRequestDto) As GabineteExportResponseDto
@@ -57,7 +122,9 @@ Public NotInheritable Class GabineteExportService
             If (File.GetAttributes(root) And FileAttributes.ReparsePoint) <> 0 Then Throw New GabineteQueryException("GAB_EXPORT_UNAVAILABLE")
             Cleanup(root)
             SyncLock Gate
-                For Each prior In Jobs.Values.Where(Function(item) item.State = "Error" AndAlso item.Owner = context.UserId).ToArray()
+                RefreshUntrackedBytes(root)
+                If TotalBytes() >= limits.TotalBytes Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
+                For Each prior In Jobs.Values.Where(Function(item) item.State = "Error" AndAlso item.Bytes = 0 AndAlso item.Owner = context.UserId).ToArray()
                     Dim removed As ExportJob = Nothing
                     Jobs.TryRemove(prior.Id, removed)
                 Next
@@ -72,40 +139,53 @@ Public NotInheritable Class GabineteExportService
             Return Snapshot(job, response.Correlacion)
         Catch ex As Exception
             If job IsNot Nothing Then
-                SyncLock Gate
-                    job.Failure = GabineteQueryService.PublicError(ex)
-                    job.State = "Error"
-                    job.Bytes = 0
-                End SyncLock
+                MarkFailed(job, ex)
             End If
             response.Error = GabineteQueryService.PublicError(ex)
             Return response
         End Try
     End Function
 
-    Private Shared Sub Generate(job As ExportJob, request As GabineteQueryRequestDto, context As GabineteQueryContext, reader As GabineteQueryRepository, cancel As CancellationToken)
-        Dim timer = Stopwatch.StartNew()
+    Private Sub Generate(job As ExportJob, request As GabineteQueryRequestDto, context As GabineteQueryContext, reader As GabineteQueryRepository, cancel As CancellationToken)
+        Dim started = monotonicSeconds()
+        Dim validate As Action = Sub()
+                                     cancel.ThrowIfCancellationRequested()
+                                     If monotonicSeconds() - started >= limits.Seconds Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
+                                     Dim registered As ExportJob = Nothing
+                                     If Not Jobs.TryGetValue(job.Id, registered) OrElse registered IsNot job OrElse job.State <> "Working" OrElse job.CreatedUtc.AddMinutes(15) <= DateTime.UtcNow Then Throw New GabineteQueryException("GAB_EXPORT_EXPIRED")
+                                 End Sub
         Try
             Dim builder As New GabineteQuerySqlBuilder()
             Dim cursors As New GabineteQueryCursorProtector()
             Dim after As GabineteQueryCursorData = Nothing
-            Using output As New FileStream(job.FilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
-                Using workbook As New GabineteExportWriter(output, context.TableColumns)
+            validate()
+            Using file As New FileStream(job.FilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None)
+                Dim writeBuffer As Action(Of Byte(), Integer, Integer) = Sub(buffer, offset, count)
+                                                                            SyncLock Gate
+                                                                                validate()
+                                                                                If file.Length + count > limits.FileBytes OrElse TotalBytes() + count > limits.TotalBytes Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
+                                                                                Try
+                                                                                    file.Write(buffer, offset, count)
+                                                                                Finally
+                                                                                    job.Bytes = file.Length
+                                                                                End Try
+                                                                            End SyncLock
+                                                                        End Sub
+                Using output As New BudgetStream(file, validate, writeBuffer), workbook As New GabineteExportWriter(output, context.TableColumns)
                     Do
-                        cancel.ThrowIfCancellationRequested()
-                        If timer.Elapsed.TotalSeconds >= 120 Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
+                        validate()
                         Dim plan = builder.Build(request, context, after, 1000)
-                        plan.TimeoutSeconds = Math.Max(1, Math.Min(10, CInt(Math.Ceiling(120 - timer.Elapsed.TotalSeconds))))
+                        plan.TimeoutSeconds = Math.Max(1, Math.Min(10, CInt(Math.Ceiling(limits.Seconds - (monotonicSeconds() - started)))))
                         Dim rows = reader.Read(plan, 1000)
+                        validate()
                         For Each row In rows
-                            cancel.ThrowIfCancellationRequested()
+                            validate()
                             workbook.WriteRow(row)
+                            validate()
                             If workbook.RowCount > 5000000 Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
                         Next
                         SyncLock Gate
                             job.Rows = workbook.RowCount
-                            job.Bytes = output.Length
-                            If job.Bytes > MaximumFileBytes OrElse Jobs.Values.Sum(Function(item) item.Bytes) > MaximumTotalBytes Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
                         End SyncLock
                         If rows.Count < 1000 Then Exit Do
                         after = cursors.FromRow(rows.Last(), request.Orden.Campo, "internal-export")
@@ -113,18 +193,54 @@ Public NotInheritable Class GabineteExportService
                 End Using
             End Using
             SyncLock Gate
+                validate()
                 job.Bytes = New FileInfo(job.FilePath).Length
-                If job.Bytes > MaximumFileBytes OrElse Jobs.Values.Sum(Function(item) item.Bytes) > MaximumTotalBytes OrElse timer.Elapsed.TotalSeconds >= 120 Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
+                If job.Bytes > limits.FileBytes OrElse TotalBytes() > limits.TotalBytes Then Throw New GabineteQueryException("GAB_EXPORT_LIMIT")
                 job.State = "Ready"
             End SyncLock
         Catch ex As Exception
-            SyncLock Gate
-                Dim failure As Exception = If(TypeOf ex Is OperationCanceledException, New GabineteQueryException("GAB_EXPORT_EXPIRED"), If(TypeOf ex Is GabineteQueryException, ex, New GabineteQueryException("GAB_EXPORT_UNAVAILABLE")))
-                job.Failure = GabineteQueryService.PublicError(failure)
-                job.State = "Error"
-                job.Bytes = 0
-            End SyncLock
+            Dim failure As Exception = If(TypeOf ex Is OperationCanceledException, New GabineteQueryException("GAB_EXPORT_EXPIRED"), If(TypeOf ex Is GabineteQueryException, ex, New GabineteQueryException("GAB_EXPORT_UNAVAILABLE")))
+            MarkFailed(job, failure)
+        End Try
+    End Sub
+
+    Private Shared Function TotalBytes() As Long
+        Return Jobs.Values.Sum(Function(item) item.Bytes) + UntrackedBytes.Values.Sum()
+    End Function
+
+    Private Shared Sub RefreshUntrackedBytes(root As String)
+        Dim tracked As New HashSet(Of String)(Jobs.Values.Select(Function(item) item.FilePath), StringComparer.OrdinalIgnoreCase)
+        Dim bytes As Long
+        For Each candidate In Directory.EnumerateFiles(root, "doc135-*.xlsx", SearchOption.TopDirectoryOnly)
+            Dim parsed As Guid
+            Dim name = Path.GetFileNameWithoutExtension(candidate)
+            If tracked.Contains(candidate) OrElse Not Guid.TryParseExact(name.Substring(7), "N", parsed) Then Continue For
+            If (File.GetAttributes(candidate) And FileAttributes.ReparsePoint) <> 0 Then Throw New GabineteQueryException("GAB_EXPORT_UNAVAILABLE")
+            bytes += New FileInfo(candidate).Length
+        Next
+        UntrackedBytes(root) = bytes
+    End Sub
+
+    Private Shared Sub MarkFailed(job As ExportJob, failure As Exception)
+        SyncLock Gate
             DeleteOwnFile(job.FilePath)
+            RefreshJobBytes(job)
+            job.Failure = GabineteQueryService.PublicError(failure)
+            job.State = "Error"
+        End SyncLock
+    End Sub
+
+    Private Shared Sub RefreshJobBytes(job As ExportJob)
+        Try
+            job.Bytes = New FileInfo(job.FilePath).Length
+        Catch ex As FileNotFoundException
+            job.Bytes = 0
+        Catch ex As DirectoryNotFoundException
+            job.Bytes = 0
+        Catch ex As IOException
+            ' Keep the previous reservation when the remaining size cannot be read.
+        Catch ex As UnauthorizedAccessException
+            ' A failed delete must not silently release its disk reservation.
         End Try
     End Sub
 
@@ -174,14 +290,23 @@ Public NotInheritable Class GabineteExportService
     End Sub
 
     Private Shared Sub Cleanup(root As String)
-        For Each pair In Jobs.ToArray()
-            If pair.Value.CreatedUtc.AddMinutes(15) > DateTime.UtcNow Then Continue For
-            Dim removed As ExportJob = Nothing
-            If Jobs.TryRemove(pair.Key, removed) Then DeleteOwnFile(removed.FilePath)
-        Next
-        For Each candidate In Directory.EnumerateFiles(root, "doc135-*.xlsx", SearchOption.TopDirectoryOnly)
-            If File.GetLastWriteTimeUtc(candidate).AddMinutes(15) <= DateTime.UtcNow Then DeleteOwnFile(candidate)
-        Next
+        SyncLock Gate
+            For Each pair In Jobs.ToArray()
+                If pair.Value.State = "Error" AndAlso pair.Value.Bytes > 0 Then
+                    DeleteOwnFile(pair.Value.FilePath)
+                    RefreshJobBytes(pair.Value)
+                End If
+                If pair.Value.CreatedUtc.AddMinutes(15) > DateTime.UtcNow Then Continue For
+                Dim removed As ExportJob = Nothing
+                If Jobs.TryRemove(pair.Key, removed) Then
+                    DeleteOwnFile(removed.FilePath)
+                    RefreshUntrackedBytes(Path.GetDirectoryName(removed.FilePath))
+                End If
+            Next
+            For Each candidate In Directory.EnumerateFiles(root, "doc135-*.xlsx", SearchOption.TopDirectoryOnly)
+                If File.GetLastWriteTimeUtc(candidate).AddMinutes(15) <= DateTime.UtcNow Then DeleteOwnFile(candidate)
+            Next
+        End SyncLock
     End Sub
 
     Private Shared Sub DeleteOwnFile(filePath As String)

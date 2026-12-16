@@ -499,6 +499,141 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             }
         } finally {if(File.Exists(file))File.Delete(file);}
     }
+    private sealed class EmptyCancelRepository : P.GabineteQueryRepository {
+        public CancellationTokenSource Cancellation;
+        public EmptyCancelRepository():base(()=>{throw new Exception("No network in cancellation test");}) {}
+        public override P.GabineteQueryRepository ForBackgroundRead() {return this;}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows) {
+            Cancellation.Cancel();return new List<Dictionary<string,object>>();
+        }
+    }
+    private static void ExportLastReadCancellation() {
+        var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-last-read-cancel");
+        var previous=HttpContext.Current;
+        var http=new HttpContext(new HttpRequest("","http://localhost/",""),new HttpResponse(new StringWriter()));
+        var session=new HttpSessionStateContainer("doc135-cancel-fixture",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,false);
+        SessionStateUtility.AddHttpSessionStateToContext(http,session);http.Session["ID_USUARIO_DOCUARCHI"]=8101;HttpContext.Current=http;
+        try {using(var cancellation=new CancellationTokenSource()) {
+            var repo=new EmptyCancelRepository {Cancellation=cancellation};Action<CancellationToken> work=null;
+            var service=new P.GabineteExportService(new Authorization {User=8101},repo,()=>root,action=>work=action);
+            var prepared=service.Prepare(General());Check(prepared.Estado=="Working","cancel fixture queued");
+            work(cancellation.Token);var result=service.Status(prepared.ExportId);
+            Check(result.Estado=="Error"&&result.Error.Codigo=="GAB_EXPORT_EXPIRED","cancellation during final empty read cannot publish Ready");
+            Check(!Directory.EnumerateFiles(root,"doc135-*.xlsx").Any(),"cancelled final read leaves no workbook");
+        }} finally {HttpContext.Current=previous;}
+    }
+    private sealed class BudgetRepository : P.GabineteQueryRepository {
+        public Action OnRead;
+        public object Text="FIXTURE";
+        public int Calls;
+        public int Timeout;
+        public BudgetRepository():base(()=>{throw new Exception("No network in budget test");}) {}
+        public override P.GabineteQueryRepository ForBackgroundRead() {return this;}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows) {
+            Calls++;Timeout=plan.TimeoutSeconds;if(OnRead!=null)OnRead();
+            return new List<Dictionary<string,object>> {new Dictionary<string,object>{{"ID",1},{"RAZONSOCIAL",Text},{"MATRICULA",1},{"FECHA",null},{"DBT",0}}};
+        }
+    }
+    private sealed class BudgetText {
+        public Action OnText;
+        public override string ToString(){OnText();return "FIXTURE";}
+    }
+    private static void ExportBudgets() {
+        var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-limit-fixtures");Directory.CreateDirectory(root);
+        var previous=HttpContext.Current;
+        var http=new HttpContext(new HttpRequest("","http://localhost/",""),new HttpResponse(new StringWriter()));
+        var session=new HttpSessionStateContainer("doc135-budget-fixture",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,false);
+        SessionStateUtility.AddHttpSessionStateToContext(http,session);http.Session["ID_USUARIO_DOCUARCHI"]=7;HttpContext.Current=http;
+        try {
+            double elapsed=0;
+            Action<P.GabineteExportLimits,Action<BudgetRepository>,string> fail=(limits,configure,code)=>{
+                elapsed=0;var repo=new BudgetRepository();configure(repo);Action<CancellationToken> work=null;
+                var service=new P.GabineteExportService(new Authorization(),repo,()=>root,action=>work=action,limits,()=>elapsed);
+                var prepared=service.Prepare(General());Check(prepared.Estado=="Working","budget fixture queues before execution");
+                work(CancellationToken.None);var result=service.Status(prepared.ExportId);
+                Check(result.Estado=="Error"&&result.Error.Codigo==code,"budget failure is catalogued and cannot become Ready");
+                Check(!File.Exists(Path.Combine(root,"doc135-"+prepared.ExportId+".xlsx")),"budget failure deletes its partial file");
+                Check(result.Correlacion==prepared.Correlacion,"budget failure retains correlation");
+            };
+            fail(new P.GabineteExportLimits(),repo=>repo.OnRead=()=>elapsed=120,"GAB_EXPORT_LIMIT");
+            fail(new P.GabineteExportLimits(),repo=>repo.Text=new BudgetText {OnText=()=>elapsed=120},"GAB_EXPORT_LIMIT");
+            fail(new P.GabineteExportLimits(64),repo=>{},"GAB_EXPORT_LIMIT");
+            fail(new P.GabineteExportLimits(1024),repo=>{},"GAB_EXPORT_LIMIT");
+            fail(new P.GabineteExportLimits(),repo=>repo.OnRead=()=>{throw new Exception("private SQL fixture");},"GAB_EXPORT_UNAVAILABLE");
+            var clockCalls=0;var successRepo=new BudgetRepository();Action<CancellationToken> successWork=null;
+            var success=new P.GabineteExportService(new Authorization(),successRepo,()=>root,action=>successWork=action,new P.GabineteExportLimits(),()=>clockCalls++==0?0:115);
+            var ready=success.Prepare(General());Check(ready.Estado=="Working","near-deadline fixture queued");successWork(CancellationToken.None);
+            Check(success.Status(ready.ExportId).Estado=="Ready"&&successRepo.Timeout==5,"query timeout is bounded by the remaining generation budget");
+            var readyFile=Path.Combine(root,"doc135-"+ready.ExportId+".xlsx");
+            using(var stream=File.OpenRead(readyFile))using(var excel=ExcelReaderFactory.CreateOpenXmlReader(stream)){
+                Check(excel.Read()&&excel.Read()&&excel.GetString(0)=="FIXTURE"&&!excel.Read(),"non-seekable budget stream still produces an independently readable workbook");
+            }
+            var length=new FileInfo(readyFile).Length;
+            var baseline=Directory.EnumerateFiles(AppDomain.CurrentDomain.BaseDirectory,"doc135-*.xlsx",SearchOption.AllDirectories).Sum(file=>new FileInfo(file).Length);
+            fail(new P.GabineteExportLimits(length+1,baseline+length-1),repo=>{},"GAB_EXPORT_LIMIT");
+            Check(File.Exists(readyFile)&&success.Status(ready.ExportId).Estado=="Ready","global byte exhaustion preserves an earlier complete export");
+            var orphan=Path.Combine(root,"doc135-"+Guid.NewGuid().ToString("N")+".xlsx");
+            var unrelated=Path.Combine(root,"doc135-not-owned.xlsx");
+            try {
+                File.WriteAllBytes(orphan,new byte[1024]);int queued=0;var repo=new BudgetRepository();
+                var blocked=new P.GabineteExportService(new Authorization(),repo,()=>root,action=>queued++,new P.GabineteExportLimits(512,baseline+1024),()=>0);
+                var rejected=blocked.Prepare(General());
+                Check(rejected.Estado=="Error"&&rejected.Error.Codigo=="GAB_EXPORT_LIMIT"&&queued==0&&repo.Calls==0,"recent orphan bytes count before a job can be queued");
+                Check(File.Exists(orphan),"recent orphan is retained until its expiry");
+                File.SetLastWriteTimeUtc(orphan,DateTime.UtcNow.AddMinutes(-20));File.WriteAllText(unrelated,"fixture");File.SetLastWriteTimeUtc(unrelated,DateTime.UtcNow.AddMinutes(-20));
+                fail(new P.GabineteExportLimits(),boundary=>boundary.OnRead=()=>{throw new Exception("fixture cleanup");},"GAB_EXPORT_UNAVAILABLE");
+                Check(!File.Exists(orphan)&&File.Exists(unrelated)&&File.Exists(readyFile),"cleanup removes only expired owned files and preserves complete/recent or unrelated files");
+            } finally {if(File.Exists(orphan))File.Delete(orphan);if(File.Exists(unrelated))File.Delete(unrelated);}
+            var quotaBase=Directory.EnumerateFiles(AppDomain.CurrentDomain.BaseDirectory,"doc135-*.xlsx",SearchOption.AllDirectories).Sum(file=>new FileInfo(file).Length);
+            var heldRepo=new BudgetRepository();Action<CancellationToken> heldWork=null;
+            var heldService=new P.GabineteExportService(new Authorization(),heldRepo,()=>root,action=>heldWork=action,new P.GabineteExportLimits(512,quotaBase+1024),()=>0);
+            var held=heldService.Prepare(General());Check(held.Estado=="Working","held-file fixture queued");
+            var heldFile=Path.Combine(root,"doc135-"+held.ExportId+".xlsx");
+            using(var heldStream=new FileStream(heldFile,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.Read)) {
+                heldStream.Write(new byte[1024],0,1024);heldStream.Flush();heldWork(CancellationToken.None);
+                Check(heldService.Status(held.ExportId).Error.Codigo=="GAB_EXPORT_UNAVAILABLE"&&File.Exists(heldFile),"failed generation reports an error when its temporary file cannot be removed");
+                var blocked=heldService.Prepare(General());Check(blocked.Error.Codigo=="GAB_EXPORT_LIMIT","undeleted file retains its quota reservation");
+            }
+            int recoveredQueues=0;Action<CancellationToken> recoveredWork=null;
+            var recovered=new P.GabineteExportService(new Authorization(),new BudgetRepository(),()=>root,action=>{recoveredQueues++;recoveredWork=action;});
+            var recoveredJob=recovered.Prepare(General());
+            Check(recoveredJob.Estado=="Working"&&recoveredQueues==1&&!File.Exists(heldFile),"subsequent cleanup removes released failed file and restores capacity");
+            recoveredWork(new CancellationToken(true));
+            Check(recovered.Status(recoveredJob.ExportId).Error.Codigo=="GAB_EXPORT_EXPIRED","recovery fixture releases its own active slot");
+            foreach(var bad in new Action[]{()=>new P.GabineteExportLimits(0),()=>new P.GabineteExportLimits(268435457),()=>new P.GabineteExportLimits(1,536870913),()=>new P.GabineteExportLimits(1,2,121)}) {
+                try{bad();throw new Exception("Expected invalid budget");}catch(ArgumentOutOfRangeException){Check(true,"injected budgets cannot exceed production ceilings");}
+            }
+            Check(typeof(P.GabineteExportService).GetConstructors().Any(c=>c.GetParameters().Length==4),"original four-argument service constructor is preserved");
+        } finally {HttpContext.Current=previous;}
+    }
+    private sealed class ExportWorkerRequest : System.Web.Hosting.SimpleWorkerRequest {
+        private readonly string method;
+        public ExportWorkerRequest(string method,string query,TextWriter output):base("/",Path.GetTempPath(),"GabineteQueryExport.ashx",query,output){this.method=method;}
+        public override string GetHttpVerbName(){return method;}
+    }
+    private static void ExportHandlerGuards() {
+        var previous=HttpContext.Current;
+        try {
+            var handler=new P.GabineteQueryExportHandler();Check(!handler.IsReusable,"export handler keeps its original per-request lifetime");
+            foreach(var scenario in new[]{"missing-session","wrong-method","unknown-job"}) {
+                var output=new StringWriter();var method=scenario=="wrong-method"?"POST":"GET";
+                var context=new HttpContext(new ExportWorkerRequest(method,"id="+Guid.NewGuid().ToString("N"),output));HttpContext.Current=context;
+                Check(context.Request.HttpMethod==method,"worker fixture supplies the actual HTTP method");
+                if(scenario=="unknown-job") {
+                    var session=new HttpSessionStateContainer("doc135-http-fixture",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,false);
+                    SessionStateUtility.AddHttpSessionStateToContext(context,session);context.Session["ID_USUARIO_DOCUARCHI"]=7;
+                }
+                handler.ProcessRequest(context);
+                context.Response.Flush();
+                var code=scenario=="missing-session"?"GAB_QUERY_SESSION_EXPIRED":scenario=="wrong-method"?"GAB_QUERY_INVALID":"GAB_EXPORT_EXPIRED";
+                var body=Newtonsoft.Json.Linq.JObject.Parse(output.ToString());
+                Check(context.Response.StatusCode==(scenario=="missing-session"?401:409),"handler maps session or rejected requests to its existing HTTP status");
+                Check((string)body["Error"]["Codigo"]==code&&!string.IsNullOrEmpty((string)body["Correlacion"]),"handler returns catalogued JSON and correlation");
+                Check(context.Response.ContentType.StartsWith("application/json")&&context.Response.SuppressFormsAuthenticationRedirect,"handler requests JSON without a forms-authentication redirect");
+                // TrySkipIisCustomErrors requires an IIS worker; this in-memory response cannot prove that integration.
+            }
+        } finally {HttpContext.Current=previous;}
+    }
     private static void ExportCapacity() {
         var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-quota-fixtures");Directory.CreateDirectory(root);
         var auth=new Authorization{User=7001};var repo=new ExportRepository();var queued=new List<Action<CancellationToken>>();
@@ -532,7 +667,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         } finally {HttpContext.Current=null;}
     }
     public static int Main() {
-        try { Queries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }
