@@ -26,3 +26,21 @@ Ensayo autenticado posterior del 2026-12-16, tarea LOCAL 220611: el runner exist
 Los cinco scripts modificados de API, intencion, adaptador/vista de progreso y UI tienen version de cache renovada en Webworkflow.aspx.vb.
 
 Flujo tecnico solicitado el 2026-12-16: `09-FlujoTecnicoRecuperacionSii.txt` simula la correccion de recuperacion por intencion/item/efecto sobre las clases y metodos reales. Distingue [A] implementado, [P] propuesto y [D] contratos pendientes, incluye ramas normal/ENLASE, filtros, permisos y el HTTP 200 funcional real de ASMX. La recuperacion adicional aun no esta implementada. Este archivo debe actualizarse contra las firmas, decisiones, errores HTTP y pruebas finales, y entregarse dentro del mismo DOC-135; no acredita cierre de 10.8 ni E2E.
+
+## Evidencia manual parcial del 2026-12-16
+
+Prueba manual LOCAL aportada por el usuario el 2026-12-16 (grabacion 09:27:14). Fuente local: `C:\Users\maum_\Downloads\Grabación 2026-12-16 092714-vista-error-codigo.mp4`; SHA-256 `798dacd3f2b06118bb42cabdf1acd5e480811c1f3626172478a54ac68edcc406`; duracion 48 s, imagen 1904 x 986. Se inspeccionaron fotogramas, sin evaluacion de audio ni nuevas peticiones al ambiente. El video permanece local y no se incorpora a Git.
+
+Contexto visible: localhost, tarea `220611`, radicado `S002553629`, usuario `YADIRA.DUQUE-ABO`.
+
+| Momento | Observacion verificable |
+|---|---|
+| 00:00 | Tres sellos listados; el primero ya presenta Preparar deshabilitado. Los otros dos estan seleccionados. |
+| 00:05 | Se preparan SITUACION DE CONTROL SUBORDINADA y MATRICULA DE PERSONA JURIDICA, con tipologia Constancia De Inscripcion. |
+| 00:09..00:15 | Resultado muestra `EXPEDIENT_REQUIRED_FIELDS_MISSING`. El mensaje identifica `IDENTIFICACION_PERSONA_EXPEDIENTE`, pide revisar origen/configuracion del autorregistro y explica que falta un campo marcado obligatorio. Son visibles referencia `ui-1797431186371` e intencion `e5516986b42644ef82c6052435316894`. |
+| 00:20 | Modal cerrado; la tarea muestra dos documentos previos. Este listado por si solo no verifica persistencia ni ausencia de efectos del intento. |
+| 00:25..00:45 | Al reabrir, los tres sellos tienen Preparar deshabilitado; Preparar seleccionados tambien esta deshabilitado. No se muestra una accion de recuperacion ni el diagnostico anterior en ese listado. |
+
+Resultado: acredita manualmente la presentacion de codigo, campo faltante, mensaje, significado y referencia en el modal, y reproduce el bloqueo tras el rechazo. El codigo corresponde a validacion de campos obligatorios del expediente; la grabacion no demuestra una tabla faltante ni autoriza cambiar su obligatoriedad. La recuperacion permanece pendiente en el bloque 11; no se borra la intencion para resolverla.
+
+10.8 sigue abierta: falta demostrar relacion correcta con opcionales ausentes, almacenamiento/relacion/indices confirmados y ausencia de duplicados mediante controles reales y la E2E existente. Esta evidencia manual se conserva separada de la corrida anterior rechazada por `E2E_RESOURCE_CONSUMED`; no modifica ni invalida su resultado. El video no identifica el SHA de la DLL ejecutada ni aporta respuestas HTTP/consultas SQL para inferirlos. No se modifica codigo productivo ni almacenamiento compartido.
