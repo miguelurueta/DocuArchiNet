@@ -18,6 +18,7 @@
             IdGabineteConsulta: 0
         }
         this.settings = $.extend(true, defaults, options);
+        this._doc135Cabinet = window.DocuArchiGabineteApp ? window.DocuArchiGabineteApp.state.cabinet : null;
         this.SpinnerManager = new SpinnerManager();
         this.asmxClient = new ASMXClient(AsmxServicesConfig);
         this._BtnoCancel;
@@ -53,6 +54,7 @@
             if (resp1.message !== "YES") {
                 return resp1.message;
             }
+            if (window.DocuArchiGabineteApp && window.DocuArchiGabineteApp.state.cabinet !== this._doc135Cabinet) return 'YES';
             let Data = resp1.data;
             this.ArregloEstructuraControles = Data;
             //result = await this._ModalShowpBusqueda();
@@ -119,6 +121,7 @@
     }
     async _AddCotntrolSearch() {
         try {
+            if (window.DocuArchiGabineteApp && window.DocuArchiGabineteApp.state.cabinet !== this._doc135Cabinet) return 'YES';
             let NameControlPadre = document.getElementById(this.settings.NameControlPadre);
             if (NameControlPadre == null) {
                 return "Imposible encontrar el control padre de la interface " + NameControlPadre;
@@ -137,7 +140,8 @@
             divtml.classList.add("hide-alert");
             divtml.classList.add("alert-alert");
             divtml.classList.add(this.settings.NameClassControlGroup + "error_alert");
-            NameControlPadre.appendChild(divtml);
+            if (window.DocuArchiGabineteApp && window.DocuArchiGabineteApp.state.cabinet !== this._doc135Cabinet) return 'YES';
+                NameControlPadre.appendChild(divtml);
             for (let i = 0; i < this.ArregloEstructuraControles.length; i++) {
                 const control = this.ArregloEstructuraControles[i];
                 /*Agrega el div row */
@@ -408,27 +412,12 @@
                     imputhml_.classList.add(this.settings.NameClassControlGroup + "_parlet");
                 }
                 
+                if (window.DocuArchiGabineteApp && window.DocuArchiGabineteApp.state.cabinet !== this._doc135Cabinet) return 'YES';
                 NameControlPadre.appendChild(divtml);
-                this.asmxClient.autoCompleteNative(
-                    this.settings.NameServiceAutoComplete,
-                    imputhml.id,
-                    this.settings.NameAsmx,
-                    {
-                        NameDbsAuto: "",
-                        NameTableAuto: this.settings.NombreGabineteConsulta,
-                        NameCampoAuto: control.name_campo,
-                        IdTable: this.settings.IdGabineteConsulta
-                    },
-                    async (Value, inputEl) => {
-                        try {
-                            this.asmxClient.showSpinner(inputEl); // 🔹 spinner sigue activo durante tu lógica
-                            //let Rest = await EventSolicitaConsultaLikeGabinete(Value, 2);
-                        } finally {
-                            this.asmxClient.removeSpinner(inputEl); // 🔹 se quita solo al terminar
-                        }
-                    },
-                    { minChars: 4, maxResults: 15 }
-                );
+                const app = window.DocuArchiGabineteApp;
+                if (app && imputhml && imputhml.tagName === 'INPUT') {
+                    app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(imputhml, app.client, app.state, null, { field: control.name_campo }));
+                }
             }
 
             return "YES";
@@ -469,6 +458,8 @@
             await this._ElementDangerAlertClearClass();
 
             for (var i = 0; i < ControlsElement.length; i++) {
+                if (ControlsElement[i].getAttribute('atrib_campo_beetwen') === '1') continue;
+                value_campo_beetwen = ''; valor_campo = ''; texto_campo = '';
                 if (ControlsElement[i].tagName == "TEXTAREA" || ControlsElement[i].tagName == "INPUT" || ControlsElement[i].tagName == "SELECT") {
                     atrib_campo_aleas = ControlsElement[i].attributes["atrib_aleas_c"].value;
                     atrib_campo_obliga = ControlsElement[i].attributes["atrib_campo_o"].value;
@@ -551,8 +542,8 @@
                         value_campo_beetwen = "";
                     }
                     this.ArregloEstructuraControlesAsignados.push({
-                        value_campo: valor_campo.replace("'", ""), tipo_control: ControlsElement[i].tagName, name_campo: atrib_name_campo,
-                        texto_campo: texto_campo.replace("'", ""), obligatorio_campo: atrib_campo_obliga, name_space_campo: NameEspaceControl,
+                        value_campo: valor_campo, tipo_control: ControlsElement[i].tagName, name_campo: atrib_name_campo,
+                        texto_campo: texto_campo, obligatorio_campo: atrib_campo_obliga, name_space_campo: NameEspaceControl,
                         max_leng_campo: ControlsElement[i].maxLength, aleas_campo: atrib_campo_aleas, alow_tipo_value: atrib_campo_v, alow_null: atrib_campo_nl,
                         campo_tip: atrib_campo_tip, dms_id_registro: atrib_campo_id, tipo_campo: atrib_campo_t, tbl_control: atrib_campo_tbl, atrib_chek: chek_itent,
                         value_campo_old: atrib_value_campo_old, name_campo_id: atrib_name_campo_id, drow_name_control_id: atrib_drow_name_control_id,
@@ -560,47 +551,20 @@
                     });
                 }
             }
-            console.log(this.ArregloEstructuraControlesAsignados);
+
             return "YES";
         } catch (ex) {
             return "Error _SolicitaDatosControlIndiceBatch : " + ex.message;
         }
     }
    async _ConsultaOpcionesGabinete() {
-        try {
-            
-            let Result = await this._SolicitaDatosConsulta();
-            if (Result != "YES") {
-                return Result;
-            }
-            const CDParamenterGabinete = [{ ValorConsulta: "", TipoConsulta: 1, IdGabinete: this.settings.IdGabineteConsulta, NombreGabinete: this.settings.NombreGabineteConsulta, ClassConfigGeneralService: this.ArregloEstructuraControlesAsignados }];
-            let resp1 = await asmxClient
-                .use("Docuarchi")
-                .call("ServiceConsultaGabinete", { Parameter: CDParamenterGabinete });
-            if (resp1.error) {
-                return resp1.message;
-            }
-            let Data = resp1.data[0];
-            let class_stru_row_Gabinete_Generic = JSON.parse(Data.Obj_ilist_row_generic);
-            init_row_feld_table_boostrap_table("table_consulta_gabinete",
-                Data.Obj_ilist_fileds_generic,
-                class_stru_row_Gabinete_Generic,
-                "contenido_table_boot_migracion",
-                "table-bordered",
-                "table-borderless",
-                "multiple",
-                "bt-selected",    // hex (#e7ebf6) o clase CSS
-                 false,
-                 false,              // quitar bordes de tr/td
-                 false,           // habilitar/deshabilitar table-hover
-                 true,        // bordes redondeados en seleccionados
-                ["vis_doc_selecion_rad"], // SOLO estas clases disparan selección
-                true);
-            return "YES";
-       
-        } catch (ex) {
-            return "Incosistencia general funcion " + ex.message;
-        }
+        const app = window.DocuArchiGabineteApp;
+        if (!app || app.state.cabinet !== this._doc135Cabinet) return 'La consulta cambió. Abra nuevamente la búsqueda avanzada.';
+        const result = await this._SolicitaDatosConsulta();
+        if (result !== 'YES') return result;
+        if (app.state.cabinet !== this._doc135Cabinet) return 'YES';
+        const filters = this.ArregloEstructuraControlesAsignados.map(field => ({ Campo: field.name_campo, Operador: ['INT','DATE'].includes(field.tipo_campo) || field.value_campo_beetwen ? 'Rango' : 'Igual', Desde: String(field.value_campo || '').trim(), Hasta: String(field.value_campo_beetwen || '').trim() })).filter(field => field.Desde || field.Hasta);
+        return app.table.run({ TipoConsulta: 'Avanzada', Termino: '', ModoTexto: 'Contiene', Filtros: filters, Orden: { Campo: 'ID', Direccion: 'ASC' }, TamanoPagina: Number(document.getElementById('doc135_page_size').value) });
     }
 
     _CancelPopup(event) {

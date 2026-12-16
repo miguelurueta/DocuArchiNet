@@ -1,4 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" CodeBehind="WebFormDaPrincipal.aspx.vb" Inherits="GestionDocumental_Docuarchi.net.WebFormDaPrincipal" %>
+<%@ Page Language="vb" AutoEventWireup="false" CodeBehind="WebFormDaPrincipal.aspx.vb" Inherits="GestionDocumental_Docuarchi.net.WebFormDaPrincipal" %>
 <%@ Register assembly="AjaxControlToolkit" namespace="AjaxControlToolkit" tagprefix="asp" %>
 <!DOCTYPE html>
 
@@ -45,9 +45,9 @@
     <script src="../generic_control/FileUploadHandler.js" type="text/javascript"></script>
     <script src="../js/java_general/ASMXClient.js" type="text/javascript"></script>
     <script src="../js/java_general/JSProgresBar.js" type="text/javascript"></script>
-    <script src="../js/versiondocumento/gestion_version_documento.js"></script>
-    <script src="../js/Docuarchi/JSOptionConsultaGabinete.js"></script>
-    <script src="../js/Docuarchi/JSIndiceGabinete.js"></script>
+    <script src="../js/versiondocumento/gestion_version_documento.js?v=20261215-doc135-1"></script>
+    <script src="../js/Docuarchi/JSOptionConsultaGabinete.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261215-doc135-2"></script>
     <link href="../generic_control/UploadFile.css" rel="stylesheet" />
     <link href="../Awesome/css/fontawesome.css" rel="stylesheet" />
     <link href="../Awesome/css/brands.css" rel="stylesheet" />
@@ -56,7 +56,11 @@
     <script  src="../Awesome/js/brands.js" type="text/javascript"></script>
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261215-doc135-2"></script>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
     <form id="form1" runat="server" style=" margin-top:0px" >
@@ -139,13 +143,17 @@
                                         <!-- Menú hamburguesa -->
                                         <div role="button" class="navbar-icon d-flex align-items-center" aria-expanded="true" aria-label="Menú principal">
                                             <img focusable="false" id="svg-icon" src="../Docuarchi/imagenes/gabinete_azul.svg" alt="Gabinete" width="300" height="300"/>
-                                           
+
                                         </div>
-        
+
                                     </div>
-                                    
+
                                     <div class="d-flex ms-auto">
                                         <div class="search-container">
+                                            <label class="sr-only" for="doc135_search_mode">Modo de búsqueda</label>
+                                            <select id="doc135_search_mode" class="form-control" aria-label="Modo de búsqueda"><option value="Contiene">Contiene</option><option value="Exacto">Exacto</option><option value="Prefijo">Empieza por</option></select>
+                                            <label class="sr-only" for="doc135_search_field">Campo de búsqueda</label>
+                                            <select id="doc135_search_field" class="form-control" aria-label="Campo de búsqueda"><option value="">Todos los campos</option></select>
                                             <input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" placeholder="Buscar general..." aria-label="Buscar"/>
                                             <span id="BtnsearchgabineteGeneral"  class="search-icon"><i class="fas fa-search"></i></span>
                                         </div>
@@ -155,7 +163,7 @@
                                     <div class="ms-3" id="toolbar">
                                         <button class="btn menu-button" title="Eliminar los documentos seleccionados" type="button" id="Button_activa_elimina_registro_documento"><i class="fas fa-trash-alt"></i> Eliminar</button>
                                         <button class="btn menu-button" title="Actualizar el índice de los documentos seleccionados" type="button" id="Button_active_update_index_bacth"><i class="fas fa-info"></i> Índice</button>
-                                        <button class="btn menu-button" title="Descargar el resultado de la consulta" type="button" id="btn_dow_load_gabonete"><i class="fas fa-download"></i></button>
+                                        <button class="btn menu-button" title="Exportar todos los resultados filtrados" type="button" id="btn_dow_load_gabonete"><i class="fas fa-download"></i></button>
                                     </div>
                                 </div>
                             </nav>   
@@ -163,13 +171,21 @@
                         <div class="col-12 modal-body-fullscreen mr-0 ml-0 pl-0 pr-0 pb-0 pt-0 float-sm-right" id="Contenedorderecho">
                             <div id="error_content_consulta_gabinete" style="position: relative; width: 100%"></div>
                             <div id="contenido_icon_boton_migra" class=" nav_botota_person_black nav_no_border_peroson d-none">
-                               
+
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center p-1" id="doc135_pager">
+                                <button type="button" class="btn btn-light" id="doc135_first">Inicio</button>
+                                <button type="button" class="btn btn-light" id="doc135_previous">Anterior</button>
+                                <button type="button" class="btn btn-light" id="doc135_next">Siguiente</button>
+                                <label for="doc135_page_size" class="mb-0 ml-2">Registros por página</label>
+                                <select id="doc135_page_size" class="form-control w-auto"><option value="50">50</option><option value="100">100</option></select>
+                                <button type="button" class="btn btn-light ml-2" id="doc135_export_page">Exportar página actual</button>
+                                <span id="doc135_status" role="status" aria-live="polite" class="ml-2"></span>
                             </div>
                             <div id="contenido_table_boot_migracion" class="p-1 " style="height: 100%; width: 100%; position: relative; margin-top: 1px; background-color: white">
                                 <table class="table_over " style="background-color: white"
                                     id="table_consulta_gabinete"
-                                    data-pagination="true"
-                                    data-page-list="[10, 25, 50, 100]"
+                                    data-pagination="false"
                                     data-show-export="false"
                                     data-show-refresh="false"
                                     data-cache="true"
@@ -184,11 +200,11 @@
                                     data-export-excel-file-name="ReporteGabinete"
                                     data-locale="es-SP">
                                     <thead class="GridviewScrollHeader_line_blue_wite">
-                                        
+
                                     </thead>
                                 </table>
                             </div>
-                             
+
                             <div id="contenido_footer_migracion"  class="d-none" style="width: 100%; position: relative; margin-top: 1px; background-color: white">
                                 <div class="modal-header justify-content-start">
                                     <h6 style="color: black" id="state_migracion">Estado </h6>
@@ -213,7 +229,7 @@
             </div>
         </div>
         <!--modal visor migracion documento--->
-       
+
         <div class="modal fade modal_opacity" id="modal_visor_migracion_documento" role="dialog" data-backdrop="false">
             <div class="modal-dialog modal-fullscreen-sm-down">
                 <div class="modal-content-fullscreen modal-content-fullscreen-no-border">
@@ -241,18 +257,18 @@
                                 </div>
                                 <div class="col-6 nav col-md-6">
                                     <div class="nav-item active_">
-                                        
+
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    
+
                 </div>
-                
+
             </div>
         </div>
-       
+
         <!--Termina popout visor migracion documento-->
         <div class="modal fade modal_opacity_transparent" style="z-index: 100061" id="modal_option_search_gabinete" role="dialog" data-backdrop="false">
             <div class="modal-dialog modal-dialog-centered modal-custom-size-75 modal-50w">
@@ -269,7 +285,7 @@
                                     <div id="div_consulta_gabinetes_migracion" class="container_gabinete_search" style="height: 100%">
                                         <!-- Aquí va el contenido dinámico -->
                                     </div>
-                                   
+
                                 </div>
                             </div>
                         </div>
@@ -338,6 +354,13 @@
             <img src="../workflow/loading.gif" style="vertical-align: middle" alt="Processing" />
             Processing ...
         </div>
-    </form>
+
+        <div id="doc135_detail" class="modal fade" tabindex="-1" role="dialog" aria-label="Detalle del documento">
+            <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" data-doc135-detail-title=""></h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">&times;</button></div>
+                <div class="modal-body"><table class="table table-bordered"><tbody></tbody></table></div>
+            </div></div>
+        </div>
+</form>
 </body>
 </html>

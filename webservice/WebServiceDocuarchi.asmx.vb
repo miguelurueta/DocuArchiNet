@@ -13,6 +13,30 @@ Imports Newtonsoft.Json
 <ToolboxItem(False)>
 Public Class WebServiceDocuarchi
     Inherits System.Web.Services.WebService
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceConsultaGabinetePaginada(ByVal request As GabineteQueryRequestDto) As GabineteQueryResponseDto
+        Return New GabineteQueryService().Query(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceAutoCompleteGabinetePaginado(ByVal request As GabineteQueryRequestDto) As GabineteSuggestionsResponseDto
+        Return New GabineteQueryService().Suggestions(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServicePreparaExportacionGabinete(ByVal request As GabineteQueryRequestDto) As GabineteExportResponseDto
+        Return New GabineteExportService().Prepare(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceEstadoExportacionGabinete(ByVal exportId As String) As GabineteExportResponseDto
+        Return New GabineteExportService().Status(exportId)
+    End Function
     <WebMethod(EnableSession:=True)>
     <Script.Services.ScriptMethod()>
     Public Function ServiceSolicitaPermisosSessionGabinete(ByVal Parameter As List(Of CDParamenterGabinete)) As Object
@@ -1521,24 +1545,21 @@ Public Class WebServiceDocuarchi
         Try
             Dim Refclass As New ClassEliminarDocListResult
             Dim Result As String = ""
-            If HttpContext.Current.Session.Item("ELIMINAR_REGISTRO") = 0 Then
-                IlistCDaGabinete.AppError = "El usuario no tiene permisos para eliminar registros del gabinete (" & Parameter(0).NombreGabinete & ")"
-                ListCDaGabinete.Add(IlistCDaGabinete)
-                Return ListCDaGabinete
-            End If
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Delete")
             IlistCDaGabinete.AppError = Refclass.EliminarDocumentosGabinete(Parameter(0).IdImagen,
                                                                                   0,
                                                                                   Parameter(0).NombreGabinete,
                                                                                   1,
                                                                                   1,
-                                                                                  Session.Item("MASTER_ELIMINAR_REGISTRO"),
+                                                                                  queryContext.MasterDelete,
                                                                                   -1,
                                                                                   Parameter(0).NombreModulo)
             IlistCDaGabinete.CDParamenterGabinete = Parameter(0)
             ListCDaGabinete.Add(IlistCDaGabinete)
             Return ListCDaGabinete
         Catch ex As Exception
-            IlistCDaGabinete.AppError = ex.Message
+            IlistCDaGabinete.AppError = GabineteQueryService.PublicError(ex).MensajeVisible
             ListCDaGabinete.Add(IlistCDaGabinete)
             Return ListCDaGabinete
         End Try
@@ -1803,6 +1824,14 @@ Public Class WebServiceDocuarchi
         Dim ListClassConfigGeneralService = New List(Of Class_config_general_service)()
         Dim ItemClassConfigGeneralService As Class_config_general_service = New Class_config_general_service()
         Try
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Update")
+            If Parameter(0).ClassConfigGeneralService Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            For Each field As Class_config_general_service In Parameter(0).ClassConfigGeneralService
+                If field Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                If field.atrib_chek = 1 Then queryContext.FindFilterColumn(field.name_campo)
+            Next
+
             Dim StruCamposDocuarchi() As stru_campos_docuarchi = Nothing
             Dim iConta As Integer = 0
             Dim ConfigGeneralService As New List(Of Class_config_general_service)
@@ -1845,7 +1874,7 @@ Public Class WebServiceDocuarchi
             ListClassConfigGeneralService.Add(ItemClassConfigGeneralService)
             Return ListClassConfigGeneralService
         Catch ex As Exception
-            ItemClassConfigGeneralService.error_gestion = ex.Message
+            ItemClassConfigGeneralService.error_gestion = GabineteQueryService.PublicError(ex).MensajeVisible
             ListClassConfigGeneralService.Add(ItemClassConfigGeneralService)
             Return ListClassConfigGeneralService
         End Try

@@ -36,7 +36,7 @@
     <script src="../js/java_general/JS_firma_digital.js"></script>
     <script src="../js/java_general/gestion_meta_dato.js"></script>
     <script src="../js/java_general/JSReplaceScanFile.js"></script>
-    <script src="../js/versiondocumento/gestion_version_documento.js"></script>
+    <script src="../js/versiondocumento/gestion_version_documento.js?v=20261215-doc135-1"></script>
     <script  src="../Awesome/js/all.js"></script>
     <script src="../js/java_general/ubicacion_code_java.js" type="text/javascript"></script>   
     <script src="../generic_control/FileUploadHandler.js?v=20260930-radicacion-context1" type="text/javascript"></script>

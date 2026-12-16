@@ -84,6 +84,10 @@ class JSindiceGabinete {
             OptionIndice: 1                                                        ///-----Representa si valida el formulario es de tipo bacth o indece simple 1-Batch  2-Indice
         }
         this.settings = $.extend(true, defaults, options);
+        const queryApp = window.DocuArchiGabineteApp;
+        this._doc135Cabinet = queryApp ? queryApp.state.cabinet : null;
+        this._doc135Generation = queryApp ? queryApp.state.generation : -1;
+        this._doc135Lease = null;
         this.SpinnerManager = new SpinnerManager();
         this.asmxClient = new ASMXClient(AsmxServicesConfig);
         this.ArregloEstructuraControles = [];
@@ -394,6 +398,8 @@ class JSindiceGabinete {
             let resp1 = await this.asmxClient
                 .use(this.settings.NombreServicio)
                 .call(this.settings.NombreServcioAsmx, { Parameter: CDParamenterGabinete });
+            const app = window.DocuArchiGabineteApp;
+            if (app && this.settings.NameModulo === 'DOCUARCHI' && (app.state.cabinet !== this._doc135Cabinet || app.state.generation !== this._doc135Generation || app.state.phase !== 'ready')) return 'La consulta cambió. Abra nuevamente el índice.';
             if (resp1.error) {
                 return `${resp1.message} ${resp1.status}`;
             }
@@ -416,6 +422,8 @@ class JSindiceGabinete {
             /*
              * Abre el formulario
              */
+            const currentQueryApp = window.DocuArchiGabineteApp;
+            if (app && this.settings.NameModulo === 'DOCUARCHI' && (currentQueryApp.state.cabinet !== this._doc135Cabinet || currentQueryApp.state.generation !== this._doc135Generation || currentQueryApp.state.phase !== 'ready')) return 'La consulta cambió. Abra nuevamente el índice.';
             result = await this._ToggleModal(this.settings.NameModalIndice, "show");
             if (result !== "YES") { return result; }
             return "YES";
@@ -428,8 +436,22 @@ class JSindiceGabinete {
      * @param {any} e
      */
     _EventElementClickPromiseIndex = async (e) => {
+        const app = window.DocuArchiGabineteApp;
+        let lease = null;
+        if (app && this.settings.NameModulo === 'DOCUARCHI') {
+            if (app.state.cabinet !== this._doc135Cabinet || app.state.generation !== this._doc135Generation) return;
+            const rows = this.settings.OptionIndice === 1 ? $('#' + this.settings.NameTable).bootstrapTable('getSelections') : app.state.rows.filter(row => String(row.ID) === String(this.settings.IdmagenGabinete));
+            lease = app.state.startAction(rows);
+            if (!lease) return;
+            this._doc135Lease = lease;
+            app.table.updateControls();
+        }
         let IdControl = e.currentTarget.id;
         try {
+            if (lease) {
+                const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Actualizar índices', MensajepPoput: '¿Desea actualizar los índices de ' + lease.ids.length + ' documentos seleccionados de esta página?', NameContenPopup: this.settings.NameParent });
+                if (confirmation.ReSulTPopup !== 'YES' || !app.state.actionCurrent(lease)) return;
+            }
             let result = "";
             delete_alert_boot();
             e.currentTarget.disabled = true;
@@ -456,11 +478,12 @@ class JSindiceGabinete {
         } catch (ex) {
             alert_bot(ex.message, 'warning', this.settings.NameContendorContenedorError);
         } finally {
+            if (lease) { app.state.finishAction(lease); this._doc135Lease = null; app.table.updateControls(); }
             if (document.getElementById(IdControl)) {
                 this.SpinnerManager.hideOnButton(IdControl);
                 this.SpinnerManager.ocultarProgresBar();
+                document.getElementById(IdControl).disabled = false;
             }
-            document.getElementById(IdControl).disabled = false;
         }
     }
     /**
@@ -472,7 +495,7 @@ class JSindiceGabinete {
             let SelectionTable = new Array();
             switch (this.settings.TipoTable) {
                 case "Boot":
-                    SelectionTable = $('#' + this.settings.NameTable).bootstrapTable('getSelections');
+                    SelectionTable = this._doc135Lease ? this._doc135Lease.ids.map(ID => ({ ID })) : $('#' + this.settings.NameTable).bootstrapTable('getSelections');
                     break;
                 default:
                     return "Tipo table (" + this.settings.TipoTable + ") no identificado ";
@@ -488,7 +511,7 @@ class JSindiceGabinete {
                 const CDParamenterGabinete = [{
                     IdGabinete: this.settings.IdGabineteConsulta,
                     NombreGabinete: this.settings.NombreGabineteConsulta,
-                    IdImagen: this.settings.IdmagenGabinete,
+                    IdImagen: this._doc135Lease ? SelectionTable[0].ID : this.settings.IdmagenGabinete,
                     NameEspaceControl: this.settings.NameEspaceControl,
                     ClassConfigGeneralService: this.ArregloEstructuraControlesAsignados,
                     NombreModulo: this.settings.NameModulo
@@ -557,20 +580,30 @@ class JSindiceGabinete {
      */
     _ActualizaIndiceBatch = async (CDParamenterGabinete, uncheckRow = true) => {
         try {
+            const app = window.DocuArchiGabineteApp;
+            const guarded = app && this.settings.NameModulo === 'DOCUARCHI';
+            const lease = this._doc135Lease;
+            const documentId = CDParamenterGabinete[0].IdImagen;
+            if (guarded) {
+                const parameter = CDParamenterGabinete[0];
+                if (!app.state.actionCurrent(lease) || !lease.ids.some(id => String(id) === String(parameter.IdImagen)) || Number(parameter.IdGabinete) !== lease.cabinet.id) return 'La selección cambió; no se ejecutó la actualización.';
+            }
             // Llamada asíncrona a la API para actualizar el índice   
             // 🚀ServiceActualizaIndiceBatchGabinete--> 
             let resp1 = await this.asmxClient
                 .use(this.settings.NombreServicio)
                 .call(this.settings.NameAsmxUpdaTeIndice, { Parameter: CDParamenterGabinete });
 
+            if (guarded && !app.state.actionCurrent(lease)) return 'La operación del documento ' + documentId + ' terminó en el contexto anterior. Consulte nuevamente para verificar su resultado.';
+
             // Verificar si hay un error en la respuesta
             if (resp1.error) {
-                return `${resp1.message} ${resp1.status}`;
+                return (guarded ? 'Documento ' + documentId + ': ' : '') + `${resp1.message} ${resp1.status}`;
             }
 
             // Verificar si la respuesta es "YES"
             if (resp1.message !== "YES") {
-                return resp1.message;
+                return (guarded ? 'Documento ' + documentId + ': ' : '') + resp1.message;
             }
 
             // Incrementar el contador de progreso
@@ -612,9 +645,20 @@ class JSindiceGabinete {
             switch (this.settings.NameModulo) {
                 case "DOCUARCHI":
                     if (this.settings.TipoTable == "Boot") {
+                        const app = window.DocuArchiGabineteApp;
+                        if (app && !app.state.actionCurrent(this._doc135Lease)) return 'La consulta cambió. Consulte nuevamente para verificar el resultado.';
                         let IdImgage = CDParamenterGabinete[0].IdImagen;
                         Result = await updateRecordById(this.settings.NameTable, IdImgage, DataUpdateIndex[0].CamposUpdateIndiceBach, uncheckRow);
                         if (Result !== "YES") { return Result; }
+                        if (app && app.state.actionCurrent(this._doc135Lease)) {
+                            const updated = $('#' + this.settings.NameTable).bootstrapTable('getRowByUniqueId', IdImgage);
+                            const current = app.state.rows.find(row => String(row.ID) === String(IdImgage));
+                            if (updated && current) {
+                                app.state.columns.filter(column => column.viisble_sql === 1 && column.field !== 'ID').forEach(column => {
+                                    if (Object.prototype.hasOwnProperty.call(updated, column.field)) current[column.field] = updated[column.field];
+                                });
+                            }
+                        }
                     }
                     break;
             }

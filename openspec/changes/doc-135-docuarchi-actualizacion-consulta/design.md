@@ -51,6 +51,13 @@ Inventario previo de archivos exactos; los marcados nuevos son una planificacion
 | js/Docuarchi/WebFormDaPrincipal.js | modificar | Conectar acciones con contexto vigente e inicializacion idempotente. |
 | js/Docuarchi/JSOptionConsultaGabinete.js | modificar | Enviar criterios avanzados tipados al mismo estado de consulta. |
 | js/Docuarchi/JSIndiceGabinete.js | modificar | Seleccion vigente y accion unica; conservar contratos de edicion. |
+| js/versiondocumento/gestion_version_documento.js | modificar | Guarda de vigencia opcional por instancia para callbacks de versiones; predeterminado compatible para otros modulos. |
+| Gestion_migracion/Web_form_gestion_migracion_documento.aspx | modificar | Solo version de cache del script de versiones compartido. |
+| RadicadorSimplificado/Web_form_radicacion_simpilificada.aspx | modificar | Solo version de cache del script de versiones compartido. |
+| radicador/WebFormConsultaRadicacion.aspx | modificar | Solo version de cache del script de versiones compartido. |
+| radicador/WebFormRadicacionEntrante.aspx | modificar | Solo version de cache del script de versiones compartido. |
+| radicador/WebFormRadicacionEntranteInterna.aspx | modificar | Solo version de cache del script de versiones compartido. |
+| workflow/Webworkflow.aspx | modificar | Solo version de cache del script de versiones compartido. |
 | js/java_general/ASMXClient.js | inspeccionar | Preferir adaptador local; si hay cambio compartido, opcion por instancia y pruebas de sus tres consumidores. |
 | js/java_general/BootstrapTable.js | inspeccionar | Conservar helper publico y predeterminados; no activar modo servidor globalmente. |
 | js/table_boo/table_boot_config.js | inspeccionar | Conservar exportador compartido y contrato de otros catorce consumidores. |
@@ -58,6 +65,7 @@ Inventario previo de archivos exactos; los marcados nuevos son una planificacion
 | tests/DocuarchiConsultaGabineteBehaviorTests.cs | nuevo | Ejecutor compilado de componentes VB productivos; no copia de logica. |
 | tests/doc135-consulta-gabinete.behavior.test.cjs | nuevo | Lanzador de pruebas compiladas de consultas y contratos. |
 | tests/doc135-consulta-gabinete-ui.test.cjs | nuevo | Concurrencia, ciclo de vida, seleccion y estados con JS productivo. |
+| tools/e2e/scripts/package-doc135-consulta-gabinete.cjs | nuevo | Empaquetado local del ensamblado/dependencias y assets permitidos, ligado a evidencia compilada; verifica hashes e inventario sin HTTP, SQL, configuracion privada o instalacion. |
 | tools/e2e/tests/doc135-consulta-gabinete.spec.cjs | nuevo | Recorridos Playwright por interfaz real y aserciones de red/datos. |
 | tools/e2e/scripts/run-doc135-consulta-gabinete.cjs | nuevo | Preflight de ambiente autorizado, fixtures, candidato, evidencia y controles. |
 | tools/e2e/scripts/run-doc135-consulta-gabinete-load.cjs | nuevo | Carga graduada con configuracion explicita y mediciones. |
@@ -168,6 +176,10 @@ Conservar EnableSession mientras se depende de identidad y conexion de sesion. N
 
 ### Exportacion — D-09, D-11
 
+Decision de implementacion: generar el XLSX completo en una tarea de lectura acotada mediante HostingEnvironment.QueueBackgroundWorkItem y descargarlo solo cuando este completo. La preparacion autentica/autoriza y captura una fabrica privada de conexion exclusivamente en memoria; el trabajo no depende de HttpContext ni de mantener el bloqueo de sesion. La descarga revalida identidad, gabinete y permiso antes de transmitir el archivo. Los trabajos son efimeros: si IIS reinicia, se informa que debe reiniciarse la exportacion, sin simular durabilidad ni alterar datos de negocio. No usar Task.Run para consultas interactivas ni escribir credenciales en el perfil/archivo.
+
+Limites iniciales de contencion: un trabajo activo por usuario y dos globales, bloques de 1000, 120 s de generacion, 256 MiB por archivo, 512 MiB agregados y disponibilidad de 15 minutos. Los limites son de seguridad de recursos, no aceptacion de rendimiento; B-02 exige ratificarlos/medirlos. La cola debe rechazar explicitamente exceso de capacidad y limpiar archivos fallidos/vencidos propios. El handler solo descarga un trabajo completo y reautorizado, nunca bytes parciales de un XLSX fallido. El cliente consulta estado sin almacenar el archivo completo como Blob.
+
 Dos alcances visibles: pagina actual y resultados filtrados; no agregar seleccionados. Pagina usa las filas vigentes y conserva el formato XLSX y encabezados utiles. Filtrados usa handler separado y el mismo criterio normalizado, orden, gabinete y permiso EXPORTAR_LISTA_REGISTRO; no acepta tabla/SQL arbitrarios y nunca llama al endpoint de listado elevando su limite. Inicialmente conserva sesion autenticada conforme a los handlers existentes; esa decision exige medir su espera y prohibe declarar aceptada una descarga que bloquee otras consultas fuera de presupuesto.
 
 Lectura por bloques de hasta 1000 filas y escritura progresiva XLSX con recursos limitados. Verificar FastExcel ya referenciado antes de reutilizarlo: si exige materializar todas las filas, usar partes Open XML con XmlWriter/ZipArchive y probar formato; no instalar una biblioteca nueva por conveniencia. Escapar valores y escribir texto como texto para evitar formulas accidentales. Conservar fechas, numeros, ceros iniciales y columnas autorizadas, excluyendo acciones y seleccion.
@@ -175,6 +187,8 @@ Lectura por bloques de hasta 1000 filas y escritura progresiva XLSX con recursos
 Una hoja XLSX no puede exceder su limite de filas, contando encabezados; dividir hojas o archivos y presentar conteos/alcance. Definir cuota, presupuesto de ejecucion y limpieza en el perfil de prueba; si se exceden, devolver error explicito o ruta de exportacion por partes antes de iniciar una descarga invalida. No etiquetar como completo un archivo parcial ni habilitar exportacion masiva hasta demostrar memoria, tiempo y convivencia con sesion. La base viva no garantiza una fotografia consistente entre bloques; documentar el momento/criterio y no sostener transacciones largas sobre la interaccion del usuario.
 
 ## Risks / Trade-offs
+
+La implementacion confirma que versiones usa callbacks compartidos que modifican DOM y estado global antes de regresar a Gabinetes. Se agrega un predicado opcional de vigencia a ese componente y a sus dos lecturas HTTP, comprobado antes de publicar resultados; el valor por defecto conserva los siete consumidores. El inventario incluye sus seis paginas adicionales para invalidar cache sin modificar sus flujos. El extremo superior aislado y el arrastre entre controles avanzados se cubren con el colector JavaScript productivo.
 
 - Subcadena inicial en multiples campos puede seguir examinando muchas filas aunque se pagine. Se conserva por compatibilidad, con plazo y mensaje; su rendimiento debe medirse por separado de igualdad/prefijo/rangos. Si no cumple, la aceptacion queda bloqueada y se propone el indice de busqueda compatible o evolucion de infraestructura como decision explicita, sin cambiar silenciosamente la semantica.
 - Cursor ofrece coste acotable y orden estable, pero cambia el paginador visual a siguiente/anterior; no proporciona salto aleatorio o total exacto gratuitos. La interfaz comunica su alcance.
@@ -189,6 +203,16 @@ Primero caracterizar contratos y seguridad; despues componentes tipados/backend 
 La reversion usa el paquete anterior por capacidad o una configuracion unica de despliegue validada en servidor, sin listas de usuarios ni cambios de permisos. No reabrir SQL vulnerable como fallback automatico ante errores del endpoint nuevo. Si el paquete anterior conserva una vulnerabilidad, retirar temporalmente el recorrido afectado o aplicar el parche seguro antes de usarlo como rollback. Nunca deshacer datos/documentos de negocio para revertir esta consulta.
 
 ## Puertas operativas
+
+### Corte local de implementacion — 2026-12-15
+
+Existe implementacion de las rutas inventariadas de backend, cliente y exportacion; faltan los recorridos DOC-135 de tools/e2e y la aceptacion integral. La suite local compila componentes VB y ejerce el JS productivo con dobles de frontera; no equivale a ASMX/MySQL o navegador reales. La evidencia y la lista exacta de tareas acreditadas estan en Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/05-PruebasEvidencia.md.
+
+El criterio de exportacion incorpora explicitamente IdGabinete del contexto capturado y elimina Cursor. Los rangos DATETIME/TIMESTAMP validan Hasta de solo fecha contra el dia siguiente exclusivo, consistente con su predicado SQL. Las sugerencias comparan el mismo texto que devuelven, incluida la fecha formateada. El constructor SQL obsoleto mantiene su firma Integer y falla cerrado. Estas precisiones implementan D-02/D-03/D-06/D-09/D-10; no cambian los criterios de cierre ni levantan B-01..B-03.
+
+La continuacion de D-07 captura IDs inmutables antes de confirmar indexacion, vincula la autorizacion de la accion a su lease activa y descarta escrituras de UI tras invalidar el contexto. El indice de una seleccion unica se obtiene del ID capturado, no del primer documento usado al abrir el formulario. Un exito sincroniza Bootstrap y el estado consultado por detalle/exportacion; los errores de lote identifican el documento y los exitos se desmarcan. El onSort de una tabla destruida no puede iniciar otra consulta. El componente conserva su comportamiento previo cuando NameModulo no es DOCUARCHI.
+
+El empaquetado de D-14 usa un directorio unico .tmp/doc135-candidate-* y lista permitida de paginas/JS/ASMX/ASHX mas DLL verificadas de la compilacion aislada. Incluye manifiesto con SHA base, huella de entradas y hashes del contenido; la evidencia privada queda fuera del payload. Es un paquete local de actualizacion para una instalacion compatible, no un sitio completo ni una orden de desplegar. La tarea 9.2 sigue exigiendo SHA final, piloto y retorno autorizados.
 
 No hay decisiones funcionales delegadas a supuestos ocultos. B-01 requiere ambiente/cuentas/fixtures para ejecutar E2E reales; B-02 requiere destino, datos representativos y presupuestos de carga acordados antes de medir; B-03 requiere alcance para despliegue/DDL. El refinamiento puede aprobarse sin ejecutar esas operaciones, pero el cierre funcional no. Matriz detallada y propuesta de presupuestos en 06-MatrizValidacion.md.
 

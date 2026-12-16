@@ -181,9 +181,11 @@ Public Class ClassDaGabinete
                         Return "El usuario no tiene persmiso para actualizar indice en modo batch en el moódulo de workflow."
                     End If
                 Case "DOCUARCHI"
-                    If (HttpContext.Current.Session.Item("ACTUALIZA_BATCH_REGISTRO") = 0) Then
-                        Return "El usuario no tiene persmiso para actualizar indice en modo batch en el gabinete (" & NombreGabinete & ")"
-                    End If
+                    Dim queryContext = New GabineteQueryAuthorizationAdapter().ResolveByName(NombreGabinete, "Update")
+                    If Not New GabineteQueryRepository().ContainsDocument(queryContext, IdImagen) Then Return "El documento no pertenece al contexto autorizado."
+                    For Each field As stru_campos_docuarchi In StruCamposDocuarchi
+                        queryContext.FindFilterColumn(field.nombre_campo)
+                    Next
             End Select
             Dim SqlUpdate As String = "UPDATE " & NombreGabinete & " SET "
             Dim Elimina As String = ""
@@ -2604,67 +2606,15 @@ Public Class ClassDaGabinete
                               ByVal IdGabinete As Object,
                               ByVal ClassConfigGeneralService As List(Of Class_config_general_service),
                               ByRef ClassStruRowGabineteGeneric As class_stru_Row_Gabinete_Generic) As String
-        '----------------------------------------------------------------------------------
-        'Funcion : Servicio web Solicita la consulta sobre gabinetes
-        '         
-        '----------------------------------------------------------------------------------
-        '                           PARAMETROS  
-        '-----------------------------------------------------------------------------------
-        'ClassConfigGeneralService    : Representa la estructura del indice extraidos
-        '                               de la interface
-        'TipoConsulta                 : Tipo de consulta de gabinete  1 - Consulta
-        '                               Campos  2- Tipo de consulta general todos los campos
-        'ValorConsulta                : Valor de consulta para tipo de consulta 2
-        'IdGabinete                   : Representa identificacion del gabinete
-        '-----------------------------------------------------------------------------------
-        '                           RETORNO
-        '-----------------------------------------------------------------------------------
-        'ClassStruRowGabineteGeneric : Retorna la estructura de datos de la consulta
-        '-----------------------------------------------------------------------------------
-        '                         CARACTERIZACIÓN
-        '-----------------------------------------------------------------------------------
-        'Fecha                 : 2025-08-26
-        'Elabora               : Miguel Angel Urueta Miranda
-        '-----------------------------------------------------------------------------------
         Try
-            Dim Result As String = ""
-            Dim Class_DETALLE_GABIENETE As New Class_DETALLE_GABIENETE
-            Dim EstructuraCamposGabinete() As estructura_gabinete = Nothing
-            Result = Class_DETALLE_GABIENETE.SolicitaEstructuraCamposGabinetePorId(IdGabinete,
-                                                                                   EstructuraCamposGabinete)
-            If Result <> "YES" Then
-                Return Result
-            End If
-            Dim ClassCamposTableBostraTable As New List(Of class_campos_table_bostra_table)
-            Result = Class_DETALLE_GABIENETE.SolicitaEstructuraCamposConsultaGabineteBootStra(EstructuraCamposGabinete,
-                                                                                              ClassStruRowGabineteGeneric.Obj_ilist_fileds_generic)
-            If Result <> "YES" Then
-                Return Result
-            End If
-            Dim gabinete As String = ""
-            Dim Class_system1 As New Class_system1
-            '---/// Solicita el nombre del gabinete por número de identificación de gabinete
-            Result = Class_system1.SolicitaNombreGabinetePorId(IdGabinete,
-                                                               gabinete)
-            If Result <> "YES" Then
-                Return Result
-            End If
-            Dim SqlConsulta As String = ""
-            ' --------- /// Solicita el comando SQL para realizar la consulta
-            Result = Me.SolicitasqlConsultaGabinete(ClassConfigGeneralService,
-                                                    TipoConsulta,
-                                                    ValorConsulta,
-                                                    gabinete,
-                                                    ClassStruRowGabineteGeneric.Obj_ilist_fileds_generic,
-                                                    SqlConsulta)
-            If Result <> "YES" Then
-                Return Result
-            End If
-            Result = SolicitaEstructuraConsultaGabinete(SqlConsulta,
-                                                        ClassStruRowGabineteGeneric.Obj_ilist_row_generic)
-            Return Result
+            Dim request = GabineteQueryService.FromLegacy(Convert.ToInt32(TipoConsulta), ValorConsulta, Convert.ToInt32(IdGabinete), ClassConfigGeneralService)
+            Dim columns As List(Of class_campos_table_bostra_table) = Nothing
+            Dim rows = New GabineteQueryService().QueryLegacy(request, columns)
+            ClassStruRowGabineteGeneric.Obj_ilist_fileds_generic = columns
+            ClassStruRowGabineteGeneric.Obj_ilist_row_generic = JsonConvert.SerializeObject(rows)
+            Return "YES"
         Catch ex As Exception
-            Return "Inconsistecia general funcion ConsultaGabinete " & ex.Message
+            Return GabineteQueryService.PublicError(ex).MensajeVisible
         End Try
     End Function
     Function Consulta_gabinete_migracion(ByVal tipo_consulta As Object,
@@ -2757,138 +2707,31 @@ Public Class ClassDaGabinete
         End Try
     End Function
     Function SolicitaAutoCompleteCampoGabinete(ByVal request As AutoCompleteRequest,
-                                               ByRef country As List(Of String)) As String
+                                                       ByRef country As List(Of String)) As String
+        country = New List(Of String)()
         Try
-            country = New List(Of String)()
-            Dim conexDbase As Object = If(request.NameDbsAuto = "WF",
-                                      New conect.Dbase_Conction_Mysql(),
-                                      New conect.Dbase_Conction_Mysql_RA())
-            Dim selectSql As String = $" SELECT distinct {request.NameCampoAuto} "
-            Dim whereSql As String = $" WHERE  {request.NameCampoAuto}  LIKE '%{request.Value}%'"
-            ' Armar consulta final
-            Dim sqlFrom As String = $" FROM {request.NameTableAuto} AS da"
-            Dim sqlConsulta As String = $"{selectSql} {sqlFrom} {whereSql} AND (DBT <= 1) ORDER BY {request.NameCampoAuto}  DESC LIMIT 50"
-            Dim dataset As New DataSet("DAT_ADIC")
-            Dim result = conexDbase.SELECTION_SELECT_FIELD(sqlConsulta, dataset)
-            If result <> "YES" Then Return result
-            ' Vimalidar resultados
-            If dataset.Tables(0).Rows.Count = 0 Then
-                country = Nothing
-                Return "YES"
-            End If
-            ' Procesar resultados y evitar duplicados
-            For Each row As DataRow In dataset.Tables(0).Rows
-                For Each col As DataColumn In dataset.Tables(0).Columns
-                    If Not row.IsNull(col) Then
-                        Dim valor As String = If(TypeOf row(col) Is DateTime,
-                                             DirectCast(row(col), DateTime).ToString("yyyy-MM-dd"),
-                                             row(col).ToString())
-
-                        If Not country.Contains(valor) Then
-                            country.Add(valor)
-                        End If
-                    End If
-                Next
-            Next
+            If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim query As New GabineteQueryRequestDto With {.IdGabinete = Convert.ToInt32(request.IdTable), .Termino = request.Value, .CampoTexto = request.NameCampoAuto}
+            Dim result = New GabineteQueryService().Suggestions(query)
+            If result.Error IsNot Nothing Then Return result.Error.MensajeVisible
+            country = result.Sugerencias
             Return "YES"
         Catch ex As Exception
-            Return "Inconsistencia general funcion SolicitaAutoCompleteCampoGabinete " & ex.Message
+            Return GabineteQueryService.PublicError(ex).MensajeVisible
         End Try
     End Function
     Function SolicitaDatosAutoCompleteConsultaGabinete(ByVal request As AutoCompleteRequest,
                                                        ByRef country As List(Of String)) As String
-        '---------------------------------------------------------------------------
-        'Funcion : Servicio que solicita la estructura con los registro de auto AutoCompleteRequest
-        '          de auto complete de una gabinete para la cosulta de migración
-        '         
-        '---------------------------------------------------------------------------
-        '                           PARAMETROS  
-        '---------------------------------------------------------------------------
-        'request              : Representa la estructura contenedora de los parametros
-        '                       nombre de tabla name_table_auto y el dbms de conuslta
-        '                       name_dbs_auto.
-        'value                : Representa el valor de consulta sobre la tabla
-        '---------------------------------------------------------------------------
-        '                           RETORNO
-        '---------------------------------------------------------------------------
-        'country  : Retorna la estructura con los registtros
-        '---------------------------------------------------------------------------
-        '                         CARACTERIZACIÓN
-        '---------------------------------------------------------------------------
-        'Fecha                 : 2025-08-27
-        'Elabora               : Miguel Angel Urueta Miranda
-        '----------------------------------------------------------------------------
-
+        country = New List(Of String)()
         Try
-            country = New List(Of String)()
-            Dim classCampos As List(Of class_campos_table_bostra_table) = Nothing
-            Dim estructuraCampos() As estructura_gabinete = Nothing
-
-            ' Obtener estructura
-            Dim detalleGabinete As New Class_DETALLE_GABIENETE
-            Dim result As String = detalleGabinete.SolicitaEstructuraCamposGabinetePorId(request.IdTable, estructuraCampos)
-            If result <> "YES" Then Return result
-
-            result = detalleGabinete.SolicitaEstructuraCamposConsultaGabineteBootStra(estructuraCampos, classCampos)
-            If result <> "YES" Then Return result
-
-            ' Obtener campos visibles
-            Dim camposVisibles = classCampos.Where(Function(c) c.visible_like_sql = 1).Select(Function(c) c.field).ToList()
-            If Not camposVisibles.Any() Then Return "No hay campos visibles configurados"
-
-            ' Construcción del SELECT dinámico
-            Dim selectSql As String = "SELECT " & String.Join(",", camposVisibles)
-
-            ' Construcción del WHERE con condiciones LIKE
-            Dim condiciones = camposVisibles.Select(Function(f) $"{f} LIKE '%{request.Value}%'").ToList()
-            Dim whereSql As String = " WHERE " & String.Join(" OR ", condiciones)
-
-            ' Selección de la conexión DB
-            Dim conexDbase As Object = If(request.NameDbsAuto = "WF",
-                                      New conect.Dbase_Conction_Mysql(),
-                                      New conect.Dbase_Conction_Mysql_RA())
-
-            ' Construcción de la consulta final
-            Dim sqlFrom As String = $" FROM {request.NameTableAuto} AS da"
-            Dim sqlConsulta As String = $"{selectSql} {sqlFrom} {whereSql} AND DBT <= 1 ORDER BY ID DESC LIMIT 500"
-
-            ' Ejecutar consulta
-            Dim dataset As New DataSet("DAT_ADIC")
-            result = conexDbase.SELECTION_SELECT_FIELD(sqlConsulta, dataset)
-            If result <> "YES" Then Return result
-
-            ' Validar que haya datos
-            If dataset.Tables(0).Rows.Count = 0 Then
-                country = Nothing
-                Return "YES"
-            End If
-            ' Usar un HashSet para evitar duplicados de manera eficiente
-            Dim uniqueValues As New HashSet(Of String)()
-            ' Procesar resultados
-            For Each row As DataRow In dataset.Tables(0).Rows
-                For Each col As DataColumn In dataset.Tables(0).Columns
-                    If Not row.IsNull(col) Then
-                        ' Convertir los valores de fecha a formato 'yyyy-MM-dd' si es necesario
-                        Dim valor As String = If(TypeOf row(col) Is DateTime,
-                                             DirectCast(row(col), DateTime).ToString("yyyy-MM-dd"),
-                                             row(col).ToString())
-
-                        ' Agregar solo si no existe (HashSet evita duplicados automáticamente)
-                        If valor.IndexOf(request.Value, StringComparison.OrdinalIgnoreCase) >= 0 Then
-                            ' Agregar solo si no existe (HashSet evita duplicados automáticamente)
-                            If uniqueValues.Add(valor) Then
-                                country.Add(valor)
-                            End If
-                        End If
-                    End If
-                Next
-            Next
-            If Not country Is Nothing Then
-                country.Sort()
-            End If
+            If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim query As New GabineteQueryRequestDto With {.IdGabinete = Convert.ToInt32(request.IdTable), .Termino = request.Value}
+            Dim result = New GabineteQueryService().Suggestions(query)
+            If result.Error IsNot Nothing Then Return result.Error.MensajeVisible
+            country = result.Sugerencias
             Return "YES"
         Catch ex As Exception
-            Return "Inconsistencia en función SolicitaDatosAutoCompleteConsultaGabinete: " & ex.Message
+            Return GabineteQueryService.PublicError(ex).MensajeVisible
         End Try
     End Function
 
@@ -3372,103 +3215,16 @@ Public Class ClassDaGabinete
             Solicita_Sql_Consulta_gabinete_migracion = "Inconsistencia general funcion Consulta_gabinete_migracion " & ex.Message
         End Try
     End Function
+    <Obsolete("Use GabineteQuerySqlBuilder with its bound parameters.")>
     Function SolicitasqlConsultaGabinete(ByVal ClassConfigGeneralService As List(Of Class_config_general_service),
                                          ByVal TipoConsulta As Integer,
                                          ByVal ValorConsulta As String,
                                          ByVal Gabinete As String,
                                          ByVal ClassCamposTableBostraTable As List(Of class_campos_table_bostra_table),
                                          ByRef SqlConsulta As String) As String
-        '---------------------------------------------------------------------------
-        'Funcion : Solicita el sql de consulta del gabinete
-        '         
-        '---------------------------------------------------------------------------
-        '                           PARAMETROS  
-        '---------------------------------------------------------------------------
-        'ClassConfigGeneralService     : Representa la clase generica con los campoa
-        'TipoConsulta                  : Representa el tipo de consulta
-        'ValorConsulta                 : Representa el valor para la consulta tipo like
-        '---------------------------------------------------------------------------
-        '                           RETORNO
-        '---------------------------------------------------------------------------
-        'SqlConsulta  : Retorna comando sql de consulta
-        '---------------------------------------------------------------------------
-        '                         CARACTERIZACIÓN
-        '---------------------------------------------------------------------------
-        'Fecha                 : 2025-08-26
-        'Elabora               : Miguel Angel Urueta Miranda
-        '----------------------------------------------------------------------------
-        Try
-            Dim condicionsql As String = " where "
-            Dim seleccampos As String = "Select "
-            Dim campo_clase_documento As String = ""
-            Dim campo_expediente As String = ""
-            For i As Integer = 0 To ClassCamposTableBostraTable.Count - 1
-                If ClassCamposTableBostraTable(i).viisble_sql = "1" Then
-                    If seleccampos = "Select " Then
-                        seleccampos = seleccampos & ClassCamposTableBostraTable(i).field
-                    Else
-                        seleccampos = seleccampos & "," & ClassCamposTableBostraTable(i).field
-                    End If
-                End If
-            Next
-            'Dim Sql_carte_extension As String = " LEFT JOIN da_extension as de on (dbt=de.ESTADO_NORMAL or dbt=de.ESTADO_ADJUNTO)  "
-            Dim Sql_carte_extension As String = ""
-            If TipoConsulta = 2 Then
-                Dim likeigual As String = " Like"
-                For i As Integer = 0 To ClassCamposTableBostraTable.Count - 1
-                    If ClassCamposTableBostraTable.Item(i).visible_like_sql = 1 Then
-                        If condicionsql = " where " Then
-                            condicionsql = condicionsql & ClassCamposTableBostraTable.Item(i).field & likeigual & "'%" & ValorConsulta & "%'"
-                        Else
-                            condicionsql = condicionsql & " or " & ClassCamposTableBostraTable.Item(i).field & likeigual & "'%" & ValorConsulta & "%'"
-                        End If
-                    End If
-                Next
-            End If
-            If TipoConsulta = 1 Then
-                For i As Integer = 0 To ClassConfigGeneralService.Count - 1
-                    Dim campo_plantilla As String = "da." & ClassConfigGeneralService.Item(i).name_campo
-                    If ClassConfigGeneralService.Item(i).tipo_campo = "DATE" Or ClassConfigGeneralService.Item(i).tipo_campo = "INT" Then
-                        'caso between
-                        If ClassConfigGeneralService.Item(i).value_campo <> "" And ClassConfigGeneralService.Item(i).value_campo_beetwen <> "" Then
-                            If condicionsql = " where " Then
-                                condicionsql = condicionsql & campo_plantilla & " between '" & ClassConfigGeneralService.Item(i).value_campo & "' and '" & ClassConfigGeneralService.Item(i).value_campo_beetwen & "'"
-                            Else
-                                condicionsql = condicionsql & " and " & campo_plantilla & "  between '" & ClassConfigGeneralService.Item(i).value_campo & "' and '" & ClassConfigGeneralService.Item(i).value_campo_beetwen & "'"
-                            End If
-                        Else
-                            'Caso primer campo
-                            If ClassConfigGeneralService.Item(i).value_campo <> "" Then
-                                If condicionsql = " where " Then
-                                    condicionsql = condicionsql & campo_plantilla & "='" & ClassConfigGeneralService.Item(i).value_campo & "'"
-                                Else
-                                    condicionsql = condicionsql & " and " & campo_plantilla & "='" & ClassConfigGeneralService.Item(i).value_campo & "'"
-                                End If
-                            End If
-                        End If
-                    Else
-                        'Caso primer campo
-                        If ClassConfigGeneralService.Item(i).value_campo <> "" Then
-                            If condicionsql = " where " Then
-                                condicionsql = condicionsql & campo_plantilla & "='" & ClassConfigGeneralService.Item(i).value_campo & "'"
-                            Else
-                                condicionsql = condicionsql & " and " & campo_plantilla & "='" & ClassConfigGeneralService.Item(i).value_campo & "'"
-                            End If
-                        End If
-                    End If
-                Next
-            End If
-            Dim order_colum As String = "ASC"
-            Dim colum_order_name As String = "ID"
-            Dim sqlfrom As String = " From " & Gabinete & " as da"
-            If condicionsql = " where " Then
-                Return "Por favor, ingrese un criterio de búsqueda"
-            End If
-            SqlConsulta = seleccampos & " " & sqlfrom & " " & Sql_carte_extension & " " & condicionsql & " AND DBT <=1 Order by " & colum_order_name & " " & order_colum & " LIMIT 5000"
-            Return "YES"
-        Catch ex As Exception
-            Return "Inconsistencia general funcion SolicitasqlConsultaGabinete " & ex.Message
-        End Try
+        ' A SQL string cannot carry bound parameters. Fail closed for old callers.
+        SqlConsulta = ""
+        Return "Use la consulta parametrizada de Gabinetes."
     End Function
     Function SolicitaEstructurainterfaceBusquedaGabinete(ByVal IdGabinete As Integer,
                                                          ByVal ActivaCampoDateAlmacena As Integer,

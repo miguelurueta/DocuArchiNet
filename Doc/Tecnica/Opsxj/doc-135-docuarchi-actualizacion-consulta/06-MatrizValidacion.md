@@ -7,7 +7,7 @@
 
 ## Niveles y estado
 
-U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion transversal; E: navegador real; P: carga; B: build/paquete. Cada RQ tiene un caso positivo y al menos uno negativo en spec.md. Estado inicial del producto: NO EJECUTADO; no existe candidato implementado. Solo baseline de cuatro contratos y reproducciones sinteticas acreditadas en 05.
+U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion transversal; E: navegador real; P: carga; B: build/paquete. Cada RQ tiene un caso positivo y al menos uno negativo en spec.md. Corte local 2026-12-15, segunda continuacion: U PASS (124 aserciones compiladas, 28 pruebas JS), build/paquete local PASS y cuatro contratos globales PASS. I/E/P y piloto siguen pendientes. La evidencia de [05](05-PruebasEvidencia.md) distingue pruebas de componentes con dobles de la aceptacion contra ambiente real; no modifica el estado BLOQUEADO de E01..E16.
 
 ## Integracion y regresion
 
@@ -58,6 +58,8 @@ P-04: medir p50/p95, throughput, errores, filas devueltas/examinadas cuando sea 
 
 ## Bloqueos operativos
 
+La continuacion no ejecuto HTTP, SQL, login, despliegue ni carga. La peticion de continuar autoriza implementacion y pruebas locales; no identifica por si misma ambiente/cuentas/fixtures ni resuelve los alcances externos de esta tabla. No trasladar autorizaciones de otros tickets.
+
 | ID | Alcance bloqueado | Insumo concreto para resolverlo |
 | --- | --- | --- |
 | B-01 | I mutante, E01..E16 y QA autenticada | URL/alias ambiente, candidato desplegado, cuentas con permisos diferenciados, gabinetes y fixtures autorizados, ventana y limpieza |
@@ -65,3 +67,15 @@ P-04: medir p50/p95, throughput, errores, filas devueltas/examinadas cuando sea 
 | B-03 | DDL, publicacion compartida y piloto | Destino y alcance autorizados, paquete/hashes, scripts revisados y reversa |
 
 Estos bloqueos no son marcadores vacios de diseño: son las condiciones observables para ejecutar operaciones externas. La aprobacion del refinamiento no los elimina. Mantener resultados por candidato/fecha; ningun caso BLOQUEADO/NO EJECUTADO se transforma en aprobado por documentarlo.
+
+## Continuacion de consulta de gabinete — 2026-12-16
+
+Se retoma el alcance inicial D-01..D-14. Baseline repetida: 124 comprobaciones compiladas y 34 pruebas Node correctas. Dos regresiones adicionales reprodujeron fallos sobre la DLL de esa baseline: el autocomplete aceptaba un campo filtrable no habilitado para busqueda, y una excepcion al generar el cursor dejaba filas/navegacion parciales en una respuesta Error. La reproduccion aislada no uso red ni base de datos.
+
+Se corrigen ambos recorridos: lista permitida searchable tambien para CampoTexto de sugerencias; Error descarta filas, columnas y cursores parciales. El adaptador de autorizacion conserva el helper legacy de precedencia grupo/usuario, captura identidad por llamada, rechaza grupo malformado en vez de caer a permisos individuales y rechaza gabinete ambiguo/identificadores invalidos antes de leer metadatos fisicos. No usa flags globales del ultimo gabinete. Las fronteras de lectura legacy son sobreescribibles para probar el adaptador productivo completo sin simular su decision de permiso.
+
+Resultado local: **165 comprobaciones compiladas**, **34 pruebas Node PASS** (28 UI, cuatro contratos compartidos y dos de build/comportamiento/paquete), cero fallos/skips. El paquete permitido de 202 archivos se verifica por hashes sin instalarlo. Los punteros privados `.tmp/doc135-implementation/latest-evidence.json` y `latest-candidate.json` identifican las corridas vigentes; no se incorporan a Git credenciales ni artefactos privados.
+
+Se completan 2.1, 2.3 y 3.3 a nivel de componente: **15/38 tareas iniciales**. Los dobles cubren fronteras de metadatos/lectura, no acreditan ACL/collation/paginacion MySQL reales. E01..E16, carga de 4,5 millones, acciones mutantes sobre fixtures y piloto siguen pendientes de B-01/B-02/B-03. La aprobacion y evidencia SII no habilitan por derivacion estas pruebas de Gabinetes.
+
+No se modificaron `workflow/ClassAlmacenamiento.vb`, la DLL instalada, Web.config ni la configuracion/los datos de negocio. No se ejecuto HTTP/SQL real, despliegue o carga para esta continuacion. Las secciones 10..12 y su evidencia conservan su estado y alcance.

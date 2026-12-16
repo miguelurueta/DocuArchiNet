@@ -1,0 +1,114 @@
+(function (root) {
+    'use strict';
+    const namespace = root.DocuArchiGabinete = root.DocuArchiGabinete || {};
+    const clone = value => JSON.parse(JSON.stringify(value));
+    class QueryState {
+        constructor() {
+            this.generation = 0;
+            this.cabinet = null;
+            this.phase = 'closed';
+            this.rows = [];
+            this.columns = [];
+            this.current = null;
+            this.criteria = null;
+            this.page = 0;
+            this.history = new Map();
+            this.nextCursor = null;
+            this.suggestionsGeneration = 0;
+            this.actionInFlight = false;
+            this.activeAction = null;
+        }
+        open(cabinet) {
+            this.close();
+            this.cabinet = Object.freeze({ id: Number(cabinet.id), name: String(cabinet.name) });
+            this.phase = 'idle';
+        }
+        invalidate() {
+            this.generation++;
+            this.suggestionsGeneration++;
+            if (this.current) this.current.controller.abort();
+            this.current = null;
+            this.rows = [];
+            this.columns = [];
+            this.nextCursor = null;
+        }
+        close() {
+            this.invalidate();
+            this.cabinet = null;
+            this.criteria = null;
+            this.history = new Map();
+            this.page = 0;
+            this.phase = 'closed';
+        }
+        isCurrent(ticket) {
+            return this.current === ticket && this.phase !== 'closed' && this.cabinet && ticket.cabinet === this.cabinet && ticket.generation === this.generation;
+        }
+        owns(row) {
+            return this.phase === 'ready' && row && row.__gabineteGeneration === this.generation && row.__gabineteId === this.cabinet.id && this.rows.some(current => String(current.ID) === String(row.ID));
+        }
+        startAction(rows) {
+            if (this.actionInFlight || !rows.length || !rows.every(row => this.owns(row))) return null;
+            const lease = Object.freeze({ generation: this.generation, cabinet: this.cabinet, ids: Object.freeze(rows.map(row => row.ID)) });
+            this.actionInFlight = true;
+            this.activeAction = lease;
+            return lease;
+        }
+        actionCurrent(lease) {
+            return !!lease && this.activeAction === lease && this.phase === 'ready' && lease.generation === this.generation && lease.cabinet === this.cabinet;
+        }
+        finishAction(lease = this.activeAction) {
+            if (lease !== this.activeAction) return;
+            this.activeAction = null;
+            this.actionInFlight = false;
+        }
+        async query(client, criteria, hooks = {}, navigation = null) {
+            if (!this.cabinet) return { message: 'Seleccione un gabinete para consultar.' };
+            if (this.actionInFlight) return { message: 'Espere a que termine la operación en curso.' };
+            this.invalidate();
+            this.criteria = clone(criteria);
+            if (!navigation) { this.page = 0; this.history = new Map([[0, null]]); }
+            const request = Object.assign({}, clone(criteria), { IdGabinete: this.cabinet.id, Cursor: navigation ? navigation.cursor : null });
+            const ticket = { generation: this.generation, cabinet: this.cabinet, controller: new AbortController(), request };
+            this.current = ticket;
+            this.phase = 'loading';
+            if (hooks.loading) hooks.loading(ticket);
+            try {
+                const response = await client.query(request, ticket.controller.signal);
+                if (!this.isCurrent(ticket)) return { stale: true };
+                if (!response || response.Estado === 'Error') throw Object.assign(new Error(response && response.Error ? response.Error.MensajeVisible : 'No fue posible interpretar los resultados.'), { code: response && response.Error ? response.Error.Codigo : 'GAB_QUERY_INVALID_RESPONSE', correlation: response && response.Correlacion });
+                if (!Array.isArray(response.Filas) || !Array.isArray(response.Columnas) || !['Ready', 'Empty'].includes(response.Estado) || response.Filas.length > request.TamanoPagina || (response.TieneMas && !response.CursorSiguiente)) throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE' });
+                this.rows = response.Filas.map(row => Object.assign({}, row, { __gabineteGeneration: this.generation, __gabineteId: this.cabinet.id }));
+                this.columns = response.Columnas;
+                this.nextCursor = response.TieneMas ? response.CursorSiguiente : null;
+                this.phase = this.rows.length ? 'ready' : 'empty';
+                if (navigation) this.page = navigation.page;
+                if (this.nextCursor) this.history.set(this.page + 1, this.nextCursor);
+                // Keep tokens, never an unbounded cache of previously downloaded rows.
+                while (this.history.size > 130) this.history.delete(this.history.keys().next().value);
+                if (hooks.render) hooks.render(this, response);
+                return { ok: true };
+            } catch (error) {
+                if (!this.isCurrent(ticket)) return { stale: true };
+                this.phase = 'error';
+                this.rows = [];
+                this.columns = [];
+                this.nextCursor = null;
+                const message = error.name === 'AbortError' ? 'La consulta fue cancelada.' : (error.message || 'No fue posible completar la consulta.');
+                if (hooks.error) hooks.error(message, error);
+                return { message };
+            } finally {
+                if (this.isCurrent(ticket) && hooks.finished) hooks.finished(this);
+            }
+        }
+        next(client, hooks) {
+            if (!this.nextCursor || !['ready', 'empty'].includes(this.phase)) return Promise.resolve({ stale: true });
+            return this.query(client, this.criteria, hooks, { cursor: this.nextCursor, page: this.page + 1 });
+        }
+        previous(client, hooks) {
+            if (this.page < 1 || !this.history.has(this.page - 1) || this.phase === 'loading') return Promise.resolve({ stale: true });
+            return this.query(client, this.criteria, hooks, { cursor: this.history.get(this.page - 1), page: this.page - 1 });
+        }
+    }
+    namespace.QueryState = QueryState;
+    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryState };
+}(typeof window !== 'undefined' ? window : globalThis));

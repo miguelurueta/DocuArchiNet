@@ -1,0 +1,153 @@
+Imports System.Collections.Generic
+Imports System.Globalization
+Imports System.Linq
+Imports MySql.Data.MySqlClient
+
+Public NotInheritable Class GabineteQueryPlan
+    Public Property CommandText As String
+    Public Property Parameters As New List(Of MySqlParameter)
+    Public Property TimeoutSeconds As Integer = 10
+End Class
+
+Public NotInheritable Class GabineteQuerySqlBuilder
+    Private Shared Function AddParameter(plan As GabineteQueryPlan, value As Object, kind As MySqlDbType) As String
+        Dim name = "@q" & plan.Parameters.Count.ToString(CultureInfo.InvariantCulture)
+        plan.Parameters.Add(New MySqlParameter(name, kind) With {.Value = value})
+        Return name
+    End Function
+
+    Private Shared Function DbType(column As GabineteQueryColumn) As MySqlDbType
+        Select Case column.DataType
+            Case "tinyint", "smallint", "mediumint", "int", "integer", "bigint", "bit" : Return MySqlDbType.Int64
+            Case "decimal", "numeric", "float", "double", "real" : Return MySqlDbType.Decimal
+            Case "date" : Return MySqlDbType.Date
+            Case "datetime", "timestamp" : Return MySqlDbType.DateTime
+            Case Else : Return MySqlDbType.VarChar
+        End Select
+    End Function
+
+    Public Shared Function LiteralPattern(term As String, mode As String) As String
+        Dim literal = term.Replace("!", "!!").Replace("%", "!%").Replace("_", "!_")
+        If mode = "Contiene" Then Return "%" & literal & "%"
+        If mode = "Prefijo" Then Return literal & "%"
+        Return term
+    End Function
+
+    ''' <summary>Indica si el limite superior incluye el dia completo de una columna con hora.</summary>
+    Private Shared Function IncludesUpperDay(column As GabineteQueryColumn, upper As String) As Boolean
+        Return {"datetime", "timestamp"}.Contains(column.DataType) AndAlso upper.Length = 10
+    End Function
+
+    Public Function Normalize(request As GabineteQueryRequestDto, context As GabineteQueryContext) As GabineteQueryRequestDto
+        If request Is Nothing OrElse request.IdGabinete <> context.GabineteId Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        If request.TamanoPagina <> 50 AndAlso request.TamanoPagina <> 100 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        If request.Orden Is Nothing OrElse request.Filtros Is Nothing OrElse request.Filtros.Count > 64 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim direction = If(request.Orden.Direccion, "").ToUpperInvariant()
+        If direction <> "ASC" AndAlso direction <> "DESC" Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim order = context.FindColumn(request.Orden.Campo)
+        If Not order.CanSort Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim result As New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .TipoConsulta = request.TipoConsulta, .ModoTexto = request.ModoTexto, .CampoTexto = request.CampoTexto, .Termino = If(request.Termino, "").Trim(), .TamanoPagina = request.TamanoPagina, .Cursor = request.Cursor, .Orden = New GabineteQueryOrderDto With {.Campo = order.Name, .Direccion = direction}}
+        If result.TipoConsulta = "General" Then
+            If result.Termino.Length < 1 OrElse result.Termino.Length > 256 OrElse Not {"Contiene", "Prefijo", "Exacto"}.Contains(result.ModoTexto) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            If result.ModoTexto <> "Contiene" OrElse Not String.IsNullOrEmpty(result.CampoTexto) Then result.CampoTexto = context.FindColumn(result.CampoTexto, True).Name
+            If Not context.Columns.Any(Function(c) c.Searchable) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        ElseIf result.TipoConsulta = "Avanzada" Then
+            Dim used As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            For Each criterion In request.Filtros
+                If criterion Is Nothing OrElse Not used.Add(If(criterion.Campo, "")) OrElse Not {"Igual", "Rango"}.Contains(criterion.Operador) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                Dim column = context.FindFilterColumn(criterion.Campo)
+                If criterion.Operador = "Rango" AndAlso Not {"tinyint", "smallint", "mediumint", "int", "integer", "bigint", "decimal", "numeric", "float", "double", "real", "date", "datetime", "timestamp"}.Contains(column.DataType) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                Dim lower = If(criterion.Desde, "").Trim()
+                Dim upper = If(criterion.Hasta, "").Trim()
+                If lower.Length = 0 AndAlso upper.Length = 0 Then Continue For
+                If lower.Length > 256 OrElse upper.Length > 256 OrElse (criterion.Operador = "Igual" AndAlso (upper.Length > 0 OrElse lower.Length = 0)) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                If lower.Length > 0 Then column.ParseValue(lower)
+                If upper.Length > 0 Then column.ParseValue(upper, True)
+                If lower.Length > 0 AndAlso upper.Length > 0 Then
+                    Dim comparison = DirectCast(column.ParseValue(lower), IComparable).CompareTo(column.ParseValue(upper, True))
+                    If comparison > 0 OrElse (comparison = 0 AndAlso IncludesUpperDay(column, upper)) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                End If
+                result.Filtros.Add(New GabineteQueryFilterDto With {.Campo = column.Name, .Operador = criterion.Operador, .Desde = lower, .Hasta = upper})
+            Next
+            If result.Filtros.Count = 0 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            result.Filtros = result.Filtros.OrderBy(Function(f) f.Campo, StringComparer.OrdinalIgnoreCase).ToList()
+        Else
+            Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        End If
+        Return result
+    End Function
+
+    Private Function Predicates(plan As GabineteQueryPlan, request As GabineteQueryRequestDto, context As GabineteQueryContext) As String
+        Dim conditions As New List(Of String)
+        If request.TipoConsulta = "General" Then
+            Dim columns = context.Columns.Where(Function(c) c.Searchable AndAlso (String.IsNullOrEmpty(request.CampoTexto) OrElse String.Equals(c.Name, request.CampoTexto, StringComparison.OrdinalIgnoreCase)))
+            For Each column In columns
+                Dim name = "da." & GabineteQueryContext.QuoteIdentifier(column.Name)
+                If request.ModoTexto = "Exacto" Then
+                    conditions.Add(name & " = " & AddParameter(plan, column.ParseValue(request.Termino), DbType(column)))
+                Else
+                    conditions.Add(name & " LIKE " & AddParameter(plan, LiteralPattern(request.Termino, request.ModoTexto), MySqlDbType.VarChar) & " ESCAPE '!' ")
+                End If
+            Next
+            Return "(" & String.Join(" OR ", conditions) & ")"
+        End If
+        For Each criterion In request.Filtros
+            Dim column = context.FindFilterColumn(criterion.Campo)
+            Dim name = "da." & GabineteQueryContext.QuoteIdentifier(column.Name)
+            If criterion.Desde.Length > 0 Then conditions.Add(name & If(criterion.Operador = "Igual", " = ", " >= ") & AddParameter(plan, column.ParseValue(criterion.Desde), DbType(column)))
+            If criterion.Hasta.Length > 0 Then
+                Dim exclusiveDay = IncludesUpperDay(column, criterion.Hasta)
+                conditions.Add(name & If(exclusiveDay, " < ", " <= ") & AddParameter(plan, column.ParseValue(criterion.Hasta, True), DbType(column)))
+            End If
+        Next
+        Return "(" & String.Join(" AND ", conditions) & ")"
+    End Function
+
+    Public Function Build(request As GabineteQueryRequestDto, context As GabineteQueryContext, Optional after As GabineteQueryCursorData = Nothing, Optional internalLimit As Integer = 0) As GabineteQueryPlan
+        Dim normalized = Normalize(request, context)
+        If internalLimit <> 0 AndAlso internalLimit <> 1000 AndAlso internalLimit <> 5000 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim predicate = Predicates(plan, normalized, context)
+        Dim ordered = context.FindColumn(normalized.Orden.Campo)
+        Dim orderColumn = "da." & GabineteQueryContext.QuoteIdentifier(ordered.Name)
+        If after IsNot Nothing Then
+            Dim id = AddParameter(plan, after.UltimoId, MySqlDbType.Int64)
+            Dim comparison = If(normalized.Orden.Direccion = "ASC", " > ", " < ")
+            Dim nextRow As String
+            If String.Equals(ordered.Name, "ID", StringComparison.OrdinalIgnoreCase) Then
+                nextRow = "da.`ID`" & comparison & id
+            ElseIf after.EsNulo Then
+                nextRow = "(" & orderColumn & " IS NULL AND da.`ID`" & comparison & id & ")"
+                If normalized.Orden.Direccion = "ASC" Then nextRow = "(" & nextRow & " OR " & orderColumn & " IS NOT NULL)"
+            Else
+                Dim value = AddParameter(plan, ordered.ParseValue(after.UltimoValor), DbType(ordered))
+                nextRow = "(" & orderColumn & comparison & value & " OR (" & orderColumn & " = " & value & " AND da.`ID`" & comparison & id & "))"
+                If normalized.Orden.Direccion = "DESC" Then nextRow = "(" & nextRow & " OR " & orderColumn & " IS NULL)"
+            End If
+            predicate &= " AND (" & nextRow & ")"
+        End If
+        Dim projection = String.Join(",", context.Columns.Where(Function(c) c.Projected).Select(Function(c) "da." & GabineteQueryContext.QuoteIdentifier(c.Name) & " AS " & GabineteQueryContext.QuoteIdentifier(c.Name)))
+        Dim limit = If(internalLimit > 0, internalLimit, normalized.TamanoPagina + 1)
+        plan.CommandText = "SELECT " & projection & " FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " AS da WHERE da.`DBT` <= 1 AND " & predicate & " ORDER BY " & orderColumn & " " & normalized.Orden.Direccion
+        If Not String.Equals(ordered.Name, "ID", StringComparison.OrdinalIgnoreCase) Then plan.CommandText &= ", da.`ID` " & normalized.Orden.Direccion
+        plan.CommandText &= " LIMIT " & AddParameter(plan, limit, MySqlDbType.Int32)
+        Return plan
+    End Function
+
+    Public Function BuildSuggestions(request As GabineteQueryRequestDto, context As GabineteQueryContext) As GabineteQueryPlan
+        If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim normalized = Normalize(New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .Termino = request.Termino, .TipoConsulta = request.TipoConsulta}, context)
+        If normalized.TipoConsulta <> "General" OrElse normalized.Termino.Length < 4 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim branches As New List(Of String)
+        Dim allowedColumns = If(String.IsNullOrEmpty(request.CampoTexto), context.Columns.Where(Function(c) c.Searchable), {context.FindColumn(request.CampoTexto, True)}.AsEnumerable())
+        For Each column In allowedColumns
+            Dim name = GabineteQueryContext.QuoteIdentifier(column.Name)
+            Dim parameter = AddParameter(plan, LiteralPattern(normalized.Termino, "Contiene"), MySqlDbType.VarChar)
+            Dim formatted = If({"date", "datetime", "timestamp"}.Contains(column.DataType), "DATE_FORMAT(" & name & ",'%Y-%m-%d')", "CAST(" & name & " AS CHAR)")
+            branches.Add("(SELECT DISTINCT " & formatted & " AS sugerencia FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " WHERE `DBT` <= 1 AND " & formatted & " LIKE " & parameter & " ESCAPE '!' ORDER BY sugerencia LIMIT 15)")
+        Next
+        plan.CommandText = "SELECT DISTINCT sugerencia FROM (" & String.Join(" UNION ALL ", branches) & ") AS suggestions ORDER BY sugerencia LIMIT 15"
+        Return plan
+    End Function
+End Class

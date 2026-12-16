@@ -19,4 +19,15 @@ Conservar paquete anterior y configuracion por capacidad documentada, sin listas
 
 ## Estado
 
-Este es un plan de despliegue; no se compilo ni publico producto durante el refinamiento. La sincronizacion de Git y los commits documentales no equivalen a desplegar la aplicacion.
+El refinamiento original no compilo ni publico producto. En la continuacion del 2026-12-15 se compila la implementacion local con MSBuild, usando OutputPath e IntermediateOutputPath dentro de una carpeta unica .tmp/doc135-behavior-*. El test C# referencia esa DLL y la evidencia registra entradas estables y hashes de ensamblado/ejecutor/dependencias. No se instala sobre bin ni se altera IIS.
+
+La segunda continuacion prepara un paquete local de actualizacion en .tmp/doc135-candidate-* a partir de la evidencia compilada vigente. El script tools/e2e/scripts/package-doc135-consulta-gabinete.cjs verifica diez Compile/17 Content y versiones de cache; copia solo la lista permitida de paginas/JS/ASMX/ASHX y DLL verificadas. No incluye configuracion local, datos, pruebas, logs ni evidencia privada en el payload. Requiere conservar una instalacion WebForms compatible y sus configuraciones/archivos existentes; no es un instalador de sitio completo ni propone actualizar dependencias en el destino.
+
+```powershell
+node tools/e2e/scripts/package-doc135-consulta-gabinete.cjs --create
+node tools/e2e/scripts/package-doc135-consulta-gabinete.cjs --check
+```
+
+La suite local ya llama a --create mediante el modulo y comprueba los negativos de integridad. Para revisar el paquete existente usar --check: verifica hashes del manifiesto/payload, relacion con evidencia y entradas de fuente vigentes, sin conexiones externas. Una fuente/asset o SHA base cambiado exige nueva compilacion/prueba; no reutilizar el paquete previo por su nombre. Cada --create genera un directorio nuevo y conserva los anteriores.
+
+El puntero a la evidencia esta en [05-PruebasEvidencia.md](05-PruebasEvidencia.md); el paquete se localiza mediante .tmp/doc135-implementation/latest-candidate.json. El manifiesto distingue baseCommit/workingTreeDirty de la huella de fuentes: no afirma un SHA final mientras haya cambios sin commit. 9.1 queda acreditada localmente; 9.2/9.3 siguen abiertas. No existe despliegue autorizado, piloto, DDL ni retorno ensayado para este candidato. La sincronizacion de Git, el build y el paquete local no equivalen a desplegar la aplicacion.

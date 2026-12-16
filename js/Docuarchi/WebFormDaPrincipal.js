@@ -20,15 +20,8 @@ $(window).on("load", function () {
                 elment[i].addEventListener("click", event_click, false);
             }
         }
-       $('#table_consulta_gabinete').exportTableToExcelHybrid({
-           buttonSelector: "#btn_dow_load_gabonete",  // Usar botón en toolbar
-            spinnerSelector: null, // Spinner dentro de toolbar
-            toolbarButton: false,    // Activar el botón en el tolbar de la tabla
-            companyName: "DocuArchi",
-            reportName: "Reporte gabinete",
-            userName: ""
-        });
         asmxClient = new ASMXClient(AsmxServicesConfig);
+        Doc135EnsureApp();
         spinner = new SpinnerManager();
         InitEventPage();
         LoadFormDocuarchi();
@@ -142,8 +135,10 @@ const EventElementClickPromise = async (e) => {
     catch (ex) {
         alert_bot(ex.message, 'warning', "error_content_general_docuarchi");
     } finally {
-        spinner.hideOnButton(IdControl);
-        spinner.ocultarProgresBar();
+        if (!window.DocuArchiGabineteApp || window.DocuArchiGabineteApp.state.phase !== 'loading') {
+            spinner.hideOnButton(IdControl);
+            spinner.ocultarProgresBar();
+        }
         document.getElementById(IdControl).disabled = false;
     }
 }
@@ -225,61 +220,38 @@ const ActivaSolicitaPermisosSessionGabinete = async (IdGabinete, NombreGabinete)
     }
 }
 const EventSolicitiaFormularioConsulta = async (e) => {
+    const app = Doc135EnsureApp();
+    if (app.state.actionInFlight) return 'Espere a que termine la operación en curso.';
+    const select = document.getElementById('DropDownList_gabinetes');
+    const option = select.options[select.selectedIndex];
+    if (!Number(option.value)) return 'Seleccione el gabinete a consultar';
+    app.disposeSuggestions(); app.clearRelatedViews();
+    app.state.open({ id: option.value, name: option.text });
+    const cabinet = app.state.cabinet;
+    app.table.clear(); app.table.message('Ingrese un criterio de búsqueda.'); app.table.updateControls();
+    IdGabineteConsulta = cabinet.id;
+    NombreGabineteConsulta = cabinet.name;
+    const input = document.getElementById('textBox_buequeda_general_gabinete');
+    input.value = '';
+    document.getElementById('gabinet_title').textContent = cabinet.name;
     try {
-        let Result = "";
-        let ElmentOPtion = document.getElementById('DropDownList_gabinetes');
-        let itemEelmentOPtion = ElmentOPtion.options[ElmentOPtion.selectedIndex];
-        if (itemEelmentOPtion.value == 0) {
-            return "Seleccione el gabinete a consultar";
-        }
-        Result = await ActivaSolicitaPermisosSessionGabinete(itemEelmentOPtion.value, itemEelmentOPtion.text);
-        if (Result != "YES") {
-            return Result;
-        }
-        IdGabineteConsulta = itemEelmentOPtion.value;
-        NombreGabineteConsulta = itemEelmentOPtion.text;
-
-        const CDParamenterGabinete = [{
-            IdGabineteConsulta: IdGabineteConsulta,
-            NombreGabineteConsulta: NombreGabineteConsulta,
-            IdmagenGabinete: 0,
-            NameEspaceControl: "",
-            NameControlPadre: "div_consulta_gabinetes_migracion",
-            NameClassControlGroup: "consulta_gabinetes_migracion"
-        }];
-        _JSPopupBusquedaGabinete = new JSPopupBusquedaGabinete(CDParamenterGabinete[0]);
-        Result = await _JSPopupBusquedaGabinete.LoadJSPopupBusquedaGabinete();
-        if (Result !== "YES") { return Result };
-        asmxClient.autoCompleteNative(
-            "Docuarchi",
-            "textBox_buequeda_general_gabinete",
-            "ServiceAutoCompleteConsultaGabinete",
-            {
-                NameDbsAuto: "",
-                NameTableAuto: NombreGabineteConsulta,
-                NameCampoAuto: "",
-                IdTable: IdGabineteConsulta
-            },
-            async (Value, inputEl) => {
-                try {
-                    asmxClient.showSpinner(inputEl); // 🔹 spinner sigue activo durante tu lógica
-                    let Rest = await EventSolicitaConsultaGeneralGabinete(Value, 2);
-                } finally {
-                    asmxClient.removeSpinner(inputEl); // 🔹 se quita solo al terminar
-                }
-            },
-            { minChars: 4, maxResults: 15 }
-        );
-        $('#table_consulta_gabinete').bootstrapTable('destroy');
-        $("#consulta_gabinete").modal("show");
-        document.getElementById("gabinet_title").innerText = itemEelmentOPtion.text;
+        const result = await ActivaSolicitaPermisosSessionGabinete(cabinet.id, cabinet.name);
+        if (app.state.cabinet !== cabinet) return 'YES';
+        if (result !== 'YES') return result;
+        const popup = new JSPopupBusquedaGabinete({ IdGabineteConsulta: cabinet.id, NombreGabineteConsulta: cabinet.name, IdmagenGabinete: 0, NameEspaceControl: '', NameControlPadre: 'div_consulta_gabinetes_migracion', NameClassControlGroup: 'consulta_gabinetes_migracion' });
+        _JSPopupBusquedaGabinete = popup;
+        const loaded = await popup.LoadJSPopupBusquedaGabinete();
+        if (app.state.cabinet !== cabinet) return 'YES';
+        if (loaded !== 'YES') return loaded;
+        app.table.setSearchFields(popup.ArregloEstructuraControles.filter(field => !['ID','DATE1'].includes(field.name_campo)).map(field => ({ name: field.name_campo, title: field.aleas_campo })));
+        app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2)));
+        $('#consulta_gabinete').modal('show');
         AutoZiseConsultaModal();
-        return "YES";
-    } catch (ex) {
-        return "Inconsistencia general funcion EventSolicitiaFormularioConsulta " + ex.message;
+        return 'YES';
+    } catch (_) {
+        return app.state.cabinet === cabinet ? 'No fue posible abrir la consulta. Intente nuevamente.' : 'YES';
     }
-}
-
+};
 
 
 //👍👍👍-----CONSULTA AVANZADA GABINETE 👍👍👍
@@ -315,6 +287,8 @@ const EventRestoreControlOptionConsulta = async (e) => {
         let Result = await _JSPopupBusquedaGabinete._ElementTextClear();
         if (Result != "YES") { return Result };
         Result = await _JSPopupBusquedaGabinete._ElementDangerAlertClearClass();
+        const app = Doc135EnsureApp();
+        if (!app.state.actionInFlight) { app.state.invalidate(); app.state.criteria = null; app.state.phase = 'idle'; app.table.clear(); app.table.message('Ingrese un criterio de búsqueda.'); app.table.updateControls(); }
         return Result;
     } catch (ex) {
         return "Inconsistencia funcion EventRestoreControlOptionConsulta " + ex.message;
@@ -337,37 +311,12 @@ const EventRestoreControlOptionConsulta = async (e) => {
  * @param {any} TipoConsulta
  */
 const EventSolicitaConsultaGeneralGabinete = async (ValorConsulta, TipoConsulta) => {
-    try {
-        const CDParamenterGabinete = [{ ValorConsulta: ValorConsulta, TipoConsulta: TipoConsulta, IdGabinete: IdGabineteConsulta, NombreGabinete: NombreGabineteConsulta, ClassConfigGeneralService: ITEM_GENERAL_CONTROL_ARRAY }];
-        let resp1 = await asmxClient
-            .use("Docuarchi")
-            .call("ServiceConsultaGabinete", { Parameter: CDParamenterGabinete });
-        if (resp1.error) {
-            return resp1.message;
-        }
-        let Data = resp1.data[0];
-        let class_stru_row_Gabinete_Generic = JSON.parse(Data.Obj_ilist_row_generic);
-        init_row_feld_table_boostrap_table("table_consulta_gabinete",
-            Data.Obj_ilist_fileds_generic,
-            class_stru_row_Gabinete_Generic,
-            "contenido_table_boot_migracion",
-            "table-bordered",
-            "table-borderless",
-            "multiple",
-            "bt-selected",    // hex (#e7ebf6) o clase CSS
-            false,
-            false,      //quitar bordes de tr/td
-            false,           // habilitar/deshabilitar table-hover
-            true,        // bordes redondeados en seleccionados
-            ["vis_doc_selecion_rad"], // SOLO estas clases disparan selección
-            true);
-        //AutoZiseConsultaModal();
-        return "YES";
-    } catch (ex) {
-        return "Inconsistencia funcion EventActivaConsultaAvanzadaGabinete " + ex.message;
-    }
-}
-
+    const app = Doc135EnsureApp();
+    const mode = document.getElementById('doc135_search_mode').value;
+    const field = document.getElementById('doc135_search_field').value;
+    if (mode !== 'Contiene' && !field) return 'Seleccione un campo para la búsqueda exacta o por prefijo.';
+    return app.table.run({ TipoConsulta: 'General', Termino: ValorConsulta, ModoTexto: mode, CampoTexto: field || null, Filtros: [], Orden: { Campo: 'ID', Direccion: 'ASC' }, TamanoPagina: Number(document.getElementById('doc135_page_size').value) });
+};
 
 
 //👍👍👍-----VISUALIZA DOCUMENTO GABINETE 👍👍👍
@@ -380,11 +329,14 @@ const EventSolicitaConsultaGeneralGabinete = async (ValorConsulta, TipoConsulta)
  * @param {any} Idmagen
  */
 const EventActivaVisualizaDocumento = async (Idmagen) => {
+    const app = Doc135EnsureApp();
+    const cabinet = app.state.cabinet, generation = app.state.generation;
     try {
         const CDParamenterGabinete = [{ IdGabinete: IdGabineteConsulta, NombreGabinete: NombreGabineteConsulta, IdImagen: Idmagen }];
         let resp1 = await asmxClient
             .use("Docuarchi")
             .call("ServiceSolicitaUrlVisorConsulta", { Parameter: CDParamenterGabinete });
+        if (app.state.cabinet !== cabinet || app.state.generation !== generation) return 'YES';
         if (resp1.error) {
             return resp1.message + resp1.status;
         }
@@ -506,35 +458,26 @@ const EventActivaEliminaRegistro = async (Idmagen) => {
  * @param {any} Idmagen
  */
 const EventActivaEliminarMultiplexRegistros = async () => {
+    const app = Doc135EnsureApp();
+    const selected = $('#table_consulta_gabinete').bootstrapTable('getSelections');
+    if (!selected.length) return 'Seleccione los registros de esta página que desea eliminar.';
+    const lease = app.state.startAction(selected);
+    if (!lease) return 'La selección cambió o hay una operación en curso. Consulte nuevamente.';
+    app.table.updateControls();
     try {
-        let SelectionTable = new Array();
-        SelectionTable = $('#' + 'table_consulta_gabinete').bootstrapTable('getSelections');
-        if (SelectionTable.length == 0) { return "Debe seleccionar los ítems de la tabla que desea eliminar." }
-        let Result = await JSPopupConfirmInit({ TitlePopup: "Eliminar registro", MensajepPoput: "Desea eliminar " +SelectionTable.length + " documento selecionados?", NameContenPopup: "parent_workflow" });
-        if (Result.ReSulTPopup == "NOT") { return "YES" };
-        spinner.mostrarProgresBar();
-        const CDParamenterGabinete = [];
-        SelectionTable.forEach(r => {
-            let ParamenterGabinete = [];
-            ParamenterGabinete.push({
-                IdGabinete: IdGabineteConsulta,
-                NombreGabinete: NombreGabineteConsulta,
-                IdImagen: r.ID,
-                NombreModulo: "DOCUARCHI"
-            })
-            CDParamenterGabinete.push(ParamenterGabinete);
-        });
-        let _OPtionProgresBar = ({
-            name_service: "EliminarDocumentoGabinete",
-            OptionItemSelect: CDParamenterGabinete,
-            NameControlPadreProgres: "parent_workflow", NameProceso: "Elminando documentos", ObjectComponente: null
-        });
-        Result = await JSProgresBarBoot(_OPtionProgresBar);
-        return Result;
-    } catch (ex) {
-        return "Inconsistencia EventActivaIdiceBatch " + ex.message;
-    }
-}
+        const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Eliminar registros', MensajepPoput: '¿Desea eliminar ' + lease.ids.length + ' documentos seleccionados de esta página?', NameContenPopup: 'parent_workflow' });
+        if (confirmation.ReSulTPopup !== 'YES' || !app.state.actionCurrent(lease)) return 'YES';
+        const failed = [];
+        for (const id of lease.ids) {
+            if (!app.state.actionCurrent(lease)) break;
+            const result = await ElimnaRegistroDcoumento([{ IdGabinete: lease.cabinet.id, NombreGabinete: lease.cabinet.name, IdImagen: id, NombreModulo: 'DOCUARCHI' }]);
+            if (result !== 'YES') failed.push(id);
+            else app.state.rows = app.state.rows.filter(row => String(row.ID) !== String(id));
+        }
+        return failed.length ? 'No fue posible eliminar los documentos: ' + failed.join(', ') + '. Los demás no se repetirán.' : 'YES';
+    } finally { app.state.finishAction(); app.table.updateControls(); }
+};
+
 const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
     try {
         let resp1 = await asmxClient
@@ -562,13 +505,14 @@ const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
  * @param {any} Idmagen
  */
 const EvenActivaVersionadoDocumento = async (Idmagen) => {
+    const app = Doc135EnsureApp(), cabinet = app.state.cabinet, generation = app.state.generation;
     try {
         let Result = "";
         let option =
             ({
                 IdImagen: Idmagen, Gabinete: NombreGabineteConsulta, name_class_element_icono_aspnet: "",
                 DocumentoTilte: "Versiones del documento", OptionRemPlazo: "", ContentError: "error_content_consulta_gabinete",
-                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4
+                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4, ContextIsCurrent: () => app.state.cabinet === cabinet && app.state.generation === generation && app.state.phase === "ready"
             })
         Result = await ShowListVersionDocumento(option);
         return "YES";
@@ -605,51 +549,28 @@ function operateFormattertablebootmig(value, row, index) {
     ].join('')
 }
 const EventExtenOperateEvent = async (e, value, row, index, ContentError, NameOperate) => {
-    try {
-        let result = "";
-        let ident = table_boot_return_objet_jonson(row);
-        delete_alert_boot();
-        spinner.mostrarProgresBar();   
-        switch (NameOperate) {
-            case "active_view_document":
-                result = await EventActivaVisualizaDocumento(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "active_indice_documento":
+    e.preventDefault();
+    const app = Doc135EnsureApp();
+    if (!app.state.owns(row)) return;
+    const generation = app.state.generation;
+    let result = 'YES';
+    if (NameOperate === 'elimina_registro_documento') {
+        const lease = app.state.startAction([row]);
+        if (!lease) return;
+        app.table.updateControls();
+        try {
+            const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Eliminar registro', MensajepPoput: '¿Desea eliminar el documento?', NameContenPopup: 'parent_workflow' });
+            if (confirmation.ReSulTPopup !== 'YES' || !app.state.actionCurrent(lease)) return;
+            result = await ElimnaRegistroDcoumento([{ IdGabinete: lease.cabinet.id, NombreGabinete: lease.cabinet.name, IdImagen: row.ID, NombreModulo: 'DOCUARCHI' }]);
+            if (result === 'YES') app.state.rows = app.state.rows.filter(current => String(current.ID) !== String(row.ID));
+        } finally { app.state.finishAction(); app.table.updateControls(); }
+    } else if (NameOperate === 'active_view_document') result = await EventActivaVisualizaDocumento(row.ID);
+    else if (NameOperate === 'active_indice_documento') result = await EventActivaIdiceBatch(row.ID);
+    else if (NameOperate === 'active_view_version') result = await EvenActivaVersionadoDocumento(row.ID);
+    if (result !== 'YES' && app.state.generation === generation) app.table.message(result, true);
+};
 
-                result = await EventActivaIdiceBatch(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "elimina_registro_documento":
-                spinner.ocultarProgresBar();
-                let Result = await JSPopupConfirmInit({ TitlePopup: "Eliminar registro documento", MensajepPoput: "Desea eliminar el documento?", NameContenPopup: "parent_workflow" });
-                if (Result.ReSulTPopup == "NOT") { return "YES" };
-                spinner.mostrarProgresBar();
-                result = await EventActivaEliminaRegistro(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "active_view_version":
-                result = await EvenActivaVersionadoDocumento(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            default:
-                alert_bot("El control (" + IdControl + ") no tiene evento registrado ", 'warning', ContentError);
-        } 
-    }
-    catch (ex) {
-        alert_bot(ex.message, 'warning', "error_content_general_docuarchi");
-    } finally {
-        spinner.ocultarProgresBar(); 
-    }
-}
+
 window.operateEvents  =  {
     'click .elimina_registro_documento': (e, value, row, index) => {
         
@@ -665,10 +586,9 @@ window.operateEvents  =  {
        
 
     }, 'click .active_view_detail_row': (e, value, row, index) => {
-        delete_alert_boot();
-        let ident = table_boot_return_objet_jonson(row);
-        ID_IMAGEN_MIG = ident.ID;
-        Show_detail_registro_migracion(ID_IMAGEN_MIG, GABINETE_MIG);
+        e.preventDefault();
+        const app = Doc135EnsureApp();
+        window.DocuArchiGabinete.showDetail(app.state, row);
     }
 }
 function rezize_event() {
@@ -881,4 +801,31 @@ function posicion_update_pogres(progres) {
         alert(err.message + " funcion posicion_update_pogres " + err.message);
     }
 
+}
+
+
+function Doc135EnsureApp() {
+    if (window.DocuArchiGabineteApp) return window.DocuArchiGabineteApp;
+    const api = window.DocuArchiGabinete;
+    const state = new api.QueryState();
+    const client = new api.QueryClient(AsmxServicesConfig.Docuarchi);
+    const table = new api.QueryTable(state, client);
+    const app = { state, client, table, clearRelatedViews() { $('#doc135_detail,#modal_visor_migracion_documento,#modal_version_document').modal('hide'); const frame = document.getElementById('Iframe_visor_migracion_documento'); if (frame) frame.src = 'about:blank'; }, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
+    window.DocuArchiGabineteApp = app;
+    const input = document.getElementById('textBox_buequeda_general_gabinete');
+    const draftChanged = () => {
+        if (!state.cabinet || state.actionInFlight) return;
+        state.invalidate(); state.criteria = null; state.page = 0; state.history.clear(); state.phase = 'idle'; app.clearRelatedViews(); table.clear(); table.message('El criterio cambió. Realice la búsqueda.'); table.updateControls();
+    };
+    input.addEventListener('input', draftChanged);
+    input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        EventSolicitaConsultaGeneralGabinete(input.value, 2).then(result => { if (result !== 'YES') table.message(result, true); });
+    });
+    ['doc135_search_mode','doc135_search_field'].forEach(id => document.getElementById(id).addEventListener('change', draftChanged));
+    $('#modal_option_search_gabinete').off('.doc135').on('input.doc135 change.doc135', 'input,select,textarea', draftChanged);
+    $('#consulta_gabinete').off('hidden.bs.modal.doc135').on('hidden.bs.modal.doc135', () => { app.disposeSuggestions(); app.clearRelatedViews(); state.close(); table.clear(); table.updateControls(); });
+    table.updateControls();
+    return app;
 }

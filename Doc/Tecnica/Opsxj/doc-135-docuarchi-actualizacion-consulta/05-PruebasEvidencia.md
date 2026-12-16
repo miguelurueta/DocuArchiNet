@@ -7,22 +7,24 @@
 
 ## Evidencia requerida
 
-| Tipo | Evidencia exigida al candidato | Estado de este refinamiento |
+| Tipo | Evidencia exigida al candidato | Estado local del 2026-12-15 |
 | --- | --- | --- |
-| unit | Componentes productivos compilados y estado JavaScript con casos negativos | NO EJECUTADO: suites DOC-135 aun sin implementar |
-| build | MSBuild y publicacion aislada, fuentes/assets y hash candidato | NO EJECUTADO: no hay cambios de producto |
+| unit | Componentes productivos compilados y estado JavaScript con casos negativos | PASS LOCAL: 124 aserciones compiladas y 28 pruebas JS; categoria integral pendiente de integracion/regresion reales |
+| build | MSBuild y publicacion aislada, fuentes/assets y hash candidato | BUILD Y PAQUETE LOCAL PASS: salida/intermediarios aislados, entradas unicas y payload verificado; despliegue pendiente |
 | integration | ASMX y MySQL compatible reales, parametros, permisos, cursores y contrato legado | BLOQUEADO: B-01 para ambiente/fixtures autorizados |
-| regression | Baseline, suites del recorrido y consumidores compartidos | BASELINE PARCIAL: 4/4 contratos globales; resto NO EJECUTADO |
+| regression | Baseline, suites del recorrido y consumidores compartidos | PARCIAL: 4/4 contratos globales y callbacks de versiones anterior/vigente; consumidores reales pendientes |
 | e2e | E01..E16 desde controles del navegador con capturas y datos | BLOQUEADO: B-01 |
 | manual_qa | Revisar UI/archivo/permiso/acciones y consola/red del candidato | BLOQUEADO: B-01 |
 | performance | 4,5 millones de filas, carga graduada y presupuestos previos | BLOQUEADO: B-02 |
-| documentation | Refinamiento, rutas, decisiones y matriz trazables | PASS DEL PLAN: 15 comprobaciones de refinement, OpenSpec estricto y revision tecnica del prompt; no acredita documentacion final de producto |
+| documentation | Refinamiento, rutas, decisiones y matriz trazables | PLAN aprobado; documentos actualizados al codigo local y sus limites, revision final del candidato pendiente |
 
 ## QA/E2E WebForms
 
 E2E significa navegar por la aplicacion real, autenticarse con cuentas autorizadas, pulsar controles y comprobar UI, red y efectos. Usar Playwright y HTML/JS/backend del candidato; llamadas directas ASMX, DOM sintetico y stubs complementan, pero no sustituyen E01..E16. Cuentas y ambiente son especificos de DOC-135; no reutilizar autorizaciones DOC-134.
 
 ## Comandos ejecutados durante refinamiento
+
+Estos resultados corresponden al plan anterior a la implementacion; el corte local de producto se registra mas abajo.
 
 - node --test tests/bootstrap-table-global-contract.test.cjs: 4 PASS, 0 FAIL, 0 skip.
 - node .tmp/da-principal-diagnostico/reproduce-autocomplete.cjs: tres inicializaciones→tres input/tres change→tres solicitudes simuladas para una entrada; actualNetwork=false.
@@ -37,8 +39,48 @@ Son resultados de caracterizacion, no un PASS de la correccion. No se ejecutaron
 
 ## Mapeo al gobierno existente
 
+No se registran categorias integrales como aprobadas mediante opsxj:validation:evidence en esta continuacion: la suite local no satisface por si sola integracion/regresion/E2E/rendimiento exigidos por el manifiesto.
+
 Los tipos que acepta OPSXJ son unit/build/e2e/manual_qa/documentation. El manifiesto exige esos cinco tipos, sin inventar categorias que el comando no puede registrar. La evidencia unit debe enlazar tambien integracion y regresion; e2e acredita E01..E16; manual_qa enlaza QA y rendimiento/carga con presupuesto aprobado. Los ocho niveles de la tabla siguen siendo obligatorios y verificables; aprobar un tipo no permite omitir sus niveles vinculados.
 
 ## Reproducibilidad
 
 Cada corrida registra commit y hashes del paquete desplegado, ambiente por alias, fecha, perfil, volumen/distribucion, casos, esperado/obtenido y conteos sin secretos. Comparar SELECT antes/despues por intervalo y separar preparacion/navegacion de los efectos del caso. Si un caso falla o falta infraestructura, conservar FAIL/BLOQUEADO, sin skip para aparentar exito. Matriz detallada en 06-MatrizValidacion.md.
+
+## Continuacion local de producto — 2026-12-15
+
+Comando reproducible desde la raiz de DocuArchiNet:
+
+```powershell
+node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-consulta-gabinete-ui.test.cjs tests/bootstrap-table-global-contract.test.cjs
+```
+
+Resultado de la segunda continuacion: 34 pruebas PASS, 0 FAIL, 0 skip; DOC135_BEHAVIOR_PASS assertions=124. Desglose: 28 de interfaz/estado, cuatro contratos globales, un ejecutor de la DLL VB compilada y una verificacion del paquete. El ejecutor usa adaptadores de autorizacion/repositorio doblados y cero conexiones de red. No presentar sus 5001 filas XLSX ni la fixture del servicio JS como paginacion MySQL o carga representativa. La primera continuacion registro 23 pruebas/124 aserciones; su evidencia previa se conserva en la carpeta de compilacion correspondiente.
+
+Antes de corregir el producto, las nuevas pruebas reprodujeron dos fallos: IdGabinete ausente al preparar exportacion y GAB_QUERY_INVALID al consultar Desde con hora dentro del Hasta inclusivo. La suite ampliada verifica ambos corregidos, coincidencia de sugerencias con fecha formateada, firma publica previa, tipos de parametros, metadatos, apostrofes/Unicode/comodines, extremos invalidos, cursores protegidos, estados publicos y limites 0/1/50/51/100/101. El writer genera 5001 filas y ExcelDataReader comprueba texto con ceros, formulas literales, Unicode, numero y fecha/hora; trabajos de exportacion verifican 2100 filas en tres bloques, propietario, denegacion y cancelacion sin archivo parcial.
+
+En JS se comprueban respuestas/error/finally tardios, cambio de gabinete, cierre/reapertura, paginacion acotada por tokens, identificacion de fila vigente, cancelacion por transporte, debounce y limpieza, colector/restauracion avanzados, Enter idempotente, detalle como texto, alcance de pagina/filtrados y eliminacion con cancelar/doble clic/fallos parciales. Los dobles de XLSX/transporte comprueban entradas y decisiones; E13 aun debe descargar y leer el archivo real.
+
+Evidencia privada reproducible: [.tmp/doc135-implementation/latest-evidence.json](../../../../.tmp/doc135-implementation/latest-evidence.json) apunta al evidence.json y build.log de la corrida compilada; [.tmp/doc135-implementation/local-suite.txt](../../../../.tmp/doc135-implementation/local-suite.txt) conserva la salida de la suite. El manifiesto enlaza SHA base, hashes SHA256 de todas las entradas Compile del vbproj y assets relevantes antes/despues, DLL/ejecutor y limites de la prueba. El arbol contiene cambios sin commit; no hay afirmacion de SHA final ni despliegue.
+
+Las tareas completadas por la primera evidencia son 1.1, 1.2, 1.3, 2.2, 4.1, 4.2, 4.4 y 4.5, ademas de 1.4 ya aprobada. La segunda continuacion agrega 4.3, 5.1 y 9.1, para 12/38. Las restantes conservan sus criterios originales; un componente existente no completa la tarea si su verificacion requiere ambiente real, HTTP, autorizacion efectiva, archivo descargado, escala o piloto.
+
+## Indexacion y paquete local — segunda continuacion
+
+Las nuevas pruebas reprodujeron siete fallos antes de las correcciones: ID equivocado/rechazado para seleccion unica, estado anterior despues de actualizar Bootstrap, ausencia de confirmacion, respuesta tardia que escribia tabla, error de lote sin ID, lease terminada aun valida y callback onSort antiguo que iniciaba consulta. Se ejercen cancelar/aceptar, doble clic, seleccion cambiada durante confirmacion, fallo parcial/reintento sin repetir exitos, compatibilidad de otro NameModulo y recorrido del adaptador sobre 5001 filas de un servicio doblado.
+
+El test de build prepara el paquete local mediante el modulo inventariado en design.md. Comprueba diez entradas Compile y 17 Content una sola vez; version doc135-2 de los siete scripts locales; hashes de todas las DLL copiadas por MSBuild y de los assets; exclusion de configuracion, perfiles, pruebas, logs y evidencia privada del payload. La verificacion negativa detecta alteracion de un asset, archivo .env.jira extra de fixture y ruta ../fuera.config en el manifiesto. Los archivos de fixture se eliminan/restauran dentro de la carpeta temporal propia, y el paquete final vuelve a verificarse.
+
+Puntero privado: [.tmp/doc135-implementation/latest-candidate.json](../../../../.tmp/doc135-implementation/latest-candidate.json). El candidate-manifest.json dentro del directorio indicado contiene SHA base, huella de entradas, hash de evidencia compilada y hashes/tamanos de cada archivo. El paquete es una actualizacion local para una instalacion compatible existente; no incorpora Web.config/AppSettings.local.config ni instala sobre bin o IIS. La categoria build del cierre no se registra como aprobada para un SHA final inexistente.
+
+## Continuacion de consulta de gabinete — 2026-12-16
+
+Se retoma el alcance inicial D-01..D-14. Baseline repetida: 124 comprobaciones compiladas y 34 pruebas Node correctas. Dos regresiones adicionales reprodujeron fallos sobre la DLL de esa baseline: el autocomplete aceptaba un campo filtrable no habilitado para busqueda, y una excepcion al generar el cursor dejaba filas/navegacion parciales en una respuesta Error. La reproduccion aislada no uso red ni base de datos.
+
+Se corrigen ambos recorridos: lista permitida searchable tambien para CampoTexto de sugerencias; Error descarta filas, columnas y cursores parciales. El adaptador de autorizacion conserva el helper legacy de precedencia grupo/usuario, captura identidad por llamada, rechaza grupo malformado en vez de caer a permisos individuales y rechaza gabinete ambiguo/identificadores invalidos antes de leer metadatos fisicos. No usa flags globales del ultimo gabinete. Las fronteras de lectura legacy son sobreescribibles para probar el adaptador productivo completo sin simular su decision de permiso.
+
+Resultado local: **165 comprobaciones compiladas**, **34 pruebas Node PASS** (28 UI, cuatro contratos compartidos y dos de build/comportamiento/paquete), cero fallos/skips. El paquete permitido de 202 archivos se verifica por hashes sin instalarlo. Los punteros privados `.tmp/doc135-implementation/latest-evidence.json` y `latest-candidate.json` identifican las corridas vigentes; no se incorporan a Git credenciales ni artefactos privados.
+
+Se completan 2.1, 2.3 y 3.3 a nivel de componente: **15/38 tareas iniciales**. Los dobles cubren fronteras de metadatos/lectura, no acreditan ACL/collation/paginacion MySQL reales. E01..E16, carga de 4,5 millones, acciones mutantes sobre fixtures y piloto siguen pendientes de B-01/B-02/B-03. La aprobacion y evidencia SII no habilitan por derivacion estas pruebas de Gabinetes.
+
+No se modificaron `workflow/ClassAlmacenamiento.vb`, la DLL instalada, Web.config ni la configuracion/los datos de negocio. No se ejecuto HTTP/SQL real, despliegue o carga para esta continuacion. Las secciones 10..12 y su evidencia conservan su estado y alcance.

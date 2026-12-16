@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading;
+using System.Web;
+using System.Web.SessionState;
+using System.Xml.Linq;
+using ExcelDataReader;
+using MySql.Data.MySqlClient;
+using P = GestionDocumental_Docuarchi.net;
+
+internal static class DocuarchiConsultaGabineteBehaviorTests
+{
+    private static int assertions;
+    private static void Check(bool condition, string name) { assertions++; if (!condition) throw new Exception(name); }
+    private static void Invalid(Action action, string code = "GAB_QUERY_INVALID") {
+        try { action(); throw new Exception("Expected rejection: " + code); }
+        catch (P.GabineteQueryException ex) { Check(ex.Code == code, "rejection " + code); }
+    }
+    private static P.GabineteQueryContext Context(int user = 7, int cabinet = 1) {
+        var columns = new[] {
+            new P.GabineteQueryColumn("ID","int",false,false,true,true),
+            new P.GabineteQueryColumn("DBT","int",false,false,false,true),
+            new P.GabineteQueryColumn("RAZONSOCIAL","varchar",true,true,true,true),
+            new P.GabineteQueryColumn("MATRICULA","int",true,false,true,true),
+            new P.GabineteQueryColumn("FECHA","datetime",true,true,true,true),
+            new P.GabineteQueryColumn("DATE1","date",false,true,true,false)
+        };
+        var metadata=columns.Where(c=>c.Projected).Select(c=>new P.class_campos_table_bostra_table {field=c.Name,title=c.Name,visible=c.Searchable,viisble_sql=1}).ToList();
+        return new P.GabineteQueryContext(user,cabinet,"fixture_gabinete",columns,metadata);
+    }
+    private static P.GabineteQueryRequestDto General(string term="PUNTO") { return new P.GabineteQueryRequestDto { IdGabinete=1, Termino=term }; }
+    private static P.GabineteQueryRequestDto Advanced(string field, string lower, string upper) {
+        var r = new P.GabineteQueryRequestDto {IdGabinete=1,TipoConsulta="Avanzada"};
+        r.Filtros.Add(new P.GabineteQueryFilterDto {Campo=field,Operador="Rango",Desde=lower,Hasta=upper});
+        return r;
+    }
+    private static void Queries() {
+        var builder = new P.GabineteQuerySqlBuilder(); var context = Context();
+        foreach (var term in new[]{"O'BRIEN","%' OR 1=1 --","100%_!","CONSTITUCIÓN"}) {
+            var p=builder.Build(General(term),context,null,0);
+            Check(!p.CommandText.Contains(term),"term never interpolated");
+            Check(p.CommandText.Contains("WHERE da.`DBT` <= 1 AND ("),"DBT scopes entire predicate group");
+            Check(p.CommandText.Contains(" OR ") && p.CommandText.Contains("ESCAPE '!'"),"explicit OR/literal pattern");
+            Check(p.Parameters.Any(x=>Convert.ToString(x.Value).Contains(term.Replace("!","!!").Replace("%","!%").Replace("_","!_"))),"value bound as data");
+            Check(Convert.ToInt32(p.Parameters.Last().Value)==51,"server applies N plus one");
+            using(var command=P.GabineteQueryRepository.CreateCommand(p,null)) Check(command.Parameters.Count==p.Parameters.Count && command.CommandTimeout==10,"actual MySqlCommand receives parameters and timeout");
+        }
+        foreach(var term in new[]{"", "   ",new string('x',257)}) Invalid(()=>builder.Build(General(term),context,null,0));
+        var injected=General(); injected.Orden.Campo="ID; DROP TABLE x"; Invalid(()=>builder.Build(injected,context,null,0));
+        injected=General(); injected.Orden.Direccion="ASC LIMIT 999"; Invalid(()=>builder.Build(injected,context,null,0));
+        injected=General(); injected.TamanoPagina=5000; Invalid(()=>builder.Build(injected,context,null,0));
+        injected=General(); injected.IdGabinete=2; Invalid(()=>builder.Build(injected,context,null,0));
+        Invalid(()=>P.GabineteQueryContext.QuoteIdentifier("a.b"));
+        Invalid(()=>P.GabineteQueryContext.QuoteIdentifier("x` OR 1=1"));
+        var exact=General("123"); exact.ModoTexto="Exacto";exact.CampoTexto="MATRICULA";
+        var plan=builder.Build(exact,context,null,0);
+        Check(plan.Parameters.First().MySqlDbType==MySqlDbType.Int64 && (long)plan.Parameters.First().Value==123,"numeric exact typed");
+        exact.Termino="invalid";Invalid(()=>builder.Build(exact,context,null,0));
+        exact=General("000123");exact.ModoTexto="Exacto";exact.CampoTexto="RAZONSOCIAL";
+        plan=builder.Build(exact,context,null,0);
+        Check(plan.Parameters.First().MySqlDbType==MySqlDbType.VarChar && plan.Parameters.First().Value.Equals("000123"),"text metadata preserves leading zeros in exact search");
+        Invalid(()=>builder.Build(Advanced("MATRICULA","1.5",null),context,null,0));
+        Invalid(()=>builder.Build(Advanced("MATRICULA","9223372036854775808",null),context,null,0));
+        var prefix=General("AB%_");prefix.ModoTexto="Prefijo";prefix.CampoTexto="RAZONSOCIAL";
+        Check(builder.Build(prefix,context,null,0).Parameters.First().Value.Equals("AB!%!_%"),"prefix literal wildcards");
+        plan=builder.Build(Advanced("MATRICULA","10",null),context,null,0);
+        Check(plan.CommandText.Contains(" >= ") && !plan.CommandText.Contains(" <= @"),"lower only");
+        plan=builder.Build(Advanced("MATRICULA",null,"20"),context,null,0);
+        Check(plan.CommandText.Contains(" <= ") && plan.Parameters.First().Value.Equals(20L),"upper only not ignored");
+        Invalid(()=>builder.Build(Advanced("MATRICULA","21","20"),context,null,0));
+        Invalid(()=>builder.Build(Advanced("MATRICULA","1 OR 1=1","20"),context,null,0));
+        Invalid(()=>builder.Build(Advanced("FECHA","2026-02-30",null),context,null,0));
+        plan=builder.Build(Advanced("FECHA","2026-07-01","2026-07-23"),context,null,0);
+        Check(plan.CommandText.Contains(" < ") && plan.Parameters[1].Value.Equals(new DateTime(2026,7,24)),"datetime upper day includes complete last day");
+        plan=builder.Build(Advanced("FECHA","2026-07-23T12:30:00","2026-07-23"),context,null,0);
+        Check(plan.Parameters[0].Value.Equals(new DateTime(2026,7,23,12,30,0)) && plan.Parameters[1].Value.Equals(new DateTime(2026,7,24)),"datetime lower time can belong to inclusive upper day");
+        Invalid(()=>builder.Build(Advanced("FECHA","2026-07-24T00:00:00","2026-07-23"),context,null,0));
+        Invalid(()=>builder.Build(Advanced("FECHA","2026-07-24T00:00:01","2026-07-23"),context,null,0));
+        Invalid(()=>builder.Build(Advanced("FECHA","2026-07-23T13:00:00","2026-07-23T12:00:00"),context,null,0));
+        plan=builder.Build(Advanced("DATE1",null,"2026-07-23"),context,null,0);
+        Check(plan.CommandText.Contains(" <= ") && !plan.CommandText.Contains("SELECT da.`DATE1`"),"filterable field does not become projected");
+        Invalid(()=>builder.Build(Advanced("DBT","0","9"),context,null,0));
+        var repeated=Advanced("MATRICULA","1","2");repeated.Filtros.Add(new P.GabineteQueryFilterDto {Campo="matricula",Desde="2"});
+        Invalid(()=>builder.Build(repeated,context,null,0));
+        Check(builder.Build(General(),context,null,5000).Parameters.Last().Value.Equals(5000),"legacy batch isolated from public page size");
+        Invalid(()=>builder.Build(General(),context,null,5001));
+        plan=builder.BuildSuggestions(General(),context);
+        Check(plan.CommandText.Contains("UNION ALL") && plan.CommandText.EndsWith("LIMIT 15") && plan.Parameters.Count==3,"suggestions bounded by SQL across configured fields");
+        Check(plan.CommandText.Contains("AND DATE_FORMAT(`FECHA`,'%Y-%m-%d') LIKE "),"date suggestions match returned date text rather than discarded time");
+        Invalid(()=>builder.BuildSuggestions(General("abc"),context));
+        foreach(var hidden in new[]{"DATE1","DBT"}) {
+            var suggestions=General();suggestions.CampoTexto=hidden;
+            Invalid(()=>builder.BuildSuggestions(suggestions,context));
+        }
+        foreach(var visible in new[]{"RAZONSOCIAL","MATRICULA","FECHA"}) {
+            var suggestions=General();suggestions.CampoTexto=visible;
+            Check(builder.BuildSuggestions(suggestions,context).Parameters.Count==1,"field suggestions stay in searchable allowlist "+visible);
+        }
+        foreach(var dayField in new[]{"DATE1","FECHA"}) {
+            var single=Advanced(dayField,"2026-07-23","2026-07-23");
+            var sameDay=builder.Build(single,context,null,0);
+            Check(sameDay.Parameters[0].Value.Equals(new DateTime(2026,7,23)),"same day lower is typed "+dayField);
+            Check(sameDay.Parameters[1].Value.Equals(new DateTime(2026,7,dayField=="FECHA"?24:23)),"same day upper preserves date semantics "+dayField);
+        }
+        var literal=Advanced("RAZONSOCIAL","000123",null);literal.Filtros[0].Operador="Igual";
+        Check(builder.Build(literal,context,null,0).Parameters.First().Value.Equals("000123"),"advanced equality preserves zero-padded text");
+        var oldSignature=typeof(P.ClassDaGabinete).GetMethod("SolicitasqlConsultaGabinete");
+        Check(oldSignature.GetParameters()[1].ParameterType==typeof(int),"obsolete SQL builder preserves its original public signature");
+    }
+    private static void Cursors() {
+        var b=new P.GabineteQuerySqlBuilder();var p=new P.GabineteQueryCursorProtector();var ctx=Context();var request=b.Normalize(General(),ctx);
+        var hash=p.Fingerprint(request,ctx);
+        var data=new P.GabineteQueryCursorData {Huella=hash,UltimoId=50,UltimoValor="50",ExpiraUtc=DateTime.UtcNow.AddMinutes(10)};
+        var token=p.Protect(data);var roundtrip=p.Unprotect(token,hash,DateTime.UtcNow);
+        Check(roundtrip.UltimoId==50,"actual protected cursor roundtrip");
+        Check(!token.Contains("fixture_gabinete") && !token.Contains("PUNTO"),"cursor contains no plaintext context");
+        Invalid(()=>p.Unprotect(token,p.Fingerprint(request,Context(8)),DateTime.UtcNow),"GAB_QUERY_CURSOR_EXPIRED");
+        Invalid(()=>p.Unprotect(token,hash,DateTime.UtcNow.AddMinutes(11)),"GAB_QUERY_CURSOR_EXPIRED");
+        Invalid(()=>p.Unprotect(token.Substring(1),hash,DateTime.UtcNow),"GAB_QUERY_CURSOR_EXPIRED");
+        Invalid(()=>p.Unprotect(new string('a',8193),hash,DateTime.UtcNow),"GAB_QUERY_CURSOR_EXPIRED");
+        var changed=General("OTRO");Check(hash!=p.Fingerprint(b.Normalize(changed,ctx),ctx),"filter invalidates cursor");
+        changed=General();changed.TamanoPagina=100;Check(hash!=p.Fingerprint(b.Normalize(changed,ctx),ctx),"size invalidates cursor");
+        foreach(var direction in new[]{"ASC","DESC"}) {
+            var r=General();r.Orden.Campo="RAZONSOCIAL";r.Orden.Direccion=direction;
+            var after=new P.GabineteQueryCursorData {UltimoId=123,UltimoValor="O'BRIEN",EsNulo=false};
+            var plan=b.Build(r,ctx,after,0);
+            Check(!plan.CommandText.Contains("O'BRIEN") && plan.CommandText.Contains("da.`ID` "+(direction=="ASC"?">":"<")),"keyset binds value and ID tie break");
+            after.EsNulo=true;plan=b.Build(r,ctx,after,0);
+            Check(plan.CommandText.Contains("IS NULL") && (direction!="ASC" || plan.CommandText.Contains("IS NOT NULL")),"NULL keyset direction");
+        }
+    }
+    private sealed class Authorization : P.GabineteQueryAuthorizationAdapter {
+        public int Calls;
+        public bool DenyExport;
+        public override P.GabineteQueryContext Resolve(int id,string action) { Calls++; if(id!=1 || (DenyExport && action=="Export"))throw new P.GabineteQueryException("GAB_QUERY_FORBIDDEN");return Context(); }
+    }
+    private sealed class Repository : P.GabineteQueryRepository {
+        public int Calls;
+        public int MaximumRows;
+        public P.GabineteQueryPlan LastPlan;
+        public int AvailableRows=101;
+        public bool Fail;
+        public bool InvalidCursorRow;
+        public Repository():base(()=>{throw new Exception("Unit test must not open a connection");}) {}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows) {
+            Calls++;MaximumRows=maximumRows;LastPlan=plan;if(Fail)throw new Exception("password=private; raw SQL unavailable");
+            if(plan.CommandText.Contains(" AS suggestions "))return Enumerable.Range(1,maximumRows).Select(i=>new Dictionary<string,object>{{"sugerencia","valor "+(i%5)}}).ToList();
+            return Enumerable.Range(1,Math.Min(maximumRows,AvailableRows)).Select(i=>new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase){{"ID",InvalidCursorRow?(object)"invalid":i},{"DBT",0},{"RAZONSOCIAL","FIXTURE"},{"MATRICULA",i},{"FECHA",null}}).ToList();
+        }
+        public override bool ContainsDocument(P.GabineteQueryContext context,long documentId) { return documentId==7; }
+    }
+    private static void Services() {
+        var auth=new Authorization();var repo=new Repository();var service=new P.GabineteQueryService(auth,repo);
+        var response=service.Query(General());
+        Check(response.Estado=="Ready" && response.Error==null && response.Filas.Count==50 && response.TieneMas && !string.IsNullOrEmpty(response.CursorSiguiente),"service publishes bounded typed page with next cursor");
+        Check(auth.Calls==1 && repo.Calls==1,"authorizes before read");
+        var r=General();r.IdGabinete=2;response=service.Query(r);
+        Check(response.Estado=="Error" && response.Error.Codigo=="GAB_QUERY_FORBIDDEN" && repo.Calls==1 && auth.Calls==2,"authorization per request prevents cross cabinet reuse");
+        repo.Fail=true;response=service.Query(General());
+        Check(response.Error.Codigo=="GAB_QUERY_UNAVAILABLE" && !response.Error.MensajeVisible.Contains("password") && !response.Error.MensajeVisible.Contains("SQL"),"exception details stay private");
+        Check(service.Query(null).Error.Codigo=="GAB_QUERY_INVALID","null request handled safely");
+        Check(!P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_FORBIDDEN")).EsReintentable,"permission error not retryable");
+        Check(P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_TIMEOUT")).EsReintentable,"timeout distinction");
+        repo.Fail=false;
+        var parameter=new P.CDParamenterGabinete {IdGabinete=1,IdImagen=7,NombreGabinete="fixture_gabinete"};
+        Check(service.AuthorizeAction(parameter,"Delete").GabineteId==1,"action authorizes current cabinet and document");
+        parameter.NombreGabinete="other";Invalid(()=>service.AuthorizeAction(parameter,"Delete"),"GAB_QUERY_FORBIDDEN");
+        parameter.NombreGabinete="fixture_gabinete";parameter.IdImagen=8;Invalid(()=>service.AuthorizeAction(parameter,"Delete"),"GAB_QUERY_FORBIDDEN");
+        foreach(var pageSize in new[]{50,100})foreach(var count in new[]{0,1,50,51,100,101}) {
+            repo.AvailableRows=count;var query=General();query.TamanoPagina=pageSize;
+            var page=service.Query(query);
+            Check(page.Filas.Count==Math.Min(count,pageSize) && page.Estado==(count==0?"Empty":"Ready"),"page boundary and empty state "+pageSize+"/"+count);
+            Check(page.TieneMas==(count>pageSize) && (string.IsNullOrEmpty(page.CursorSiguiente)==!page.TieneMas),"sentinel controls cursor "+pageSize+"/"+count);
+        }
+        repo.AvailableRows=5000;List<P.class_campos_table_bostra_table> columns=null;
+        Check(service.QueryLegacy(General(),ref columns).Count==5000 && columns.Any(c=>c.field=="ID"),"legacy batch retains columns and 5000 row compatibility policy");
+        var oldFilter=new P.Class_config_general_service {name_campo="MATRICULA",tipo_campo="INT",value_campo="",value_campo_beetwen="20"};
+        var converted=P.GabineteQueryService.FromLegacy(1,"",1,new List<P.Class_config_general_service>{oldFilter});
+        Check(new P.GabineteQuerySqlBuilder().Build(converted,Context(),null,5000).Parameters.First().Value.Equals(20L),"legacy adapter preserves upper-only filter");
+        repo.InvalidCursorRow=true;repo.AvailableRows=51;
+        response=service.Query(General());
+        Check(response.Estado=="Error"&&response.Error.Codigo=="GAB_QUERY_UNAVAILABLE","invalid cursor row becomes catalogued error");
+        Check(response.Filas.Count==0&&response.Columnas.Count==0&&!response.TieneMas&&response.CursorSiguiente==null,"error response never publishes partial rows or navigation");
+        repo.InvalidCursorRow=false;
+        var suggestions=service.Suggestions(General("NIÑO"));
+        Check(suggestions.Estado=="Ready"&&suggestions.Error==null&&suggestions.Sugerencias.Count==5,"suggestions expose a typed unique bounded result");
+        Check(repo.MaximumRows==15&&repo.LastPlan.CommandText.EndsWith("LIMIT 15"),"suggestions cap both SQL and reader at fifteen");
+        int calls=repo.Calls;
+        Check(service.Suggestions(General("abc")).Error.Codigo=="GAB_QUERY_INVALID"&&repo.Calls==calls,"short autocomplete does not reach repository");
+        var forbiddenSuggestion=General();forbiddenSuggestion.IdGabinete=2;
+        Check(service.Suggestions(forbiddenSuggestion).Error.Codigo=="GAB_QUERY_FORBIDDEN"&&repo.Calls==calls,"autocomplete reauthorizes same cabinet boundary as listing");
+        var hiddenSuggestion=General();hiddenSuggestion.CampoTexto="DATE1";
+        Check(service.Suggestions(hiddenSuggestion).Error.Codigo=="GAB_QUERY_INVALID"&&repo.Calls==calls,"non-searchable autocomplete field never reaches reader");
+        repo.Fail=true;
+        suggestions=service.Suggestions(General());
+        Check(suggestions.Estado=="Error"&&suggestions.Sugerencias.Count==0&&suggestions.Error.Codigo=="GAB_QUERY_UNAVAILABLE","autocomplete failures are distinct from empty values and hide raw exceptions");
+        repo.Fail=false;
+    }
+
+    private sealed class PhysicalMetadata : P.GabineteQueryRepository {
+        public int Calls;
+        public string LastTable;
+        public PhysicalMetadata():base(()=>{throw new Exception("Metadata fixture must not open SQL");}){}
+        public override Dictionary<string,P.GabineteQueryColumn> ReadPhysicalColumns(string table) {
+            Calls++;LastTable=table;
+            return Context().Columns.ToDictionary(c=>c.Name,c=>c,StringComparer.OrdinalIgnoreCase);
+        }
+    }
+    private sealed class AuthorizationBoundary : P.GabineteQueryAuthorizationAdapter {
+        public int AllowedCalls,PermissionCalls,UserSeen,GroupSeen;
+        public bool Duplicate,MissingMetadata;
+        public string TableOverride;
+        public AuthorizationBoundary(PhysicalMetadata repository):base(repository){}
+        protected override List<P.CDGabinetesPermitidos> ReadAllowedCabinets(int user,int group) {
+            AllowedCalls++;UserSeen=user;GroupSeen=group;
+            var list=new List<P.CDGabinetesPermitidos>{new P.CDGabinetesPermitidos{IdGabinete=1,NombreGabinete="fixture_gabinete"},new P.CDGabinetesPermitidos{IdGabinete=2,NombreGabinete="fixture_denied"}};
+            if(Duplicate)list.Add(new P.CDGabinetesPermitidos{IdGabinete=1,NombreGabinete="fixture_gabinete"});
+            return list;
+        }
+        protected override string ReadCabinetName(int cabinet){return TableOverride??(cabinet==1?"fixture_gabinete":"fixture_denied");}
+        protected override P.stru_permiso_gabinete ReadPermissions(string table,int user,int group) {
+            PermissionCalls++;UserSeen=user;GroupSeen=group;
+            bool allowed=user==7&&table=="fixture_gabinete";
+            return new P.stru_permiso_gabinete{CONSULTA_IMAGEN=allowed?1:0,EXPORTAR_LISTA_REGISTRO=allowed?1:0,ELIMINAR_REGISTRO=0,ACTUALIZA_BATCH_REGISTRO=allowed?1:0,MASTER_ELIMINAR_REGISTRO=0};
+        }
+        protected override void ReadMetadata(int cabinet,ref P.estructura_gabinete[] fields,ref List<P.class_campos_table_bostra_table> columns) {
+            fields=new[]{new P.estructura_gabinete{CAMPO="RAZONSOCIAL",VISIBLE=1,SISTEMA=0,ESTADO=0}};
+            columns=Context().TableColumns;
+            if(MissingMetadata)columns.Add(new P.class_campos_table_bostra_table{field="MISSING",viisble_sql=1});
+        }
+    }
+    private static void AuthorizationBoundaries() {
+        var previous=HttpContext.Current;
+        var http=new HttpContext(new HttpRequest("","http://localhost/",""),new HttpResponse(new StringWriter()));
+        var session=new HttpSessionStateContainer("doc135-authorization",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,false);
+        SessionStateUtility.AddHttpSessionStateToContext(http,session);HttpContext.Current=http;
+        var repository=new PhysicalMetadata();var auth=new AuthorizationBoundary(repository);
+        try {
+            Invalid(()=>auth.Resolve(1,"Read"),"GAB_QUERY_SESSION_EXPIRED");
+            Check(auth.AllowedCalls==0&&repository.Calls==0,"missing identity does not consult metadata or read cabinet");
+            http.Session["ID_USUARIO_DOCUARCHI"]=7;http.Session["DA_gruposusu"]=3;
+            http.Session["CONSULTA_IMAGEN"]=1;http.Session["ELIMINAR_REGISTRO"]=1;
+            var first=auth.Resolve(1,"Read");
+            Check(first.UserId==7&&first.GabineteId==1&&first.TableName=="fixture_gabinete"&&auth.UserSeen==7&&auth.GroupSeen==3,"production resolution binds identity cabinet and metadata per request");
+            int reads=repository.Calls;
+            Invalid(()=>auth.Resolve(2,"Read"),"GAB_QUERY_FORBIDDEN");
+            Invalid(()=>auth.Resolve(1,"Delete"),"GAB_QUERY_FORBIDDEN");
+            Check(repository.Calls==reads,"cached global read/delete flags never grant another cabinet or action");
+            Invalid(()=>auth.Resolve(99,"Read"),"GAB_QUERY_FORBIDDEN");
+            Check(repository.Calls==reads,"unlisted cabinet denied before physical metadata");
+            Check(auth.ResolveByName("fixture_gabinete","Read").GabineteId==1,"legacy name maps to same authorized cabinet");
+            Invalid(()=>auth.ResolveByName("fixture_denied","Read"),"GAB_QUERY_FORBIDDEN");
+            Invalid(()=>auth.ResolveByName("fixture_gabinete;SELECT","Read"));
+            Invalid(()=>auth.Resolve(0,"Read"));Invalid(()=>auth.Resolve(1,"Unregistered"));
+            auth.Duplicate=true;Invalid(()=>auth.Resolve(1,"Read"),"GAB_QUERY_UNAVAILABLE");
+            Invalid(()=>auth.ResolveByName("fixture_gabinete","Read"),"GAB_QUERY_UNAVAILABLE");auth.Duplicate=false;
+            auth.TableOverride="injected;table";Invalid(()=>auth.Resolve(1,"Read"));auth.TableOverride=null;
+            auth.MissingMetadata=true;Invalid(()=>auth.Resolve(1,"Read"),"GAB_QUERY_UNAVAILABLE");auth.MissingMetadata=false;
+            http.Session["ID_USUARIO_DOCUARCHI"]=8;
+            Invalid(()=>auth.Resolve(1,"Read"),"GAB_QUERY_FORBIDDEN");
+            Check(first.UserId==7&&first.TableName=="fixture_gabinete","later requests cannot mutate an earlier authorized context");
+            http.Session["ID_USUARIO_DOCUARCHI"]=7;http.Session["DA_gruposusu"]="invalid";
+            reads=auth.AllowedCalls;
+            Invalid(()=>auth.Resolve(1,"Read"),"GAB_QUERY_SESSION_EXPIRED");
+            Check(auth.AllowedCalls==reads,"malformed group cannot fall back to user permissions");
+            http.Session.Remove("DA_gruposusu");
+            Check(auth.Resolve(1,"Read").UserId==7&&auth.GroupSeen==0,"legitimate account without group retains legacy user fallback");
+            http.Session.Clear();Invalid(()=>auth.ResolveByName("fixture_gabinete","Read"),"GAB_QUERY_SESSION_EXPIRED");
+        } finally {HttpContext.Current=previous;}
+    }
+    private static void Workbook() {
+        using(var output=new MemoryStream()) {
+            using(var workbook=new P.GabineteExportWriter(output,Context().TableColumns)) {
+                for(var i=0;i<5001;i++)workbook.WriteRow(new Dictionary<string,object>{{"RAZONSOCIAL",i==0?"=1+1":i==1?"000123":i==2?"NIÑO 🙂":"O'BRIEN"},{"MATRICULA",i},{"FECHA",new DateTime(2026,7,23,15,36,8)}});
+                Check(workbook.RowCount==5001,"writer processes 5001 rows without a result DataSet");
+            }
+            output.Position=0;
+            using(var archive=new ZipArchive(output,ZipArchiveMode.Read,true)) {
+                foreach(var entry in archive.Entries)using(var xml=entry.Open())XDocument.Load(xml);
+                using(var xml=archive.GetEntry("xl/worksheets/sheet1.xml").Open()) {
+                    var sheet=XDocument.Load(xml);XNamespace ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+                    Check(sheet.Descendants(ns+"row").Count()==5002,"worksheet includes header and all rows");
+                    Check(!sheet.Descendants(ns+"f").Any(),"strings cannot become spreadsheet formulas");
+                }
+            }
+            output.Position=0;
+            using(var excel=ExcelReaderFactory.CreateOpenXmlReader(output)) {
+                Check(excel.FieldCount==3,"export contains visible authorized columns only");
+                Check(excel.Read() && excel.GetString(0)=="RAZONSOCIAL","xlsx read by existing ExcelDataReader");
+                Check(excel.Read() && excel.GetString(0)=="=1+1" && excel.GetDouble(1)==0 && excel.GetDateTime(2)==new DateTime(2026,7,23,15,36,8),"literal formula, number and datetime preserved");
+                Check(excel.Read() && excel.GetString(0)=="000123","leading zero text preserved");
+                Check(excel.Read() && excel.GetString(0)=="NIÑO 🙂","Unicode and surrogate pair preserved");
+            }
+        }
+        using(var output=new MemoryStream())using(var workbook=new P.GabineteExportWriter(output,Context().TableColumns)) {
+            Invalid(()=>workbook.WriteRow(new Dictionary<string,object>{{"RAZONSOCIAL",new string('x',32768)}}),"GAB_EXPORT_LIMIT");
+        }
+    }
+    private sealed class ExportRepository : P.GabineteQueryRepository {
+        public int Calls;
+        public ExportRepository():base(()=>{throw new Exception("No network in export behavior test");}) {}
+        public override P.GabineteQueryRepository ForBackgroundRead() {return this;}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows) {
+            Calls++;
+            var after=plan.Parameters.FirstOrDefault(p=>p.MySqlDbType==MySqlDbType.Int64);
+            var first=after==null?1:Convert.ToInt32(after.Value)+1;
+            return Enumerable.Range(first,Math.Max(0,Math.Min(maximumRows,2101-first))).Select(i=>new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase){{"ID",i},{"RAZONSOCIAL","FIXTURE"},{"MATRICULA",i},{"FECHA",null},{"DBT",0}}).ToList();
+        }
+    }
+    private static void ExportJobs() {
+        var root=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"export-fixtures");Directory.CreateDirectory(root);
+        var auth=new Authorization();var repo=new ExportRepository();Action<CancellationToken> work=null;
+        var service=new P.GabineteExportService(auth,repo,()=>root,action=>work=action);
+        var prepared=service.Prepare(General());Check(prepared.Estado=="Working" && repo.Calls==0,"prepare queues detached read without reading all rows in session");
+        Check(service.Prepare(General()).Error.Codigo=="GAB_EXPORT_BUSY","one active job per user");
+        work(CancellationToken.None);Check(repo.Calls==3,"export uses bounded 1000 row blocks");
+        var http=new HttpContext(new HttpRequest("","http://localhost/",""),new HttpResponse(new StringWriter()));
+        var session=new HttpSessionStateContainer("doc135-fixture",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,false);
+        SessionStateUtility.AddHttpSessionStateToContext(http,session);http.Session["ID_USUARIO_DOCUARCHI"]=7;HttpContext.Current=http;
+        try {
+            var complete=service.Status(prepared.ExportId);Check(complete.Estado=="Ready" && complete.Filas==2100 && complete.Correlacion==prepared.Correlacion,"complete job has stable correlation and count");
+            Check(File.Exists(Path.Combine(root,"doc135-"+prepared.ExportId+".xlsx")),"download exists only after complete generation");
+            http.Session["ID_USUARIO_DOCUARCHI"]=8;Check(service.Status(prepared.ExportId).Error.Codigo=="GAB_EXPORT_EXPIRED","other user cannot inspect job");
+            http.Session["ID_USUARIO_DOCUARCHI"]=7;auth.DenyExport=true;Invalid(()=>service.Download(prepared.ExportId,http),"GAB_QUERY_FORBIDDEN");auth.DenyExport=false;
+            Check(service.Status("../other").Error.Codigo=="GAB_EXPORT_EXPIRED","path traversal never becomes a file lookup");
+            var cancelled=service.Prepare(General());work(new CancellationToken(true));
+            Check(service.Status(cancelled.ExportId).Estado=="Error" && !File.Exists(Path.Combine(root,"doc135-"+cancelled.ExportId+".xlsx")),"cancelled work never publishes partial workbook");
+        } finally {HttpContext.Current=null;}
+    }
+    public static int Main() {
+        try { Queries();Cursors();Services();AuthorizationBoundaries();Workbook();ExportJobs();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
+    }
+}
