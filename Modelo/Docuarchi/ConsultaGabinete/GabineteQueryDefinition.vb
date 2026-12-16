@@ -22,7 +22,8 @@ Public NotInheritable Class GabineteQueryColumn
     Public ReadOnly Property Nullable As Boolean
     Public ReadOnly Property MaximumLength As Long
     Public ReadOnly Property CanSort As Boolean
-    Public Sub New(name As String, dataType As String, searchable As Boolean, Optional nullable As Boolean = True, Optional filterable As Boolean = True, Optional projected As Boolean = True, Optional maximumLength As Long = 0)
+    Public ReadOnly Property Editable As Boolean
+    Public Sub New(name As String, dataType As String, searchable As Boolean, Optional nullable As Boolean = True, Optional filterable As Boolean = True, Optional projected As Boolean = True, Optional maximumLength As Long = 0, Optional editable As Boolean = False)
         Me.Name = name
         Me.DataType = dataType.ToLowerInvariant()
         Me.Searchable = searchable
@@ -30,6 +31,7 @@ Public NotInheritable Class GabineteQueryColumn
         Me.Projected = projected
         Me.Nullable = nullable
         Me.MaximumLength = maximumLength
+        Me.Editable = editable
         Me.CanSort = projected AndAlso maximumLength <= 1024 AndAlso Not {"text", "mediumtext", "longtext", "blob", "mediumblob", "longblob", "json", "geometry"}.Contains(Me.DataType)
     End Sub
 
@@ -99,6 +101,12 @@ Public NotInheritable Class GabineteQueryContext
     Public Function FindFilterColumn(name As String) As GabineteQueryColumn
         Dim found = FindColumn(name)
         If Not found.Filterable Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Return found
+    End Function
+
+    Public Function FindEditableColumn(name As String) As GabineteQueryColumn
+        Dim found = FindColumn(name)
+        If Not found.Editable Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
         Return found
     End Function
 End Class

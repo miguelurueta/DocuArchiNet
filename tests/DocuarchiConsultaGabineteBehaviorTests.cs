@@ -24,7 +24,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         var columns = new[] {
             new P.GabineteQueryColumn("ID","int",false,false,true,true),
             new P.GabineteQueryColumn("DBT","int",false,false,false,true),
-            new P.GabineteQueryColumn("RAZONSOCIAL","varchar",true,true,true,true),
+            new P.GabineteQueryColumn("RAZONSOCIAL","varchar",true,true,true,true,0,true),
             new P.GabineteQueryColumn("MATRICULA","int",true,false,true,true),
             new P.GabineteQueryColumn("FECHA","datetime",true,true,true,true),
             new P.GabineteQueryColumn("DATE1","date",false,true,true,false)
@@ -167,6 +167,11 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         Check(!P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_FORBIDDEN")).EsReintentable,"permission error not retryable");
         Check(P.GabineteQueryService.PublicError(new P.GabineteQueryException("GAB_QUERY_TIMEOUT")).EsReintentable,"timeout distinction");
         repo.Fail=false;
+        P.GabineteQueryService.ValidateIndexFields(Context(),new[]{new P.Class_config_general_service{name_campo="RAZONSOCIAL",atrib_chek=1}});
+        Check(Context().FindEditableColumn("RAZONSOCIAL").Name=="RAZONSOCIAL","editable business field accepted using server metadata");
+        foreach(var systemField in new[]{"ID","DBT","DATE1"})Invalid(()=>P.GabineteQueryService.ValidateIndexFields(Context(),new[]{new P.Class_config_general_service{name_campo=systemField,atrib_chek=1}}),"GAB_QUERY_FORBIDDEN");
+        Invalid(()=>P.GabineteQueryService.ValidateIndexFields(Context(),new[]{new P.Class_config_general_service{name_campo="RAZONSOCIAL",atrib_chek=1},new P.Class_config_general_service{name_campo="razonsocial",atrib_chek=1}}));
+        Invalid(()=>P.GabineteQueryService.ValidateIndexFields(Context(),null));
         var parameter=new P.CDParamenterGabinete {IdGabinete=1,IdImagen=7,NombreGabinete="fixture_gabinete"};
         Check(service.AuthorizeAction(parameter,"Delete").GabineteId==1,"action authorizes current cabinet and document");
         parameter.NombreGabinete="other";Invalid(()=>service.AuthorizeAction(parameter,"Delete"),"GAB_QUERY_FORBIDDEN");
@@ -213,7 +218,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
     }
     private sealed class AuthorizationBoundary : P.GabineteQueryAuthorizationAdapter {
         public int AllowedCalls,PermissionCalls,UserSeen,GroupSeen;
-        public bool Duplicate,MissingMetadata;
+        public bool Duplicate,MissingMetadata,ReadOnlyField,RadicadoField;
         public string TableOverride;
         public AuthorizationBoundary(PhysicalMetadata repository):base(repository){}
         protected override List<P.CDGabinetesPermitidos> ReadAllowedCabinets(int user,int group) {
@@ -229,7 +234,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             return new P.stru_permiso_gabinete{CONSULTA_IMAGEN=allowed?1:0,EXPORTAR_LISTA_REGISTRO=allowed?1:0,ELIMINAR_REGISTRO=0,ACTUALIZA_BATCH_REGISTRO=allowed?1:0,MASTER_ELIMINAR_REGISTRO=0};
         }
         protected override void ReadMetadata(int cabinet,ref P.estructura_gabinete[] fields,ref List<P.class_campos_table_bostra_table> columns) {
-            fields=new[]{new P.estructura_gabinete{CAMPO="RAZONSOCIAL",VISIBLE=1,SISTEMA=0,ESTADO=0}};
+            fields=new[]{new P.estructura_gabinete{CAMPO="RAZONSOCIAL",VISIBLE=1,SISTEMA=0,ESTADO=0,CAMPO_ENABLE_DISABLE=ReadOnlyField?0:1,CAMPO_RADICADO=RadicadoField?1:0}};
             columns=Context().TableColumns;
             if(MissingMetadata)columns.Add(new P.class_campos_table_bostra_table{field="MISSING",viisble_sql=1});
         }
@@ -247,6 +252,11 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             http.Session["CONSULTA_IMAGEN"]=1;http.Session["ELIMINAR_REGISTRO"]=1;
             var first=auth.Resolve(1,"Read");
             Check(first.UserId==7&&first.GabineteId==1&&first.TableName=="fixture_gabinete"&&auth.UserSeen==7&&auth.GroupSeen==3,"production resolution binds identity cabinet and metadata per request");
+            Check(first.FindEditableColumn("RAZONSOCIAL").Editable,"metadata enables the same business field as the legacy index form");
+            Invalid(()=>first.FindEditableColumn("ID"),"GAB_QUERY_FORBIDDEN");
+            Invalid(()=>first.FindEditableColumn("DATE1"),"GAB_QUERY_FORBIDDEN");
+            auth.ReadOnlyField=true;Invalid(()=>auth.Resolve(1,"Update").FindEditableColumn("RAZONSOCIAL"),"GAB_QUERY_FORBIDDEN");auth.ReadOnlyField=false;
+            auth.RadicadoField=true;Invalid(()=>auth.Resolve(1,"Update").FindEditableColumn("RAZONSOCIAL"),"GAB_QUERY_FORBIDDEN");auth.RadicadoField=false;
             int reads=repository.Calls;
             Invalid(()=>auth.Resolve(2,"Read"),"GAB_QUERY_FORBIDDEN");
             Invalid(()=>auth.Resolve(1,"Delete"),"GAB_QUERY_FORBIDDEN");

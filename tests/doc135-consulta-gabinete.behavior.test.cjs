@@ -35,7 +35,7 @@ test('DOC-135 ejecuta consultas parametrizadas, rangos, cursores protegidos y se
   const project='GestionDocumental-Docuarchi.net.vbproj';
   const productAssets=packager.productAssets;
   const sources=[...fs.readFileSync(path.join(root,project),'utf8').matchAll(/<Compile\s+Include="([^"]+)"/g)].map(match=>match[1].replace(/\\/g,'/').replace(/&amp;/g,'&'));
-  const inputs=[...new Set([project,...sources,...productAssets,'tests/DocuarchiConsultaGabineteBehaviorTests.cs','tests/doc135-consulta-gabinete.behavior.test.cjs','tests/doc135-consulta-gabinete-ui.test.cjs','tests/bootstrap-table-global-contract.test.cjs','tools/e2e/scripts/package-doc135-consulta-gabinete.cjs'])].sort();
+  const inputs=[...new Set([project,...sources,...productAssets,'js/ui/jquery-3.4.1.min.js','bootstrap/js/bootstrap.min.js','bootstrap/css/bootstrap.min.css','tests/DocuarchiConsultaGabineteBehaviorTests.cs','tests/doc135-consulta-gabinete.behavior.test.cjs','tests/doc135-consulta-gabinete-ui.test.cjs','tests/bootstrap-table-global-contract.test.cjs','tools/e2e/scripts/package-doc135-consulta-gabinete.cjs'])].sort();
   const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   const snapshot=()=>Object.fromEntries(inputs.map(file=>[file,hash(path.join(root,file))]));
   const before=snapshot();

@@ -184,7 +184,7 @@ Public Class ClassDaGabinete
                     Dim queryContext = New GabineteQueryAuthorizationAdapter().ResolveByName(NombreGabinete, "Update")
                     If Not New GabineteQueryRepository().ContainsDocument(queryContext, IdImagen) Then Return "El documento no pertenece al contexto autorizado."
                     For Each field As stru_campos_docuarchi In StruCamposDocuarchi
-                        queryContext.FindFilterColumn(field.nombre_campo)
+                        queryContext.FindEditableColumn(field.nombre_campo)
                     Next
             End Select
             Dim SqlUpdate As String = "UPDATE " & NombreGabinete & " SET "

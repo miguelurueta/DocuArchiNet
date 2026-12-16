@@ -32,3 +32,9 @@ La segunda continuacion no cambia los endpoints ni las reglas de mutacion del se
 ## Copia de conexion y seriales Excel — 2026-12-16
 
 ForBackgroundRead clona la conexion DA existente antes de leer sus settings: evita perder la credencial que el conector oculta despues de Open y conserva PersistSecurityInfo=false. CreateBackgroundReader mantiene los settings solo en la fabrica privada y dispone conexiones por lectura; las fronteras de prueba no cambian la resolucion global ni crean otro origen de datos. GabineteExportWriter ajusta el calendario Excel anterior a marzo de 1900 para conservar el valor de fecha/hora al leer el archivo. Ningun cambio afecta las funciones compartidas de almacenamiento.
+
+## Campos editables y contexto visual — 2026-12-16
+
+GabineteQueryColumn.Editable y FindEditableColumn separan permiso de filtro del de edicion. La decision reproduce las banderas del formulario legacy y se reevalua en servidor; ValidateIndexFields rechaza columnas no editables y duplicados. Esto no parametriza los valores del mutador legacy ni completa 5.2.
+
+Doc135CurrentDocument obtiene la fila del QueryState vigente para visor/versiones. Doc135CloseRelatedViews coordina el cierre con shown.bs.modal para no dejar el modal anterior durante una transicion; las aperturas actuales retiran su cierre pendiente. Solo la instancia activa del listado cierra sus vistas relacionadas.

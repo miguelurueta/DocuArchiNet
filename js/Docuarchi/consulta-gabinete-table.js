@@ -9,7 +9,12 @@
             this.cleanups = [];
             this.exportTicket = null;
             this.hooks = {
-                loading: () => { if (this.exportTicket) this.exportTicket.controller.abort(); this.clear(); this.message('Consultando…'); this.updateControls(); },
+                loading: () => {
+                    if (this.exportTicket) this.exportTicket.controller.abort();
+                    const app = root.DocuArchiGabineteApp;
+                    if (app && app.state === this.state && typeof app.clearRelatedViews === 'function') app.clearRelatedViews();
+                    this.clear(); this.message('Consultando…'); this.updateControls();
+                },
                 render: (current, response) => { this.render(current); this.message(current.rows.length ? 'Página ' + (current.page + 1) + ': ' + current.rows.length + ' registros. ' + (current.nextCursor ? 'Hay más resultados.' : 'Fin de los resultados.') : 'No se encontraron registros para el criterio indicado.'); this.updateControls(); },
                 error: (message, error) => { this.clear(); this.message(message + (error.correlation ? ' Referencia: ' + error.correlation : ''), true); this.updateControls(); },
                 finished: () => this.updateControls()

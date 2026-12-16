@@ -13,6 +13,85 @@ const criteria=()=>({TipoConsulta:'General',Termino:'FIXTURE',TamanoPagina:50,Or
 const response=(id,more=false)=>({Estado:'Ready',Filas:[{ID:id,DBT:0}],Columnas:[],TieneMas:more,CursorSiguiente:more?'cursor-'+id:null});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
+async function readActionsBrowser() {
+ const {chromium}=require('../tools/e2e/node_modules/@playwright/test');
+ const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>route.abort());
+  const parsed=new JSDOM(fs.readFileSync(path.join(__dirname,'../Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+  const detail=parsed.window.document.getElementById('doc135_detail').outerHTML;
+  const viewer=parsed.window.document.getElementById('modal_visor_migracion_documento').outerHTML;parsed.window.close();
+  await page.setContent('<main id="parent_workflow"><button id="fixture-detail" class="active_view_detail_row">Detalle</button><button id="fixture-view" class="active_view_document">Ver</button><button id="fixture-versions" class="active_view_version">Versiones</button>'+detail+viewer+'</main>');
+  await page.addStyleTag({path:path.join(__dirname,'../bootstrap/css/bootstrap.min.css')});
+  for(const file of ['js/ui/jquery-3.4.1.min.js','bootstrap/js/bootstrap.min.js','js/Docuarchi/consulta-gabinete-state.js','js/Docuarchi/consulta-gabinete-detail.js'])await page.addScriptTag({path:path.join(__dirname,'..',file)});
+  await page.evaluate(()=>{
+   const state=new window.DocuArchiGabinete.QueryState();state.open({id:37,name:'A'});
+   window.__actions={calls:[],versions:[],messages:[],deferViewer:false};
+   window.DocuArchiGabineteApp={state,table:{updateControls(){},message(value){window.__actions.messages.push(value);}}};
+  });
+  const source=fs.readFileSync(path.join(__dirname,'../js/Docuarchi/WebFormDaPrincipal.js'),'utf8');
+  const names=['Doc135CurrentDocument','Doc135CloseRelatedViews','Doc135EnsureApp','EventActivaVisualizaDocumento','EvenActivaVersionadoDocumento','EventExtenOperateEvent'];
+  const declarations=acorn.parse(source,{ecmaVersion:'latest'}).body.filter(node=>(node.type==='FunctionDeclaration'&&names.includes(node.id.name))||(node.type==='VariableDeclaration'&&node.declarations.some(value=>names.includes(value.id.name)))||(node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.object?.name==='window'&&node.expression.left.property?.name==='operateEvents'));
+  await page.addScriptTag({content:`let IdGabineteConsulta=999;let NombreGabineteConsulta='OTRO';
+   const asmxClient={use(){return this;},call(method,payload){window.__actions.calls.push({method,payload});const result={error:false,message:'YES',data:[{url_iframe:'about:blank#documento-'+payload.Parameter[0].IdImagen}]};return window.__actions.deferViewer?new Promise(resolve=>window.__actions.resolveViewer=()=>resolve(result)):Promise.resolve(result);}};
+   const ShowListVersionDocumento=async options=>{window.__actions.versions.push(options);return window.__actions.versionResult;};
+   ${declarations.map(node=>source.slice(node.start,node.end)).join('\n')}
+   window.DocuArchiGabineteApp.clearRelatedViews=Doc135CloseRelatedViews;
+   window.__setReadPage=async(id,name='A')=>{const app=window.DocuArchiGabineteApp;if(app.state.cabinet.name!==name)app.state.open({id:name==='A'?37:38,name});await app.state.query({query:async()=>({Estado:'Ready',Filas:[{ID:id,DBT:0,ESTADO_FIRMA_DIGITAL:1,NOMBRE:'<img src=x onerror="window.__injected=true">',INTERNO:'privado'}],Columnas:[{field:'NOMBRE',title:'Nombre',visible:true,viisble_sql:1},{field:'INTERNO',visible:false,viisble_sql:1}],TieneMas:false})},{TipoConsulta:'General',Termino:'fixture',TamanoPagina:50,Orden:{Campo:'ID',Direccion:'DESC'}});const row=app.state.rows[0];window.__row=row;for(const [id,action] of [['fixture-detail','active_view_detail_row'],['fixture-view','active_view_document'],['fixture-versions','active_view_version']])document.getElementById(id).onclick=e=>window.operateEvents['click .'+action](e,null,row,0);};
+   window.__retainedRead=()=>{const row=window.__row;return()=>window.operateEvents['click .active_view_document']({preventDefault(){}},null,row,0);};`});
+  return {browser,page,errors};
+ } catch(error){await browser.close();throw error;}
+}
+
+test('Chromium: detalle y visor usan el documento vigente al paginar y cambiar gabinete',async()=>{
+ const h=await readActionsBrowser();try {
+  await h.page.evaluate(()=>window.__setReadPage(1));await h.page.locator('#fixture-detail').click();
+  await h.page.locator('#doc135_detail.show').waitFor();
+  assert.match(await h.page.locator('[data-doc135-detail-title]').textContent(),/A — documento 1/);
+  assert.equal(await h.page.locator('#doc135_detail tbody tr').count(),1);assert.equal(await h.page.locator('#doc135_detail img').count(),0);
+  assert.equal(await h.page.evaluate(()=>window.__injected),undefined);
+  await h.page.locator('#doc135_detail [data-dismiss]').click();await h.page.locator('#doc135_detail.show').waitFor({state:'hidden'});
+  await h.page.evaluate(()=>window.__setReadPage(2));await h.page.locator('#fixture-view').click();
+  await h.page.locator('#modal_visor_migracion_documento.show').waitFor();
+  assert.match(await h.page.locator('#h_title_gabinete_image_migracion').innerText(),/DOCUMENTO\s*: 2\s+GABINETE : A/);
+  assert.deepEqual(await h.page.evaluate(()=>window.__actions.calls[0].payload.Parameter[0]),{IdGabinete:37,NombreGabinete:'A',IdImagen:2});
+  assert.equal(await h.page.locator('#Iframe_visor_migracion_documento').getAttribute('src'),'about:blank#documento-2');
+  await h.page.evaluate(()=>{window.DocuArchiGabineteApp.clearRelatedViews();window.__oldRead=window.__retainedRead();});
+  await h.page.evaluate(()=>window.__setReadPage(3,'B'));await h.page.evaluate(()=>window.__oldRead());
+  assert.equal(await h.page.evaluate(()=>window.__actions.calls.length),1);
+  await h.page.evaluate(()=>{window.__finalShown=new Promise(resolve=>window.jQuery('#modal_visor_migracion_documento').one('shown.bs.modal.fixture',()=>resolve(true)));});
+  await h.page.locator('#fixture-view').click();await h.page.evaluate(()=>window.__finalShown);
+  assert.equal(await h.page.locator('#modal_visor_migracion_documento').evaluate(node=>node.classList.contains('show')),true);
+  assert.deepEqual(await h.page.evaluate(()=>window.__actions.calls[1].payload.Parameter[0]),{IdGabinete:38,NombreGabinete:'B',IdImagen:3});
+  assert.deepEqual(h.errors,[]);
+ } finally {await h.browser.close();}
+});
+
+test('Chromium: visor tardio y versiones conservan contexto sin cargar Migracion',async()=>{
+ const h=await readActionsBrowser();try {
+  await h.page.evaluate(()=>window.__setReadPage(1));await h.page.evaluate(()=>{window.__actions.deferViewer=true;});
+  await h.page.locator('#fixture-view').click();await h.page.waitForFunction(()=>typeof window.__actions.resolveViewer==='function');
+  await h.page.evaluate(()=>window.__setReadPage(2));await h.page.evaluate(()=>window.__actions.resolveViewer());
+  assert.equal(await h.page.locator('#modal_visor_migracion_documento').evaluate(node=>node.classList.contains('show')),false);
+  assert.notEqual(await h.page.locator('#Iframe_visor_migracion_documento').getAttribute('src'),'about:blank#documento-1');
+  await h.page.locator('#fixture-versions').click();await h.page.waitForFunction(()=>window.__actions.versions.length===1);
+  assert.deepEqual(await h.page.evaluate(()=>({id:window.__actions.versions[0].IdImagen,cabinet:window.__actions.versions[0].Gabinete,current:window.__actions.versions[0].ContextIsCurrent()})),{id:2,cabinet:'A',current:true});
+  assert.deepEqual(await h.page.evaluate(()=>window.__actions.messages),[]);
+  await h.page.evaluate(()=>window.__setReadPage(3,'B'));
+  assert.equal(await h.page.evaluate(()=>window.__actions.versions[0].ContextIsCurrent()),false);
+  assert.equal(await h.page.evaluate(()=>typeof window.JSPopupBusquedaMigracion),'undefined');assert.deepEqual(h.errors,[]);
+ } finally {await h.browser.close();}
+});
+
+test('una consulta nueva cierra vistas relacionadas solo de la instancia vigente',async()=>{
+ const h=tableHarness({query:async()=>response(1)});let closed=0;
+ h.dom.window.DocuArchiGabineteApp={state:h.state,clearRelatedViews(){closed++;}};
+ await h.table.run(criteria());assert.equal(closed,1);
+ h.dom.window.DocuArchiGabineteApp={state:new QueryState(),clearRelatedViews(){closed++;}};
+ await h.table.run(criteria());assert.equal(closed,1);h.table.dispose();h.dom.window.close();
+});
+
 function tableHarness(client) {
  const dom=new JSDOM('<div id="doc135_status"></div><button id="doc135_next"></button><button id="doc135_previous"></button><button id="doc135_first"></button><select id="doc135_page_size"><option value="50">50</option><option value="100">100</option></select><table id="table_consulta_gabinete"></table><div id="contenido_table_boot_migracion"></div>');
  const tablePlugin={options:null,destroyed:0,off(){return this;},data(){return this.options;},empty(){return this;},bootstrapTable(argument){if(argument==='destroy'){this.options=null;this.destroyed++;}else if(typeof argument==='object')this.options=argument;return this;}};
@@ -180,7 +259,7 @@ test('exportar pagina usa solo columnas visibles autorizadas y conserva texto li
 test('detalle muestra valores como texto y rechaza una fila de una generacion anterior',async()=>{
  const dom=new JSDOM('<div id="doc135_detail"><h5 data-doc135-detail-title></h5><table><tbody></tbody></table></div>');
  const state=new QueryState();state.open({id:1,name:'A'});let shown=0;
- dom.window.jQuery=()=>({modal:()=>{shown++;}});
+ dom.window.jQuery=()=>({off(){return this;},modal(){shown++;}});
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-detail.js'),'utf8'),{window:dom.window});
  await state.query({query:async()=>({...response(1),Filas:[{ID:1,NOMBRE:'<img src=x onerror=alert(1)>',INTERNO:'privado'}],Columnas:[{field:'NOMBRE',title:'Nombre',visible:true,viisble_sql:1},{field:'INTERNO',visible:false,viisble_sql:1},{field:'operate',visible:true,viisble_sql:0}]})},criteria());
  const row=state.rows[0];dom.window.DocuArchiGabinete.showDetail(state,row);
@@ -196,7 +275,7 @@ test('inicializar diez veces conserva un solo Enter y evita el postback del form
  const api={QueryState,QueryClient:class{},QueryTable:class{constructor(state){this.state=state;}clear(){}message(){}updateControls(){}async run(){calls++;return 'YES';}}};
  dom.window.DocuArchiGabinete=api;
  const source=fs.readFileSync(path.join(__dirname,'../js/Docuarchi/WebFormDaPrincipal.js'),'utf8');
- const functions=acorn.parse(source,{ecmaVersion:'latest'}).body.filter(node=>(node.type==='FunctionDeclaration'&&node.id.name==='Doc135EnsureApp')||(node.type==='VariableDeclaration'&&node.declarations.some(value=>value.id.name==='EventSolicitaConsultaGeneralGabinete')));
+ const functions=acorn.parse(source,{ecmaVersion:'latest'}).body.filter(node=>(node.type==='FunctionDeclaration'&&['Doc135EnsureApp','Doc135CloseRelatedViews'].includes(node.id.name))||(node.type==='VariableDeclaration'&&node.declarations.some(value=>value.id.name==='EventSolicitaConsultaGeneralGabinete')));
  const scope={window:dom.window,document:dom.window.document,$:jquery,AsmxServicesConfig:{Docuarchi:'/asmx/'}};
  vm.runInNewContext(functions.map(node=>source.slice(node.start,node.end)).join('\n')+'\nglobalThis.ensure=Doc135EnsureApp;',scope);
  for(let i=0;i<10;i++)scope.ensure();

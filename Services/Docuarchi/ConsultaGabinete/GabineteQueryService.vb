@@ -119,4 +119,15 @@ Public Class GabineteQueryService
         If Not String.Equals(context.TableName, Convert.ToString(parameter.NombreGabinete, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase) OrElse Not repository.ContainsDocument(context, documentId) Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
         Return context
     End Function
+
+    Public Shared Sub ValidateIndexFields(context As GabineteQueryContext, fields As IEnumerable(Of Class_config_general_service))
+        If context Is Nothing OrElse fields Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim selected As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        For Each field In fields
+            If field Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            If field.atrib_chek <> 1 Then Continue For
+            Dim column = context.FindEditableColumn(field.name_campo)
+            If Not selected.Add(column.Name) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Next
+    End Sub
 End Class

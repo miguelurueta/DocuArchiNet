@@ -1826,11 +1826,7 @@ Public Class WebServiceDocuarchi
         Try
             If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
             Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Update")
-            If Parameter(0).ClassConfigGeneralService Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
-            For Each field As Class_config_general_service In Parameter(0).ClassConfigGeneralService
-                If field Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
-                If field.atrib_chek = 1 Then queryContext.FindFilterColumn(field.name_campo)
-            Next
+            GabineteQueryService.ValidateIndexFields(queryContext, Parameter(0).ClassConfigGeneralService)
 
             Dim StruCamposDocuarchi() As stru_campos_docuarchi = Nothing
             Dim iConta As Integer = 0

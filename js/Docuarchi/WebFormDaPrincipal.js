@@ -329,10 +329,11 @@ const EventSolicitaConsultaGeneralGabinete = async (ValorConsulta, TipoConsulta)
  * @param {any} Idmagen
  */
 const EventActivaVisualizaDocumento = async (Idmagen) => {
-    const app = Doc135EnsureApp();
-    const cabinet = app.state.cabinet, generation = app.state.generation;
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
+    const { app, cabinet, generation, row } = selected;
     try {
-        const CDParamenterGabinete = [{ IdGabinete: IdGabineteConsulta, NombreGabinete: NombreGabineteConsulta, IdImagen: Idmagen }];
+        const CDParamenterGabinete = [{ IdGabinete: cabinet.id, NombreGabinete: cabinet.name, IdImagen: row.ID }];
         let resp1 = await asmxClient
             .use("Docuarchi")
             .call("ServiceSolicitaUrlVisorConsulta", { Parameter: CDParamenterGabinete });
@@ -345,8 +346,8 @@ const EventActivaVisualizaDocumento = async (Idmagen) => {
         }
         let Data = resp1.data[0];
         document.getElementById("Iframe_visor_migracion_documento").src = Data.url_iframe;
-        document.getElementById("h_title_gabinete_image_migracion").innerText = "DOCUMENTO  : " + Idmagen + "  GABINETE : " + NombreGabineteConsulta;
-        $("#modal_visor_migracion_documento").modal("show");
+        document.getElementById("h_title_gabinete_image_migracion").innerText = "DOCUMENTO  : " + row.ID + "  GABINETE : " + cabinet.name;
+        $("#modal_visor_migracion_documento").off('shown.bs.modal.doc135Dismiss').modal("show");
         return "YES";
     } catch (ex) {
         return "Inconsistencia funcion EventActivaVisualizaDocumento " + ex.message;
@@ -505,17 +506,21 @@ const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
  * @param {any} Idmagen
  */
 const EvenActivaVersionadoDocumento = async (Idmagen) => {
-    const app = Doc135EnsureApp(), cabinet = app.state.cabinet, generation = app.state.generation;
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
+    const { app, cabinet, generation, row } = selected;
     try {
         let Result = "";
         let option =
             ({
-                IdImagen: Idmagen, Gabinete: NombreGabineteConsulta, name_class_element_icono_aspnet: "",
+                IdImagen: row.ID, Gabinete: cabinet.name, name_class_element_icono_aspnet: "",
                 DocumentoTilte: "Versiones del documento", OptionRemPlazo: "", ContentError: "error_content_consulta_gabinete",
                 NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4, ContextIsCurrent: () => app.state.cabinet === cabinet && app.state.generation === generation && app.state.phase === "ready"
             })
+        $('#modal_version_document').off('shown.bs.modal.doc135Dismiss');
         Result = await ShowListVersionDocumento(option);
-        return "YES";
+        if (app.state.cabinet !== cabinet || app.state.generation !== generation) return 'YES';
+        return typeof Result === 'string' ? Result : 'YES';
     } catch (ex) {
         return "Inconsistencia funcion EvenActivaVersionadoDocumento " + ex.message;
     }
@@ -538,7 +543,7 @@ function operateFormattertablebootmig(value, row, index) {
         '</a>',
         '<div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink_">',
         '<a class="active_view_version dropdown-item font-weight-light" href="javascript:void(0)" title="Lista versiones del documento">  <i style="color: #black" class="far fa-folder-open"></i> Versiones del documento </a>',
-        '<a class="active_view_detail_row dropdown-item font-weight-light" href="javascript:void(0)" title="Lista datos de registro de migración">  <i style="color: #black" class="fas fa-list"></i> Registro de migración del documento</a>', ,
+        '<a class="active_view_detail_row dropdown-item font-weight-light" href="javascript:void(0)" title="Detalle del documento">  <i style="color: #black" class="fas fa-list"></i> Detalle del documento</a>',
         '<a class="active_indice_documento btn dropdown-item font-weight-light" href="javascript:void(0)" title="Indice del documento">  <i style="color: #black" class="fas fa-info-square"></i> Lista índice del documento </a>',
         '<a class="elimina_registro_documento dropdown-item font-weight-light" href="javascript:void(0)" title="Eliminar documento">  <i style="color: #black" class="fas fa-download"></i> Eliminar documento </a>',
         '<a style="color: black" href="#" class="dropdown-item font-weight-light"><i class="far fa-sign-out"></i> Salir del menu</a>',
@@ -804,13 +809,29 @@ function posicion_update_pogres(progres) {
 }
 
 
+function Doc135CurrentDocument(id) {
+    const app = Doc135EnsureApp();
+    const row = app.state.rows.find(current => String(current.ID) === String(id));
+    return app.state.owns(row) ? { app, row, cabinet: app.state.cabinet, generation: app.state.generation } : null;
+}
+
+function Doc135CloseRelatedViews() {
+    // Bootstrap ignores hide while its opening transition is still running.
+    $('#doc135_detail,#modal_visor_migracion_documento,#modal_version_document')
+        .off('shown.bs.modal.doc135Dismiss')
+        .one('shown.bs.modal.doc135Dismiss', function () { $(this).modal('hide'); })
+        .modal('hide');
+    const frame = document.getElementById('Iframe_visor_migracion_documento');
+    if (frame) frame.src = 'about:blank';
+}
+
 function Doc135EnsureApp() {
     if (window.DocuArchiGabineteApp) return window.DocuArchiGabineteApp;
     const api = window.DocuArchiGabinete;
     const state = new api.QueryState();
     const client = new api.QueryClient(AsmxServicesConfig.Docuarchi);
     const table = new api.QueryTable(state, client);
-    const app = { state, client, table, clearRelatedViews() { $('#doc135_detail,#modal_visor_migracion_documento,#modal_version_document').modal('hide'); const frame = document.getElementById('Iframe_visor_migracion_documento'); if (frame) frame.src = 'about:blank'; }, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
+    const app = { state, client, table, clearRelatedViews: Doc135CloseRelatedViews, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
     window.DocuArchiGabineteApp = app;
     const input = document.getElementById('textBox_buequeda_general_gabinete');
     const draftChanged = () => {

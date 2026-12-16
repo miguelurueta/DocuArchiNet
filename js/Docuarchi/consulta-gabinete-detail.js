@@ -16,6 +16,6 @@
             body.appendChild(tr);
         });
         modal.querySelector('[data-doc135-detail-title]').textContent = state.cabinet.name + ' — documento ' + row.ID;
-        root.jQuery(modal).modal('show');
+        root.jQuery(modal).off('shown.bs.modal.doc135Dismiss').modal('show');
     };
 }(typeof window !== 'undefined' ? window : globalThis));
