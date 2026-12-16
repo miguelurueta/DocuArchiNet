@@ -1,0 +1,711 @@
+DOC-135 - FLUJO TECNICO DE IMPORTACION Y RECUPERACION SII
+Formato: texto UTF-8; cajas, flechas y decisiones.
+Revision: 2026-12-16. Base de codigo: 99ffeeac; evidencia: 59425001.
+Estado: SIMULACION DE LA CORRECCION DE RECUPERACION A IMPLEMENTAR.
+
+LEYENDA Y LIMITES DE ESTA REVISION
+  [A] Existe en las fuentes implementadas. No significa desplegado en IIS.
+  [P] Cambio propuesto dentro del componente indicado; NO implementado.
+  [D] Decision/contrato pendiente de formalizar antes de implementar.
+  E(codigo) = salida funcional ASMX: HTTP 200 cuando serializa normalmente,
+              cuerpo {"d":{...,"Error":{"Codigo":codigo,...}}}.
+  -> llamada; <-- retorno; <...?> decision; SI/NO indican sus condiciones.
+
+El "Controller" real es WebServiceImportarServicioWebModern, un servicio
+ASMX con WebMethod(EnableSession:=True); no existe un Controller MVC para
+esta operacion. No se inventan endpoints, roles ni metodos de recuperacion.
+Los bloques [P] indican la responsabilidad que debe agregarse a los metodos
+reales. Donde el contrato actual no alcanza, se indica [D], sin atribuirle
+una firma existente. La implementacion final debe resolver los [D] y volver
+a cotejar cada [P] con codigo y pruebas antes de declarar FINAL este archivo.
+
+RECORRIDO PRINCIPAL
+
++------------------------------------------------------------------------+
+| 00 CLIENTE [A]                                                         |
+| ImportarServicioWebUi.createBackendAdapter / openPreparation /          |
+| prepareCurrent / executeCreatedIntent(control, intent).                 |
+| ImportarServicioWebIntentClient.create({api}).preflight(context,items)  |
+| y confirm(extra). ImportarServicioWebApi.create(...).invoke(op,request). |
+| Transporte: POST ../webservice/WebServiceImportarServicioWebModern.asmx/ |
+| <operacion>; JSON {request:...}; credentials="same-origin".              |
+| Base: TaskId, ProviderId, Capability, OperationId, CorrelationId,        |
+| SchemaVersion heredado (el DTO lo inicializa; ValidRequest NO lo valida).|
+| Guardas UI: contexto/listado vigentes; tarea > 0; generacion de respuesta;|
+| no usar handlers de otra tarea; una promesa pendiente por intencion.     |
+| E local: TASK_NOT_SELECTED / QUERY_CONTEXT_STALE /                       |
+| IMPORT_TRANSPORT_FAILED / IMPORT_RESPONSE_INVALID: sin HTTP funcional   |
+| propio; son excepciones JS o errores del transporte recibido.            |
++-----------------------------------+------------------------------------+
+                                    |
+            ResolveCapabilities -> QueryItems -> seleccion del usuario
+                                    v
++------------------------------------------------------------------------+
+| 10 CONTROLLER COMUN [A]                                                |
+| WebServiceImportarServicioWebModern.ValidRequest(request):              |
+| request != null; TaskId > 0; OperationId/CorrelationId no vacios;         |
+| ProviderId = INTEGRACIONSII (comparacion sin distinguir mayusculas).     |
+| NO: E(INVALID_REQUEST).                                                |
+| SI: TryBuildImportContext(request, ByRef context, ByRef session,         |
+|                          [ByRef failureCode]).                         |
+| HttpContext y Session; WorkflowPreviewSessionContextGate.               |
+| AsegurarContexto(); identidad/grupo/ruta/login de sesion validos;         |
+| conexiones capturadas privadamente. No se devuelven secretos.            |
+| Tarea y tramite se reconstruyen en servidor; NO se confia en un          |
+| usuario, grupo, tramite, recibo o codigo de barras enviados por cliente. |
++-----------------------------------+------------------------------------+
+                                    v
+                         <solicitud de anexos ENLASE?>
+                         /                          \
+                       SI                            NO
+                       |                              |
+  Session.SELECCIONTEMPORAL[3] = ENLASE      Session.ID_TAREA_SELECCIONDA > 0
+  ID_TAREA_SELECCIONDA_ENLACE > 0           Rama de constancias normal.
+  seleccion[0] = tarea seleccionada.
+                       \                              /
+                        +----------------------------+
+                                    |
+  request.TaskId debe coincidir con tarea de sesion; tramite DG_ID_TRAMITE
+  o Classselecciotarea.Solicita_id_tipo_tramite_tarea_workflow(...).
+  Resultado: ContextoImportacionServicio con autoridad del servidor.
+  NO: falla de sesion/tarea/tramite -> E segun el WebMethod invocado:
+    QueryItems/PreflightImport conservan failureCode (SESSION_*,
+    TASK_CONTEXT_MISMATCH, ENLASE_ACTIVITY_REQUIRED,
+    ENLASE_TASK_CONTEXT_MISMATCH, SERVER_PROCEDURE_UNAVAILABLE).
+    Create/Execute/Get/Reconcile devuelven FORBIDDEN en esa salida.
+    GetPreview devuelve PREVIEW_FORBIDDEN.
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| 15 CAPACIDADES Y COMPOSICION [A]                                        |
+| Controller.ResolveCapabilities(request) -> ResolveProvider(providerId). |
+| Cliente.ResolveCapabilitiesAsync(request,CancellationToken.None).       |
+| ImportItemPresentationService.EnrichCapabilities(context,response) ->   |
+| catalogo.Obtener(context) / RequiereSeleccion(context).                  |
+| Salida: ContextAllowed, DocumentTypes, DocumentTypeRequired y capacidades.|
+| Error -> E(codigo de configuracion / CAPABILITIES_UNAVAILABLE).          |
+| ResolveProvider lee Class_ws_usuarioworkflowsii: credenciales no vacias; |
+| URL absoluta HTTP o HTTPS. No imponer aqui un requisito HTTPS inexistente.|
+| ExternalImportHttpClientFactory(True) activa UseDefaultCredentials;      |
+| no es una opcion para desactivar certificados. Timeout de operacion     |
+| configurado a 30 s; limite de bytes y hosts de descarga de configuracion.|
+| Compose(session,providerId,trustedContext) exige conexiones Workflow,    |
+| Docuarchi y Radicacion; crea repositorios, provider, validador y servicios.|
+| La autorizacion completa de mutacion se vuelve a comprobar en [30]/[70].|
++-----------------------------------+------------------------------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| 20 CONSULTA Y ESTADO DE LOS SELLOS [A]                                  |
+| Controller.QueryItems(QueryItemsRequestDto).                            |
+| TryResolveTrustedSiiReferences(context, ByRef receipt, ByRef barcode) -> |
+| Class_DAT_ADIC_TAR.SolicitaReciboCodigoBarrasSII(tarea,ruta,idRuta,...).   |
+| Recibo no vacio <= 80; barcode no vacio <= 15; reemplaza CodigoBarras    |
+| recibido. NO: E(SERVER_SII_REFERENCE_UNAVAILABLE).                       |
+| ResolveQueryProvider(providerId, CreateAttemptRecorder(...)) ->         |
+| SiiImportProvider.QueryItemsAsync(request,CancellationToken.None).       |
+| SiiExternalImportProviderClient usa transporte HTTP tipado, limites,     |
+| configuracion del servicio y telemetria; no recibe claves del navegador.|
+| Resultado: Items, claves externas, metadatos, ProviderResultCode.        |
+| Sin inscripciones: resultado vacio SII_INSCRIPTIONS_EMPTY, no importar. |
+| Error: E(codigo seguro del proveedor/transporte). MySQL 1054 ->          |
+| E(IMPORT_SCHEMA_MIGRATION_REQUIRED); otros fallos segun catch del metodo.|
+| ImportItemPresentationService.EnrichItems(context,providerId,response).  |
+| -> MySqlImportItemStatusRepository.ObtenerLote(context,providerId,keys).  |
+| Filtros SQL: task_id, capability, provider_id, external_key IN           |
+| parametros; orden created_utc DESC. Agrega antecedentes de la tarea,     |
+| sin filtro user_id; verifica fisicamente documentos confirmables.       |
+| ApplyPagination: PageSize entre 1 y 100; ContinuationToken offset:N;     |
+| token invalido -> CONTINUATION_TOKEN_INVALID, normalizado por catch.     |
++-----------------------------------+------------------------------------+
+                                    v
+                       <estado recuperable del sello?>
+  [A] Confirmado -> Importado -> View/Preview/Reimport.
+  [A] Sin antecedente conflictivo -> Disponible -> Preview/Import.
+  [A] Antecedente no confirmado, incluso Creada/documento nulo ->
+      ConNovedad -> solamente Review. Mapper.mapItem: importable=false.
+      SiiAdapter.renderItems deshabilita Preparar; no ejecuta Review.
+  [P-01] Sustituir esa unica clasificacion por una decision del backend:
+      * ejecucion vigente -> consultar/esperar, no crear otra intencion;
+      * fallo corregible sin efectos -> revalidar la intencion existente;
+      * efectos parciales/inciertos -> consultar evidencia de esa intencion;
+      * completado verificado -> visualizar; reimportacion explicita aparte.
+  [D-01] ExternalItemDto aun no tiene descriptor de recuperacion/IntentId/
+      VersionToken. Definir proyeccion autorizada y localizacion inequivoca
+      de la intencion; no elegir una arbitrariamente entre varios antecedentes.
+      No devolver una intencion ajena como autorizada solo por compartir tarea.
+                                    |
+              +---------------------+----------------------+
+              |                                            |
+       SIN INTENCION ACTIVA                         CON INTENCION EXISTENTE
+              |                                            |
+              v                                            v
+       [30] PREFLIGHT                              [60] CONSULTAR/REANUDAR
+
+  Rama opcional de lectura [A]: Controller.GetPreview(request) repite el gate,
+  resuelve referencias servidor, obtiene contenido con SiiImportProvider.
+  GetPreviewContentAsync y crea descriptor con ImportPreviewCompositionFactory.
+  CreateDescriptorService(...).Create(context,content,DateTime.UtcNow).
+  Devuelve DescriptorId, tipo, longitud, disposicion y vencimiento; no crea
+  una intencion ni acredita almacenamiento. Error -> E(PREVIEW_* / codigo
+  externo seguro / SERVER_SII_REFERENCE_UNAVAILABLE).
+
++------------------------------------------------------------------------+
+| 30 SERVICE: AUTORIZACION Y PREFLIGHT [A]                                |
+| Controller.PreflightImport(PreflightImportRequestDto) ->                 |
+| Compose(...).Preflight = ServicioPreflightImportacion.                   |
+| Preflight(context, request {Items,...}).                                |
+| ValidadorContextoImportacion.Validar(context):                          |
+|  - ids usuario/tarea/ruta/tramite > 0, login/proveedor no vacios;          |
+|  - UsuarioAutenticado, PermiteImportar y PermisoVigente;                  |
+|  - TareaOperable, RutaCoincide, TramiteCoincide, ProveedorHabilitado.       |
+| Puerto: MySqlSiiImportAuthorizationRepository; parametros SQL,           |
+| SameContext contra autoridad capturada; error de lectura deniega acceso.|
++-----------------------------------+------------------------------------+
+                                    v
+                    <permiso y condiciones de operacion?>
+  PERMISOS_USUARIO_WORKFLOW.ADJUNTAR_IMAGENES_PREDETERMINADA habilitado.
+  NO -> E(FORBIDDEN). No hay excepcion implementada por rol administrador.
+  SI -> condiciones SQL de estados_tarea_workflow:
+    NORMAL: tarea + ID_USUARIO actual; FECHA_SELECCION IS NOT NULL;
+            FECHA_FIN IS NULL; ESTADO_TAREA=0; COUNT(*) exactamente 1.
+    ENLASE: tarea + ruta; FECHA_FIN IS NULL; ESTADO_TAREA=0; COUNT(*)=1.
+            Esa consulta no exige ID_USUARIO ni FECHA_SELECCION.
+    Ruta normal: tarea + usuario + ruta, sin fin y activa; COUNT(*)=1.
+    Tramite/proveedor: coinciden con contexto confiable; INTEGRACIONSII.
+  NO -> E(TASK_NOT_OPERABLE / ROUTE_MISMATCH / PROCEDURE_MISMATCH /
+           PROVIDER_NOT_SUPPORTED); contexto invalido -> INVALID_CONTEXT.
+                                    |
+                                    v
+  <seleccion y tipologias validas?>
+  Lista no vacia; Capability coincide; solo vacia o ANEXOS_RADICADO_ENLASE.
+  ClientItemId<=128; ExternalKey<=500; TargetTaskId=tarea autorizada;
+  nombres/tipo de contenido<=255; archivo normal<=500; no duplicados.
+  MySqlImportDocumentTypeCatalogRepository.RequiereSeleccion(context).
+  MySqlImportDocumentTypeResolver.Resolver(context,idTipo,nombreTipo).
+  ENLASE: estado confirmado exige ReimportRequested explicito.
+  NO -> E(EMPTY_SELECTION / CAPABILITY_CONTEXT_MISMATCH /
+    CAPABILITY_NOT_SUPPORTED / INVALID_SELECTION / DUPLICATE_SELECTION /
+    DOCUMENT_TYPE_REQUIRED / DOCUMENT_TYPE_INVALID / INVALID_DOCUMENT_TYPE /
+    DOCUMENT_TYPE_POLICY_UNAVAILABLE / DOCUMENT_TYPE_RESOLUTION_UNAVAILABLE /
+    DOCUMENT_REIMPORT_CONFIRMATION_REQUIRED / ITEM_STATUS_UNAVAILABLE).
+  SI -> MySqlImportEffectConfigurationRepository.Obtener(context) o
+        EnlaseImportEffectConfigurationRepository.Obtener(context);
+        ImportEffectPlanBuilder.Build(context,Items,configuration).
+  Cantidad/destinos no resolubles -> E(EFFECT_DESTINATION_AMBIGUOUS).
+  Salida: Requirements, Commands, EffectPlans, ContextFingerprint,
+          IsValid/Executable; configuracion no disponible -> error del servicio.
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| 40 SERVICE: CREAR O REUTILIZAR INTENCION [A]                             |
+| Cliente IntentClient.confirm(extra): IdempotencyKey, Items, Requirements,|
+| ContextFingerprint, Radicado. Hoy genera key ui-<timestamp> en la UI.     |
+| Controller.CreateImportIntent(request): repite [10], reconstruye recibo |
+| y barcode; sobrescribe Radicado y ProviderReference.                    |
+| -> ServicioIntencionImportacion.Crear(context,request).                  |
+| Valid(): clave/recibo/Items/Requirements y tipologia coherentes;          |
+| ENLASE requiere ProviderReference; rechaza ExternalKey HTTP de ENLASE     |
+| cuando esa Capability viene indicada en la solicitud.                    |
+| Repite Preflight; compara fingerprint y requisitos.                     |
+| NO -> E(INVALID_INTENT / PREFLIGHT_STALE).                               |
+| MySqlImportIntentConcurrencyGuard.Adquirir(context,key): GET_LOCK(...,0).|
+| NO -> E(INTENT_IN_PROGRESS).                                            |
+| Using lease -> BuildIntent(context,request): GUID, snapshot de autoridad,|
+| items Creada, requisitos e inscripciones reconstruidas desde SII.        |
+| SiiImportInscriptionResolver.Resolver(context,request,resultados):        |
+| claves externas validas y mismo barcode; consulta inscripciones servidor.|
+| HuellaContexto = hash Canonical(intent); version inicial = huella.       |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| 50 REPOSITORY: PERSISTENCIA INICIAL [A]                                 |
+| MySqlImportIntentRepository.CrearOReutilizar(context,intent).            |
+| WorkflowModuleConnectionFactory + AdoNetDataExecutor + DbTransactionFactory.|
+| Una transaccion: workflow_import_intent, intent_requirement, inscription,|
+| intent_item. Parametros; Commit de los cuatro conjuntos o Rollback.      |
+| Si falla: ObtenerPorIdempotencia(context,key), WHERE                     |
+| user_id=@userId AND task_id=@taskId AND idempotency_key=@value.           |
+| <misma clave y huella?> SI: Reutilizada=true; NO si existe:               |
+| IDEMPOTENCY_CONFLICT. Sin reutilizacion: INTENT_PERSISTENCE_* segun etapa |
+| HEADER/REQUIREMENT/INSCRIPTION/ITEM/COMMIT y razon normalizada.            |
+| Respuesta: IntentId, Status, VersionToken, Reused, Operation/Correlation. |
+| Salidas con DTO Error: E(codigo), no HTTP 409 ni 500 asignado por metodo. |
+| Siempre liberar lease con RELEASE_LOCK y Dispose.                       |
+| [P-02] Recuperar conserva IntentId; no confirmar otra creacion con key   |
+| nueva para eludir un antecedente. Reimportar debe ser accion explicita.  |
++-----------------------------------+------------------------------------+
+                                    |
+                      intencion nueva o ya conocida
+                                    v
++------------------------------------------------------------------------+
+| 60 CLIENTE -> CONTROLLER -> SERVICE -> REPOSITORY: CONSULTAR [A]         |
+| ImportarServicioWebRecovery.create(...).recover(context) / reconcile(...).|
+| api.getImportIntent / reconcileImportIntent. Get exige IntentId;         |
+| Reconcile admite ExternalKey y VersionToken ademas de la base/IntentId. |
+| Controller.GetImportIntent / ReconcileImportIntent: [10] y Compose.      |
+| ServicioReconciliacionImportacion.GetImportIntent / ReconcileImportIntent|
+| -> AuthorizedSnapshot(context,intentId,[request]). Validar autoridad.     |
+| MySqlImportReconciliationRepository.Obtener(context,intentId) o           |
+| ObtenerItem(context,intentId,providerId,externalKey).                     |
+| SQL: intent_id + user_id + task_id + provider_id + capability.            |
+| En ObtenerItem agrega provider/external_key del item. Orden client_item_id.|
+| EnrichFromDocuarchi: documento/relaciones/recurso fisico y efectos SQL/XML.|
+| Validador.Validar(context,snapshot.ContextoOriginal): usuario, grupo,     |
+| login, tarea, ruta, tramite, proveedor y capacidad originales coinciden. |
+| NO -> SafeError / E(IMPORT_INTENT_UNAVAILABLE); lectura falla ->          |
+| WORKFLOW_RECONCILIATION_UNAVAILABLE / DOCUARCHI_RECONCILIATION_UNAVAILABLE.|
+| Project + ImportItemResultMapper.Map / MapExpedientEffects.               |
+| Salida: IntentId, VersionToken, Status, Items, ExpedientEffects.           |
+| Reconcile actual es READ-ONLY: no repara ni persiste el cierre.           |
+| No omitir Capability: el request() JS de Recovery aun no la transporta. |
++-----------------------------------+------------------------------------+
+                                    v
+  Proyeccion real de ImportItemResultMapper.Map y ApplyExpedientEvidence:
+    tarea distinta / relaciones en otra tarea -> DOCUMENT_TASK_MISMATCH;
+    con IdDocumento: cantidad de documentos != 1 o relacion ausente ->
+      DOCUMENT_RELATION_MISSING; relaciones > 1 -> DOCUMENT_RELATION_DUPLICATED;
+      recurso fisico no confirmado -> Recuperable / DOCUMENT_PHYSICAL_RESOURCE_MISSING;
+      evidencia base correcta -> Disponible, sujeto a comprobar efectos esperados.
+    sin IdDocumento y fase incierta o !PersistenciaConocida -> IMPORT_RESULT_UNCERTAIN;
+    resto -> estado visible de la fase y error saneado del item.
+    Rama normal: 0 efectos esperados -> EXPEDIENT_UNRESOLVED; >1 -> duplicada;
+      cache/indices/destino/reconciliacion no confirmados impiden confirmacion final.
+    Si no queda Disponible, puede ocultar DocumentId/DocumentName/ContentType.
+    Por tanto DocumentId nulo en la RESPUESTA PUBLICA tampoco demuestra ausencia
+    fisica. [P] La decision de reanudar debe usar la evidencia interna del servidor.
+                                    |
+                                    v
+                      <autoridad actual permite continuar?>
+                NO -----------------+----------------- SI
+                |                                       |
+    No apropiarse de intencion ajena.                    v
+    Fallo/autorizacion vigente se muestra.        [70] RESERVA Y EJECUCION
+    [D-02] Transferir intenciones entre usuarios
+    no tiene flujo implementado; requiere politica
+    y auditoria propias, sin cambiar user_id a mano.
+
++------------------------------------------------------------------------+
+| 70 CONTROLLER Y SERVICE: EJECUTAR [A]                                   |
+| Cliente executeCreatedIntent(control,intent): preflight fresco y guardas |
+| de contexto; taskContextGuard.lock; ProgressAdapter.execute(request).    |
+| ExecuteImportIntentRequestDto: base + IntentId + VersionToken +          |
+| StopRequested. No recibe SQL, rutas privadas ni permisos del cliente.   |
+| Controller.ExecuteImportIntent -> [10] -> Compose(...).                  |
+| ImportServiceOrchestrator.Execute(context,request).                      |
+| Validador.Validar(context); guard.Adquirir(context,"execute|"+IntentId).  |
+| Sin lease -> E(INTENT_IN_PROGRESS). Using libera lock al salir.           |
+| Repository.Obtener(context,IntentId) -> ReadOne: WHERE i.intent_id=@value.|
+| ATENCION: esta lectura NO filtra usuario/tarea en SQL. La autorizacion   |
+| se comprueba despues con Validar(context,intent.ContextoOriginal),        |
+| antes de ejecutar efectos. No confundirla con el SQL mas estricto de [60].|
+| No existe -> E(INTENT_NOT_FOUND); contexto/capacidad discrepante ->       |
+| E(PERSISTED_CONTEXT_MISMATCH); version distinta -> E(VERSION_CONFLICT).   |
+| Coincide -> respuesta conserva IntentId/Status/VersionToken.             |
+| <todos los items Completada?> SI: devuelve resultado sin repetir writer. |
+| [P-03] Reserva unica por sello+destino tambien entre intenciones/usuarios.|
+| [D-03] Adquirir/LockName actuales incluyen usuario+tarea+key y no bastan. |
+| Definir alcance/contrato y prueba de carrera; no atribuir reserva global |
+| al lock existente ni modificarlo sin conservar el resto de consumidores.|
++-----------------------------------+------------------------------------+
+                                    v
+               <decision por CADA item, segun evidencia actual?> [P-04]
+     +------------------+-------------------+---------------------------+
+     |                  |                   |                           |
+ COMPLETO          SIN DOCUMENTO       CON DOCUMENTO              RESULTADO INCIERTO
+ VERIFICADO        Y SIN EFECTO        Y EFECTOS PENDIENTES        / RESPUESTA PERDIDA
+     |                  |                   |                           |
+ [P] conservar     [A/P] revalidar      [P] conservar IdDocumento;    [A/P] [60] y evidencia
+ resultado y       datos/config y      NO StoreImportExecutionStep; por identidad estable.
+ saltar el item;   tipologia vigente.  ir a [100] para pendientes.          |
+ seguir hermanos.       |                                             v
+     |            <causa corregida?>                         <resultado fisico inequivoco?>
+     |             NO / SI                                    /         |          \
+     |             |    |                          documento unico   ausencia     desconocido
+     |          [110]   +--> [80] y [90]            confirmado        demostrada   / conflicto
+     |          guardar                               |                 |            |
+     |          error,                                +-->[100]          +-->[80/90]   +-->[110]
+     |          conservar historial.                                                sin writer
+     +-------------------------------> agregar resultados individuales              repetido.
+
+  [A] Restriccion actual que debe cambiar [P-04]: si no estan todos completos,
+      un item Completada o con IdDocumento puede producir IMPORT_RETRY_NOT_ALLOWED
+      en el bucle antes de atender un hermano pendiente. EsReintentoSeguro(item)
+      exige PersistenciaConocida y ausencia de IdDocumento. Acepta etapas
+      RecursoObtenido/ExpedientePreparado/IndicesActualizados; en FallidaAntesDePersistir,
+      Parcial/Detenida exige tambien Reintentable=true.
+  [P] Distinguir repeticion automatica de revalidacion manual tras corregir la causa.
+      Reintentable=false no debe ser un bloqueo perpetuo de un fallo corregible.
+  [D-04] Con document_id nulo, la consulta actual no demuestra por si sola que el
+      writer no haya creado un documento. Definir busqueda/reserva con identidad
+      estable y prueba positiva de ausencia; si no se puede demostrar, conservar
+      ResultadoIncierto/RequiereDecision. No asumir que fase o booleano sustituyen
+      evidencia fisica; no inventar un metodo de busqueda que aun no existe.
+  [P] Antes de efectos: revalidar en servidor contexto, tipologia y configuracion
+      de los pendientes; comparar destinos ya confirmados; no mover un documento
+      guardado a otro expediente solo porque cambio la configuracion.
+
++------------------------------------------------------------------------+
+| 80 SERVICE Y REPOSITORY: EXPEDIENTES [A]                                |
+| Solo constancias normales. ImportExpedientCoordinator.Resolver(context,  |
+| intent) -> MySqlImportExpedientConfigurationRepository.Obtener(context). |
+| Docuarchi: tipo_doc_entrante filtrado por IdTramite, exactamente 1 fila.  |
+| Radicacion: ra_auto_campo_unico_expediente por IdAutoRegistro, todos los  |
+| campos; tipologias secundarias del tramite con UtilExpedienteRelacionado=1.|
+| Cada inscripcion recibe ImportExpedientFieldPolicy.Copiar(configuration).|
+| ModernSiiExpedientSubjectResolver.Resolver(context,inscription,config).    |
+| -> SiiImportProvider.ResolveExpedientSubjectAsync -> cliente externo.     |
++-----------------------------------+------------------------------------+
+                                    v
+                         <gabinete configurado?>
+  MERCANTIL -> consultarExpedienteMercantil(matricula positiva normalizada).
+  ESAL -> misma operacion; quita prefijo 9000 cuando aplica; prefija S0.
+  RUP -> consultarExpedienteProponente(proponente positivo normalizado).
+  Otro -> EXPEDIENT_CABINET_NOT_SUPPORTED.
+  Token sujeto: solicitarToken; telemetria SOLICITAR_TOKEN_SUJETO y
+  CONSULTAR_SUJETO_EXPEDIENTE; codigo externo 9998 -> SII_SUBJECT_TOKEN_INVALID,
+  9999 -> SII_SUBJECT_NOT_FOUND; error/codigo distinto de 0000 -> SII_SUBJECT_REJECTED.
+  Resolver puede usar fallback legacy SOLO si flag configurado y fallback confirma.
+                                    |
+                 <config.Modo = SinExpediente?>
+       SI: sin localizacion/creacion de expediente; efectos NoAplica;
+           la consulta/normalizacion de sujeto anterior sigue existiendo.
+       NO: LegacySiiExpedientSubjectResolver.MaterializeIdentityFields(...) ->
+           funcion de autorregistro + gestion documental + AssignSiiValues(...).
+           ImportExpedientFieldPolicy.ValidarValores(config) / Criterios(config).
+       Matriz REAL: unico=0/obligatorio=0 opcional sin identidad;
+                   unico=0/obligatorio=1 exige valor sin predicado de identidad;
+                   unico=1/obligatorio=0 omite predicado si vacio;
+                   unico=1/obligatorio=1 exige valor y agrega predicado.
+       Nombres validos/sin duplicados; al menos un unico y un criterio con valor.
+       Vacio opcional se conserva, sin identificador ficticio cero.
+       Error -> EXPEDIENT_REQUIRED_FIELDS_MISSING / EXPEDIENT_IDENTITY_VALUES_MISSING /
+                EXPEDIENT_IDENTITY_CONFIGURATION_INVALID / error de fuente/gestion.
+                                    |
+                                    v
+  ResolveOne -> MySqlImportExpedientCacheRepository.Obtener(context,inscription)
+    cache conflicto/incierto -> detener y verificar; no crear a ciegas.
+    cache con IdExpediente -> PhysicalImportExpedientRepository.Verificar(...).
+    sin confirmado -> Buscar(...); Ausente -> Crear(...) si habilitado.
+  MySqlPhysicalExpedientIdentityLookup.Buscar(context,config): SQL parametros,
+    GABINETE_PRODUCION=@cabinet AND cada campo unico con valor; LIMIT 2.
+    0: Ausente; 2: conflicto; 1: ModernPhysicalExpedientGateway.Obtener(...)
+    verifica fila + indice XML con identidad del expediente.
+  Crear: GET_LOCK por base/gabinete; vuelve a buscar dentro de exclusion;
+    ModernExpedientMutationBridge.RegistrarExpedienteTramiteConContexto(...,
+    configuredFields); contrasta campos/banderas, conserva valores resueltos;
+    no confirmar sin postconsulta fisica. Cambio -> EXPEDIENT_CONFIGURATION_CHANGED.
+  Cache.RegistrarVerificado(context,inscription); ImportExpedientPlan.Construir(...);
+  Repository.PersistirPlanExpedientes(context,intent,plan) transaccional.
+  MultiplesExpedientes: primera inscripcion Primario/resto Secundario;
+    si deshabilitado: rol Unico. No deducir por el rol que todas comparten el mismo ID.
+  Fallo -> [110]. Puede haber expedientes/cache ya creados antes del fallo de otra
+    inscripcion; no hay transaccion unica entre servicios/DB/archivos.
+
++------------------------------------------------------------------------+
+| 90 SERVICE: PIPELINE DE UN ITEM QUE REQUIERE ALMACENAMIENTO [A]          |
+| Cada paso recibe (context, intent, item), devuelve ResultadoFaseImportacion.|
+| Avanzar -> ImportIntentStateMachine.Intentar(...) -> Repository.         |
+| ActualizarTransicion(context,cambio,item). Validacion de transicion y    |
+| version; SQL UPDATE item WHERE fase anterior; UPDATE intent WHERE        |
+| intent_id,user_id,task_id,version_token anterior; INSERT transition;      |
+| commit/rollback. No afectacion de 1 fila -> VERSION_CONFLICT.            |
++-----------------------------------+------------------------------------+
+                                    |
+  <StopRequested?> SI: ImportItemResultFactory.Detenido; checkpoint Detenida;
+       salida aceptada, no continuar relacionados; cierre de modal no hace rollback.
+  NO: Creada -> Validada; reintento seguro -> Validada con guardas [70].
+                                    |
+                                    v
+  DownloadImportExecutionStep.Ejecutar -> RegistroClientesProveedoresImportacion.
+    Resolver(providerId); cliente.DownloadAsync(externalKey,correlation,ct,
+    intentId,clientItemId,operationId,taskId,radicado,providerReference,capability).
+    Si cliente es SiiImportProvider, ResolveStorageMetadataAsync(...) reconstruye
+    MetadatosSii. Contenido y metadatos externos autoritativos.
+    Vacio -> EMPTY_EXTERNAL_RESOURCE; catch -> EXTERNAL_DOWNLOAD_FAILED -> [110].
+    Confirmacion de paso: RecursoObtenido.
+                                    |
+                                    v
+  PrepareImportExecutionStep.Ejecutar: exige contenido; extension del formato/MIME
+    confiable pdf/tif/tiff/png/jpg/jpeg; temporal con GUID, sin ruta cliente.
+    Error RESOURCE_NOT_DOWNLOADED / DOCUMENT_FILE_EXTENSION_UNSUPPORTED /
+    DOCUMENT_PREPARATION_FAILED. Paso: ExpedientePreparado.
+                                    |
+                                    v
+  PrepareImportIndicesExecutionStep.Ejecutar: exige RutaArchivoPreparado.
+    Error DOCUMENT_NOT_PREPARED. Paso llamado IndicesActualizados.
+    IMPORTANTE: este metodo solo verifica la preparacion; no acredita SQL/XML
+    fisicos del expediente. Esos efectos se procesan/verifican en [100].
+                                    |
+                                    v
+  StoreImportExecutionStep.Ejecutar:
+    MySqlImportStorageMetadataRepository.Resolver(context), politica/catalogo y
+    MySqlImportDocumentTypeResolver.Resolver(context,idTipo,nombreTipo).
+    ComandoAlmacenamientoImportacion usa destino/ruta/tramite/usuario de servidor.
+    Exige MetadatosSii y referencias actuales de Class_DAT_ADIC_TAR.
+    NORMA REAL ADICIONAL: si no ENLASE, RazonSocial vacia y relacion != NoAplica,
+    consulta ClassConsultaExpedienteSII.SolicitaEstructuraExpedienteSII(...).
+    Si sigue sin razon social -> SII_SUBJECT_METADATA_UNAVAILABLE. Esta regla
+    de almacenamiento aun existe aunque nombre de expediente sea opcional.
+    BuildSiiFields usa gabinete; codigos numericos, fechas, longitudes limitadas;
+    opcionales MATRICULA/RAZONSOCIAL/NITCEDULA se agregan solo si tienen valor.
+    LegacyImportDocumentStorageAdapter.Almacenar(command), o
+    LegacyEnlaseImportDocumentStorageAdapter.Almacenar(command) para ENLASE.
+    Resultado: IdDocumento y proyeccion autorizada si se confirma almacenamiento.
+    Finally limpia archivo temporal; no revierte el documento almacenado.
+    Error DOCUMENT_STORAGE_* / SII_STORAGE_METADATA_UNAVAILABLE /
+    SII_RECEIPT_UNAVAILABLE / error de tipologia -> [110].
+                                    |
+              <capacidad ANEXOS_RADICADO_ENLASE?>
+        SI: VerifyStoredImportExecutionStep.Ejecutar -> repositorio de reconciliacion;
+            CompleteImportExecutionStep(Completada).Ejecutar.
+            Sin coordinadores de expedientes/relacionados de la rama normal.
+        NO: CompleteImportExecutionStep(CacheActualizado).Ejecutar -> [100].
+  CompleteImportExecutionStep no escribe cache fisica por si mismo. Para Completada
+  exige ImportIntentStateMachine.PuedeCompletar(intent.Fase); NO -> RECONCILIATION_REQUIRED.
+  En ambos casos la fase del paso pasa por la maquina y la persistencia anterior.
+
++------------------------------------------------------------------------+
+| 100 SERVICE Y REPOSITORIES: EFECTOS DOCUMENTALES [A/P]                   |
+| Normal: exige todos los items almacenados antes de procesar relacionados.|
+| NO -> RELATED_DOCUMENTS_WAITING_FOR_STORAGE.                             |
+| ImportServiceOrchestrator.MergeDownloadedSiiMetadata(...) y             |
+| ImportRelatedDocumentCoordinator.Procesar(context,intent,plan,           |
+|                                         nombreGabinete,radicadoSii).    |
+| MySqlImportRelatedDocumentRepository.ObtenerPorEnlace(context,gabinete,  |
+| recibo) descubre universo: gabinete validado como identificador; SQL     |
+| SELECT ID,ENLASE FROM gabinete WHERE ENLASE=@radicado ORDER BY ID.        |
+| Esa consulta no filtra tarea por SQL; Deduplicate recibe IdTarea del     |
+| contexto. Cache aporta expediente esperado;                             |
+| ImportRelatedDocumentPlan.Construir valida destinos/inscripciones.       |
+| Repository.Persistir(context,intentId,document) registra cada documento. |
++-----------------------------------+------------------------------------+
+                                    v
+  Decisiones de destino reales de Construir / ResolveDestination:
+    SinExpediente -> CommonInscription exige igualdad de identificacion, razon
+      social y matricula entre inscripciones; sin sujeto comun no confirma plan.
+    GestionarExpediente -> por documento descubierto:
+      >1 item almacenado con mismo IdImagen: no resuelve destino;
+      1 item almacenado: exige destino unico por ClaveInscripcion/IdTipoDocumental;
+      si cache trae expediente esperado y coincide con un solo destino: lo usa;
+      si hay tipologia: exige un unico destino compatible;
+      sin esas claves: solo permite resolver si existe un expediente distinto;
+      ambiguedad: conserva plan no confirmado; no elige el primero entre varios.
+    IDs no validos/duplicados descubiertos se omiten segun Construir; la salida
+      conserva el conjunto deduplicado que el plan puede confirmar.
+                                    |
+                                    v
+                         <Modo SinExpediente?>
+  SI: ProcessOne actual marca relacion no consultada/cache e indices electronicos
+      NoAplica; SiiDocumentIndexAdapter.Actualizar conserva indice de gabinete.
+  NO: ProcessOne(context,intentId,document,inscription,mode,ByRef failureCode):
+      DocumentExpedientRelationAdapter.Consultar / Vincular(context,document);
+      cache.RegistrarVerificado(context,document);
+      SiiDocumentIndexAdapter.Actualizar(context,document,inscription);
+      SiiDocumentIndexAdapter.Verificar(context,document): SQL y XML por separado;
+      Repository.Persistir(context,intentId,document) conserva cada efecto.
+      Vincular llama Consultar antes del mutador y vuelve a Consultar despues;
+      duplicada/cruzada/incierta no se confirman solo por recibir "YES".
+  Fallo de persistencia/destino/relacion/cache/indice -> [110]. Ejemplos reales:
+      RELATED_DOCUMENT_PERSISTENCE_FAILED / RELATED_DOCUMENT_INSCRIPTION_UNRESOLVED /
+      RELATED_DOCUMENT_SQL_INDEX_MISSING / RELATED_DOCUMENT_XML_INDEX_MISSING /
+      RELATED_DOCUMENT_RECONCILIATION_UNCERTAIN / codigo del adaptador.
+  [P-05] En recuperacion, verificar primero y ejecutar solo efectos faltantes;
+      mantener el mismo IdDocumento/IdExpediente confirmado. Hoy ProcessOne no
+      es una politica completa de saltar todos los efectos ya confirmados.
+  Todo confirmado -> Avanzar cada pendiente a Reconciliada y Completada.
+  [P] Guardar estado agregado coherente del lote, no tomar la ultima transicion
+      de un item como prueba de que todos terminaron; preservar los hermanos completos.
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| 110 SALIDAS DE FALLO Y CHECKPOINT [A/P]                                 |
+| [A] Fallo de un paso: ImportItemResultFactory.DesdeFallo(item,result,     |
+|          efectoMutadorPosible = Not result.PersistenciaConocida).        |
+|      desconocida -> ResultadoIncierto; conocida al principio ->          |
+|      FallidaAntesDePersistir; conocida despues -> Parcial.               |
+|      Reintentable requiere resultado reintentable y persistencia conocida.|
+|      Avanzar/ActualizarTransicion guarda item y version; puede continuar |
+|      otros items. Un error agregado posterior no borra sus documentos.   |
+| [A] Fallo antes del plan (por ejemplo obligatoriedad): ErrorExecute solo  |
+|      construye respuesta; hoy no guarda fallo/transicion del intento.    |
+| [P-06] Persistir tambien ese fallo temprano y cada intento de recuperacion|
+|      antes de responder; incluir causa, etapa, fecha, correlacion y      |
+|      version, sin reiniciar avances ni borrar antecedentes.             |
+|      Usar las transiciones permitidas y ActualizarTransicion donde       |
+|      corresponda; no alterar campos de estado a mano desde la UI.       |
+| [D-05] Auditoria actual no guarda un historial completo de cada intento/ |
+|      mensaje. Definir contrato y persistencia adicionales antes de       |
+|      afirmar que RegistrarFallo o una tabla de intentos ya existen.      |
+| [P] Error corregible: nueva validacion despues de corregir, sin DELETE.  |
+|      Error transitorio: repeticion solo cuando evidencia y politica lo  |
+|      permitan; no se introduce aqui un bucle automatico no implementado. |
+|      Error ambiguo/desconocido: conservar evidencia y exigir resolucion. |
+| [A] ImportExecutionErrorCatalog.Crear(code,message,correlation,retryable):|
+|      Codigo, MensajeVisible completo, Significado, ReferenciaTrazabilidad,|
+|      EsReintentable. Correlacion publica segura o GUID; no excepcion cruda.|
+|      Catch Execute usa CodigoExcepcion(ex.Message), whitelist o          |
+|      IMPORT_UNAVAILABLE; la traza interna se conserva separada.          |
+| [A] OTRO CAMINO: StoreImportExecutionStep.FalloDiagnostico aun redacta    |
+|      ciertos patrones/URL y trunca a 500 caracteres. No se debe afirmar  |
+|      que todos los errores por item ya usan el catalogo publico completo.|
+| [P-07] Unificar presentacion y saneamiento de error global/por item,      |
+|      conservar causa inicial y errores sucesivos con resultados parciales.|
++-----------------------------------+------------------------------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| 120 RESPUESTA -> CONTROLLER -> CLIENTE [A/P]                            |
+| Controller.ExecuteImportIntent -> ServicioReconciliacionImportacion.    |
+| ProjectExecutionResult(context,execution): si Error o !Accepted retorna |
+| la ejecucion; si aceptada consulta evidencia autorizada y proyecta.      |
+| Si no puede acreditar el snapshot protege el resultado como no confirmado.|
+| DTO: SchemaVersion, OperationId, CorrelationId, IntentId, Status,         |
+| VersionToken, Accepted, Items[], ExpedientEffects[], Error.              |
+| HTTP funcional 200 + envoltura ASMX {d:...}. Accepted=false NO prueba    |
+| ausencia de documentos. Cada item/efecto necesita estado propio.         |
+| Cliente Api.unwrapAsmx -> ProgressAdapter.adapt; con Error:              |
+| errorFromResponse conserva detalle/contexto; ProgressView.renderFailure |
+| usa describeError y textContent (sin HTML ejecutable ni truncado propio).|
+| Hoy renderFailure limpia la lista de resultados.                        |
+| [P-08] Mostrar tambien confirmados, pendientes e incidencias por sello,  |
+| y la accion de recuperacion autorizada; conservar IntentId/version al   |
+| cerrar/reabrir. Un mensaje de error no debe habilitar un nuevo writer.   |
+| Cliente reconciliation.complete usa Get/Reconcile para consulta durable;|
+| Recovery.isConflict actual solo reconoce TASK_CONTEXT_MISMATCH y        |
+| PERSISTED_CONTEXT_MISMATCH, no VERSION_CONFLICT.                          |
+| [P] Conflicto de version: consultar version vigente y reevaluar; no      |
+| reenviar automaticamente el comando con la version nueva.               |
+| Finally: taskContextGuard.unlock(); lease SQL liberado por Using.        |
++-----------------------------------+------------------------------------+
+                                    |
+       +----------------------------+------------------------------+
+       |                            |                              |
+ TODO VERIFICADO              FALLO CORREGIBLE                 INCIERTO/CONFLICTO
+ resultado estable,           historial + correccion           historial + evidencia
+ ver documento,               -> [60] -> revalidar             -> [60] -> decision;
+ reimportacion explicita.      -> continuar pendientes.         sin repetir writer.
+
+CODIGOS HTTP Y ERRORES: CONTRATO REAL
+
+1. Los WebMethods examinados no asignan Response.StatusCode ni lanzan una
+   HttpException para convertir errores funcionales en 400/401/403/404/409/422/503.
+   En una respuesta ASMX serializada normalmente:
+     HTTP 200 + Error.Codigo=INVALID_REQUEST / FORBIDDEN / INTENT_NOT_FOUND /
+       INTENT_IN_PROGRESS / VERSION_CONFLICT / PREFLIGHT_STALE /
+       EXPEDIENT_REQUIRED_FIELDS_MISSING / IMPORT_RETRY_NOT_ALLOWED / etc.
+   No confundir el nombre FORBIDDEN con un HTTP 403 o VERSION_CONFLICT con 409.
+   La recuperacion propuesta conserva este contrato mientras no se apruebe y
+   actualice explicitamente otro contrato HTTP y todos sus consumidores.
+2. Un rechazo de IIS, autenticacion del host, fallo de deserializacion, error
+   no capturado fuera del metodo o fallo de red puede producir un HTTP no 2xx
+   o ninguna respuesta. Su status exacto depende de IIS/ASP.NET y no lo asignan
+   estos metodos. No inventar aqui garantias 401/302/500 sin prueba del host.
+   El cliente actual convierte response.ok=false en IMPORT_TRANSPORT_FAILED.
+3. El status HTTP de SII externo y el CodigoError funcional de SII son distintos
+   del HTTP devuelto al navegador. Los adaptadores los normalizan y registran.
+4. QueryItems y Execute tienen catalogos/catches diferentes; no atribuir a
+   Create/Get/Reconcile todos los campos explicativos que hoy solo garantiza
+   el catalogo de ejecucion. La uniformidad restante es parte de [P-07].
+5. E2E_RESOURCE_CONSUMED pertenece al runner de pruebas: no es Error.Codigo
+   devuelto por ExecuteImportIntent ni un estado de workflow_import_intent.
+
+GARANTIAS Y DECISIONES QUE DEBE CERRAR LA IMPLEMENTACION DE RECUPERACION
+
+- [P-01/D-01] Clasificacion y descriptor autorizado de intencion en el listado.
+- [P-02] Continuar conserva la identidad; crear/reimportar siguen siendo distintos.
+- [D-02] Intenciones de otro usuario: no hay transferencia/admin override aprobado.
+- [P-03/D-03] Reserva por sello/destino y carrera entre usuarios/intenciones.
+- [P-04/D-04] Saltar completados, revalidar corregibles, reconciliar incertidumbre,
+  definir como acreditar documento/ausencia incluso cuando se perdio su ID.
+- [P-05] Reparar exclusivamente efectos pendientes del mismo documento.
+- [P-06/D-05] Persistencia durable del fallo temprano e historial de cada intento.
+- [P-07/P-08] Error publico seguro, detalle por item y recuperacion visible al reabrir.
+- Cerrar/anular intenciones no tiene WebMethod ni estado especifico implementado
+  en este flujo. Si se incluye en el alcance final, debe formalizarse y dibujarse;
+  no equivale a DELETE ni a rollback automatico de documentos/archivos/expedientes.
+- La regla adicional de razon social del almacenamiento [90] se conserva como
+  comportamiento real pendiente de evaluar separadamente; no ocultarla bajo la
+  matriz configurable de campos de expediente [80].
+
+CIERRE OBLIGATORIO DE ESTE MISMO CAMBIO
+
+Este archivo forma parte del DOC-135. Al implementar la recuperacion:
+  a) Resolver [D], actualizar firmas/DTO/SQL/indices y codigos realmente escritos.
+  b) Sustituir cada [P] por el metodo/condicion implementados o registrar su exclusion.
+  c) Repetir cotejo de ramas NORMAL/ENLASE y HTTP funcional/transporte.
+  d) Verificar correccion tras dos fallos, cierre/reapertura, lote mixto,
+     respuesta perdida, reparacion SQL/XML/cache y dos solicitudes concurrentes.
+  e) Conservar evidencia e historial; cero borrados de seguimiento para habilitar.
+  f) Entregar esta misma revision actualizada con commit/pruebas y limites reales.
+Hasta entonces, no etiquetar esta simulacion como implementacion final ni E2E PASS.
+
+ANEXO: TRANSICIONES PERMITIDAS ACTUALES [A]
+
+Una arista permitida no significa que la composicion actual la ejecute.
+  Creada -> Validada, FallidaAntesDePersistir, Detenida
+  Validada -> ExpedientesPlanificados, RecursoObtenido, FallidaAntesDePersistir, ResultadoIncierto, Detenida
+  ExpedientesPlanificados -> ExpedientesResueltos, Parcial, ResultadoIncierto, Detenida
+  ExpedientesResueltos -> ItemsSiiAlmacenados, RecursoObtenido, Parcial, ResultadoIncierto, Detenida
+  ItemsSiiAlmacenados -> UniversoDocumentalConsultado, Parcial, ResultadoIncierto, Detenida
+  UniversoDocumentalConsultado -> VinculacionesProcesadas, Parcial, ResultadoIncierto, Detenida
+  VinculacionesProcesadas -> IndicesYXmlActualizados, Parcial, ResultadoIncierto, Detenida
+  IndicesYXmlActualizados -> Reconciliada, Parcial, ResultadoIncierto
+  RecursoObtenido -> Validada, ExpedientePreparado, Parcial, ResultadoIncierto, Detenida
+  ExpedientePreparado -> Validada, IndicesActualizados, Parcial, ResultadoIncierto, Detenida
+  IndicesActualizados -> Validada, DocumentoAlmacenado, Parcial, ResultadoIncierto, Detenida
+  DocumentoAlmacenado -> CacheActualizado, Reconciliada, Parcial, ResultadoIncierto, Detenida
+  CacheActualizado -> Reconciliada, Parcial, ResultadoIncierto
+  ResultadoIncierto -> RequiereDecision, Reconciliada
+  RequiereDecision -> Reconciliada
+  Reconciliada -> Completada, Parcial
+  FallidaAntesDePersistir -> Validada
+  Parcial -> Validada
+  Detenida -> Validada
+
+ANEXO: FUENTES COTEJADAS
+
+  webservice/WebServiceImportarServicioWebModern.asmx.vb
+  Services/Workflow/ImportarServicioWeb/ValidadorContextoImportacion.vb
+  Infrastructure/Workflow/ImportarServicioWeb/MySqlSiiImportAuthorizationRepository.vb
+  Services/Workflow/ImportarServicioWeb/ServicioPreflightImportacion.vb
+  Services/Workflow/ImportarServicioWeb/ServicioIntencionImportacion.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportIntentRepository.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportItemStatusRepository.vb
+  Services/Workflow/ImportarServicioWeb/ImportItemPresentationService.vb
+  Services/Workflow/ImportarServicioWeb/ImportServiceOrchestrator.vb
+  Infrastructure/Workflow/ImportarServicioWeb/MySqlImportIntentConcurrencyGuard.vb
+  Services/Workflow/ImportarServicioWeb/ImportExpedientCoordinator.vb
+  Services/Workflow/ImportarServicioWeb/ImportExpedientFieldPolicy.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportExpedientConfigurationRepository.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/ModernSiiExpedientSubjectResolver.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/LegacySiiExpedientSubjectResolver.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/PhysicalImportExpedientRepository.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlPhysicalExpedientIdentityLookup.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/LegacyPhysicalExpedientGateway.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/ModernExpedientMutationBridge.vb
+  Services/Workflow/ImportarServicioWeb/ImportExecutionSteps.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Storage/LegacyImportDocumentStorageAdapter.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Storage/LegacyEnlaseImportDocumentStorageAdapter.vb
+  Services/Workflow/ImportarServicioWeb/ImportRelatedDocumentCoordinator.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportRelatedDocumentRepository.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/DocumentExpedientRelationAdapter.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Expedients/SiiDocumentIndexAdapter.vb
+  Services/Workflow/ImportarServicioWeb/ServicioReconciliacionImportacion.vb
+  Infrastructure/Repositories/Workflow/ImportarServicioWeb/MySqlImportReconciliationRepository.vb
+  Services/Workflow/ImportarServicioWeb/ImportItemResultMapper.vb
+  Services/Workflow/ImportarServicioWeb/ImportExecutionErrorCatalog.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Sii/SiiImportProvider.vb
+  Infrastructure/Workflow/ImportarServicioWeb/Sii/SiiExternalImportProviderClient.vb
+  Services/Workflow/ImportarServicioWeb/ImportIntentStateMachine.vb
+  js/workflow/importar-servicio-web/importar-servicio-web-ui.js
+  js/workflow/importar-servicio-web/importar-servicio-web-api.js
+  js/workflow/importar-servicio-web/importar-servicio-web-intent-client.js
+  js/workflow/importar-servicio-web/importar-servicio-web-progress-adapter.js
+  js/workflow/importar-servicio-web/importar-servicio-web-progress-view.js
+  js/workflow/importar-servicio-web/importar-servicio-web-recovery.js
+  js/workflow/importar-servicio-web/importar-servicio-web-reconciliation.js
+  js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-contract-mapper.js
+
+Cotejo de existencia: 106 metodos/funciones en 41 archivos.
+Este cotejo y la lectura arquitectonica no acreditan la recuperacion [P].
