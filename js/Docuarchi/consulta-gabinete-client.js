@@ -114,7 +114,8 @@
             }
             if (!['ArrowDown', 'ArrowUp'].includes(event.key) || list.hidden || !list.children.length) return;
             event.preventDefault();
-            activeIndex = (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + list.children.length) % list.children.length;
+            const direction = event.key === 'ArrowDown' ? 1 : -1;
+            activeIndex = activeIndex < 0 ? (direction > 0 ? 0 : list.children.length - 1) : (activeIndex + direction + list.children.length) % list.children.length;
             Array.from(list.children).forEach((option, index) => option.setAttribute('aria-selected', String(index === activeIndex)));
             const option = list.children[activeIndex]; input.setAttribute('aria-activedescendant', option.id); option.scrollIntoView?.({ block: 'nearest' });
         };

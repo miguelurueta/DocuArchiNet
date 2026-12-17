@@ -103,3 +103,8 @@ Se conserva la maqueta integrada y el componente compartido. La regresion adicio
 ## Retorno desde visor, Versiones e indice — 2026-12-17
 
 Se corrige el retorno de scroll y foco de las ventanas hijas al listado. Ver devuelve foco a su boton; Versiones/indice al boton Mas visible, conservando la consulta. Los cierres de otro contexto no restauran una fila antigua. El enlace reside solo en el documento de Gabinetes con IDs/namespace propios y respeta que los modales estaticos estan fuera de parent_workflow. Bootstrap, tabla compartida y Versiones no cambian. 69 pruebas PASS y 102 comprobaciones IIS en el ultimo intento asistido; estados y limites en 05/06. 14.2/14.9/14.10 verificadas; responsive ampliado y pruebas con efectos siguen abiertos.
+
+
+## Avanzada/autocomplete verificados — 2026-12-17
+
+La primera flecha arriba ya recorre correctamente la lista desde la ultima sugerencia. Se acreditan diez reaperturas sin duplicar controles/solicitudes, seleccion sin envio de consulta y controles reales de los 26 campos de MERCANTIL, conservando Bootstrap y los controles actuales. 74 pruebas PASS y 223 comprobaciones IIS en un intento documental; 14.3/14.4 completas en ese alcance. No modifica componentes compartidos ni almacenamiento. Matriz, fronteras de transporte, popup nativo y pendientes de zoom/orientacion/mutaciones en 05/06.

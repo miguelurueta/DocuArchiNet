@@ -13,7 +13,7 @@ async function fixture(){
   const markup=['consulta_gabinete','modal_option_search_gabinete'].map(id=>parsed.window.document.getElementById(id).outerHTML).join('');
   const styles=Array.from(parsed.window.document.querySelectorAll('link[rel="stylesheet"]')).map(node=>node.getAttribute('href')).filter(href=>href&&!/^https?:/.test(href)).map(href=>path.resolve(root,'Docuarchi',href));
   const inlineStyles=Array.from(parsed.window.document.querySelectorAll('style')).map(node=>node.textContent);parsed.window.close();
-  await page.setContent('<div id="parent_workflow">'+markup+'</div>');
+  await page.setContent('<div id="parent_workflow"></div>'+markup);
   for(const file of styles)await page.addStyleTag({path:file});for(const content of inlineStyles)await page.addStyleTag({content});
   for(const file of ['js/ui/jquery-3.4.1.min.js','bootstrap/js/bootstrap.min.js','js/java_general/general_control_java.js','js/Docuarchi/consulta-gabinete-state.js','js/Docuarchi/consulta-gabinete-client.js','js/Docuarchi/consulta-gabinete-table.js'])await page.addScriptTag({path:path.join(root,file)});
   const source=fs.readFileSync(path.join(root,'js/Docuarchi/WebFormDaPrincipal.js'),'utf8');
@@ -128,6 +128,16 @@ test('Chromium: los rangos DATETIME conservan horas y serializan segundos para e
   await page.locator('#ACTUALIZADO_advanced_operator').selectOption('Rango');await page.locator('#ACTUALIZADO_advanced').fill('2026-07-23T12:30');await page.locator('#ACTUALIZADO_advanced_par').fill('2026-07-24T15:45');
   await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>window.__queries.length===1);
   assert.deepEqual(await page.evaluate(()=>window.__queries[0].Filtros),[{Campo:'ACTUALIZADO',Operador:'Rango',Desde:'2026-07-23T12:30:00',Hasta:'2026-07-24T15:45:00'}]);assert.deepEqual(errors,[]);
+  await page.locator('#ACTUALIZADO_advanced').fill('2026-07-23T12:30:17');await page.locator('#ACTUALIZADO_advanced_par').fill('2026-07-24T15:45:59');
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===2);
+  assert.deepEqual(await page.evaluate(()=>__queries[1].Filtros),[{Campo:'ACTUALIZADO',Operador:'Rango',Desde:'2026-07-23T12:30:17',Hasta:'2026-07-24T15:45:59'}]);
+  await page.locator('#ACTUALIZADO_advanced').fill('');await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===3);
+  assert.deepEqual(await page.evaluate(()=>__queries[2].Filtros),[{Campo:'ACTUALIZADO',Operador:'Rango',Desde:'',Hasta:'2026-07-24T15:45:59'}]);
+  await page.locator('#ACTUALIZADO_advanced').fill('2026-07-25T12:30:17');await page.locator('#ACTUALIZADO_advanced_par').fill('2026-07-24T15:45:59');
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===4);
+  assert.deepEqual(await page.evaluate(()=>__queries[3].Filtros),[{Campo:'ACTUALIZADO',Operador:'Rango',Desde:'2026-07-25T12:30:17',Hasta:'2026-07-24T15:45:59'}],'inverted bounds reach server validation unchanged; compiled backend tests reject them');
+  assert.deepEqual(errors,[]);
+
  }finally{await browser.close();}
 });
 
@@ -165,6 +175,123 @@ test('Chromium: avanzada mantiene sus cierres y Buscar accesibles en 320x568',as
    }
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Chromium: diez reaperturas de avanzada conservan un autocomplete y una solicitud por termino',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);const input=page.locator('#MATRICULA_advanced');
+  for(let cycle=1;cycle<=10;cycle++){
+   if(cycle>1){await page.evaluate(()=>jQuery('#modal_option_search_gabinete').modal('show'));await page.waitForTimeout(350);}
+   const before=await page.evaluate(()=>__requests.length);
+   await input.fill('125');await page.waitForTimeout(340);
+   assert.equal(await page.evaluate(()=>__requests.length),before,'three characters cannot request suggestions, cycle '+cycle);
+   await input.fill('1254');
+   await page.locator('#MATRICULA_advanced_doc135_suggestions [role=option]').first().waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>__requests.length),before+1,'one request after debounce, cycle '+cycle);
+   assert.equal(await page.locator('#MATRICULA_advanced_doc135_suggestions').count(),1);
+   await input.press('ArrowDown');await input.press('Enter');
+   assert.equal(await input.inputValue(),'125454');
+   assert.equal(await page.evaluate(()=>__queries.length),0,'advanced selection cannot submit the query');
+   await page.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();
+   await page.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+   assert.equal(await input.getAttribute('aria-expanded'),'false');
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Chromium: sugerencias acotan 15 valores literales y Escape Tab blur invalidan respuestas tardias',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);
+  await page.evaluate(()=>{DocuArchiGabineteApp.client.suggestions=async()=>({Estado:'Ready',Sugerencias:[...Array.from({length:25},(_,i)=>'VALOR '+i),'VALOR 0','VALOR 1','<img src=x onerror=bad()>']});});
+  const input=page.locator('#RAZONSOCIAL_advanced'),options=page.locator('#RAZONSOCIAL_advanced_doc135_suggestions [role=option]');
+  await input.fill('VALO');await options.first().waitFor({state:'visible'});
+  const values=await options.allTextContents();assert.equal(values.length,15);assert.equal(new Set(values).size,15);
+  await input.press('ArrowUp');assert.equal(await options.last().getAttribute('aria-selected'),'true');
+  await input.press('Escape');assert.equal(await input.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('#modal_option_search_gabinete').isVisible(),true,'Escape closes suggestions before the modal');
+  await page.evaluate(()=>{DocuArchiGabineteApp.client.suggestions=async()=>({Estado:'Ready',Sugerencias:['<img src=x onerror=bad()>',"O'BRIEN%_",'0000']});});
+  await input.fill('OTRO');await options.first().waitFor({state:'visible'});
+  assert.equal(await options.locator('img').count(),0);assert.equal(await options.first().textContent(),'<img src=x onerror=bad()>');
+  await input.press('Tab');assert.equal(await input.getAttribute('aria-expanded'),'false');
+  for(const exit of ['Escape','Tab','blur','cabinet']){
+   await page.evaluate(()=>{window.__held=[];DocuArchiGabineteApp.client.suggestions=()=>new Promise(resolve=>__held.push(resolve));});
+   await input.fill('PENDIENTE');await page.waitForFunction(()=>__held.length===1);
+   assert.match(await page.locator('#RAZONSOCIAL_advanced_doc135_hint').textContent(),/Buscando/);
+   if(exit==='blur')await page.locator('#NITCEDULA_advanced').focus();
+   else if(exit==='cabinet')await page.evaluate(()=>DocuArchiGabineteApp.state.open({id:38,name:'OTRO'}));
+   else await input.press(exit);
+   await page.evaluate(()=>__held.shift()({Estado:'Ready',Sugerencias:['AJENA']}));await page.waitForTimeout(40);
+   assert.equal(await options.count(),0,'late options rejected after '+exit);assert.equal(await input.getAttribute('aria-expanded'),'false');
+  }
+  assert.equal(await page.evaluate(()=>__queries.length),0);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Chromium: debounce de autocomplete respeta 300 ms y conserva solo el ultimo termino',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);await page.clock.install({time:new Date('2026-12-17T12:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-12-17T12:00:01Z'));
+  const input=page.locator('#NITCEDULA_advanced');
+  await input.fill('9004');await page.clock.fastForward(200);
+  await input.fill('90049');await page.clock.fastForward(299);
+  assert.equal(await page.evaluate(()=>__requests.length),0);
+  await page.clock.fastForward(1);
+  await page.waitForFunction(()=>__requests.length===1);
+  assert.deepEqual(await page.evaluate(()=>__requests.map(request=>request.Termino)),['90049']);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Chromium: selectores, textarea, alias y deshabilitados conservan sus metadatos y ceros',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);
+  const built=await page.evaluate(async()=>{
+   const popup=_JSPopupBusquedaGabinete,base=popup.ArregloEstructuraControles[1];DocuArchiGabineteApp.disposeSuggestions();
+   popup.ArregloEstructuraControles=[
+    {...base,name_campo:'CATEGORIA',aleas_campo:'Categoria',campo_tip:'0',ilist_row_drowlist:[{id_value:'0',value_campo:'Cero'},{id_value:'0001',value_campo:'Primera'}]},
+    {...base,name_campo:'NOTAS',aleas_campo:'Notas <img src=x>',tipo_campo:'TEXT',campo_tip:'2'},
+    {...base,name_campo:'BLOQUEADO',aleas_campo:'No editable',disable_campo:0}
+   ];
+   return popup._AddCotntrolSearch();
+  });
+  assert.equal(built,'YES');
+  assert.equal(await page.locator('#CATEGORIA_advanced').evaluate(el=>el.tagName),'SELECT');
+  assert.deepEqual(await page.locator('#CATEGORIA_advanced_operator option').evaluateAll(nodes=>nodes.map(node=>node.value)),['Igual']);
+  assert.equal(await page.locator('#NOTAS_advanced').evaluate(el=>el.tagName),'TEXTAREA');
+  assert.equal(await page.locator('label[for="NOTAS_advanced"] img').count(),0);
+  assert.equal(await page.locator('label[for="NOTAS_advanced"]').textContent(),'Notas <img src=x>');
+  assert.equal(await page.locator('#BLOQUEADO_advanced').isDisabled(),true);
+  await page.locator('#CATEGORIA_advanced').selectOption('0');
+  await page.locator('#NOTAS_advanced_operator').selectOption('Contiene');
+  await page.locator('#NOTAS_advanced').fill("ÁRBOL O'BRIEN%_ 000");
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===1);
+  assert.deepEqual(await page.evaluate(()=>__queries[0].Filtros),[{Campo:'CATEGORIA',Operador:'Igual',Desde:'0',Hasta:''},{Campo:'NOTAS',Operador:'Contiene',Desde:"ÁRBOL O'BRIEN%_ 000",Hasta:''}]);
+  await page.locator('#Button_restore_gabinete').click();
+  assert.equal(await page.locator('#CATEGORIA_advanced').inputValue(),'');
+  assert.equal(await page.locator('#NOTAS_advanced').inputValue(),'');
+  assert.equal(await page.locator('#NOTAS_advanced_operator').inputValue(),'Igual');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Chromium: seleccion general nativa conserva una entrega y elimina opciones consumidas',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await page.evaluate(()=>{
+   window.__nativeSelections=[];const app=Doc135EnsureApp(),input=document.getElementById('textBox_buequeda_general_gabinete');
+   app.suggestionCleanups.push(DocuArchiGabinete.bindAutocomplete(input,{suggestions:async()=>({Estado:'Ready',Sugerencias:['00051001','00051002']})},app.state,value=>__nativeSelections.push(value)));
+  });
+  await page.locator('#textBox_buequeda_general_gabinete').fill('0005');
+  await page.waitForFunction(()=>document.querySelectorAll('#textBox_buequeda_general_gabinete_doc135_suggestions option').length===2);
+  assert.equal(await page.locator('#textBox_buequeda_general_gabinete').getAttribute('list'),'textBox_buequeda_general_gabinete_doc135_suggestions');
+  // The browser-native popup stays browser-owned; exercise its public change event contract.
+  await page.evaluate(()=>{const input=document.getElementById('textBox_buequeda_general_gabinete');input.value='00051002';input.dispatchEvent(new Event('change',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));});
+  assert.deepEqual(await page.evaluate(()=>__nativeSelections),['00051002']);
+  assert.equal(await page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').count(),0);
+  await page.evaluate(()=>DocuArchiGabineteApp.disposeSuggestions());
+  assert.equal(await page.locator('#textBox_buequeda_general_gabinete').getAttribute('list'),null);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });

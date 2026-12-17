@@ -85,6 +85,10 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
+    if (process.env.DOC135_E2E_ADVANCED_ACCEPTANCE === '1') {
+        if (process.env.DOC135_E2E_READ_ACTIONS !== '1') throw Object.assign(new Error('DOC135_ADVANCED_SCOPE_REQUIRED'),{code:'DOC135_ADVANCED_SCOPE_REQUIRED'});
+        return runAdvancedAcceptance(options);
+    }
     if (process.env.DOC135_E2E_READ_ACTIONS === '1') {
         await runReadActions(options);
         if (process.env.DOC135_E2E_CHILD_VIEWS === '1') {
@@ -485,4 +489,89 @@ async function runChildViewAcceptance(options) {
     }
     check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_CHILD_VIEWS_NO_WRITES_OR_JS_ERRORS');
     result.stage='complete';persist();
+}
+
+async function runAdvancedAcceptance(options) {
+    const {frame,result,check,persist}=options;
+    await reload(frame);await runAdvanced(options);
+    await frame.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();
+    await frame.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+    await frame.page().setViewportSize({width:1280,height:900});
+    await query(frame,result,check);
+    const sample=await frame.evaluate(()=>String(DocuArchiGabineteApp.state.rows[0]?.MATRICULA||''));
+    check(sample.length>=4,'DOC135_ADV_ACCEPTANCE_EXISTING_SAMPLE');
+    const open=async()=>{
+        await frame.locator('#b_opcion_busqueda').click();
+        await frame.waitForFunction(()=>{const modal=jQuery('#modal_option_search_gabinete').data('bs.modal');return modal?._isShown&&!modal._isTransitioning;});
+    };
+    const primary=field=>frame.locator('[id="'+field.id+'"]');
+    const operator=field=>frame.locator('[id="'+field.id+'_operator"]');
+    let advancedSuggestions=0;
+    const listener=request=>{
+        if(request.method()!=='POST'||!new URL(request.url()).pathname.endsWith('/ServiceAutoCompleteGabinetePaginado'))return;
+        try {const body=JSON.parse(request.postData()||'{}');if(body.request?.CampoTexto==='MATRICULA')advancedSuggestions++;}catch{}
+    };
+    frame.page().on('request',listener);
+    try {
+        await open();
+        const fields=await frame.evaluate(()=>_JSPopupBusquedaGabinete.ArregloEstructuraControles.map(field=>({name:field.name_campo,type:String(field.tipo_campo||'').toUpperCase(),kind:String(field.campo_tip),id:field.name_campo+'_'+_JSPopupBusquedaGabinete.settings.NameClassControlGroup,disabled:Number(field.disable_campo)===0})));
+        result.advancedAcceptance={configuredFields:fields.length,checkedFields:0,queriedFields:0,selectorFields:0,disabledFields:0,reopenCycles:0,suggestions:0,readOnly:true};persist();
+        check(fields.length>0&&await frame.locator('.doc135-filter-card').count()===fields.length,'DOC135_ADV_ALL_CONFIGURED_FIELDS_HAVE_CARDS');
+        for(const field of fields){
+            const control=primary(field);
+            check(await control.count()===1,'DOC135_ADV_CONFIGURED_CONTROL_UNIQUE');
+            check(await control.isDisabled()===field.disabled,'DOC135_ADV_CONFIGURED_DISABLED_STATE');
+            check(await control.evaluate(el=>Array.from(document.querySelectorAll('label')).some(label=>label.htmlFor===el.id&&label.textContent.trim().length>0)),'DOC135_ADV_CONFIGURED_LABEL_ASSOCIATED');
+            const options=await operator(field).locator('option').evaluateAll(nodes=>nodes.map(node=>node.value));
+            const range=['INT','INTEGER','BIGINT','MEDIUMINT','SMALLINT','TINYINT','DECIMAL','NUMERIC','FLOAT','DOUBLE','REAL','DATE','DATETIME','TIMESTAMP'].includes(field.type)&&field.kind!=='0';
+            const textual=['CHAR','VARCHAR','TINYTEXT','TEXT','MEDIUMTEXT','LONGTEXT','ENUM','SET'].includes(field.type)&&field.kind!=='0';
+            check(JSON.stringify(options)===JSON.stringify(range?['Igual','Rango']:textual?['Igual','Contiene']:['Igual']),'DOC135_ADV_CONFIGURED_OPERATORS_MATCH_TYPE');
+            result.advancedAcceptance.checkedFields++;if(field.disabled)result.advancedAcceptance.disabledFields++;if(field.kind==='0')result.advancedAcceptance.selectorFields++;persist();
+        }
+        result.stage='advanced-acceptance-reopen';persist();
+        const number=fields.find(field=>field.name==='MATRICULA'&&!field.disabled);
+        check(!!number,'DOC135_ADV_CONFIGURED_MATRICULA_AVAILABLE');
+        for(let cycle=1;cycle<=10;cycle++){
+            if(cycle>1)await open();
+            await frame.locator('#Button_restore_gabinete').click();
+            const before=advancedSuggestions,queries=result.http.queries,posts=result.http.panelPosts;
+            await primary(number).fill(sample.slice(0,3));await frame.page().waitForTimeout(340);
+            check(advancedSuggestions===before,'DOC135_ADV_REAL_THREE_CHARACTERS_NO_SUGGESTIONS');
+            await primary(number).fill(sample.slice(0,4));
+            const suggestions=frame.locator('[id="'+number.id+'_doc135_suggestions"] [role=option]');
+            await suggestions.first().waitFor({state:'visible'});
+            const values=await suggestions.allTextContents();
+            check(advancedSuggestions===before+1&&values.length>0&&values.length<=15&&new Set(values).size===values.length,'DOC135_ADV_REAL_ONE_REQUEST_AND_UNIQUE_BOUNDED_OPTIONS');
+            if(cycle===3)await suggestions.first().click();else{await primary(number).press('ArrowUp');await primary(number).press('Enter');}
+            check(values.includes(await primary(number).inputValue())&&result.http.queries===queries&&result.http.panelPosts===posts,'DOC135_ADV_REAL_SELECT_WITHOUT_QUERY_OR_POSTBACK');
+            check(await primary(number).getAttribute('aria-expanded')==='false','DOC135_ADV_REAL_SELECTION_CLOSES_SUGGESTIONS');
+            await frame.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();
+            await frame.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+            result.advancedAcceptance.reopenCycles++;persist();
+            if(cycle===3)await frame.page().setViewportSize({width:390,height:844});
+            if(cycle===9)await frame.page().setViewportSize({width:1280,height:900});
+        }
+        result.stage='advanced-acceptance-fields';persist();
+        for(const field of fields){
+            // Cascading selectors can have other read endpoints; inventory them without broadening this runner.
+            if(field.disabled||field.kind==='0')continue;
+            await open();await frame.locator('#Button_restore_gabinete').click();
+            const date=['DATE','DATETIME','TIMESTAMP'].includes(field.type),numeric=['INT','INTEGER','BIGINT','MEDIUMINT','SMALLINT','TINYINT','BIT','DECIMAL','NUMERIC','FLOAT','DOUBLE','REAL'].includes(field.type);
+            const term=date?(field.type==='DATE'?'2026-07-23':'2026-07-23T12:30:45'):numeric?'0':"O'BRIEN_%";
+            await operator(field).selectOption('Igual');await primary(field).fill(term);
+            const before=result.http.queries;
+            await frame.locator('#Button_search_gabinete').click();
+            await frame.waitForFunction(()=>['ready','empty','error'].includes(DocuArchiGabineteApp.state.phase));
+            check(result.http.queries===before+1,'DOC135_ADV_CONFIGURED_FIELD_ONE_QUERY');
+            check(await frame.evaluate(({name,term})=>{
+                const state=DocuArchiGabineteApp.state;
+                return ['ready','empty'].includes(state.phase)&&state.criteria.Filtros.length===1&&state.criteria.Filtros[0].Campo===name&&state.criteria.Filtros[0].Desde===term&&state.criteria.Filtros[0].Operador==='Igual'&&state.criteria.Filtros[0].Hasta==='';
+            },{name:field.name,term}),'DOC135_ADV_CONFIGURED_FIELD_LITERAL_FILTER_ACCEPTED');
+            await frame.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+            result.advancedAcceptance.queriedFields++;persist();
+        }
+        result.advancedAcceptance.suggestions=advancedSuggestions;
+        check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_ADV_ACCEPTANCE_NO_WRITES_OR_JS_ERRORS');
+        result.stage='complete';persist();
+    } finally {frame.page().off('request',listener);}
 }

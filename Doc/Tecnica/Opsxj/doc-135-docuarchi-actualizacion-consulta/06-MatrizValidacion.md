@@ -229,3 +229,16 @@ Detalle de hashes, limites, capturas saneadas y ejecuciones asistidas en 05. Los
 | 14.17/14.18 | 69 pruebas PASS y 102 comprobaciones IIS en ultimo intento; 6 intentos documentales y menu reanudado quedan registrados | Parcial: no es corrida integral ni desatendida; limites en 05 |
 
 El fixture de lifecycle respeta que las ventanas estaticas son hermanas de parent_workflow y Versiones es dinamico dentro del contenedor. Las cifras de las corridas anteriores se conservan como historico, no se suman a esta. 14.3/14.4/14.8/14.12..14.16 y padres 13.14..13.18 mantienen los pendientes que les corresponden. Sin cambios en almacenamiento/configuracion/componentes compartidos ni publicacion.
+
+
+## Corte de avanzada y autocomplete — 2026-12-17
+
+| Tarea/caso | Nivel y resultado | Alcance |
+| --- | --- | --- |
+| 14.3 metadatos/campos | IIS: 26 configurados, 26 etiquetas/tipos/operadores y 26 consultas de igualdad; Contiene/Rango con coincidencias | PASS LOCAL/MERCANTIL, backend real; sin controles sinteticos como oraculo de esos 26 |
+| 14.3 tipos/limites adicionales | Componentes: selectores/textarea/alias/deshabilitados, cero/literales, limpiar/operador, DATETIME con segundos/extremos; backend compilado rechaza rango invertido | PASS por nivel; no hay selectores configurados en el gabinete IIS y no se prueban cascadas ajenas |
+| 14.4 ciclo/solicitudes | IIS y Chromium: diez reaperturas sin duplicados, menos de cuatro sin solicitud, una por termino, maximo 15 unicos, seleccionar no consulta | PASS, datos reales en IIS y transporte declarado en componentes |
+| 14.4 teclado/estados | Componente: ArrowUp corregida, Enter/raton, Escape/Tab/blur, buscando/vacio/error y respuesta antigua; reloj virtual 299/300 ms | PASS; no convierte errores controlados en negativos de permisos IIS |
+| 14.4 general | Datalist real/contrato change entrega una vez y limpia; wiring Enter/Buscar de 14.2 permanece | PASS del contrato; popup nativo externo no automatizado |
+
+74 pruebas productivas PASS y 223 comprobaciones de lectura en el ultimo intento IIS, un intento de menu y un intento documental. Son niveles separados. 14.3/14.4 se completan; 13.14 sigue pendiente de 14.15 y no se alteran los restantes gates. Los hashes, limites y comandos estan en 05 y tools/e2e/README.md.
