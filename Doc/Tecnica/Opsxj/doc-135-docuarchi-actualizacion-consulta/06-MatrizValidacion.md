@@ -216,3 +216,16 @@ Este corte actualiza el mapa anterior sin sumar ejecuciones distintas como una s
 | 14.16..14.18 entrega | Hashes protegidos y JS servidos coinciden, candidato 202 archivos; menu de IIS requirio resume antes del unico intento documental | Parcial: consumidores vecinos, matrices completas y aceptacion integral |
 
 Detalle de hashes, limites, capturas saneadas y ejecuciones asistidas en 05. Los restantes estados de 14.3/14.4/14.7/14.12..14.14 y las secciones SII conservan su alcance anterior.
+
+
+## Corte de consulta general y ventanas hijas — 2026-12-17
+
+| Tarea | Prueba y oraculo | Estado |
+| --- | --- | --- |
+| 14.2 | Controles productivos Enter/Buscar y DTO/literales/limite nativo en Chromium; vacio/exceso validados en backend compilado; filas por modos contrastadas en IIS autorizado | PASS de interfaz; no es control SQL independiente |
+| 14.9 | Fila/ID/DBT/firma, una llamada y URL existente en IIS, tres ciclos adicionales escritorio/movil; contexto/visor tardio y padre invalidado en componentes | PASS; cerrar retorna a Ver y conserva scroll/foco de consulta |
+| 14.10 | Clase y helpers reales de Versiones con transporte controlado, teclado/raton en tabla/tarjeta, sin seleccion accidental y metadatos antiguos rechazados; tres ciclos adicionales con backend IIS | PASS; cerrar retorna al boton Mas visible sin modificar Versiones compartido |
+| 14.11 | Indice individual movil abre/cancela, mantiene consulta y restituye foco/scroll en IIS | Parcial; positivos mutantes bloqueados por fixture/alcance |
+| 14.17/14.18 | 69 pruebas PASS y 102 comprobaciones IIS en ultimo intento; 6 intentos documentales y menu reanudado quedan registrados | Parcial: no es corrida integral ni desatendida; limites en 05 |
+
+El fixture de lifecycle respeta que las ventanas estaticas son hermanas de parent_workflow y Versiones es dinamico dentro del contenedor. Las cifras de las corridas anteriores se conservan como historico, no se suman a esta. 14.3/14.4/14.8/14.12..14.16 y padres 13.14..13.18 mantienen los pendientes que les corresponden. Sin cambios en almacenamiento/configuracion/componentes compartidos ni publicacion.

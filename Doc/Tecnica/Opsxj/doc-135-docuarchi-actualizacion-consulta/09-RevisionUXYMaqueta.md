@@ -98,3 +98,8 @@ Comprobacion: suite productiva 61 PASS, 337 backend y 46 lector XLSX; Chrome/IIS
 ## Verificacion posterior de la interfaz — 2026-12-17
 
 Se conserva la maqueta integrada y el componente compartido. La regresion adicional verifica navegacion 50/100, seleccion de pagina, orden movil, diez anchos, visor/versiones y apertura/cancelacion de indice sobre IIS LOCAL autorizado. 65 pruebas productivas y 65 comprobaciones de lectura pasan; son niveles distintos. Se corrige la perdida de referencia de error al usar Enter y se invalida solo la cache del JS principal. Las capturas vigentes ocultan tambien la lista y los criterios detras del detalle. 14.5/14.6 quedan verificadas; limites y pendientes de aceptacion en 05/06, incluidos zoom/orientacion, otros consumidores, exportacion y fixtures mutantes. Almacenamiento, DLL, configuracion y helpers/CSS globales permanecen iguales.
+
+
+## Retorno desde visor, Versiones e indice — 2026-12-17
+
+Se corrige el retorno de scroll y foco de las ventanas hijas al listado. Ver devuelve foco a su boton; Versiones/indice al boton Mas visible, conservando la consulta. Los cierres de otro contexto no restauran una fila antigua. El enlace reside solo en el documento de Gabinetes con IDs/namespace propios y respeta que los modales estaticos estan fuera de parent_workflow. Bootstrap, tabla compartida y Versiones no cambian. 69 pruebas PASS y 102 comprobaciones IIS en el ultimo intento asistido; estados y limites en 05/06. 14.2/14.9/14.10 verificadas; responsive ampliado y pruebas con efectos siguen abiertos.

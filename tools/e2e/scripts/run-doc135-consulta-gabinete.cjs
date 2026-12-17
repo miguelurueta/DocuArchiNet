@@ -96,6 +96,7 @@ async function main() {
     const persist = () => fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify(result, null, 2));
     const check = (value, code) => { if (!value) throw Object.assign(new Error(code), { code }); result.checks.push(code); persist(); };
     const browser = await chromium.launch({ channel: 'chrome', headless: !manual });
+    result.browserVersion = browser.version();
     let context, phase = 'login', fatal = null, cabinetFrame = null;
     const attach = async value => {
         context = value;
@@ -152,7 +153,7 @@ async function main() {
         result.stage = 'normal-menu'; persist();
         let frame;
         while (!frame) {
-            try { frame = await openCabinetFromMenu(context); }
+            try { result.menuAttempts = (result.menuAttempts || 0) + 1; persist(); frame = await openCabinetFromMenu(context); }
             catch (error) {
                 result.status = 'PAUSED_BROWSER_OPEN'; result.errorType = error.name; result.stage = 'normal-menu';
                 result.code = /^DOC135_[A-Z0-9_]+$/.test(error.code || '') ? error.code : 'DOC135_MENU_NAVIGATION_FAILED';

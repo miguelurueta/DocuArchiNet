@@ -75,7 +75,8 @@ async function responsiveCabinetFixture(withTable = false) {
         await page.route(/^https?:/,route=>route.abort());
         const parsed=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
         const ids=['consulta_gabinete','modal_option_search_gabinete','doc135_detail','modal_visor_migracion_documento'];
-        await page.setContent('<div id="parent_workflow">'+ids.map(id=>parsed.window.document.getElementById(id).outerHTML).join('')+'</div>');
+        // Static ASPX modals are siblings of parent_workflow; dynamic Versiones mounts inside it.
+        await page.setContent('<div id="parent_workflow"></div>'+ids.map(id=>parsed.window.document.getElementById(id).outerHTML).join(''));
         for(const node of parsed.window.document.querySelectorAll('link[rel="stylesheet"]')) {
             const href=node.getAttribute('href');
             if(href&&!/^https?:/.test(href))await page.addStyleTag({path:path.resolve(root,'Docuarchi',href)});
@@ -311,5 +312,115 @@ test('Chromium: errores de transporte controlados limpian filas y permiten consu
    assert.equal(await h.page.locator('#table_consulta_gabinete .active_view_document').count(),2);
   }
   assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: cerrar el visor de la fila conserva scroll y foco de la consulta',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{asmxClient={use:()=>({call:async()=>({message:'YES',data:[{url_iframe:'about:blank#synthetic-viewer'}]})})};});
+  const opener=h.page.locator('#table_consulta_gabinete .active_view_document').first();
+  await opener.click();await h.page.locator('#modal_visor_migracion_documento.show').waitFor();
+  await h.page.waitForTimeout(350);
+  await h.page.locator('#modal_visor_migracion_documento [data-dismiss]').first().click();
+  await h.page.locator('#modal_visor_migracion_documento').waitFor({state:'hidden'});
+  assert.equal(await h.page.evaluate(()=>document.body.classList.contains('modal-open')),true,'closing the child cannot unlock scroll behind the parent query');
+  assert.equal(await h.page.evaluate(()=>document.getElementById('consulta_gabinete').contains(document.activeElement)),true,'focus returns to the query');
+  assert.equal(await opener.evaluate(el=>document.activeElement===el),true,'the originating viewer button regains focus');
+  await h.page.keyboard.press('Tab');
+  assert.equal(await h.page.evaluate(()=>document.getElementById('consulta_gabinete').contains(document.activeElement)),true);
+  assert.equal(await h.page.locator('#consulta_gabinete').isVisible(),true);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: Versiones real abre por teclado y raton y vuelve a la fila vigente',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.addScriptTag({path:path.join(root,'js/java_general/BootstrapTable.js')});
+  await h.page.addScriptTag({path:path.join(root,'js/versiondocumento/gestion_version_documento.js')});
+  await h.page.evaluate(()=>{
+   window.__versionReads=[];window.__versionAlert=false;window.__versionPending=[];window.__versionDefer=false;
+   window.alert_bot=()=>{window.__versionAlert=true;};
+   // Only the ASMX response boundary is controlled; version component/helpers/table are real.
+   $.ajax=(url,options)=>{
+    __versionReads.push({url,data:options.data});
+    const answer=()=>options.success({d:[url.endsWith('/Service_solicita_estructura_configuracion_gabinete')?{Error_result:'YES',id_gabinete:37}:{Error_result:'YES',ILIST_lista_detalle_version_document:[],Gabinete:'MERCANTIL'}]});
+    if(__versionDefer)__versionPending.push(answer);else queueMicrotask(answer);
+   };
+  });
+  for(const [index,width] of [1280,390,1280].entries()){
+   await h.page.setViewportSize({width,height:900});
+   await h.page.waitForFunction(mobile=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===mobile,width<=680);
+   const more=h.page.locator('#table_consulta_gabinete .doc135-more').first();await more.click();
+   const link=h.page.locator('#consulta_gabinete > .doc135-row-menu .active_view_version');
+   if(index===0){await link.focus();await h.page.keyboard.press('Enter');}else await link.click();
+   await h.page.locator('#modal_version_document').waitFor({state:'visible'});await h.page.waitForTimeout(350);
+   assert.equal(await h.page.evaluate(()=>_JSVesrionDocumento.settings.IdImagen),101);
+   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length),0);
+   assert.equal(await h.page.evaluate(()=>__versionReads.length),(index+1)*2);
+   await h.page.locator('#modal_version_document [data-dismiss]').first().click();
+   await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
+   assert.equal(await more.evaluate(el=>document.activeElement===el),true,'focus returns to the visible More button, not its hidden menu item');
+   assert.equal(await h.page.evaluate(()=>document.body.classList.contains('modal-open')),true);
+  }
+  await h.page.evaluate(()=>window.__versionDefer=true);
+  await h.page.locator('#table_consulta_gabinete .doc135-more').first().click();
+  await h.page.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').click();
+  await h.page.waitForFunction(()=>__versionPending.length===1);
+  await h.page.evaluate(()=>{DocuArchiGabineteApp.state.open({id:38,name:'OTRO'});Doc135CloseRelatedViews();__versionPending.shift()();});
+  await h.page.waitForTimeout(100);
+  assert.equal(await h.page.locator('#modal_version_document').isVisible(),false);
+  assert.equal(await h.page.evaluate(()=>__versionReads.length),7,'stale metadata cannot request or render a version list');
+  assert.equal(await h.page.evaluate(()=>__versionAlert),false);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: un cierre tardio del visor no devuelve foco a una fila o padre invalidado',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{asmxClient={use:()=>({call:async()=>({message:'YES',data:[{url_iframe:'about:blank#synthetic-viewer'}]})})};});
+  await h.page.locator('#table_consulta_gabinete .active_view_document').first().click();
+  await h.page.locator('#modal_visor_migracion_documento').waitFor({state:'visible'});await h.page.waitForTimeout(350);
+  await h.page.locator('#modal_visor_migracion_documento [data-dismiss]').first().focus();
+  assert.equal(await h.page.evaluate(()=>document.getElementById('modal_visor_migracion_documento').contains(document.activeElement)),true);
+  await h.page.evaluate(()=>{DocuArchiGabineteApp.state.open({id:38,name:'OTRO'});Doc135CloseRelatedViews();});
+  await h.page.locator('#modal_visor_migracion_documento').waitFor({state:'hidden'});
+  assert.equal(await h.page.evaluate(()=>document.activeElement?.classList.contains('active_view_document')),false);
+  await h.page.evaluate(()=>jQuery('#consulta_gabinete').modal('hide'));
+  await h.page.locator('#consulta_gabinete').waitFor({state:'hidden'});
+  assert.equal(await h.page.evaluate(()=>document.body.classList.contains('modal-open')),false);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: controles generales conservan modo, campo y literales con Enter y Buscar',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{
+   // Progress and alert painting are boundaries; production click/Enter handlers and query table run unchanged.
+   spinner={mostrarProgresBar(){},showOnButton(){},hideOnButton(){},ocultarProgresBar(){}};
+   window.delete_alert_boot=()=>{};window.__generalWarnings=[];window.alert_bot=message=>__generalWarnings.push(message);
+   InitEventPage();
+  });
+  let previous=await h.page.evaluate(()=>__fixtureCalls.length);
+  for(const [index,term] of ['A','000','0005','Z'.repeat(256),"ÁRBOL O'BRIEN%_"].entries()){
+   const mode=['Contiene','Exacto','Prefijo'][index%3];
+   await h.page.locator('#doc135_search_field').selectOption('MATRICULA');
+   await h.page.locator('#doc135_search_mode').selectOption(mode);
+   await h.page.locator('#textBox_buequeda_general_gabinete').fill(term);
+   if(index%2===0)await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');else await h.page.locator('#BtnsearchgabineteGeneral').click();
+   await h.page.waitForFunction(count=>__fixtureCalls.length===count&&DocuArchiGabineteApp.state.phase==='ready',++previous);
+   const request=await h.page.evaluate(()=>__fixtureCalls.at(-1));
+   assert.equal(request.Termino,term);assert.equal(request.ModoTexto,mode);assert.equal(request.CampoTexto,'MATRICULA');
+   assert.equal(request.TipoConsulta,'General');assert.equal(request.IdGabinete,37);assert.equal(request.TamanoPagina,50);assert.equal(request.Cursor,null);
+   assert.deepEqual(request.Filtros,[]);assert.deepEqual(request.Orden,{Campo:'ID',Direccion:'ASC'});
+   assert.equal(await h.page.locator('#doc135_criteria_value').textContent().then(value=>value.includes(term)),true);
+  }
+  const value=h.page.locator('#textBox_buequeda_general_gabinete');
+  await value.fill('Z'.repeat(256));await value.press('End');await value.press('Z');
+  assert.equal((await value.inputValue()).length,256,'native maximum prevents a 257th typed character');
+  await h.page.locator('#doc135_search_field').selectOption('');
+  await h.page.locator('#doc135_search_mode').selectOption('Exacto');await value.fill('0005');await value.press('Enter');
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),previous,'exact mode without a field is rejected before transport');
+  assert.match(await h.page.locator('#doc135_status').textContent(),/Seleccione un campo/);
+  assert.deepEqual(await h.page.evaluate(()=>__generalWarnings),[]);assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });

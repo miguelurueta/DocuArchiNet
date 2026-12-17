@@ -85,7 +85,17 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
-    if (process.env.DOC135_E2E_READ_ACTIONS === '1') return runReadActions(options);
+    if (process.env.DOC135_E2E_READ_ACTIONS === '1') {
+        await runReadActions(options);
+        if (process.env.DOC135_E2E_CHILD_VIEWS === '1') {
+            try { await runChildViewAcceptance(options); }
+            catch (error) {
+                options.result.childViewFailure = { kind: /TypeError|ReferenceError|SyntaxError|TimeoutError/.exec(error.message || '')?.[0] || error.name, callsite: /doc135-cabinet-readonly\.cjs:(\d+):(\d+)/.exec(error.stack || '')?.slice(1).map(Number) || [] };
+                options.persist(); throw error;
+            }
+        }
+        return;
+    }
     if (process.env.DOC135_E2E_RESPONSIVE_ONLY === '1') return runResponsive(options);
     if (process.env.DOC135_E2E_ADVANCED_ONLY === '1') return runAdvanced(options);
     const { context, result, output, cabinet, check, persist } = options;
@@ -419,5 +429,60 @@ async function runReadActions(options) {
     await frame.locator('#doc135_detail .modal-footer [data-dismiss]').click();
     await frame.locator('#doc135_detail.show').waitFor({state:'hidden'});
     check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_READ_ACTIONS_NO_WRITE_OR_JS_ERROR');
+    result.stage='complete';persist();
+}
+
+async function runChildViewAcceptance(options) {
+    const {frame,result,check,persist}=options;
+    if (result.childViewFailure) { result.previousChildViewFailure = result.childViewFailure; delete result.childViewFailure; }
+    result.childViews={viewerCycles:0,versionCycles:0,indexCancelCycles:0,readOnly:true};
+    const closed=async(id,opener)=>{
+        await frame.waitForFunction(id=>{const modal=jQuery('#'+id).data('bs.modal');return modal?._isShown&&!modal._isTransitioning;},id);
+        await frame.locator('#'+id+' [data-dismiss]').first().click();
+        await frame.locator('#'+id).waitFor({state:'hidden'});
+        check(await frame.evaluate(()=>document.body.classList.contains('modal-open')),'DOC135_CHILD_CLOSE_PRESERVES_PARENT_SCROLL');
+        check(await opener.evaluate(el=>el===document.activeElement),'DOC135_CHILD_CLOSE_RETURNS_TO_VISIBLE_ROW_CONTROL');
+        check(await frame.locator('#consulta_gabinete').isVisible(),'DOC135_CHILD_QUERY_REMAINS_OPERABLE');
+    };
+    for(const [index,width] of [1280,390,1280].entries()){
+        await frame.page().setViewportSize({width,height:900});
+        await frame.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===(innerWidth<=680));
+        result.stage='child-viewer-'+index;persist();
+        const retained=await frame.evaluate(()=>DocuArchiGabineteApp.state.rows[0].ID);
+        const view=frame.locator('#table_consulta_gabinete .active_view_document').first();
+        check(await view.evaluate(el=>{
+            const row=DocuArchiGabineteApp.state.rows[0];
+            const resolved=parseInt(row.ESTADO_FIRMA_DIGITAL)===1?'fa-file-certificate':TableAgregaIconoAwesonGabinete(row.DBT);
+            const icon=typeof resolved==='string'&&/^[a-zA-Z0-9_ -]+$/.test(resolved)?resolved:'fa-file';
+            const rendered=el.querySelector('i,svg');
+            return !!rendered&&icon.split(/\s+/).filter(Boolean).every(token=>rendered.classList.contains(token));
+        }),'DOC135_CHILD_VIEWER_ICON_MATCHES_CURRENT_TYPE_AND_SIGNATURE');
+        const before=result.http.readActions;
+        await view.click();await frame.locator('#modal_visor_migracion_documento').waitFor({state:'visible'});
+        check(await frame.evaluate(id=>{
+            const source=document.getElementById('Iframe_visor_migracion_documento').getAttribute('src');
+            return DocuArchiGabineteApp.state.rows[0].ID===id&&source&&source!=='about:blank';
+        },retained),'DOC135_CHILD_VIEWER_OPENS_CURRENT_DOCUMENT');
+        await closed('modal_visor_migracion_documento',view);
+        check(result.http.readActions===before+1,'DOC135_CHILD_VIEWER_ONE_SERVICE_CALL');
+        result.childViews.viewerCycles++;persist();
+        result.stage='child-versions-'+index;persist();
+        const more=frame.locator('#table_consulta_gabinete .doc135-more').first();await more.click();
+        const version=frame.locator('#consulta_gabinete > .doc135-row-menu .active_view_version');
+        if(index===1){await version.focus();await frame.page().keyboard.press('Home');await frame.page().keyboard.press('Enter');}else await version.click();
+        await frame.locator('#modal_version_document').waitFor({state:'visible'});
+        check(await frame.evaluate(id=>Number(_JSVesrionDocumento.settings.IdImagen)===Number(id),retained),'DOC135_CHILD_VERSIONS_CURRENT_DOCUMENT');
+        check(await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length===0),'DOC135_CHILD_VERSIONS_NO_ACCIDENTAL_SELECTION');
+        await closed('modal_version_document',more);
+        result.childViews.versionCycles++;persist();
+        if(index===1){
+            result.stage='child-index-mobile-cancel';persist();
+            await more.click();await frame.locator('#consulta_gabinete > .doc135-row-menu .active_indice_documento').click();
+            await frame.locator('#modal_actualiza_indice_batch_gabinete_001').waitFor({state:'visible'});
+            await closed('modal_actualiza_indice_batch_gabinete_001',more);
+            result.childViews.indexCancelCycles++;persist();
+        }
+    }
+    check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_CHILD_VIEWS_NO_WRITES_OR_JS_ERRORS');
     result.stage='complete';persist();
 }

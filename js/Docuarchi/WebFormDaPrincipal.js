@@ -551,6 +551,8 @@ const EventExtenOperateEvent = async (e, value, row, index, ContentError, NameOp
     const app = Doc135EnsureApp();
     if (!app.state.owns(row)) return;
     const generation = app.state.generation;
+    const childModal = { active_view_document: 'modal_visor_migracion_documento', active_view_version: 'modal_version_document', active_indice_documento: 'modal_actualiza_indice_batch_gabinete_001' }[NameOperate];
+    if (childModal && typeof app.rememberChildFocus === 'function') app.rememberChildFocus(childModal, e.currentTarget);
     let result = 'YES';
     if (NameOperate === 'elimina_registro_documento') {
         const lease = app.state.startAction([row]);
@@ -796,6 +798,30 @@ function Doc135EnsureApp() {
     const table = new api.QueryTable(state, client);
     const app = { state, client, table, clearRelatedViews: Doc135CloseRelatedViews, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
     window.DocuArchiGabineteApp = app;
+    const childFocus = new Map();
+    app.rememberChildFocus = (id, element) => {
+        if (!element || typeof element.closest !== 'function') return;
+        const menu = element.closest('.doc135-row-menu');
+        const home = menu && Array.from(table.rowMenus).find(([, candidate]) => candidate === menu)?.[0];
+        childFocus.set(id, { cabinet: state.cabinet, generation: state.generation, element: home?.querySelector('.doc135-more') || element });
+    };
+    const childSelector = '#modal_visor_migracion_documento,#modal_version_document,#modal_actualiza_indice_batch_gabinete_001';
+    $(document).off('.doc135ChildView')
+        .on('keydown.doc135ChildView', childSelector, event => { if (event.key === 'Escape') event.stopPropagation(); })
+        .on('hidden.bs.modal.doc135ChildView', childSelector, function (event) {
+            if (event.target !== this) return;
+            const saved = childFocus.get(this.id); childFocus.delete(this.id);
+            const parent = document.getElementById('consulta_gabinete');
+            if (!parent?.classList.contains('show') || Array.from(document.querySelectorAll('.modal.show')).some(element => element !== parent)) return;
+            document.body.classList.add('modal-open');
+            const owner = $(parent).data('bs.modal');
+            if (owner && typeof owner._enforceFocus === 'function') owner._enforceFocus();
+            if (saved && saved.cabinet === state.cabinet && saved.generation === state.generation && state.phase === 'ready') {
+                const target = saved.element;
+                if (target.isConnected && !target.disabled && target.getClientRects().length) target.focus();
+            } else if (!saved && state.phase === 'ready') document.getElementById('textBox_buequeda_general_gabinete').focus();
+        });
+
     const input = document.getElementById('textBox_buequeda_general_gabinete');
     const draftChanged = () => {
         if (!state.cabinet || state.actionInFlight) return;

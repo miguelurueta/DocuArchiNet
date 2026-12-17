@@ -58,7 +58,7 @@
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261216-doc135-8"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-9"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261217-doc135-10"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261217-doc135-12"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(100vh - 2rem); border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
