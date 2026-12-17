@@ -44,6 +44,39 @@ async function openCabinetFromMenu(context, timeout = 360000) {
     throw Object.assign(new Error('DOC135_MENU_TIMEOUT'), { code: 'DOC135_MENU_TIMEOUT' });
 }
 
+// A per-run read capability. The runner's baseline readMethods set remains unchanged.
+function readActionAllowed(request, context, enabled = false) {
+    if (!request || typeof request.pathname !== 'string' || !context || typeof context.serviceRoot !== 'string' || typeof context.cabinetName !== 'string' || !Number.isSafeInteger(Number(context.cabinetId)) || Number(context.cabinetId) <= 0) return false;
+    if (!enabled || request.method !== 'POST' || !context || context.phase !== 'ready' || !context.serviceRoot || !request.pathname.toLowerCase().startsWith(context.serviceRoot.toLowerCase())) return false;
+    if (typeof request.body !== 'string' || request.body.length > 4096 || !Array.isArray(context.rowIds) || !context.rowIds.length) return false;
+    const id = value => (typeof value === 'number' || (typeof value === 'string' && /^[1-9]\d*$/.test(value))) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+    const sameId = value => id(value) && context.rowIds.some(current => Number(current) === Number(value));
+    const sameCabinet = value => id(value) && Number(value) === Number(context.cabinetId);
+    const sameName = value => typeof value === 'string' && value.toUpperCase() === context.cabinetName.toUpperCase();
+    let body;
+    try { body = JSON.parse(request.body); }
+    catch {
+        // The existing versions component emits these two fixed single-quoted ASMX envelopes.
+        let match = request.body.match(/^\s*\{\s*'id_imagen'\s*:\s*'([1-9]\d*)'\s*,\s*'id_gabinete'\s*:\s*'([1-9]\d*)'\s*\}\s*$/);
+        if (match) body = { id_imagen: match[1], id_gabinete: match[2] };
+        else {
+            match = request.body.match(/^\s*\{\s*'gabinete'\s*:\s*'([A-Za-z0-9_ -]{1,128})'\s*\}\s*$/);
+            if (match) body = { gabinete: match[1] }; else return false;
+        }
+    }
+    if (!body || Array.isArray(body) || typeof body !== 'object') return false;
+    const exactKeys = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
+    if (/\/WebServiceDocuarchi\.asmx\/(ServiceSolicitaUrlVisorConsulta|ServiceCreaInterfazindiceGabinete)$/i.test(request.pathname)) {
+        if (!exactKeys(body, ['Parameter']) || !Array.isArray(body.Parameter) || body.Parameter.length !== 1) return false;
+        const parameter = body.Parameter[0], index = /ServiceCreaInterfazindiceGabinete$/i.test(request.pathname);
+        if (!exactKeys(parameter, index ? ['IdGabinete','NombreGabinete','IdImagen','NameEspaceControl'] : ['IdGabinete','NombreGabinete','IdImagen'])) return false;
+        return sameCabinet(parameter.IdGabinete) && sameName(parameter.NombreGabinete) && sameId(parameter.IdImagen) && (!index || parameter.NameEspaceControl === 'class_indice_batch_gabinete_001');
+    }
+    if (/\/WebServiceDocuarchi\.asmx\/Service_solicita_estructura_configuracion_gabinete$/i.test(request.pathname)) return exactKeys(body, ['gabinete']) && sameName(body.gabinete);
+    if (/\/WebServiceVersionDocumento\.asmx\/Service_lista_versiones_de_documentos$/i.test(request.pathname)) return exactKeys(body, ['id_imagen','id_gabinete']) && sameId(body.id_imagen) && sameCabinet(body.id_gabinete);
+    return false;
+}
+
 async function main() {
     const { chromium } = require(path.join(root, 'tools/e2e/node_modules/@playwright/test'));
     const { LOGIN_SELECTORS, createWorkflowLoginPageSession } = require(path.join(root, 'tools/e2e/tests/support/authenticated-workflow-session.cjs'));
@@ -52,6 +85,8 @@ async function main() {
     const cabinet = process.env.DOC135_E2E_CABINET || 'MERCANTIL';
     const moduleName = process.env.DOC135_E2E_MODULE || 'WORKFLOW REGISTRO';
     const manual = process.argv.includes('--manual-login');
+    const readActions = process.env.DOC135_E2E_READ_ACTIONS === '1';
+    if (readActions && (base.href.toLowerCase() !== 'https://localhost/gestiondocumental-docuarchi.net/' || user.toLowerCase() !== 'yadira.duque-abo' || cabinet.toUpperCase() !== 'MERCANTIL')) throw new Error('DOC135_READ_ACTION_SCOPE_INVALID');
     const output = path.resolve(process.env.DOC135_E2E_OUTPUT || path.join(root, '.tmp/doc135-iis-' + Date.now()));
     fs.mkdirSync(output, { recursive: true });
     const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -61,7 +96,7 @@ async function main() {
     const persist = () => fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify(result, null, 2));
     const check = (value, code) => { if (!value) throw Object.assign(new Error(code), { code }); result.checks.push(code); persist(); };
     const browser = await chromium.launch({ channel: 'chrome', headless: !manual });
-    let context, phase = 'login', fatal = null;
+    let context, phase = 'login', fatal = null, cabinetFrame = null;
     const attach = async value => {
         context = value;
         context.on('page', page => {
@@ -86,6 +121,14 @@ async function main() {
                 else if (/\/radicador\/Handler_(?:lista_tareas_asignadas_workflow(?:_db)?|lista_numero_solicitudes(?:_dbase)?|lista_tramites_wf_asignados(?:_db)?|Lista_compartidos_para_otros_usuarios(?:_db)?|Lista_compartidos_por_revision(?:_db)?)\.ashx$/i.test(url.pathname)) allowed = true;
                 else if (/\/WebServiceDocuarchi\.asmx\/[^/]+$/i.test(url.pathname)) { allowed = readMethods.has(method); if (allowed && method === 'ServiceConsultaGabinetePaginada') result.http.queries++; }
                 else if (phase === 'cabinet' && panelRefresh({ method: request.method(), pathname: url.pathname, body: request.postData() }, new URL('Docuarchi/WebFormDaPrincipal.aspx', base).pathname)) { allowed = true; result.http.panelPosts++; }
+            }
+            if (!allowed && readActions && phase === 'cabinet' && cabinetFrame) {
+                const current = await cabinetFrame.evaluate(() => {
+                    const state = window.DocuArchiGabineteApp?.state;
+                    return state?.cabinet ? { phase:state.phase,cabinetId:state.cabinet.id,cabinetName:state.cabinet.name,rowIds:state.rows.map(row=>row.ID) } : null;
+                }).catch(() => null);
+                if (current) allowed = url.origin === base.origin && readActionAllowed({method:request.method(),pathname:url.pathname,body:request.postData()},{...current,serviceRoot:new URL('webservice/',base).pathname},true);
+                if (allowed) { result.http.readActions = (result.http.readActions || 0) + 1; persist(); }
             }
             if (!allowed) { result.http.blocked++; fatal = 'DOC135_UNEXPECTED_POST'; result.blockedEndpoint = { origin: url.origin, path: url.pathname }; persist(); return route.abort(); }
             return route.continue();
@@ -124,10 +167,11 @@ async function main() {
             }
         }
         phase = 'cabinet';
+        cabinetFrame = frame;
         const caseFile = path.resolve(__dirname, '../tests/support/doc135-cabinet-readonly.cjs');
         const run = async () => {
             result.status = 'RUNNING'; result.checks = []; delete result.code;
-            result.pageErrors = 0; result.dialogs = 0; result.http.queries = 0; result.http.panelPosts = 0;
+            result.pageErrors = 0; result.dialogs = 0; result.http.queries = 0; result.http.panelPosts = 0; result.http.readActions = 0;
             result.attempts.push({ startedUtc: new Date().toISOString(), caseHash: hash(caseFile) }); persist();
             delete require.cache[require.resolve(caseFile)];
             await require(caseFile).run({ frame, context, result, output, cabinet, check, persist });
@@ -161,5 +205,5 @@ async function main() {
     } finally { await context?.close().catch(() => {}); await browser.close().catch(() => {}); }
     console.log(JSON.stringify({ status: result.status, code: result.code, checks: result.checks.length, evidence: path.join(output, 'result.json') }));
 }
-module.exports = { panelRefresh, openCabinetFromMenu };
+module.exports = { panelRefresh, openCabinetFromMenu, readActionAllowed };
 if (require.main === module) main().catch(() => { console.error('DOC135_RUNNER_FAILED'); process.exitCode = 1; });

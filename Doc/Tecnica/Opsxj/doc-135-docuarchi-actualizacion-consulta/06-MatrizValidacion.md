@@ -198,3 +198,21 @@ Mapa de cobertura de la maqueta a producto (14.1). Los grupos de las 130 asercio
 La implementacion de 13.1..13.13 se completa con evidencia de componentes y del recorrido de lectura descrito en 05. 13.14..13.18 siguen abiertos como puertas vinculadas al grupo 14; no se completan al implementar parcialmente sus pruebas. Se completan 14.1 (este mapa) y 14.7 (detalle), manteniendo el resto de la aceptacion ampliada pendiente y sus niveles parciales identificados. Las pruebas de maqueta no se suman a las 61 de producto ni a las 64 de IIS para fabricar una sola corrida.
 
 Reproduccion local de la suite: node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-consulta-gabinete-ui.test.cjs tests/bootstrap-table-global-contract.test.cjs tests/doc135-gabinete-lifecycle.browser.test.cjs tools/e2e/tests/doc135-consulta-gabinete-runner.test.cjs tests/doc135-advanced-search.browser.test.cjs. Las dependencias de test 1.23.1 se cachean bajo .tmp/doc135-dependencies o DOC135_TABLE_ASSET_DIR y se comprueba SHA; DOC135_UI_EVIDENCE_DIR dirige capturas con datos ficticios a una ubicacion privada. E2E de lectura: mismo runner con DOC135_E2E_RESPONSIVE_ONLY=1 y DOC135_E2E_OUTPUT propio; no reutilizar la evidencia final como nueva ejecucion.
+
+
+## Corte adicional de regresion — 2026-12-17
+
+Este corte actualiza el mapa anterior sin sumar ejecuciones distintas como una sola corrida: 65 pruebas productivas PASS y 65 comprobaciones Chrome/IIS de lectura. 14.5 y 14.6 PASS para la interfaz y sus fronteras de componente; no certifican keyset/escala ni mutaciones.
+
+| Caso | Evidencia adicional | Estado restante |
+| --- | --- | --- |
+| 14.2 general | IIS Exacto/Prefijo/Contiene, 1/3/4/256, vacio, Unicode/comillas/ceros, sin coincidencias, una solicitud | Parcial: matriz completa de controles/datos independientes y exceso por UI |
+| 14.5 listado/orden/pagina | Plugin real con 0/1/50/51; IIS paginas 50/100, Inicio/Anterior/Siguiente, ASC/DESC movil y diez anchos sin HTTP | PASS de interfaz; keyset MySQL/5001 queda fuera |
+| 14.6 seleccion/acciones | Plugin real, lease/contexto/cancelar/doble clic y limpieza al cargar/filtrar/navegar/ordenar; IIS 100 seleccionados preservados por resize | PASS de interfaz; guardados/eliminacion continuan en 14.11/14.12 |
+| 14.8 responsive | Anchos IIS 320/360/390/600/680/768/800/1024/1280/1440; sin overflow horizontal | Parcial: zoom/orientacion/alto del iframe y pantallas completas |
+| 14.9/14.10 visor/versiones | Llamadas reales limitadas al gabinete/IDs de la pagina; abrir/cerrar, visor movil; componentes rechazan respuesta antigua | Parcial: extremos restantes y controles independientes |
+| 14.11 indice | Campos reales visibles; cancelar sin guardar | Parcial: positivos mutantes con fixture autorizada |
+| 14.15 error/recuperacion | Cuatro errores de transporte controlados en Chromium real, referencia retenida al pulsar Enter, filas/seleccion limpias y reconsulta | Parcial: negativos de seguridad/dependencia reales pendientes |
+| 14.16..14.18 entrega | Hashes protegidos y JS servidos coinciden, candidato 202 archivos; menu de IIS requirio resume antes del unico intento documental | Parcial: consumidores vecinos, matrices completas y aceptacion integral |
+
+Detalle de hashes, limites, capturas saneadas y ejecuciones asistidas en 05. Los restantes estados de 14.3/14.4/14.7/14.12..14.14 y las secciones SII conservan su alcance anterior.

@@ -184,3 +184,12 @@ Si el caso pausa y conserva la ventana, revise result.json (codigos estaticos) y
 ```powershell
 node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-consulta-gabinete-ui.test.cjs tests/bootstrap-table-global-contract.test.cjs tests/doc135-gabinete-lifecycle.browser.test.cjs tools/e2e/tests/doc135-consulta-gabinete-runner.test.cjs
 ```
+
+
+### DOC-135: lectura de visor, versiones, indices y paginacion
+
+Con autorizacion previa exclusiva LOCAL/yadira.duque-abo/MERCANTIL, activar DOC135_E2E_READ_ACTIONS=1 antes del mismo runner. El destino/cuenta/gabinete se comprueban al inicio. La lista baseline de seis metodos no cambia: una capacidad opt-in acepta solo los sobres exactos de visor, estructura/lista de versiones e interfaz de indice para gabinete y documentos de la pagina vigente. Un contexto cerrado/cargando, ID ajeno, parametro extra, guardado, eliminacion, restauracion o exportacion se rechaza. La apertura del indice solo se cancela; no habilita escritura. No mantener esta variable activa para ejecutar el recorrido baseline o responsive-only.
+
+El caso READ_ACTIONS comprueba consulta general, paginacion 50/100, seleccion/orden, diez anchos, detalle saneado, visor, versiones e indice/cancelar mediante UI y backend reales. DOC135_E2E_OUTPUT debe ser un directorio privado nuevo; el resultado guarda codigos/conteos/huellas, no filas/IDs ni cuerpos de servicios. Las capturas ocultan datos tanto del modal como de la lista/criterio/entrada que quedan detras del fondo. No habilitar trace, HAR, storageState ni captura de documentos. Para guardado/eliminacion/exportacion preparar fixtures y un alcance separado; no ampliar esta capacidad de lectura.
+
+Corrida 2026-12-17: 65 comprobaciones, 21 consultas y cinco lecturas auxiliares, cero guardados/descargas/errores JS; hubo reanudacion asistida del menu antes de ejecutar el modulo de casos. Detalle y SHA en DOC-135/05-PruebasEvidencia; no constituye una aceptacion integral desatendida.

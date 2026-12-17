@@ -805,7 +805,7 @@ function Doc135EnsureApp() {
     input.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        EventSolicitaConsultaGeneralGabinete(input.value, 2).then(result => { if (result !== 'YES') table.message(result, true); });
+        EventSolicitaConsultaGeneralGabinete(input.value, 2).then(result => { if (result !== 'YES' && state.phase !== 'error') table.message(result, true); });
     });
     ['doc135_search_mode','doc135_search_field'].forEach(id => document.getElementById(id).addEventListener('change', draftChanged));
     $('#modal_option_search_gabinete').off('.doc135')
