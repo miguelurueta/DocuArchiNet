@@ -332,3 +332,15 @@ Este corte sustituye el estado pendiente de zoom; los cortes historicos no se re
 | 13.15..13.18/14.17..14.18 | Dependen del control SQL y regresion vecina/aceptacion consolidada | ABIERTAS |
 
 El PASS responsive usa result-final.json/served-proof.json de _build/doc135-final-checks/zoom-iis; el complemento visual usa zoom-visual-v2. Los 414 checks previos permanecen historicos. La suite previa de 82/337 backend/46 XLSX no se suma ni se presenta como reejecutada. Detalle, hashes, alcance y fronteras en 05.
+
+
+## Cierre del control SQL de indices — 2026-12-17
+
+| Tarea | Evidencia adicional y cobertura conservada | Estado actual |
+| --- | --- | --- |
+| 14.11 indices | SELECT independiente aportado por el usuario: ID/DESCRIPCION de 5001/5002/5003 coincide exactamente, tres de tres; corroboracion de la edicion individual/seleccion y reconsulta/exportacion previas. Cancelacion, doble clic, contexto y fallo parcial mantienen los niveles documentados de IIS/componente | PASS |
+| 13.15 lista/detalle/acciones | 14.5..14.14 completas en los niveles acreditados, incluido zoom nativo 200 %, edicion, eliminacion y exportacion; sin convertirlas en una unica corrida desatendida | PASS |
+| 14.16/13.16 consumidores vecinos | Contratos/hashes previos positivos; recorridos vecinos siguen sin ejecutar | PARCIAL, tareas abiertas |
+| 14.17..14.18/13.17..13.18 | Aceptacion integral y consolidacion dependientes de consumidores vecinos | ABIERTAS |
+
+El control se recibe en la conversacion; el agente compara los tres valores y no ejecuta SQL ni repite escrituras. index-sql-control.json conserva la evidencia privada. No se suman nuevas pruebas a los contadores anteriores. Los estados historicos de SELECT pendiente quedan actualizados por este corte. Detalle en 05.
