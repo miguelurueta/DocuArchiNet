@@ -284,3 +284,16 @@ Suite conjunta: 80 PASS, cero omitidas, 337 comprobaciones backend y 46 del lect
 | 14.8/14.16..14.18 | Zoom nativo, consumidores vecinos, aceptacion integral y controles independientes pendientes | ABIERTAS; 414 checks antiguos no son una nueva corrida |
 
 Las escrituras son tres actualizaciones y una eliminacion rechazada por negocio. No se confunden las cuatro solicitudes con cuatro mutaciones. No hay eliminacion positiva por inferencia ni controles SQL independientes. Detalle y evidencia privada en 05.
+
+
+## Cuenta villavicencio — revision de permisos y seleccion, 2026-12-17
+
+| Comprobacion | Evidencia real | Estado |
+| --- | --- | --- |
+| Cuenta/ambiente/gabinete | Login manual con cuenta enviada verificada; LOCAL/WORKFLOW REGISTRO/MERCANTIL | PASS de acceso |
+| Permisos efectivos | Consulta, actualizacion y eliminacion=1; master eliminacion=0 por servicio existente | PASS de lectura de permisos; no omite regla de propietario |
+| Busqueda por usuario como texto | 25 coincidencias, todas en RAZONSOCIAL; USER ausente en la proyeccion | No prueba propiedad ni ausencia de documentos propios |
+| Seleccion de documentos propios | SELECT de control ID/USER/DBT preparado para LOCAL; resultado pendiente | BLOQUEADO por IDs no confirmados |
+| 14.12 eliminacion positiva | Cero solicitudes mutantes nuevas con villavicencio; mantiene cancelaciones/rechazo previos de yadira | PARCIAL; positiva individual/lote pendiente |
+
+Seis comprobaciones de esta lectura, sin errores JS/dialogos/solicitudes bloqueadas. Este corte no modifica producto ni acredita otra corrida de las 82 pruebas. Detalle, consulta y evidencia privada en 05.
