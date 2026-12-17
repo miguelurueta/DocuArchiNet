@@ -31,3 +31,10 @@ node tools/e2e/scripts/package-doc135-consulta-gabinete.cjs --check
 La suite local ya llama a --create mediante el modulo y comprueba los negativos de integridad. Para revisar el paquete existente usar --check: verifica hashes del manifiesto/payload, relacion con evidencia y entradas de fuente vigentes, sin conexiones externas. Una fuente/asset o SHA base cambiado exige nueva compilacion/prueba; no reutilizar el paquete previo por su nombre. Cada --create genera un directorio nuevo y conserva los anteriores.
 
 El puntero a la evidencia esta en [05-PruebasEvidencia.md](05-PruebasEvidencia.md); el paquete se localiza mediante .tmp/doc135-implementation/latest-candidate.json. El manifiesto distingue baseCommit/workingTreeDirty de la huella de fuentes: no afirma un SHA final mientras haya cambios sin commit. 9.1 queda acreditada localmente; 9.2/9.3 siguen abiertas. No existe despliegue autorizado, piloto, DDL ni retorno ensayado para este candidato. La sincronizacion de Git, el build y el paquete local no equivalen a desplegar la aplicacion.
+
+
+## Candidato tras pruebas con efectos — 2026-12-17
+
+Incluir el JSIndiceGabinete corregido con referencia 20261217-doc135-5 en WebFormDaPrincipal.aspx; package-doc135-consulta-gabinete.cjs exige esa version exacta. Las demas versiones locales permanecen en el corte responsive anterior. Compilar/empaquetar en ubicacion aislada vinculada al SHA final; no instalar DLL, modificar Web.config o publicar como consecuencia de estas pruebas.
+
+El rollback de assets no revierte datos de prueba ya editados ni una exportacion emitida. Se conservan tres DESCRIPCION de prueba (5001/5002/5003), archivos autorizados solo en salida privada y el rechazo de eliminacion de 5004. No hay restauracion de negocio por SQL. La eliminacion efectiva sigue pendiente de sesion del propietario, y la aceptacion integral mantiene los gates de 05/06.

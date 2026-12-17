@@ -120,3 +120,49 @@ Componentes y corte IIS acreditan los diez anchos, horizontal, tactil/scroll y a
 ## Recuperacion de estados verificada — 2026-12-17
 
 Se completa 14.15 y su dependencia 13.14 para la interfaz: una consulta fallida deja mensaje publico/referencia, termina la carga, retira filas/seleccion anteriores y deshabilita sus acciones; volver a consultar recupera el listado. Cuatro pruebas nuevas atraviesan cliente/estado/tabla productivos con fetch nativo a un servidor HTTP sintetico local y verifican sesion/permiso/error/vacio, timeout, contexto antiguo y biblioteca ausente/restaurada. La red y el reloj tienen fronteras controladas declaradas en 05/06; no acreditan permisos reales de IIS. 80 pruebas PASS, sin nuevos cambios productivos. Se conservan los pendientes de zoom nativo, fixtures con efectos, consumidores vecinos y aceptacion integral.
+
+
+## Flujo corregido del indice y efecto de las pruebas — 2026-12-17
+
+El clic real ya puede continuar despues de la confirmacion: conserva el boton antes del await. Un error se muestra en el contenedor del formulario y libera la accion. 82 pruebas PASS; tres ediciones reales y tres archivos XLSX acreditados en 05/06. La eliminacion conserva la regla de propietario y no se declara positiva mientras falte su sesion.
+
+Flujo tecnico del cambio implementado (texto, clases/metodos existentes):
+
+```text
+[Cliente: clic DOM en btn_indice_Batch_gabinete_001]
+  -> JSindiceGabinete._EventElementClickPromiseIndex(e)
+     DOCUARCHI: gabinete/generacion vigentes; filas actuales -> QueryState.startAction
+     Otra operacion/contexto invalido -> retorna sin solicitud
+     trigger=e.currentTarget; IdControl=trigger.id (antes del await)
+  -> JSPopupConfirmInit(Actualizar indices, numero de IDs, NameParent)
+     NO / lease anterior -> retorna, finally libera lease; cero POST
+     YES + actionCurrent -> trigger.disabled=true; spinner
+  -> OptionIndice=1? _EventActivaActualizaIndiceBatch : _EventActivaActualizaIndice
+     -> _SolicitaDatosControlIndiceBatch: campos, obligatorio, tipo/fecha/correo, casilla
+        NO / validacion -> sin POST; mensaje/estado segun resultado existente
+     -> una fila: _ActualizaIndiceBatch(Parameter)
+        varias: JSProgresBarBoot -> _ActualizaIndiceBatch por cada ID capturado
+  -> ASMXClient.use(Docuarchi).call(ServiceActualizaIndiceBatchGabinete,{Parameter})
+  -> WebServiceDocuarchi.ServiceActualizaIndiceBatchGabinete(Parameter)
+     Parameter.Count=1
+     -> GabineteQueryService.AuthorizeAction(Parameter(0),Update)
+        identidad/sesion -> permisos actuales -> gabinete/tabla coherente
+        -> GabineteQueryRepository.ContainsDocument: ID y DBT<=1
+     -> GabineteQueryService.ValidateIndexFields: campo editable y sin duplicados
+     -> ClassDaGabinete.ActualizaIndiceDocumentoGabinete(...,queryContext)
+  <- HTTP 200: lista Class_config_general_service con error_gestion y campos actualizados
+     excepcion -> PublicError(...).MensajeVisible en error_gestion; sin nuevo codigo HTTP
+  -> _ActualizaIndiceBatch: lease vigente? NO -> mensaje de contexto anterior, sin tocar fila
+     error / resultado distinto de YES -> mensaje existente, exitos no se repiten
+     YES -> _ActualizaTableDocumentos -> updateRecordById -> sincroniza QueryState.rows
+  -> cerrar modal segun flujo existente; finally libera lease/spinner y reactiva boton
+     excepcion cliente -> alert_bot(...,NameContendorError), no contenedor inexistente
+
+Eliminacion: EventExtenOperateEvent / EventActivaEliminarMultiplexRegistros
+  -> confirmacion y lease -> ElimnaRegistroDcoumento -> ServiceEliminaDocumentoGabinete
+  -> AuthorizeAction(Delete) -> ClassEliminarDocListResult.EliminarDocumentosGabinete
+     master_eliminacion=0 y USER distinto de DA_Login_Usuario? SI -> rechazo de propietario
+  <- HTTP 200 / AppError con mensaje: fila conservada, sin declararla eliminada
+```
+
+No se cambia la funcion de almacenamiento, el componente global de tabla ni el framework. Las comprobaciones de autorizacion/SQL conservan su implementacion anterior; este flujo no inventa un Controller REST ni HTTP 403 para los metodos ASMX legacy.

@@ -213,7 +213,7 @@ async function indexHarness({selectedIds=[1],initialId=1,moduleName='DOCUARCHI',
  }};
  const jquery=()=>plugin;jquery.extend=(_,defaults,options)=>({...defaults,...options});
  const app={state,table:{updateControls(){}}};dom.window.DocuArchiGabineteApp=app;
- const scope={window:dom.window,document:dom.window.document,$:jquery,console,Event:dom.window.Event,AsmxServicesConfig:{},delete_alert_boot(){},alert_bot:message=>record.alerts.push(message),SpinnerManager:class{mostrarProgresBar(){}showOnButton(){}hideOnButton(){}ocultarProgresBar(){}},
+ const scope={window:dom.window,document:dom.window.document,$:jquery,console,Event:dom.window.Event,AsmxServicesConfig:{},delete_alert_boot(){},alert_bot:(message,kind,container)=>{record.alerts.push(message);(record.alertTargets||=[]).push(container);},SpinnerManager:class{mostrarProgresBar(){}showOnButton(){}hideOnButton(){}ocultarProgresBar(){}},
   ASMXClient:class{use(){return this;}async call(method,payload){record.calls.push(payload.Parameter[0]);return call?call(method,payload):{error:false,message:'YES',data:[{CamposUpdateIndiceBach:[{VombreCampo:'NOMBRE',TipoCampo:'VARCHAR',ValorCampo:'DESPUES'}]}]};}},
   JSPopupConfirmInit:async()=>{record.confirmations++;return confirmation?confirmation():{ReSulTPopup:'YES'};},
   JSProgresBarBoot:async options=>{for(const item of options.OptionItemSelect){const result=await options.ObjectComponente._ActualizaIndiceBatch(item);if(result!=='YES')return result;}return 'YES';}
@@ -612,4 +612,24 @@ test('versiones conserva el contrato anterior y descarta callbacks de otro conte
  pending.shift().options.success({d:[{Error_result:'YES',ILIST_lista_detalle_version_document:[],Gabinete:'OLD'}]});await stale;assert.equal(rendered,0);assert.equal(modals,0);assert.equal(title.innerText,'');
  const compatible=scope.sut.list(2,2);pending.shift().options.success({d:[{Error_result:'YES',ILIST_lista_detalle_version_document:[],Gabinete:'NEW'}]});assert.equal(await compatible,'YES');assert.equal(rendered,1);assert.equal(modals,1);
  current=true;const meta=scope.sut.metadata('OLD',()=>current);current=false;pending.shift().options.success({d:[{Error_result:'YES',id_gabinete:1}]});await meta;assert.equal(scope.ID_GABINETE_VERSION_DOCUMENTO,99);
+});
+
+
+test('indice DOM: confirmacion asincrona conserva el boton aunque currentTarget se haya limpiado',async()=>{
+ const confirmation=deferred(),h=await indexHarness({confirmation:()=>confirmation.promise});
+ try{
+  const button=h.dom.window.document.getElementById('btn_indice_Batch_gabinete_001');let pending,event;
+  button.addEventListener('click',value=>{event=value;pending=h.component._EventElementClickPromiseIndex(value);});
+  button.click();assert.equal(event.currentTarget,null,'native dispatch clears currentTarget before the confirmation resolves');
+  assert.equal(h.state.actionInFlight,true);confirmation.resolve({ReSulTPopup:'YES'});await pending;
+  assert.equal(h.record.calls.length,1);assert.deepEqual(h.record.alerts,[]);assert.equal(button.disabled,false);assert.equal(h.state.actionInFlight,false);
+ }finally{h.dom.window.close();}
+});
+
+test('error del indice: excepcion usa el contenedor configurado y libera la accion',async()=>{
+ const h=await indexHarness();try{
+  h.component._EventActivaActualizaIndiceBatch=async()=>{throw Error('FALLO_CONTROLADO');};await h.click();
+  assert.deepEqual(h.record.alerts,['FALLO_CONTROLADO']);assert.deepEqual(h.record.alertTargets,[h.component.settings.NameContendorError]);
+  assert.equal(h.state.actionInFlight,false);assert.equal(h.dom.window.document.getElementById('btn_indice_Batch_gabinete_001').disabled,false);
+ }finally{h.dom.window.close();}
 });

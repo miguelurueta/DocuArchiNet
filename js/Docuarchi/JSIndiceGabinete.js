@@ -446,7 +446,8 @@ class JSindiceGabinete {
             this._doc135Lease = lease;
             app.table.updateControls();
         }
-        let IdControl = e.currentTarget.id;
+        const trigger = e.currentTarget;
+        let IdControl = trigger.id;
         try {
             if (lease) {
                 const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Actualizar índices', MensajepPoput: '¿Desea actualizar los índices de ' + lease.ids.length + ' documentos seleccionados de esta página?', NameContenPopup: this.settings.NameParent });
@@ -454,7 +455,7 @@ class JSindiceGabinete {
             }
             let result = "";
             delete_alert_boot();
-            e.currentTarget.disabled = true;
+            trigger.disabled = true;
             if (document.getElementById(IdControl)) {
                 this.SpinnerManager.mostrarProgresBar();
                 this.SpinnerManager.showOnButton(IdControl, "circle");
@@ -473,10 +474,10 @@ class JSindiceGabinete {
                     break;
 
                 default:
-                    alert_bot(`El control (${IdControl}) no tiene evento registrado.`, 'warning', this.settings.NameContendorContenedorError);
+                    alert_bot(`El control (${IdControl}) no tiene evento registrado.`, 'warning', this.settings.NameContendorError);
             }
         } catch (ex) {
-            alert_bot(ex.message, 'warning', this.settings.NameContendorContenedorError);
+            alert_bot(ex.message, 'warning', this.settings.NameContendorError);
         } finally {
             if (lease) { app.state.finishAction(lease); this._doc135Lease = null; app.table.updateControls(); }
             if (document.getElementById(IdControl)) {

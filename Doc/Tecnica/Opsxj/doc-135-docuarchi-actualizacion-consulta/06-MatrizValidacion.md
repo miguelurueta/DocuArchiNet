@@ -270,3 +270,17 @@ Este corte actualiza el estado anterior de 14.15; los cortes anteriores conserva
 | 14.8 y 14.11..14.14/14.16..14.18 | Zoom nativo pendiente; sin nuevas fixtures de escritura/exportacion/consumidores ni nueva corrida autenticada | Permanecen abiertas |
 
 Suite conjunta: 80 PASS, cero omitidas, 337 comprobaciones backend y 46 del lector XLSX. No se suma este resultado al snapshot IIS anterior como si fuera una sola corrida. Codigo productivo y componentes compartidos sin cambios en este corte. Comando, evidencia privada y limites en 05.
+
+
+## Corte de pruebas autorizadas con efectos — 2026-12-17
+
+| Tarea | Resultado comprobado | Estado restante |
+| --- | --- | --- |
+| 14.11 indice | Tres documentos actualizados, individual/lote, una solicitud por ID, cancelar sin POST, lista sincronizada y reconsulta persistida; currentTarget/catch corregidos con regresion roja/verde | PARCIAL: falta control SELECT independiente y matriz ampliada con efectos |
+| 14.12 eliminar | Cancelar fila/lote no envia; propietario ADMIN rechaza un intento de yadira y conserva fila; reconsulta mantiene los cuatro | PARCIAL: positiva individual/lote espera login del propietario; no se alteran permisos |
+| 14.13 pagina actual | IIS tabla/tarjeta, dos archivos 50x31 de paginas distintas; lector independiente compara 3100 celdas, encabezados y tipos recibidos | PASS; extremos sinteticos/literales se conservan en suite |
+| 14.14 filtrados | IIS: 2122 filas frente a 50 actuales; prepare/status/HEAD/descarga reales; lector compara primeras 100 filas/3100 celdas y todos los recuentos/encabezados; sin formulas | PASS de interfaz; negativos declarados de componente, sin certificar escala |
+| Regresion/candidato | 82 pruebas PASS sin omitir; 337 backend/46 XLSX, 202 archivos aislados; protected files intactos | PASS local; sin instalar DLL |
+| 14.8/14.16..14.18 | Zoom nativo, consumidores vecinos, aceptacion integral y controles independientes pendientes | ABIERTAS; 414 checks antiguos no son una nueva corrida |
+
+Las escrituras son tres actualizaciones y una eliminacion rechazada por negocio. No se confunden las cuatro solicitudes con cuatro mutaciones. No hay eliminacion positiva por inferencia ni controles SQL independientes. Detalle y evidencia privada en 05.

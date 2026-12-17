@@ -45,7 +45,7 @@
     <script src="../js/java_general/JSProgresBar.js" type="text/javascript"></script>
     <script src="../js/versiondocumento/gestion_version_documento.js?v=20261215-doc135-1"></script>
     <script src="../js/Docuarchi/JSOptionConsultaGabinete.js?v=20261216-doc135-8"></script>
-    <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261216-doc135-4"></script>
+    <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261217-doc135-5"></script>
     <link href="../generic_control/UploadFile.css" rel="stylesheet" />
     <link href="../Awesome/css/fontawesome.css" rel="stylesheet" />
     <link href="../Awesome/css/brands.css" rel="stylesheet" />

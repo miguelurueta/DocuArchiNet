@@ -98,3 +98,10 @@ AutoZiseConsultaModal delega el alto al adaptador local, que mide el espacio dis
 Se conservan APIs, bibliotecas y helpers globales: BootstrapTable.js, table_boot_config.js, ASMXClient.js y Styles/Aplicaction.css/bootra-person.css no cambian. La copia local antigua Bootstrap Table 1.16.0 tampoco se sustituye. Las pruebas obtienen/cachean una copia verificada por SHA de 1.23.1 y su CSS, exclusivamente como dependencia de test. Cache de WebFormDaPrincipal.js/table/detail: 20261217-doc135-9; cliente/opciones mantienen doc135-8 y los restantes tokens existentes.
 
 No se modifica JSIndiceGabinete, el componente compartido de versiones, ClassAlmacenamiento, Web.config, VB, SQL ni datos documentales. Los ajustes a dobles de pruebas solo incorporan on y el segundo cierre del modal; las aserciones previas de contenido/contexto/XLSX se conservan.
+
+
+## Correccion del evento de indice observada en IIS — 2026-12-17
+
+Este corte si modifica JSIndiceGabinete: conserva una referencia al boton antes de esperar la confirmacion y dirige catch/default a NameContendorError configurado. El navegador limpia currentTarget al terminar el dispatch; el evento sintetico usado antes no reproducia ese hecho. Dos regresiones DOM/error y tres actualizaciones reales acreditan el arreglo; el contrato de consumidores ajenos a DOCUARCHI sigue pasando en la suite. Helpers ASMXClient/BootstrapTable/table_boot_config, versiones compartidas, estilos globales, almacenamiento, configuracion y DLL no cambian. La regresion autenticada transversal sigue abierta en 14.16.
+
+Cache vigente de esta entrega: JSIndiceGabinete=20261217-doc135-5; principal=20261217-doc135-14; table=20261217-doc135-15; client=20261217-doc135-13; opciones=20261216-doc135-8; detail=20261217-doc135-9. Los cortes anteriores son historicos. Cambio de datos real autorizado solo en las tres DESCRIPCION documentadas en 05; exportaciones privadas y eliminacion rechazada no se confunden con pruebas exclusivamente de lectura.
