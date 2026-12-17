@@ -108,6 +108,17 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         }
         var literal=Advanced("RAZONSOCIAL","000123",null);literal.Filtros[0].Operador="Igual";
         Check(builder.Build(literal,context,null,0).Parameters.First().Value.Equals("000123"),"advanced equality preserves zero-padded text");
+        var contains=Advanced("RAZONSOCIAL","NIÑO O'BRIEN%_!",null);contains.Filtros[0].Operador="Contiene";
+        var containsPlan=builder.Build(contains,context,null,0);
+        Check(containsPlan.CommandText.Contains("da.`RAZONSOCIAL` LIKE @") && !containsPlan.CommandText.Contains("BRIEN"),"advanced contains uses parameterized SQL");
+        Check(containsPlan.Parameters[0].MySqlDbType==MySqlDbType.VarChar && containsPlan.Parameters[0].Value.Equals("%NIÑO O'BRIEN!%!_!!%"),"advanced contains preserves Unicode apostrophe and literal wildcards");
+        Check(containsPlan.CommandText.Contains("da.`DBT` <= 1 AND ("),"advanced contains preserves global DBT");
+        contains.Filtros.Add(new P.GabineteQueryFilterDto {Campo="MATRICULA",Operador="Rango",Desde="10",Hasta="20"});
+        var mixedContains=builder.Build(contains,context,null,0);
+        Check(mixedContains.Parameters.Count==4 && mixedContains.Parameters.Count(parameter=>parameter.MySqlDbType==MySqlDbType.Int64)==2,"advanced contains combines two typed range parameters plus text and page limit");
+        foreach(var field in new[]{"MATRICULA","FECHA","DATE1"}) {var invalidContains=Advanced(field,"2026",null);invalidContains.Filtros[0].Operador="Contiene";Invalid(()=>builder.Build(invalidContains,context,null,0));}
+        var upperContains=Advanced("RAZONSOCIAL","A","Z");upperContains.Filtros[0].Operador="Contiene";Invalid(()=>builder.Build(upperContains,context,null,0));
+        var unknownOperator=Advanced("RAZONSOCIAL","A",null);unknownOperator.Filtros[0].Operador="DROP";Invalid(()=>builder.Build(unknownOperator,context,null,0));
         var oldSignature=typeof(P.ClassDaGabinete).GetMethod("SolicitasqlConsultaGabinete");
         Check(oldSignature.GetParameters()[1].ParameterType==typeof(int),"obsolete SQL builder preserves its original public signature");
     }

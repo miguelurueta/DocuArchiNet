@@ -85,6 +85,7 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
+    if (process.env.DOC135_E2E_ADVANCED_ONLY === '1') return runAdvanced(options);
     const { context, result, output, cabinet, check, persist } = options;
     let frame = options.frame;
     if (frame.isDetached() || frame.page().isClosed()) {
@@ -156,3 +157,65 @@ async function run(options) {
     result.stage = 'complete'; persist();
 }
 module.exports = { run, openQuery, query, modalFocus, partialPostbacks };
+
+async function runAdvanced(options) {
+    const { frame, result, output, cabinet, check, persist } = options;
+    result.stage = 'advanced-startup'; persist(); if (result.attempts.length > 1) await reload(frame); await frame.waitForLoadState('load');
+    await openQuery(frame, cabinet, check); await query(frame, result, check);
+    const sample = await frame.evaluate(() => {
+        const rows = DocuArchiGabineteApp.state.rows;
+        const read = (row, name) => String(Object.entries(row).find(([key]) => key.toUpperCase() === name)?.[1] || '');
+        return { matricula: rows.map(row => read(row, 'MATRICULA')).find(value => value.length >= 4), razon: rows.map(row => read(row, 'RAZONSOCIAL')).find(value => value.length >= 4) };
+    });
+    check(!!sample.matricula && !!sample.razon, 'DOC135_ADVANCED_EXISTING_READONLY_SAMPLE');
+    const open = async () => {
+        await frame.evaluate(() => { window.__doc135AdvancedShown = false; $('#modal_option_search_gabinete').one('shown.bs.modal.doc135E2E', () => { window.__doc135AdvancedShown = true; }); });
+        await frame.locator('#b_opcion_busqueda').click(); await frame.waitForFunction(() => window.__doc135AdvancedShown === true);
+    };
+    const primary = name => frame.locator('#modal_option_search_gabinete input[atrib_campo_n="' + name + '"]:not([atrib_campo_beetwen])');
+    const operator = async (input, value) => { const id = await input.getAttribute('id'); await frame.locator('[id="' + id + '_operator"]').selectOption(value); };
+    const suggestions = async input => {
+        const id = await input.getAttribute('id');
+        await frame.waitForFunction(name => { const field = document.getElementById(name); const hint = document.getElementById(name + '_doc135_hint'); return field.getAttribute('aria-expanded') === 'true' || hint?.textContent.includes('Sin coincidencias') || hint?.textContent.includes('No fue posible'); }, id);
+        return frame.locator('[id="' + id + '_doc135_suggestions"] [role=option]');
+    };
+    result.stage = 'advanced-autocomplete'; persist(); await open();
+    const number = primary('MATRICULA'); check(await number.getAttribute('type') === 'text', 'DOC135_ADVANCED_IDENTIFIER_WITHOUT_NUMBER_SPINNER');
+    const before = result.http.queries; await number.fill(sample.matricula.slice(0, 4));
+    const numericOptions = await suggestions(number), numericCount = await numericOptions.count();
+    check(numericCount > 0 && numericCount <= 15, 'DOC135_ADVANCED_REAL_MATRICULA_SUGGESTIONS');
+    await number.press('ArrowDown'); await number.press('Enter');
+    check((await number.inputValue()).length >= 4 && result.http.queries === before, 'DOC135_ADVANCED_ENTER_SELECTS_WITHOUT_QUERY_OR_POSTBACK');
+    const nit = primary('NITCEDULA'); await nit.fill('9004');
+    const nitOptions = await suggestions(nit), nitCount = await nitOptions.count();
+    if (nitCount) {
+        await nitOptions.first().click(); check((await nit.inputValue()).includes('9004'), 'DOC135_ADVANCED_REAL_NIT_MOUSE_SELECTION');
+    } else {
+        const id = await nit.getAttribute('id'); check((await frame.locator('[id="' + id + '_doc135_hint"]').textContent()).includes('Sin coincidencias'), 'DOC135_ADVANCED_NIT_EMPTY_VISIBLE_WITHOUT_INVENTING_DATA');
+    }
+    result.advanced = { numericSuggestions: numericCount, nitSuggestions: nitCount, nitOutcome: nitCount ? 'selected' : 'empty-existing-prefix', fieldCount: await frame.locator('.doc135-filter-card').count() }; persist();
+    await frame.locator('#Button_restore_gabinete').click();
+    check(await number.inputValue() === '' && await nit.inputValue() === '', 'DOC135_ADVANCED_REAL_CLEAR_FILTERS');
+    result.stage = 'advanced-contains'; persist();
+    const name = primary('RAZONSOCIAL'); await operator(name, 'Contiene'); await name.fill(sample.razon.split(/\s+/)[0]);
+    await frame.locator('#Button_search_gabinete').click();
+    await frame.waitForFunction(() => DocuArchiGabineteApp.state.criteria?.TipoConsulta === 'Avanzada' && ['ready', 'empty', 'error'].includes(DocuArchiGabineteApp.state.phase));
+    check(await frame.evaluate(() => DocuArchiGabineteApp.state.phase === 'ready' && DocuArchiGabineteApp.state.rows.length > 0 && DocuArchiGabineteApp.state.criteria.Filtros.some(field => field.Operador === 'Contiene')), 'DOC135_ADVANCED_CONTAINS_REAL_IIS_SQL');
+    result.advanced.containsRows = await frame.evaluate(() => DocuArchiGabineteApp.state.rows.length);
+    await open(); await frame.locator('#Button_restore_gabinete').click(); await operator(number, 'Rango');
+    const numberId = await number.getAttribute('id'); const upper = frame.locator('[id="' + numberId + '_par"]');
+    check(await upper.isVisible(), 'DOC135_ADVANCED_RANGE_SHOWN_ONLY_ON_DEMAND');
+    await number.fill(sample.matricula); await upper.fill(sample.matricula); await frame.locator('#Button_search_gabinete').click();
+    await frame.waitForFunction(() => DocuArchiGabineteApp.state.criteria?.Filtros.some(field => field.Operador === 'Rango') && ['ready', 'empty', 'error'].includes(DocuArchiGabineteApp.state.phase));
+    check(await frame.evaluate(() => DocuArchiGabineteApp.state.phase === 'ready' && DocuArchiGabineteApp.state.rows.length > 0), 'DOC135_ADVANCED_RANGE_REAL_IIS_SQL');
+    result.advanced.rangeRows = await frame.evaluate(() => DocuArchiGabineteApp.state.rows.length);
+    await open(); await frame.locator('#Button_restore_gabinete').click();
+    check(!await upper.isVisible(), 'DOC135_ADVANCED_CLEAR_REMOVES_UPPER_BOUND');
+    result.advanced.layouts = [];
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 600, height: 800 }]) {
+        await frame.page().setViewportSize(viewport); await frame.page().waitForTimeout(250);
+        const layout = await frame.locator('.doc135-advanced-grid').evaluate(element => ({ columns: getComputedStyle(element).gridTemplateColumns.split(' ').length, width: Math.round(element.getBoundingClientRect().width) }));
+        check(layout.columns === (viewport.width < 768 ? 1 : 2) && layout.width > 0, 'DOC135_ADVANCED_REAL_RESPONSIVE_GRID'); result.advanced.layouts.push({ viewport, ...layout });
+    }
+    result.stage = 'complete'; persist();
+}

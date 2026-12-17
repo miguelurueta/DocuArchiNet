@@ -26,8 +26,10 @@ async function openCabinetFromMenu(context, timeout = 360000) {
                 for (const [group, item] of [['WF-WF-01', 'WF-CD-05'], [null, 'DA-CLI-01']]) {
                     const link = frame.locator(`[id="${item}"] > a`).first();
                     if (group && await frame.locator(`[id="${group}"] > a`).isVisible() && !await link.isVisible()) {
-                        await frame.locator(`[id="${group}"] > a`).click();
-                        await link.waitFor({ state: 'visible', timeout: 10000 });
+                        const parentLink = frame.locator(`[id="${group}"] > a`);
+                        await parentLink.hover();
+                        try { await link.waitFor({ state: 'visible', timeout: 1500 }); }
+                        catch { await parentLink.click(); await link.waitFor({ state: 'visible', timeout: 10000 }); }
                     }
                     if (await link.isVisible()) { await link.click(); clicked = true; break; }
                 }

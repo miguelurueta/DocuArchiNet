@@ -53,6 +53,10 @@ El sistema SHALL cumplir D-03: Conservar Contiene como modo general; ofrecer Exa
 - **WHEN** se envia termino vacio, mas de 256 caracteres o un criterio que contradice el tipo real
 - **THEN** se rechaza sin busqueda universal ni conversion implicita que cambie los identificadores
 
+#### Scenario: Operadores explicitos en cada campo avanzado
+- **WHEN** se selecciona Igual, Contiene textual o Rango numerico/fecha en un campo autorizado
+- **THEN** el servidor aplica el operador elegido mediante parametros, rechaza Contiene sobre tipos no textuales y conserva DBT global; el extremo Hasta solo participa en Rango
+
 ### Requirement: RQ-04 — Paginacion de servidor por cursor
 
 El sistema SHALL cumplir D-04: Endpoint aditivo con 50 filas por defecto, opciones 50/100, maximo 100, orden estable por campo permitido e ID; N+1 y cursores protegidos sin COUNT por pagina.
@@ -104,6 +108,14 @@ El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300
 #### Scenario: Respuesta tardia y limpieza
 - **WHEN** se borra el termino, cambia gabinete o cierra el modal antes de responder
 - **THEN** no se muestran sugerencias antiguas ni quedan timers/listeners que produzcan solicitudes adicionales
+
+#### Scenario: Autocomplete avanzado y borrador delegado
+- **WHEN** escribir cuatro caracteres invalida el borrador a traves del modal antes de solicitar sugerencias
+- **THEN** la solicitud usa la generacion vigente y muestra hasta quince opciones del campo; una respuesta del gabinete o termino anterior sigue descartada
+
+#### Scenario: Seleccion accesible y estados de sugerencias
+- **WHEN** se escribe, navega con flechas, acepta con Enter/raton, cancela con Escape o se cierra avanzada
+- **THEN** las opciones y estados buscando/vacio/error son visibles, la seleccion no dispara postback, no quedan opciones antiguas y los listeners se limpian al reemplazar el formulario
 
 ### Requirement: RQ-07 — Seleccion y acciones seguras
 

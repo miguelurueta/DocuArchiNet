@@ -43,7 +43,7 @@
     <script src="../js/java_general/ASMXClient.js" type="text/javascript"></script>
     <script src="../js/java_general/JSProgresBar.js" type="text/javascript"></script>
     <script src="../js/versiondocumento/gestion_version_documento.js?v=20261215-doc135-1"></script>
-    <script src="../js/Docuarchi/JSOptionConsultaGabinete.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/JSOptionConsultaGabinete.js?v=20261216-doc135-8"></script>
     <script src="../js/Docuarchi/JSIndiceGabinete.js?v=20261216-doc135-4"></script>
     <link href="../generic_control/UploadFile.css" rel="stylesheet" />
     <link href="../Awesome/css/fontawesome.css" rel="stylesheet" />
@@ -54,10 +54,40 @@
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261215-doc135-2"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261216-doc135-8"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-6"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-6"></script>
+    <style type="text/css">
+        #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
+        #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(100vh - 2rem); border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
+        #modal_option_search_gabinete .modal-header { padding:20px 24px; border-bottom:1px solid #e6edf4; }
+        #modal_option_search_gabinete .modal-header h4 { margin:0; color:#18324d; font-size:1.2rem; font-weight:600; }
+        #modal_option_search_gabinete .doc135-search-intro { margin:5px 0 0; font-size:.86rem; color:#64748b; }
+        #modal_option_search_gabinete .modal-body { padding:20px 24px; max-height:calc(100vh - 16rem) !important; overflow:auto; }
+        #modal_option_search_gabinete .doc135-advanced-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+        #modal_option_search_gabinete .doc135-filter-card { padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; min-width:0; }
+        #modal_option_search_gabinete .doc135-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+        #modal_option_search_gabinete .doc135-filter-heading label { margin:0; font-size:.88rem; font-weight:600; color:#334155; }
+        #modal_option_search_gabinete .doc135-filter-operator { padding:4px 6px; max-width:140px; min-height:32px; background:#fff; color:#475569; border:1px solid #cbd5e1; border-radius:6px; font-size:.8rem; }
+        #modal_option_search_gabinete .doc135-filter-values { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+        #modal_option_search_gabinete .doc135-filter-range { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        #modal_option_search_gabinete .doc135-filter-value { position:relative; min-width:0; }
+        #modal_option_search_gabinete .doc135-filter-value[hidden] { display:none; }
+        #modal_option_search_gabinete .form-control { width:100%; min-height:42px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; font-size:.9rem; color:#1e293b; }
+        #modal_option_search_gabinete textarea.form-control { height:42px; min-height:42px; resize:vertical; }
+        #modal_option_search_gabinete .form-control:focus { border-color:#3276cc; box-shadow:0 0 0 3px #3276cc1f; }
+        #modal_option_search_gabinete .doc135-suggestion-status { display:block; min-height:17px; margin-top:5px; font-size:.74rem; line-height:1.35; color:#64748b; }
+        #modal_option_search_gabinete .doc135-suggestion-panel { position:absolute; top:46px; left:0; right:0; z-index:100100; max-height:220px; overflow:auto; border:1px solid #b9ccdf; border-radius:8px; background:#fff; box-shadow:0 8px 20px #17324d26; }
+        #modal_option_search_gabinete .doc135-suggestion-panel[hidden] { display:none; }
+        #modal_option_search_gabinete .doc135-suggestion-option { padding:9px 12px; font-size:.88rem; line-height:1.4; color:#1e293b; cursor:pointer; overflow-wrap:anywhere; }
+        #modal_option_search_gabinete .doc135-suggestion-option:hover, #modal_option_search_gabinete .doc135-suggestion-option[aria-selected=true] { color:#174b8b; background:#eaf2fc; }
+        #modal_option_search_gabinete .modal-footer { padding:14px 24px; border-top:1px solid #e6edf4; }
+        #modal_option_search_gabinete #contenido_controles_buton_consulta { display:flex; align-items:center; gap:10px; width:100%; }
+        #modal_option_search_gabinete #contenido_controles_buton_consulta input[value=Cerrar] { margin-right:auto !important; }
+        #modal_option_search_gabinete .modal-footer .btn { min-height:40px; border-radius:7px; padding:8px 16px; font-size:.9rem; }
+        @media (max-width:767px) { #modal_option_search_gabinete .doc135-advanced-grid { grid-template-columns:minmax(0,1fr); } #modal_option_search_gabinete .modal-header, #modal_option_search_gabinete .modal-body, #modal_option_search_gabinete .modal-footer { padding-left:14px; padding-right:14px; } }
+    </style>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
     <form id="form1" runat="server" style=" margin-top:0px" >
@@ -270,12 +300,11 @@
         </div>
 
         <!--Termina popout visor migracion documento-->
-        <div class="modal fade modal_opacity_transparent" style="z-index: 100061" id="modal_option_search_gabinete" role="dialog" tabindex="-1" data-backdrop="false">
+        <div class="modal fade modal_opacity_transparent" style="z-index: 100061" id="modal_option_search_gabinete" aria-labelledby="doc135_advanced_title" role="dialog" tabindex="-1" data-backdrop="false">
             <div class="modal-dialog modal-dialog-centered modal-custom-size-75 modal-50w">
                 <div class="modal-content-fullscreen" id="modal_content_load_documento_006">
                     <div class="modal-header" id="modal_header_load_documento_006">
-                         <h4>Búsqueda Avanzada</h4>
-                        <h4 style="color: black" class="modal-title d-none">Adjunta documento</h4>
+                         <div><h4 id="doc135_advanced_title">Búsqueda avanzada</h4><p class="doc135-search-intro">Combina filtros para encontrar tus documentos. Usa Entre cuando necesites un rango.</p></div>
                         <button type="button" class="close" data-dismiss="modal">×</button>
                     </div>
                     <div class="modal-body-fullscreen modal-body" style="max-height: 75vh; overflow-y: auto;">
@@ -294,8 +323,8 @@
                     <div class="modal-footer justify-content-end" id="modal_footer_option_search_gabinete">
                             <div id="contenido_controles_buton_consulta" style="background-color: white; border-bottom: none" class="">
                             <input type="button" value="Cerrar" title="Cerrar el formulario" data-dismiss="modal" class="btn btn-secondary mr-2" />
-                            <input type="button" id="Button_restore_gabinete" title="Limpiar los valores del formulario"  value="Restaurar" class="btn btn-secondary mr-2" />
-                            <input type="button" id="Button_search_gabinete"  title="Consultar en el gabinete" value="Consultar" class="btn btn-primary" />
+                            <input type="button" id="Button_restore_gabinete" title="Limpiar los valores del formulario"  value="Limpiar filtros" class="btn btn-secondary mr-2" />
+                            <input type="button" id="Button_search_gabinete"  title="Buscar con los filtros seleccionados" value="Buscar" class="btn btn-primary" />
                         </div>
                     </div>
                 </div>

@@ -106,13 +106,14 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         ElseIf result.TipoConsulta = "Avanzada" Then
             Dim used As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
             For Each criterion In request.Filtros
-                If criterion Is Nothing OrElse Not used.Add(If(criterion.Campo, "")) OrElse Not {"Igual", "Rango"}.Contains(criterion.Operador) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                If criterion Is Nothing OrElse Not used.Add(If(criterion.Campo, "")) OrElse Not {"Igual", "Rango", "Contiene"}.Contains(criterion.Operador) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
                 Dim column = context.FindFilterColumn(criterion.Campo)
+                If criterion.Operador = "Contiene" AndAlso Not {"char", "varchar", "tinytext", "text", "mediumtext", "longtext", "enum", "set"}.Contains(column.DataType) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
                 If criterion.Operador = "Rango" AndAlso Not {"tinyint", "smallint", "mediumint", "int", "integer", "bigint", "decimal", "numeric", "float", "double", "real", "date", "datetime", "timestamp"}.Contains(column.DataType) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
                 Dim lower = If(criterion.Desde, "").Trim()
                 Dim upper = If(criterion.Hasta, "").Trim()
                 If lower.Length = 0 AndAlso upper.Length = 0 Then Continue For
-                If lower.Length > 256 OrElse upper.Length > 256 OrElse (criterion.Operador = "Igual" AndAlso (upper.Length > 0 OrElse lower.Length = 0)) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+                If lower.Length > 256 OrElse upper.Length > 256 OrElse (criterion.Operador <> "Rango" AndAlso (upper.Length > 0 OrElse lower.Length = 0)) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
                 If lower.Length > 0 Then column.ParseValue(lower)
                 If upper.Length > 0 Then column.ParseValue(upper, True)
                 If lower.Length > 0 AndAlso upper.Length > 0 Then
@@ -146,7 +147,11 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         For Each criterion In request.Filtros
             Dim column = context.FindFilterColumn(criterion.Campo)
             Dim name = "da." & GabineteQueryContext.QuoteIdentifier(column.Name)
-            If criterion.Desde.Length > 0 Then conditions.Add(name & If(criterion.Operador = "Igual", " = ", " >= ") & AddParameter(plan, column.ParseValue(criterion.Desde), DbType(column)))
+            If criterion.Operador = "Contiene" Then
+                conditions.Add(name & " LIKE " & AddParameter(plan, LiteralPattern(criterion.Desde, "Contiene"), MySqlDbType.VarChar) & " ESCAPE '!' ")
+            Else
+                If criterion.Desde.Length > 0 Then conditions.Add(name & If(criterion.Operador = "Igual", " = ", " >= ") & AddParameter(plan, column.ParseValue(criterion.Desde), DbType(column)))
+            End If
             If criterion.Hasta.Length > 0 Then
                 Dim exclusiveDay = IncludesUpperDay(column, criterion.Hasta)
                 conditions.Add(name & If(exclusiveDay, " < ", " <= ") & AddParameter(plan, column.ParseValue(criterion.Hasta, True), DbType(column)))

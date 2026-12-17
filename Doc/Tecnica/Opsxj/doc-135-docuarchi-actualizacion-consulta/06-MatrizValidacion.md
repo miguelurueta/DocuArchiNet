@@ -29,8 +29,8 @@ U: comportamiento compilado y JavaScript; I: ASMX/base reales; R: regresion tran
 | --- | --- | --- | --- | --- |
 | E01 | Navegacion normal y permisos de gabinetes | D-01, D-10 | Abrir desde menu; A permitido/B denegado, sesion expirada; eludir UI no amplía acceso. | PARCIAL: menu y MERCANTIL permitido; negativos pendientes |
 | E02 | General con resultados y vacio | D-02, D-03, D-11 | Contiene/Exacto/Prefijo visibles, apostrofes/acento/%/_, vacio y error se distinguen; no DBT fuera de filtro. | PARCIAL: Contiene 510323, 6 filas; resto pendiente |
-| E03 | Avanzada y restaurar | D-03 | Texto, entero, fechas, solo-desde/solo-hasta/ambos, invalido y restablecer controles. | PARCIAL: abrir/restaurar/cerrar; filtros pendientes |
-| E04 | Autocomplete 1/3/10 reaperturas | D-06 | Escritura rapida, borrar, seleccionar, cerrar; una suscripcion, limites y ausencia de respuesta antigua. | BLOQUEADO B-01 |
+| E03 | Avanzada y restaurar | D-03 | Texto, entero, fechas, solo-desde/solo-hasta/ambos, invalido y restablecer controles. | PARCIAL LOCAL: avanzada Igual/Contiene/Rango y limpiar PASS; matriz de tipos completa pendiente |
+| E04 | Autocomplete 1/3/10 reaperturas | D-06 | Escritura rapida, borrar, seleccionar, cerrar; una suscripcion, limites y ausencia de respuesta antigua. | PARCIAL LOCAL: Matrícula/NIT positivos y 1/3/10 en componentes; resto de matriz pendiente |
 | E05 | Carrera A→B y cerrar/reabrir | D-05 | Retrasar respuesta real del endpoint en laboratorio; A no pinta en B ni modal nuevo. | BLOQUEADO B-01 |
 | E06 | Orden invertido y error tardio | D-05, D-11 | Ultima consulta gana; finally viejo no oculta spinner nuevo ni muestra error antiguo. | BLOQUEADO B-01 |
 | E07 | Paginacion completa de conjunto estable | D-04 | 0/1/50/51/5000/5001 coincidencias, primer/intermedio/ultimo, ID unico y sin omisiones. | BLOQUEADO B-01 |
@@ -169,3 +169,9 @@ E01/E02/E03/E14 cambian de bloqueo total a evidencia parcial; no se declaran PAS
 81 comprobaciones PASS sobre IIS LOCAL autorizado: 10 postbacks parciales con delta HTTP real, ciclo/foco/progreso 1/3/10 sin duplicacion, Enter unico, modales, tres viewports, bloqueo real de recursos de tabla con mensaje publico y recuperacion por recarga, y reapertura por menu contraido. Suite conjunta 47 PASS (328 backend y 46 lector XLSX). Avance inicial 21/38.
 
 La evidencia incluye dos defectos de foco/resize reproducidos y corregidos solo en Gabinetes. E14 se acredita para 6.4 en este ambiente con DLL preexistente conservada. No extiende el PASS a autorizacion negativa, escritura, todos los consumidores ni E01..E16 completos; 6.5, 7.2/7.3/7.4 y carga/piloto conservan sus pendientes. Evidencia, comandos y huellas en 05-PruebasEvidencia y tools/e2e/README.md.
+
+## Avanzada/autocomplete corregidos, 2026-12-16
+
+4.6..4.11 completadas. Ocho casos Chromium nuevos mas 47 anteriores, 337 comprobaciones backend y 46 lector XLSX. IIS LOCAL real: 20 comprobaciones, sugerencias positivas de Matrícula/NIT, seleccion sin postback, Contiene/Rango con seis filas, limpiar y grid de dos/una columna. E03/E04 cuentan con ese subconjunto real; no se elevan todos sus negativos ni toda la matriz a PASS. E14 conserva el cierre anterior de 6.4.
+
+El video y sus regresiones se registran en 05. Sigue pendiente 6.3/6.5/7.x/8.x/9.x segun cada tarea; no se acredita carga de 4,5 millones ni despliegue de produccion. La DLL LOCAL encontrada fue verificada y conservada; el instalador no escribio. No se cambia almacenamiento, esquema, datos documentales o Web.config.

@@ -119,7 +119,82 @@
             return ex.mensaje;
         }
     }
+    async _AddModernSearchControls() {
+        const app = window.DocuArchiGabineteApp;
+        if (!app || app.state.cabinet !== this._doc135Cabinet) return 'YES';
+        const parent = document.getElementById(this.settings.NameControlPadre);
+        if (!parent) return 'No fue posible abrir los campos de búsqueda.';
+        parent.replaceChildren();
+        const error = document.createElement('div'); error.className = this.settings.NameClassControlGroup + 'error_alert'; error.setAttribute('role', 'alert'); parent.appendChild(error);
+        const grid = document.createElement('div'); grid.className = 'doc135-advanced-grid'; parent.appendChild(grid);
+        const aliases = { matricula: 'Matrícula', nitcedula: 'NIT/Cédula', razonsocial: 'Razón social', tipodocumento: 'Tipo documental', tipodocument: 'Tipo documental', libro: 'Libro', descripcion: 'Descripción', inscripcion: 'Inscripción' };
+        const labelFor = control => {
+            const alias = String(control.aleas_campo || control.name_campo);
+            const key = alias.normalize('NFD').replace(/[\u0300-\u036f\s_]/g, '').toLowerCase();
+            return aliases[key] || (alias === alias.toUpperCase() ? alias.toLowerCase().replace(/(^|\s)\S/g, value => value.toUpperCase()) : alias);
+        };
+        const attributes = { atrib_aleas_c: 'aleas_campo', atrib_campo_O: 'obligatorio_campo', atrib_campo_n: 'name_campo', atrib_campo_v: 'alow_tipo_value', atrib_campo_tip: 'campo_tip', atrib_campo_nl: 'alow_null', atrib_name_campo_id: 'name_campo_id', atrib_campo_t: 'tipo_campo', atrib_campo_tbl: 'tbl_control', atrib_campo_drow_destino: 'drow_name_controls_destino', atrib_name_espace_control: 'name_space_campo', atrib_control_tip_correo: 'control_tip_correo', atrib_value_campo_old: 'value_campo_old', atrib_drow_name_control_id: 'drow_name_control_id', atrib_Tom_alow: 'Tom_alow' };
+        for (const control of this.ArregloEstructuraControles) {
+            const kind = String(control.campo_tip), type = String(control.tipo_campo || '').toUpperCase();
+            const numeric = ['INT', 'INTEGER', 'BIGINT', 'MEDIUMINT', 'SMALLINT', 'TINYINT', 'BIT', 'DECIMAL', 'NUMERIC', 'FLOAT', 'DOUBLE', 'REAL'].includes(type);
+            const date = ['DATE', 'DATETIME', 'TIMESTAMP'].includes(type);
+            const range = kind !== '0' && ((numeric && type !== 'BIT') || date);
+            const textual = ['CHAR', 'VARCHAR', 'TINYTEXT', 'TEXT', 'MEDIUMTEXT', 'LONGTEXT', 'ENUM', 'SET'].includes(type);
+            const label = labelFor(control);
+            const card = document.createElement('div'); card.className = 'doc135-filter-card';
+            const heading = document.createElement('div'); heading.className = 'doc135-filter-heading';
+            const input = document.createElement(kind === '0' ? 'select' : kind === '2' ? 'textarea' : 'input');
+            input.id = control.name_campo + '_' + this.settings.NameClassControlGroup;
+            input.className = 'form-control ' + this.settings.NameClassControlGroup;
+            input.disabled = Number(control.disable_campo) === 0;
+            if (kind !== '0') {
+                if (kind === '1') input.type = date ? (type === 'DATE' ? 'date' : 'datetime-local') : 'text';
+                if (date && type !== 'DATE') input.step = '1';
+                if (numeric) input.inputMode = ['INT', 'INTEGER', 'BIGINT', 'MEDIUMINT', 'SMALLINT', 'TINYINT', 'BIT'].includes(type) ? 'numeric' : 'decimal';
+                input.placeholder = date ? '' : 'Escribe ' + label.toLowerCase() + '…';
+                input.maxLength = Number(control.max_leng_campo) > 0 ? Math.min(Number(control.max_leng_campo), 256) : 256;
+            } else {
+                const empty = document.createElement('option'); empty.value = ''; empty.textContent = 'Selecciona una opción'; input.appendChild(empty);
+                (control.ilist_row_drowlist || []).forEach(row => { const option = document.createElement('option'); option.value = row.id_value; option.textContent = row.value_campo; input.appendChild(option); });
+                input.addEventListener('change', event_change_drowslis_form);
+            }
+            Object.entries(attributes).forEach(([name, property]) => input.setAttribute(name, control[property] == null ? (property === 'Tom_alow' ? 'null' : '') : String(control[property])));
+            input.setAttribute('atrib_campo_id', input.id);
+            const title = document.createElement('label'); title.htmlFor = input.id; title.textContent = label; heading.appendChild(title);
+            const operator = document.createElement('select'); operator.id = input.id + '_operator'; operator.className = 'doc135-filter-operator';
+            operator.dataset.doc135FilterOperator = input.id; operator.setAttribute('aria-label', 'Operador de ' + label); operator.disabled = input.disabled;
+            const choices = [['Igual', 'Es igual a']]; if (range) choices.push(['Rango', 'Entre']); else if (kind !== '0' && textual) choices.push(['Contiene', 'Contiene']);
+            choices.forEach(([value, text]) => { const option = document.createElement('option'); option.value = value; option.textContent = text; operator.appendChild(option); });
+            heading.appendChild(operator); card.appendChild(heading);
+            const values = document.createElement('div'); values.className = 'doc135-filter-values';
+            const first = document.createElement('div'); first.className = 'doc135-filter-value'; first.appendChild(input); values.appendChild(first);
+            const addDanger = (host, field) => { const danger = document.createElement('span'); danger.className = 'text-danger'; danger.setAttribute('data-asp-danger', field.id); host.appendChild(danger); };
+            addDanger(first, input);
+            let upper = null, second = null;
+            if (range) {
+                second = document.createElement('div'); second.className = 'doc135-filter-value'; second.hidden = true;
+                upper = input.cloneNode(); upper.id = input.id + '_par'; upper.className = 'form-control ' + this.settings.NameClassControlGroup + '_parlet';
+                upper.setAttribute('atrib_campo_id', upper.id); upper.setAttribute('atrib_campo_beetwen', '1'); upper.setAttribute('aria-label', label + ': hasta');
+                second.appendChild(upper); addDanger(second, upper); values.appendChild(second);
+            }
+            operator.addEventListener('change', () => {
+                const ranged = operator.value === 'Rango'; values.classList.toggle('doc135-filter-range', ranged);
+                if (upper) { second.hidden = !ranged; if (!ranged) upper.value = ''; }
+                input.placeholder = ranged ? 'Desde' : 'Escribe ' + label.toLowerCase() + '…';
+                if (upper) upper.placeholder = 'Hasta';
+                input.setAttribute('aria-label', label + (ranged ? ': desde' : ''));
+            });
+            card.appendChild(values); grid.appendChild(card);
+            if (this.settings.AsignaValorControl === '1') input.value = control.value_campo || '';
+            if (kind !== '0' && !date) {
+                for (const field of upper ? [input, upper] : [input]) app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(field, app.client, app.state, null, { field: control.name_campo, label, presentation: 'listbox' }));
+            }
+        }
+        return 'YES';
+    }
+
     async _AddCotntrolSearch() {
+        if (window.DocuArchiGabineteApp) return this._AddModernSearchControls();
         try {
             if (window.DocuArchiGabineteApp && window.DocuArchiGabineteApp.state.cabinet !== this._doc135Cabinet) return 'YES';
             let NameControlPadre = document.getElementById(this.settings.NameControlPadre);
@@ -541,7 +616,12 @@
                         texto_campo = "";
                         value_campo_beetwen = "";
                     }
+                    if (document.getElementById(ControlsElement[i].id + '_operator') && ['DATETIME', 'TIMESTAMP'].includes(String(atrib_campo_t).toUpperCase())) {
+                        if (valor_campo.length === 16) valor_campo += ':00';
+                        if (value_campo_beetwen.length === 16) value_campo_beetwen += ':00';
+                    }
                     this.ArregloEstructuraControlesAsignados.push({
+                        operador: document.getElementById(ControlsElement[i].id + '_operator')?.value,
                         value_campo: valor_campo, tipo_control: ControlsElement[i].tagName, name_campo: atrib_name_campo,
                         texto_campo: texto_campo, obligatorio_campo: atrib_campo_obliga, name_space_campo: NameEspaceControl,
                         max_leng_campo: ControlsElement[i].maxLength, aleas_campo: atrib_campo_aleas, alow_tipo_value: atrib_campo_v, alow_null: atrib_campo_nl,
@@ -563,7 +643,7 @@
         const result = await this._SolicitaDatosConsulta();
         if (result !== 'YES') return result;
         if (app.state.cabinet !== this._doc135Cabinet) return 'YES';
-        const filters = this.ArregloEstructuraControlesAsignados.map(field => ({ Campo: field.name_campo, Operador: ['INT','DATE'].includes(field.tipo_campo) || field.value_campo_beetwen ? 'Rango' : 'Igual', Desde: String(field.value_campo || '').trim(), Hasta: String(field.value_campo_beetwen || '').trim() })).filter(field => field.Desde || field.Hasta);
+        const filters = this.ArregloEstructuraControlesAsignados.map(field => ({ Campo: field.name_campo, Operador: field.operador || (['INT','DATE'].includes(field.tipo_campo) || field.value_campo_beetwen ? 'Rango' : 'Igual'), Desde: String(field.value_campo || '').trim(), Hasta: String(field.value_campo_beetwen || '').trim() })).filter(field => field.Desde || field.Hasta);
         return app.table.run({ TipoConsulta: 'Avanzada', Termino: '', ModoTexto: 'Contiene', Filtros: filters, Orden: { Campo: 'ID', Direccion: 'ASC' }, TamanoPagina: Number(document.getElementById('doc135_page_size').value) });
     }
 
@@ -600,6 +680,8 @@
             for (const element of document.getElementsByClassName(this.settings.NameClassControlGroup + "_parlet")) {
                 element.value = "";
             }
+            const parent = document.getElementById(this.settings.NameControlPadre);
+            parent?.querySelectorAll('[data-doc135-filter-operator]').forEach(operator => { operator.value = 'Igual'; operator.dispatchEvent(new Event('change', { bubbles: true })); });
             return "YES";
         } catch (ex) {
             return "Inconsistencia general funcion _ElementTextClear " + ex.mensaje;

@@ -40,40 +40,97 @@
     function bindAutocomplete(input, client, state, onSelect, options = {}) {
         const old = bindings.get(input);
         if (old) old();
-        let timer = null, active = null, sequence = 0;
-        const list = input.ownerDocument.createElement('datalist');
+        const custom = options.presentation === 'listbox', document = input.ownerDocument;
+        const list = document.createElement(custom ? 'div' : 'datalist');
         list.id = input.id + '_doc135_suggestions';
         input.insertAdjacentElement('afterend', list);
-        input.setAttribute('list', list.id);
+        const status = custom ? document.createElement('span') : null;
+        let timer = null, active = null, sequence = 0, activeIndex = -1, selecting = false;
+        if (custom) {
+            list.className = 'doc135-suggestion-panel'; list.setAttribute('role', 'listbox'); list.hidden = true;
+            list.setAttribute('aria-label', 'Sugerencias para ' + (options.label || options.field || 'el campo'));
+            input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
+            input.setAttribute('aria-controls', list.id); input.setAttribute('aria-expanded', 'false'); input.setAttribute('autocomplete', 'off');
+            status.id = input.id + '_doc135_hint'; status.className = 'doc135-suggestion-status'; status.setAttribute('role', 'status');
+            input.setAttribute('aria-describedby', status.id); list.insertAdjacentElement('afterend', status);
+        } else input.setAttribute('list', list.id);
+        const hint = message => { if (status) status.textContent = message; };
         function clear() {
-            sequence++;
-            clearTimeout(timer);
-            if (active) active.abort();
-            active = null;
-            list.replaceChildren();
+            sequence++; clearTimeout(timer); if (active) active.abort(); active = null;
+            list.replaceChildren(); activeIndex = -1;
+            if (custom) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+        }
+        function choose(option) {
+            const value = option.value; clear(); input.value = value; hint('Valor seleccionado.');
+            selecting = true;
+            input.dispatchEvent(new document.defaultView.Event('input', { bubbles: true })); input.dispatchEvent(new document.defaultView.Event('change', { bubbles: true }));
+            selecting = false;
+            if (onSelect) onSelect(value);
         }
         const onInput = () => {
-            clear();
-            const term = input.value.trim();
-            if (term.length < 4 || term.length > 256 || !state.cabinet) return;
-            const cabinet = state.cabinet, generation = state.generation, operation = sequence;
+            if (selecting) return;
+            clear(); const term = input.value.trim();
+            if (term.length < 4 || term.length > 256 || !state.cabinet) { hint(term.length && term.length < 4 ? 'Escribe al menos 4 caracteres.' : ''); return; }
+            const cabinet = state.cabinet, operation = sequence;
             timer = setTimeout(async () => {
-                active = new AbortController();
+                if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term) return;
+                // Delegated input handlers have now invalidated the draft for this same event.
+                const generation = state.generation;
+                active = new AbortController(); hint('Buscando sugerencias…');
+                const current = () => sequence === operation && state.cabinet === cabinet && state.generation === generation && input.value.trim() === term;
                 try {
                     const response = await client.suggestions({ IdGabinete: cabinet.id, Termino: term, CampoTexto: options.field || null }, active.signal);
-                    if (sequence !== operation || state.cabinet !== cabinet || state.generation !== generation || input.value.trim() !== term) return;
-                    if (!response || response.Estado === 'Error' || !Array.isArray(response.Sugerencias)) return;
+                    if (!current()) { if (sequence === operation) { clear(); hint(''); } return; }
+                    if (!response || response.Estado === 'Error' || !Array.isArray(response.Sugerencias)) { hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); return; }
+                    const values = [...new Set(response.Sugerencias.map(String))].slice(0, 15);
                     list.replaceChildren();
-                    response.Sugerencias.slice(0, 15).forEach(value => { const option = input.ownerDocument.createElement('option'); option.value = String(value); list.appendChild(option); });
-                } catch (_) { /* Suggestions do not replace the result or its public error. */ }
+                    values.forEach((value, index) => {
+                        const option = document.createElement(custom ? 'div' : 'option'); option.value = value;
+                        if (custom) { option.id = list.id + '_' + index; option.setAttribute('role', 'option'); option.setAttribute('aria-selected', 'false'); option.className = 'doc135-suggestion-option'; option.textContent = value; }
+                        list.appendChild(option);
+                    });
+                    if (custom) {
+                        list.hidden = !values.length; input.setAttribute('aria-expanded', String(!!values.length));
+                        const box = input.getBoundingClientRect(), boundary = input.closest('.modal-body')?.getBoundingClientRect();
+                        const below = Math.min(boundary?.bottom || root.innerHeight, root.innerHeight) - box.bottom - 8;
+                        const above = box.top - Math.max(boundary?.top || 0, 0) - 8;
+                        const upwards = below < Math.min(200, values.length * 38) && above > below;
+                        list.style.maxHeight = Math.max(60, Math.min(220, upwards ? above : below)) + 'px';
+                        list.style.top = upwards ? 'auto' : input.offsetTop + input.offsetHeight + 4 + 'px';
+                        list.style.bottom = upwards ? input.parentElement.clientHeight - input.offsetTop + 4 + 'px' : 'auto';
+                    }
+                    hint(values.length ? values.length + ' sugerencias. Usa las flechas y Enter para elegir.' : 'Sin coincidencias. Puedes escribir el valor.');
+                } catch (_) { if (current()) hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); }
             }, 300);
         };
-        const onChange = () => {
-            if (Array.from(list.children).some(option => option.value === input.value) && onSelect) { clear(); onSelect(input.value); }
+        const onChange = () => { if (!custom && Array.from(list.children).some(option => option.value === input.value) && onSelect) { clear(); onSelect(input.value); } };
+        const onKey = event => {
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); clear(); hint(''); return; }
+            if (event.key === 'Tab') { clear(); hint(''); return; }
+            if (event.key === 'Enter') {
+                event.preventDefault(); event.stopPropagation();
+                if (!list.hidden && list.children.length) choose(list.children[Math.max(0, activeIndex)]);
+                return;
+            }
+            if (!['ArrowDown', 'ArrowUp'].includes(event.key) || list.hidden || !list.children.length) return;
+            event.preventDefault();
+            activeIndex = (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + list.children.length) % list.children.length;
+            Array.from(list.children).forEach((option, index) => option.setAttribute('aria-selected', String(index === activeIndex)));
+            const option = list.children[activeIndex]; input.setAttribute('aria-activedescendant', option.id); option.scrollIntoView?.({ block: 'nearest' });
         };
-        input.addEventListener('input', onInput);
-        input.addEventListener('change', onChange);
-        const dispose = () => { clear(); input.removeEventListener('input', onInput); input.removeEventListener('change', onChange); input.removeAttribute('list'); list.remove(); bindings.delete(input); };
+        const onPointer = event => { const option = event.target.closest('[role="option"]'); if (option && list.contains(option)) { event.preventDefault(); choose(option); } };
+        const onBlur = () => { clear(); hint(''); };
+        input.addEventListener('input', onInput); input.addEventListener('change', onChange);
+        if (custom) { input.addEventListener('keydown', onKey); input.addEventListener('blur', onBlur); list.addEventListener('pointerdown', onPointer); }
+        const dispose = () => {
+            clear(); input.removeEventListener('input', onInput); input.removeEventListener('change', onChange);
+            input.removeAttribute('list'); list.remove();
+            if (custom) {
+                input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer); status.remove();
+                ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant', 'aria-describedby', 'autocomplete'].forEach(name => input.removeAttribute(name));
+            }
+            bindings.delete(input);
+        };
         bindings.set(input, dispose);
         return dispose;
     }
