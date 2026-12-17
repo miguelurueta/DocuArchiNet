@@ -589,7 +589,7 @@ async function runViewportAcceptance(options) {
     const selected=await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().map(row=>row.ID));
     const masks=()=>['#table_consulta_gabinete tbody','#doc135_criteria_value','#textBox_buequeda_general_gabinete','#doc135_detail tbody','[data-doc135-detail-title]'].map(selector=>frame.locator(selector));
     const reachable=async(selector)=>{
-        const control=frame.locator(selector).first();await control.scrollIntoViewIfNeeded();const box=await control.boundingBox(),size=frame.page().viewportSize();
+        const control=frame.locator(selector).first();await control.scrollIntoViewIfNeeded();const box=await control.boundingBox(),size=await frame.page().evaluate(()=>({width:innerWidth,height:innerHeight}));
         check(!!box&&box.x>=0&&box.y>=0&&box.x+box.width<=size.width+1&&box.y+box.height<=size.height+1,'DOC135_VIEWPORT_CONTROL_WITHIN_PARENT');
         check(await control.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_VIEWPORT_CONTROL_RECEIVES_POINTER');
     };
@@ -601,7 +601,7 @@ async function runViewportAcceptance(options) {
         for(const control of ['#BtnsearchgabineteGeneral','#doc135_page_size','.doc135-close-query'])await reachable(control);
         for(const [toggle,items] of [['#table_consulta_gabinete .doc135-more','#consulta_gabinete > .doc135-row-menu .dropdown-item'],['#doc135_export_options','#doc135_export_page,#btn_dow_load_gabonete']]){
             await frame.locator(toggle).first().click();for(const item of await frame.locator(items).all()){
-                const box=await item.boundingBox(),size=frame.page().viewportSize();check(!!box&&box.y>=0&&box.y+box.height<=size.height+1,'DOC135_VIEWPORT_MENU_WITHIN_PARENT');
+                const box=await item.boundingBox(),size=await frame.page().evaluate(()=>({width:innerWidth,height:innerHeight}));check(!!box&&box.y>=0&&box.y+box.height<=size.height+1,'DOC135_VIEWPORT_MENU_WITHIN_PARENT');
                 check(await item.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_VIEWPORT_MENU_RECEIVES_POINTER');
             }
             await frame.page().keyboard.press('Escape');check(await frame.locator('#consulta_gabinete').evaluate(el=>el.classList.contains('show')),'DOC135_VIEWPORT_ESCAPE_PRESERVES_QUERY');
@@ -609,7 +609,7 @@ async function runViewportAcceptance(options) {
         await frame.locator('#b_opcion_busqueda').click();await modalReady('modal_option_search_gabinete');
         for(const control of ['#modal_option_search_gabinete .modal-header [data-dismiss]','#div_consulta_gabinetes_migracion input[atrib_campo_n]:not([atrib_campo_beetwen])','#Button_search_gabinete','#modal_option_search_gabinete .modal-footer input[value="Cerrar"]'])await reachable(control);
         const last=frame.locator('#div_consulta_gabinetes_migracion input[atrib_campo_n]:not([atrib_campo_beetwen])').last();await last.scrollIntoViewIfNeeded();const lastBox=await last.boundingBox();
-        check(!!lastBox&&lastBox.y>=0&&lastBox.y+lastBox.height<=frame.page().viewportSize().height+1,'DOC135_VIEWPORT_LAST_ADVANCED_FIELD_REACHABLE');
+        check(!!lastBox&&lastBox.y>=0&&lastBox.y+lastBox.height<=(await frame.page().evaluate(()=>innerHeight))+1,'DOC135_VIEWPORT_LAST_ADVANCED_FIELD_REACHABLE');
         await frame.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();await frame.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
         await frame.locator('#table_consulta_gabinete .active_view_detail_row').first().click();await modalReady('doc135_detail');
         await reachable('#doc135_detail .modal-header [data-dismiss]');await reachable('#doc135_detail .modal-footer [data-dismiss]');

@@ -314,3 +314,21 @@ Este corte actualiza el pendiente anterior; los resultados historicos se conserv
 | Preparacion y sesion | Caducidad/menu fallido, tres POST bloqueados/un error JS/un dialogo previos; login manual y delta cero durante eliminacion | Conservado como preparacion asistida; no se oculta el fallo |
 
 14.12 queda completa para la interfaz en estos niveles. Veinte comprobaciones del conductor, incluidas la inicial de preparacion; no se suman con corridas anteriores. Cuatro pruebas privadas de politica son una evidencia separada. 14.11/14.8/14.16..14.18 conservan pendientes; no se acredita escala, revocacion de permisos de otros usuarios, verificacion fisica o control SQL independiente global. Detalle en 05.
+
+
+## Cierre responsive con zoom nativo — 2026-12-17
+
+Este corte sustituye el estado pendiente de zoom; los cortes historicos no se reescriben.
+
+| Tarea/control | Nivel y evidencia | Resultado |
+| --- | --- | --- |
+| 14.8 doce medidas | Chrome/IIS LOCAL, villavicencio/MERCANTIL, instancia real de tabla dentro del iframe; controles/menus/avanzada/detalle/paginador alcanzables y filas/seleccion conservadas | PASS |
+| 14.8 zoom 200 % | CDP informa zoom=2; limites del padre usan viewport CSS real, no viewport emulado; mismo ejercicio, controles por scroll/hit testing/clic | PASS; 471 comprobaciones del recorrido completo, no 471 casos independientes |
+| Capturas nativas | Capturas de locator recortadas complementadas con pagina completa saneada en un recorrido separado, una consulta y cierre real del detalle | PASS visual acotado; no se suma al contador 471 |
+| Efectos del recorrido responsive | Una consulta, cero POST de panel/bloqueos/errores JS/dialogos; sin guardados, eliminaciones ni exportaciones | PASS de lectura |
+| Contratos compartidos y runner | Cuatro tests globales y tres del arnes, cero omitidos; seis assets servidos iguales al checkout; nueve archivos protegidos intactos | 7 PASS; no sustituye E2E de consumidores vecinos |
+| 14.11 indices | Guardados/reconsulta/exportacion previos positivos; SELECT independiente de tres descripciones aun pendiente | PARCIAL, sin repetir escrituras |
+| 14.16 consumidores | Inventario 3/13/14 y siete de Versiones; solo Gabinetes cargado en la sesion inspeccionada | PARCIAL; recorridos vecinos NO EJECUTADOS, sin inferir falta de permisos |
+| 13.15..13.18/14.17..14.18 | Dependen del control SQL y regresion vecina/aceptacion consolidada | ABIERTAS |
+
+El PASS responsive usa result-final.json/served-proof.json de _build/doc135-final-checks/zoom-iis; el complemento visual usa zoom-visual-v2. Los 414 checks previos permanecen historicos. La suite previa de 82/337 backend/46 XLSX no se suma ni se presenta como reejecutada. Detalle, hashes, alcance y fronteras en 05.

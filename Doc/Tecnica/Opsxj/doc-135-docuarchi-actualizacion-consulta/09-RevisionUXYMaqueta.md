@@ -195,3 +195,24 @@ Seleccion: EventActivaEliminarMultiplexRegistros
 ```
 
 El rechazo de 9773 por radicado y los exitos posteriores se mantienen separados en 05/06. No se inventa HTTP 403 para ese rechazo legacy ni se eliminan validaciones para hacer pasar la prueba. La eliminacion positiva no cierra los pendientes de zoom y aceptacion integral.
+
+
+## Cierre responsive con zoom nativo — 2026-12-17
+
+La interfaz integrada supera doce medidas y zoom nativo Chrome 200 % en IIS LOCAL/villavicencio/MERCANTIL: 471 comprobaciones de lectura, una consulta y cero errores JS/postbacks/bloqueos. Consulta y detalle conservan scroll propio y controles alcanzables; X y Cerrar reciben clic y permiten volver a la lista. Capturas completas de pagina con valores ocultos complementan las del locator recortadas al ampliar. No se modifica producto en este corte.
+
+```text
+Chrome 1280x900, zoom nativo 100 %
+  -> menu normal -> Gabinetes -> MERCANTIL -> Enter -> una consulta real
+  -> Bootstrap Table vigente -> seleccion de pagina
+  -> doce medidas -> tabla/tarjeta sobre las mismas filas
+     -> menu fila/Exportar -> cerrar, sin ejecutar operaciones
+     -> Avanzada -> recorrer controles/ultimo campo -> Cerrar
+     -> Detalle -> recorrer cabecera/pie -> Cerrar -> lista operable
+  -> Chrome zoom nativo 200 % -> CDP zoom=2, viewport CSS padre 640x450
+     -> repetir comprobaciones con innerWidth/innerHeight reales
+     -> sin consultas adicionales ni cambios de seleccion
+  -> restaurar zoom y cerrar exclusivamente el navegador del conductor
+```
+
+Solo se corrige el calculo de limites del oraculo de prueba: viewportSize emulado no refleja el zoom nativo. Se conservan los flujos de eventos/servicios de producto documentados arriba. 14.8 se completa; controles SELECT de edicion, consumidores vecinos y consolidacion integral mantienen sus pendientes, sin presentar estos recorridos como una aceptacion completa de DOC-135. Evidencia y limites en 05/06.

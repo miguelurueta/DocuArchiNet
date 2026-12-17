@@ -205,3 +205,8 @@ DOC135_E2E_RESPONSIVE_ACCEPTANCE=1 junto con DOC135_E2E_READ_ACTIONS=1 verifica 
 
 
 DOC-135/14.15: doc135-gabinete-lifecycle.browser.test.cjs agrega cuatro pruebas HTTP sin autenticacion ni datos reales. Usa controles/QueryClient/QueryState/QueryTable productivos, fetch nativo y un servidor efimero solo en 127.0.0.1. Las respuestas de error/redirect/vacio son sinteticas; red fallida se aborta en una ruta exacta; timeout usa reloj virtual y la ausencia de tabla se limita a esa pagina. Siempre cierra conexiones/servidor/navegador. No requiere iniciar IIS ni modificar su configuracion. La suite completa (incluyendo doc135-advanced-search.browser.test.cjs) pasa 80 pruebas; detalle y comando en DOC-135/05-PruebasEvidencia. Este resultado verifica recuperacion de interfaz y no certifica permisos/autenticacion negativos reales del servidor.
+
+
+### Cierre responsive con zoom nativo de DOC-135 (2026-12-17)
+
+El escenario responsive contrasta los limites de controles/menus/campos contra innerWidth/innerHeight CSS reales de la pagina padre. viewportSize de Playwright permanece en el tamano emulado al ampliar Chrome y no sirve como oraculo de visibilidad al 200 %. Se mantiene la opcion DOC135_E2E_MANUAL_ZOOM=1 y la comprobacion CDP zoom=2 descritas arriba. El corte historico de 414 quedo parcial; una nueva ejecucion LOCAL completa 471 comprobaciones, incluidos doce tamanos y zoom nativo, en otra salida privada. No implica PASS integral de DOC-135. Las capturas de locator pueden recortarse con zoom nativo: para revision visual usar ademas capturas de pagina con valores ocultos y verificar controles mediante geometria/hit testing/clic; no guardar una captura de datos sin sanear. Resultado, hashes y limites: 05-PruebasEvidencia/06-MatrizValidacion.
