@@ -254,3 +254,19 @@ El fixture de lifecycle respeta que las ventanas estaticas son hermanas de paren
 | Zoom nativo 200 % | WAITING_MANUAL_ZOOM; atajos sin efecto y sondeo nativo sin accion compatible; arnes exige lectura CDP real | NOT_EXECUTED; 14.8 sigue abierta |
 
 El snapshot previo al zoom es inmutable; result.json activo puede cambiar. No se convierte este corte en aceptacion integral ni se suman corridas antiguas como una sola. Detalle, fuentes servidas y limites en 05.
+
+
+## Recuperacion de interfaz por HTTP — 2026-12-17
+
+Este corte actualiza el estado anterior de 14.15; los cortes anteriores conservan su alcance historico.
+
+| Tarea/caso | Evidencia y frontera | Estado |
+| --- | --- | --- |
+| 14.15 vacio/red/sesion/permiso/respuesta invalida | Controles y cliente/estado/tabla reales, fetch nativo a loopback: vacio, 401/302/403/503/JSON/error con referencia; red abortada en ruta exacta | PASS de interfaz; ningun fallo provocado en IIS |
+| 14.15 timeout | Reloj virtual 14999/15000 ms, fetch real cancelado, carga terminada y reconsulta exitosa | PASS de componente; no mide latencia real |
+| 14.15 contexto/dependencia | Lectura antigua no sustituye exito nuevo; plugin retirado/restaurado solo en fixture; sin filas operables y recuperacion | PASS de componente |
+| 13.14 regresion de consulta/autocomplete | 14.2/14.3/14.4 ya verificadas; cobertura anterior de DTO/literales/limites/diez ciclos y nueva recuperacion HTTP | PASS en los niveles declarados |
+| Autenticacion/autorizacion negativas reales | No se expiran sesiones ni cambian permisos/configuracion del IIS | NO EJECUTADO; fuera del PASS de interfaz, pendiente de aceptacion integral |
+| 14.8 y 14.11..14.14/14.16..14.18 | Zoom nativo pendiente; sin nuevas fixtures de escritura/exportacion/consumidores ni nueva corrida autenticada | Permanecen abiertas |
+
+Suite conjunta: 80 PASS, cero omitidas, 337 comprobaciones backend y 46 del lector XLSX. No se suma este resultado al snapshot IIS anterior como si fuera una sola corrida. Codigo productivo y componentes compartidos sin cambios en este corte. Comando, evidencia privada y limites en 05.

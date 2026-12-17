@@ -67,13 +67,14 @@ test('Chromium: avanzada recibe foco y lo devuelve a consulta al cerrar repetida
     } finally { await browser.close(); }
 });
 
-async function responsiveCabinetFixture(withTable = false, framed = false, touch = false) {
+async function responsiveCabinetFixture(withTable = false, framed = false, touch = false, origin = null) {
     const browser = await chromium.launch({headless:true});
     try {
         const hostPage = await browser.newPage({viewport:{width:1280,height:900},hasTouch:touch}), errors=[];
         let page=hostPage;
         page.on('pageerror',error=>errors.push(error.message));
-        await page.route(/^https?:/,route=>route.abort());
+        await page.route(/^https?:/,route=>origin&&new URL(route.request().url()).origin===new URL(origin).origin?route.continue():route.abort());
+        if(origin){await hostPage.route(origin,route=>route.fulfill({contentType:'text/html',body:'<main>Fixture HTTP</main>'}));await hostPage.goto(origin);}
         if(framed){
             await hostPage.setContent('<style>html,body{margin:0;height:100%;overflow:hidden}header{height:106px}iframe{width:100%;height:794px;border:0}</style><header>Contenedor de prueba</header><iframe srcdoc=""></iframe>');
             page=hostPage.frames().find(frame=>frame.parentFrame());
@@ -84,7 +85,11 @@ async function responsiveCabinetFixture(withTable = false, framed = false, touch
         await page.setContent('<div id="parent_workflow"></div>'+ids.map(id=>parsed.window.document.getElementById(id).outerHTML).join(''));
         for(const node of parsed.window.document.querySelectorAll('link[rel="stylesheet"]')) {
             const href=node.getAttribute('href');
-            if(href&&!/^https?:/.test(href))await page.addStyleTag({path:path.resolve(root,'Docuarchi',href)});
+            if(href&&!/^https?:/.test(href)){
+                const stylesheet=path.resolve(root,'Docuarchi',href);
+                if(origin)await page.evaluate(css=>{const style=document.createElement('style');style.textContent=css;document.head.append(style);},fs.readFileSync(stylesheet,'utf8'));
+                else await page.addStyleTag({path:stylesheet});
+            }
         }
         for(const node of parsed.window.document.querySelectorAll('style'))await page.addStyleTag({content:node.textContent});
         parsed.window.close();
@@ -491,4 +496,129 @@ test('Chromium: avanzada sugerencias y detalle son alcanzables con tactil e ifra
   }
   assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
+});
+
+async function nativeRecoveryFixture() {
+ const http=require('node:http');let template;
+ const transport={mode:'success',held:[],posts:0,heldReady:null};
+ const server=http.createServer((request,response)=>{
+  request.resume();
+  if(request.method==='GET'){
+   response.writeHead(request.url==='/expired-login'?200:404,{'Content-Type':'text/html'});response.end('<p>Fixture de acceso terminado</p>');return;
+  }
+  if(request.method!=='POST'||request.url!=='/doc135-recovery/ServiceConsultaGabinetePaginada'){response.writeHead(404);response.end();return;}
+  transport.posts++;
+  const send=({status=200,headers={},json,body=''})=>{
+   if(response.destroyed)return;
+   response.writeHead(status,{'Content-Type':json?'application/json':'text/plain',...headers});response.end(json?JSON.stringify(json):body);
+  };
+  if(transport.mode==='held'||transport.mode==='old'){
+   transport.held.push({abort:async()=>response.destroy(),fulfill:async value=>send(value)});transport.heldReady?.();return;
+  }
+  if(transport.mode==='redirect'){send({status:302,headers:{location:'/expired-login'}});return;}
+  if(/^http\d+$/.test(transport.mode)){send({status:Number(transport.mode.slice(4)),body:'INTERNAL_FIXTURE_MUST_NOT_REACH_UI'});return;}
+  if(transport.mode==='json'){send({body:'<html>INTERNAL_FIXTURE_MUST_NOT_REACH_UI</html>'});return;}
+  if(transport.mode==='envelope'){send({json:{d:{Estado:'Error',Error:{Codigo:'GAB_QUERY_UNAVAILABLE',MensajeVisible:'La consulta no esta disponible.'},Correlacion:'fixture-ref-native'}}});return;}
+  const data=transport.mode==='empty'?{...template,Estado:'Empty',Filas:[]}:transport.mode==='new'?{...template,Filas:[{...template.Filas[0],ID:202}]}:template;
+  send({json:{d:data}});
+ });
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+ const origin='http://127.0.0.1:'+server.address().port;
+ const closeServer=async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));};
+ let h;
+ try{
+  h=await responsiveCabinetFixture(true,false,false,origin+'/doc135-recovery-host');
+  template=await h.page.evaluate(()=>({Estado:'Ready',Filas:DocuArchiGabineteApp.state.rows,Columnas:DocuArchiGabineteApp.state.columns,TieneMas:false}));
+  await h.page.route(origin+'/doc135-recovery/ServiceConsultaGabinetePaginada',route=>transport.mode==='network'?route.abort('failed'):route.continue());
+  await h.page.evaluate(base=>{const client=DocuArchiGabineteApp.client,nativeFetch=client.fetch;window.__recoveryDispatches=0;client.fetch=(...args)=>{window.__recoveryDispatches++;return nativeFetch(...args);};client.baseUrl=base;client.query=DocuArchiGabinete.QueryClient.prototype.query;},origin+'/doc135-recovery/');
+  const submit=async term=>{await h.page.locator('#textBox_buequeda_general_gabinete').fill(term);await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');};
+  const settled=()=>h.page.waitForFunction(()=>['ready','empty','error'].includes(DocuArchiGabineteApp.state.phase));
+  const close=async()=>{await h.browser.close();await closeServer();};
+  return {...h,transport,template,submit,settled,close};
+ }catch(error){await h?.browser.close();await closeServer();throw error;}
+}
+
+test('Chromium HTTP: errores y vacio atraviesan cliente/estado/tabla reales y permiten recuperar',async()=>{
+ const h=await nativeRecoveryFixture();try{
+  for(const scenario of [
+   {mode:'empty',phase:'empty',message:/No se encontraron/},
+   {mode:'network',phase:'error',message:/No fue posible conectar/},
+   {mode:'http401',phase:'error',message:/sesión ha terminado/},
+   {mode:'redirect',phase:'error',message:/sesión ha terminado/},
+   {mode:'http403',phase:'error',message:/No tiene permiso/},
+   {mode:'http503',phase:'error',message:/No fue posible completar/},
+   {mode:'json',phase:'error',message:/No fue posible interpretar/},
+   {mode:'envelope',phase:'error',message:/fixture-ref-native/}
+  ]){
+   h.transport.mode='success';await h.submit('RECUPERADA');await h.settled();
+   await h.page.locator('#table_consulta_gabinete tbody input[name="btSelectItem"]').first().check();
+   assert.equal(await h.page.locator('#Button_active_update_index_bacth').isDisabled(),false);
+   const before=h.transport.posts,dispatches=await h.page.evaluate(()=>__recoveryDispatches);h.transport.mode=scenario.mode;await h.submit('FALLO_CONTROLADO');await h.settled();
+   assert.equal(h.transport.posts,before+(scenario.mode==='network'?0:1),scenario.mode);
+   assert.equal(await h.page.evaluate(()=>__recoveryDispatches),dispatches+1,'one native fetch dispatch for '+scenario.mode);
+   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),scenario.phase);
+   assert.match(await h.page.locator('#doc135_status').textContent(),scenario.message,scenario.mode);
+   assert.equal(await h.page.locator('#doc135_status').textContent().then(text=>text.includes('INTERNAL_FIXTURE')),false);
+   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.rows.length),0);
+   assert.equal(await h.page.locator('#table_consulta_gabinete .active_view_document').count(),0);
+   assert.equal(await h.page.locator('#Button_active_update_index_bacth').isDisabled(),true);
+   assert.equal(await h.page.locator('#Button_activa_elimina_registro_documento').isDisabled(),true);
+   assert.equal(await h.page.locator('#doc135_export_options').isDisabled(),true);
+   assert.equal(await h.page.locator('#table_consulta_gabinete').getAttribute('aria-busy'),'false');
+   h.transport.mode='success';await h.page.locator('#doc135_first').click();await h.settled();
+   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'ready');
+   assert.equal(await h.page.locator('#table_consulta_gabinete .active_view_document').count(),2);
+   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length),0);
+  }
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close();}
+});
+
+test('Chromium HTTP: limite de 15 segundos cancela el fetch real y libera acciones sin filas antiguas',async()=>{
+ const h=await nativeRecoveryFixture();try{
+  await h.page.clock.install({time:new Date('2026-12-17T12:00:00Z')});await h.page.clock.pauseAt(new Date('2026-12-17T12:00:01Z'));
+  h.transport.mode='held';const held=new Promise(resolve=>h.transport.heldReady=resolve);
+  await h.submit('DEADLINE');await held;
+  await h.page.clock.fastForward(14999);
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'loading');
+  assert.equal(await h.page.locator('#doc135_export_options').isDisabled(),true);
+  await h.page.clock.fastForward(1);
+  for(let i=0;i<80;i++){if(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase==='error'))break;await new Promise(resolve=>setTimeout(resolve,20));}
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'error');
+  assert.match(await h.page.locator('#doc135_status').textContent(),/superó el tiempo permitido/);
+  assert.equal(await h.page.locator('#table_consulta_gabinete').getAttribute('aria-busy'),'false');
+  assert.equal(await h.page.locator('#table_consulta_gabinete .active_view_document').count(),0);
+  await Promise.all(h.transport.held.splice(0).map(route=>route.abort().catch(()=>{})));
+  await h.page.clock.resume();h.transport.mode='success';await h.submit('RECUPERADA');await h.settled();
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'ready');assert.deepEqual(h.errors,[]);
+ }finally{await h.close();}
+});
+
+test('Chromium HTTP: cancelar una lectura antigua no reemplaza el exito de la siguiente',async()=>{
+ const h=await nativeRecoveryFixture();try{
+  h.transport.mode='old';const held=new Promise(resolve=>h.transport.heldReady=resolve);
+  await h.submit('ANTIGUA');await held;
+  h.transport.mode='new';await h.submit('NUEVA');await h.settled();
+  assert.deepEqual(await h.page.evaluate(()=>DocuArchiGabineteApp.state.rows.map(row=>row.ID)),[202]);
+  await Promise.all(h.transport.held.splice(0).map(route=>route.fulfill({status:503,headers:{'Access-Control-Allow-Origin':'*'},body:'OLD_FAILURE_FIXTURE'}).catch(()=>{})));
+  await h.page.waitForTimeout(50);
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'ready');
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.criteria.Termino),'NUEVA');
+  assert.deepEqual(await h.page.evaluate(()=>DocuArchiGabineteApp.state.rows.map(row=>row.ID)),[202]);
+  assert.equal(await h.page.locator('#doc135_status').textContent().then(text=>text.includes('OLD_FAILURE')),false);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.close();}
+});
+
+test('Chromium HTTP: biblioteca ausente comunica el fallo y recargarla permite pintar la siguiente consulta',async()=>{
+ const h=await nativeRecoveryFixture();try{
+  await h.page.evaluate(()=>{DocuArchiGabineteApp.table.clear();window.__originalTablePlugin=jQuery.fn.bootstrapTable;delete jQuery.fn.bootstrapTable;});
+  await h.submit('SIN_BIBLIOTECA');await h.settled();
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'error');
+  assert.match(await h.page.locator('#doc135_status').textContent(),/No fue posible cargar la tabla/);
+  assert.equal(await h.page.locator('#table_consulta_gabinete').getAttribute('aria-busy'),'false');
+  assert.equal(await h.page.locator('#table_consulta_gabinete .active_view_document').count(),0);
+  await h.page.evaluate(()=>{jQuery.fn.bootstrapTable=__originalTablePlugin;});await h.submit('RECUPERADA');await h.settled();
+  assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'ready');assert.deepEqual(h.errors,[]);
+ }finally{await h.close();}
 });
