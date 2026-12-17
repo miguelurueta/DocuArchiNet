@@ -297,3 +297,20 @@ Las escrituras son tres actualizaciones y una eliminacion rechazada por negocio.
 | 14.12 eliminacion positiva | Cero solicitudes mutantes nuevas con villavicencio; mantiene cancelaciones/rechazo previos de yadira | PARCIAL; positiva individual/lote pendiente |
 
 Seis comprobaciones de esta lectura, sin errores JS/dialogos/solicitudes bloqueadas. Este corte no modifica producto ni acredita otra corrida de las 82 pruebas. Detalle, consulta y evidencia privada en 05.
+
+
+## 14.12 — eliminacion verificada con documentos propios, 2026-12-17
+
+Este corte actualiza el pendiente anterior; los resultados historicos se conservan.
+
+| Caso | Evidencia y oraculo | Resultado |
+| --- | --- | --- |
+| Cancelar individual/seleccion multiple | UI real con villavicencio y documentos propios; contador de solicitudes no aumenta | PASS |
+| Individual 9778 | Un POST, HTTP 200/AppError=YES, fila retirada del estado y nueva consulta confirma ausencia | PASS |
+| Seleccion 9779/9780 | Dos POST distintos desde tarjetas de 390 px, dos respuestas YES; nueva consulta sin ambos | PASS |
+| Documentos de comparacion | 9781/9782/9783 permanecen, valores de las columnas SQL autorizadas iguales antes/despues | PASS dentro de ese rango; no afirma inmutabilidad global SQL |
+| Rechazos de negocio | Propietario ADMIN en corte anterior de yadira; radicado de 9773 con villavicencio, preservacion por reconsulta y cero reenvios | Verificados; sobres ASMX HTTP 200 |
+| Doble clic/contexto/fallo parcial | Prueba productiva existente con frontera de servicio declarada, ejecutada de nuevo | PASS de componente |
+| Preparacion y sesion | Caducidad/menu fallido, tres POST bloqueados/un error JS/un dialogo previos; login manual y delta cero durante eliminacion | Conservado como preparacion asistida; no se oculta el fallo |
+
+14.12 queda completa para la interfaz en estos niveles. Veinte comprobaciones del conductor, incluidas la inicial de preparacion; no se suman con corridas anteriores. Cuatro pruebas privadas de politica son una evidencia separada. 14.11/14.8/14.16..14.18 conservan pendientes; no se acredita escala, revocacion de permisos de otros usuarios, verificacion fisica o control SQL independiente global. Detalle en 05.

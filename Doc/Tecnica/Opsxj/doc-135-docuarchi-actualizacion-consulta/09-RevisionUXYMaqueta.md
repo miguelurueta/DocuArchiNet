@@ -166,3 +166,32 @@ Eliminacion: EventExtenOperateEvent / EventActivaEliminarMultiplexRegistros
 ```
 
 No se cambia la funcion de almacenamiento, el componente global de tabla ni el framework. Las comprobaciones de autorizacion/SQL conservan su implementacion anterior; este flujo no inventa un Controller REST ni HTTP 403 para los metodos ASMX legacy.
+
+
+## Flujo de eliminacion contrastado — 2026-12-17
+
+Sin cambiar producto, se verifica el recorrido real con 9778 individual y 9779/9780 por seleccion; 9781/9782/9783 permanecen iguales. La seleccion multiple se refiere a documentos de la lista, no al modulo de importacion de carpetas o sellos.
+
+```text
+Fila: operateEvents -> EventExtenOperateEvent(elimina_registro_documento)
+Seleccion: EventActivaEliminarMultiplexRegistros
+  -> QueryState.startAction: captura IDs de la pagina/gabinete/generacion vigentes
+  -> JSPopupConfirmInit: cancelar/contexto anterior -> cero solicitudes
+  -> confirmar -> ElimnaRegistroDcoumento por ID capturado
+  -> ASMXClient.use(Docuarchi).call(ServiceEliminaDocumentoGabinete,{Parameter})
+  -> WebServiceDocuarchi.ServiceEliminaDocumentoGabinete: un Parameter
+  -> GabineteQueryService.AuthorizeAction(Delete)
+     identidad/permisos actuales; tabla/gabinete; ContainsDocument(ID,DBT<=1)
+  -> ClassEliminarDocListResult.EliminarDocumentosGabinete
+     master=0 -> exige propietario USER igual a DA_Login_Usuario
+     conserva reglas de produccion, compartidos, firma, expediente e inventario
+     inventario habilitado -> Retorna_numero_radicado_inventario
+       master=0 y radicado no vacio -> AppError de rechazo; aun sin BeginTransaction
+       reglas superadas -> transaccion/limpieza existentes, sin alterar almacenamiento
+  <- HTTP 200, lista CDaGabinete con AppError
+     YES -> deleteRecordById + retirar fila de QueryState.rows + actualizar controles
+     rechazo -> conservar la fila; seleccion multiple identifica IDs pendientes
+  -> finally libera accion; una nueva consulta permite verificar el resultado
+```
+
+El rechazo de 9773 por radicado y los exitos posteriores se mantienen separados en 05/06. No se inventa HTTP 403 para ese rechazo legacy ni se eliminan validaciones para hacer pasar la prueba. La eliminacion positiva no cierra los pendientes de zoom y aceptacion integral.
