@@ -85,6 +85,7 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
+    if (process.env.DOC135_E2E_RESPONSIVE_ONLY === '1') return runResponsive(options);
     if (process.env.DOC135_E2E_ADVANCED_ONLY === '1') return runAdvanced(options);
     const { context, result, output, cabinet, check, persist } = options;
     let frame = options.frame;
@@ -218,4 +219,73 @@ async function runAdvanced(options) {
         check(layout.columns === (viewport.width < 768 ? 1 : 2) && layout.width > 0, 'DOC135_ADVANCED_REAL_RESPONSIVE_GRID'); result.advanced.layouts.push({ viewport, ...layout });
     }
     result.stage = 'complete'; persist();
+}
+
+async function runResponsive(options) {
+    await runAdvanced(options);
+    const {frame,result,check,persist,output}=options;
+    result.stage='responsive-list';persist();
+    await frame.page().setViewportSize({width:1280,height:900});
+    await frame.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();
+    await frame.locator('#modal_option_search_gabinete.show').waitFor({state:'hidden'});
+    const response=await query(frame,result,check);
+    check(response.phase==='ready'&&response.rows>0,'DOC135_RESPONSIVE_REAL_ROWS_REQUIRED');
+    check(await frame.evaluate(()=>jQuery.fn.bootstrapTable.Constructor.VERSION==='1.23.1'),'DOC135_RESPONSIVE_ACTUAL_TABLE_VERSION');
+    result.responsive={browserVersion:frame.page().context().browser().version(),layouts:[],detailCycles:0};persist();
+    const before=result.http.queries;
+    await frame.locator('#table_consulta_gabinete tbody input[type="checkbox"]').first().check();
+    check(await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length===1),'DOC135_RESPONSIVE_REAL_SINGLE_SELECTION');
+    for(const viewport of [{width:1280,height:900},{width:1024,height:768},{width:680,height:800},{width:390,height:844},{width:320,height:568}]){
+        await frame.page().setViewportSize(viewport);
+        await frame.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===(innerWidth<=680));
+        const layout=await frame.evaluate(()=>({width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,cards:jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView,selected:DocuArchiGabineteApp.table.selectedRows().length}));
+        check(layout.scrollWidth<=layout.width+1,'DOC135_RESPONSIVE_NO_HORIZONTAL_PAGE_OVERFLOW');
+        check(layout.selected===1&&result.http.queries===before,'DOC135_RESPONSIVE_RESIZE_PRESERVES_SELECTION_WITHOUT_QUERY');
+        result.responsive.layouts.push({viewport,...layout});persist();
+        await frame.locator('#consulta_gabinete').screenshot({path:path.join(output,'responsive-'+viewport.width+'.png'),mask:[frame.locator('#table_consulta_gabinete tbody'),frame.locator('#textBox_buequeda_general_gabinete')]});
+    }
+    await frame.page().setViewportSize({width:1280,height:900});
+    await frame.waitForFunction(()=>!jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView);
+    await frame.locator('#doc135_clear_selection').click();
+    check(await frame.locator('#Button_activa_elimina_registro_documento').isDisabled(),'DOC135_RESPONSIVE_BATCH_DISABLED_WITHOUT_SELECTION');
+    await frame.page().setViewportSize({width:390,height:844});
+    await frame.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView);
+    await frame.locator('#doc135_select_page').check();
+    check(await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length===DocuArchiGabineteApp.state.rows.length),'DOC135_RESPONSIVE_MOBILE_SELECT_PAGE');
+    await frame.locator('#doc135_clear_selection').click();
+    check(!await frame.locator('#doc135_select_page').isChecked(),'DOC135_RESPONSIVE_MOBILE_CLEAR_SELECTION');
+    await frame.page().setViewportSize({width:1280,height:900});
+    const clickQueries=result.http.queries,clickPosts=result.http.panelPosts;
+    await frame.locator('#BtnsearchgabineteGeneral').click();
+    await frame.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready'&&!document.getElementById('BtnsearchgabineteGeneral').disabled);
+    check(result.http.queries===clickQueries+1&&result.http.panelPosts===clickPosts,'DOC135_RESPONSIVE_SEARCH_BUTTON_SINGLE_QUERY');
+    result.stage='responsive-detail';persist();
+    const opener=frame.locator('#table_consulta_gabinete .active_view_detail_row').first();
+    for(let cycle=0;cycle<10;cycle++){
+        const requests=result.http.queries;
+        await opener.click();
+        await frame.waitForFunction(()=>document.querySelector('#doc135_detail .modal-header button')===document.activeElement);
+        check(await frame.locator('#doc135_detail .modal-header button').evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_RESPONSIVE_DETAIL_CLOSE_RECEIVES_POINTER');
+        if(cycle===0)await frame.locator('#doc135_detail').screenshot({path:path.join(output,'detail-desktop.png'),mask:[frame.locator('#doc135_detail tbody'),frame.locator('[data-doc135-detail-title]')]});
+        if(cycle%3===0)await frame.locator('#doc135_detail .modal-header [data-dismiss]').click();else if(cycle%3===1)await frame.locator('#doc135_detail .modal-footer [data-dismiss]').click();else await frame.page().keyboard.press('Escape');
+        await frame.locator('#doc135_detail.show').waitFor({state:'hidden'});
+        await frame.waitForFunction(()=>document.activeElement?.classList.contains('active_view_detail_row'));
+        check(await frame.locator('#consulta_gabinete').isVisible()&&requests===result.http.queries,'DOC135_RESPONSIVE_DETAIL_CLOSE_RESTORES_QUERY_WITHOUT_HTTP');
+        result.responsive.detailCycles++;persist();
+    }
+    await frame.page().setViewportSize({width:390,height:844});
+    await frame.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView);
+    await opener.click();await frame.waitForFunction(()=>document.querySelector('#doc135_detail .modal-header button')===document.activeElement);
+    await frame.locator('#doc135_detail').screenshot({path:path.join(output,'detail-mobile.png'),mask:[frame.locator('#doc135_detail tbody'),frame.locator('[data-doc135-detail-title]')]});
+    await frame.locator('#doc135_detail .modal-footer [data-dismiss]').click();await frame.locator('#doc135_detail.show').waitFor({state:'hidden'});
+    await frame.locator('#table_consulta_gabinete .doc135-more').last().click();
+    check(await frame.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').isVisible(),'DOC135_RESPONSIVE_ROW_MENU_ACCESSIBLE');
+    await frame.page().keyboard.press('Escape');
+    check(await frame.locator('#consulta_gabinete > .doc135-row-menu').count()===0,'DOC135_RESPONSIVE_ROW_MENU_ESCAPE_CLEANUP');
+    await frame.locator('#doc135_export_options').click();
+    check(await frame.locator('#doc135_export_page').isVisible()&&await frame.locator('#btn_dow_load_gabonete').isVisible(),'DOC135_RESPONSIVE_EXPORT_SCOPES_VISIBLE_NO_DOWNLOAD');
+    await frame.page().keyboard.press('Escape');
+    await frame.page().setViewportSize({width:1280,height:900});
+    check(result.pageErrors===0&&result.dialogs===0&&result.http.blocked===0,'DOC135_RESPONSIVE_NO_JS_DIALOG_OR_BLOCKED_WRITES');
+    result.stage='complete';persist();
 }

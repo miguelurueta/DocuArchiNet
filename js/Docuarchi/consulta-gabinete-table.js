@@ -8,6 +8,14 @@
             this.$table = root.jQuery('#table_consulta_gabinete');
             this.cleanups = [];
             this.exportTicket = null;
+            this.rowMenus = new Map();
+            this.resizeHandler = () => {
+                if (this.resizeFrame) return;
+                if (typeof root.requestAnimationFrame !== 'function') { this.resize(); return; }
+                this.resizeFrame = root.requestAnimationFrame(() => { this.resizeFrame = null; this.resize(); });
+            };
+            root.addEventListener('resize', this.resizeHandler);
+            this.cleanups.push(() => { root.removeEventListener('resize', this.resizeHandler); if (this.resizeFrame) root.cancelAnimationFrame(this.resizeFrame); });
             this.hooks = {
                 loading: () => {
                     if (this.exportTicket) this.exportTicket.controller.abort();
@@ -25,6 +33,10 @@
             this.bind('doc135_page_size', 'change', event => { if (this.state.criteria) this.run(Object.assign({}, this.state.criteria, { TamanoPagina: Number(event.target.value) })); });
             this.bind('doc135_export_page', 'click', () => this.exportPage());
             this.bind('btn_dow_load_gabonete', 'click', () => this.exportFiltered());
+            this.bind('doc135_select_page', 'change', event => { this.$table.bootstrapTable(event.target.checked ? 'checkAll' : 'uncheckAll'); this.updateControls(); });
+            this.bind('doc135_clear_selection', 'click', () => { this.$table.bootstrapTable('uncheckAll'); this.updateControls(); });
+            this.bind('doc135_mobile_sort', 'change', () => this.sortFromControls());
+            this.bind('doc135_mobile_direction', 'change', () => this.sortFromControls());
         }
         bind(id, event, action) {
             const element = root.document.getElementById(id);
@@ -33,7 +45,56 @@
             element.addEventListener(event, handler);
             this.cleanups.push(() => element.removeEventListener(event, handler));
         }
+        selectedRows() {
+            if (!this.$table.data('bootstrap.table')) return [];
+            const rows = this.$table.bootstrapTable('getSelections');
+            return Array.isArray(rows) ? rows.filter(row => this.state.owns(row)) : [];
+        }
+        mobile() { return root.innerWidth <= 680; }
+        height() {
+            const host = root.document.getElementById('contenido_table_boot_migracion');
+            return Math.max(120, Math.floor(host?.clientHeight || 200));
+        }
+        resize() {
+            this.closeMenus();
+            const instance = this.$table.data('bootstrap.table');
+            if (!instance || typeof this.$table.bootstrapTable !== 'function') return;
+            if (!!instance.options?.cardView !== this.mobile()) this.$table.bootstrapTable('toggleView');
+            this.$table.bootstrapTable('resetView', { height: this.height() });
+            this.updateControls();
+        }
+        syncSortFields() {
+            const select = root.document.getElementById('doc135_mobile_sort');
+            const direction = root.document.getElementById('doc135_mobile_direction');
+            if (!select || !direction) return;
+            const current = this.state.criteria?.Orden;
+            select.replaceChildren();
+            const fields = this.state.columns.filter(column => column.visible && column.viisble_sql === 1 && (column.data_sortable === true || column.sortable === true || String(column.sortable).toLowerCase() === 'true'));
+            if (current && !fields.some(column => column.field === current.Campo)) {
+                const option = root.document.createElement('option'); option.value = current.Campo; option.textContent = 'Orden actual'; select.appendChild(option);
+            }
+            fields.forEach(column => { const option = root.document.createElement('option'); option.value = column.field; option.textContent = column.title || column.field; select.appendChild(option); });
+            if (current) { select.value = current.Campo; direction.value = current.Direccion; }
+        }
+        sortFromControls() {
+            const field = root.document.getElementById('doc135_mobile_sort')?.value;
+            const direction = root.document.getElementById('doc135_mobile_direction')?.value;
+            const state = this.state;
+            if (!field || !state.criteria || state.phase !== 'ready' || state.actionInFlight || !['ASC', 'DESC'].includes(direction)) return;
+            const allowed = state.columns.some(column => column.field === field && column.visible && column.viisble_sql === 1 && (column.data_sortable === true || column.sortable === true || String(column.sortable).toLowerCase() === 'true'));
+            if (!allowed && state.criteria.Orden.Campo !== field) return;
+            return this.run(Object.assign({}, state.criteria, { Orden: { Campo: field, Direccion: direction } }));
+        }
+        closeMenus() {
+            for (const [home, menu] of this.rowMenus) {
+                const toggle = home.querySelector('[data-toggle="dropdown"]');
+                if (toggle && typeof root.jQuery(toggle).dropdown === 'function') { if (home.classList.contains('show')) root.jQuery(toggle).dropdown('toggle'); root.jQuery(toggle).dropdown('dispose'); }
+                if (home.isConnected) home.appendChild(menu); else menu.remove();
+            }
+            this.rowMenus.clear();
+        }
         clear() {
+            this.closeMenus();
             this.$table.off('.doc135');
             if (this.$table.data('bootstrap.table')) this.$table.bootstrapTable('destroy');
             this.$table.empty();
@@ -51,8 +112,29 @@
             set('doc135_page_size', busy);
             set('doc135_export_page', busy || !this.state.rows.length);
             set('btn_dow_load_gabonete', busy || !!this.exportTicket || !this.state.rows.length);
-            set('Button_activa_elimina_registro_documento', busy || !this.state.rows.length);
-            set('Button_active_update_index_bacth', busy || !this.state.rows.length);
+            set('doc135_export_options', busy || !!this.exportTicket || !this.state.rows.length);
+            set('doc135_mobile_sort', busy || !this.state.criteria || !this.state.rows.length);
+            set('doc135_mobile_direction', busy || !this.state.criteria || !this.state.rows.length);
+            const selected = this.selectedRows().length;
+            const all = root.document.getElementById('doc135_select_page');
+            if (all) { all.disabled = busy || !this.state.rows.length; all.checked = selected > 0 && selected === this.state.rows.length; all.indeterminate = selected > 0 && selected < this.state.rows.length; }
+            const summary = root.document.getElementById('doc135_criteria');
+            const caption = root.document.getElementById('doc135_criteria_value');
+            if (summary && caption) {
+                const criteria = this.state.criteria;
+                summary.hidden = !criteria || !['ready','empty'].includes(this.state.phase);
+                const title = field => this.state.columns.find(column => column.field === field)?.title || field;
+                if (criteria?.TipoConsulta === 'Avanzada') caption.textContent = (criteria.Filtros || []).map(filter => title(filter.Campo) + ' · ' + (filter.Operador === 'Rango' ? 'Entre' : filter.Operador) + ' · ' + (filter.Desde || '…') + (filter.Operador === 'Rango' ? ' — ' + (filter.Hasta || '…') : '')).join(' / ');
+                else caption.textContent = criteria ? (criteria.CampoTexto ? title(criteria.CampoTexto) : 'Todos los campos') + ' · ' + ({ Exacto:'Es igual a', Prefijo:'Empieza por', Contiene:'Contiene' }[criteria.ModoTexto] || '') + ' · ' + criteria.Termino : '';
+            }
+            const count = root.document.getElementById('doc135_selection_count');
+            if (count) count.textContent = selected + (selected === 1 ? ' seleccionado' : ' seleccionados');
+            const selection = root.document.getElementById('doc135_selection');
+            if (selection) selection.hidden = !selected;
+            const results = root.document.getElementById('doc135_result_count');
+            if (results) results.textContent = this.state.rows.length + ' documentos en esta página';
+            set('Button_activa_elimina_registro_documento', busy || !selected);
+            set('Button_active_update_index_bacth', busy || !selected);
             const table = root.document.getElementById('table_consulta_gabinete');
             if (table) table.setAttribute('aria-busy', String(busy));
         }
@@ -60,20 +142,49 @@
             if (typeof this.$table.bootstrapTable !== 'function') throw new Error('No fue posible cargar la tabla de resultados. Recargue la página.');
             this.clear();
             const cabinet = state.cabinet, generation = state.generation;
+            this.$table.on('check.bs.table.doc135 uncheck.bs.table.doc135 check-all.bs.table.doc135 uncheck-all.bs.table.doc135', () => this.updateControls());
+            this.$table.on('show.bs.dropdown.doc135', '.dropdown', event => {
+                const home = event.currentTarget, menu = home.querySelector('.dropdown-menu');
+                const parent = root.document.getElementById('consulta_gabinete');
+                if (menu && parent) {
+                    this.rowMenus.set(home, menu); menu.classList.add('doc135-row-menu'); parent.appendChild(menu);
+                    root.jQuery(menu).off('.doc135Menu').on('keydown.doc135Menu', key => {
+                        if (!['Escape','Tab','ArrowDown','ArrowUp','Home','End'].includes(key.key)) return;
+                        key.stopPropagation();
+                        const toggle = home.querySelector('[data-toggle="dropdown"]');
+                        if (key.key === 'Escape' || key.key === 'Tab') {
+                            if (key.key === 'Escape') key.preventDefault();
+                            root.jQuery(toggle).dropdown('toggle');
+                            if (key.key === 'Escape' && toggle.isConnected) toggle.focus();
+                            return;
+                        }
+                        key.preventDefault();
+                        const items = Array.from(menu.querySelectorAll('button:not([disabled])'));
+                        const index = items.indexOf(root.document.activeElement);
+                        const next = key.key === 'Home' ? 0 : key.key === 'End' ? items.length - 1 : (index + (key.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                        items[next]?.focus();
+                    });
+                }
+            }).on('hidden.bs.dropdown.doc135', '.dropdown', event => {
+                const home = event.currentTarget, menu = this.rowMenus.get(home);
+                if (menu) { root.jQuery(menu).off('.doc135Menu'); home.appendChild(menu); menu.classList.remove('doc135-row-menu'); this.rowMenus.delete(home); }
+            });
             const columns = state.columns.map(metadata => {
                 const column = Object.assign({}, metadata);
                 column.sortable = metadata.data_sortable === true || metadata.sortable === true || String(metadata.sortable).toLowerCase() === 'true';
                 column.escape = true;
+                column.escapeTitle = true;
                 if (metadata.field === 'operate') { column.formatter = root.operateFormattertablebootmig; column.events = root.operateEvents; column.escape = false; column.clickToSelect = false; }
                 else { delete column.formatter; delete column.events; }
                 return column;
             });
-            this.$table.bootstrapTable({ columns, data: state.rows, idField: 'ID', uniqueId: 'ID', pagination: false, search: false, showRefresh: false, clickToSelect: true, maintainMetaData: false, sidePagination: 'server', serverSort: true, sortName: state.criteria.Orden.Campo, sortOrder: state.criteria.Orden.Direccion.toLowerCase(), classes: 'table table-bordered', height: Math.max(200, root.document.getElementById('contenido_table_boot_migracion').clientHeight - 70),
+            this.$table.bootstrapTable({ columns, data: state.rows, idField: 'ID', uniqueId: 'ID', pagination: false, search: false, showRefresh: false, clickToSelect: true, maintainMetaData: false, sidePagination: 'server', serverSort: true, sortName: state.criteria.Orden.Campo, sortOrder: state.criteria.Orden.Direccion.toLowerCase(), classes: 'table table-bordered', height: this.height(), cardView: this.mobile(),
                 onSort: (field, direction) => {
                     if (state.cabinet !== cabinet || state.generation !== generation || !state.criteria || state.phase === 'loading' || state.actionInFlight) return;
                     this.run(Object.assign({}, state.criteria, { Orden: { Campo: field, Direccion: direction.toUpperCase() } }));
                 }
             });
+            this.syncSortFields();
             this.setSearchFields(state.columns.filter(column => column.visible_like_sql === 1).map(column => ({ name: column.field, title: column.title })));
         }
         setSearchFields(fields) {

@@ -66,3 +66,172 @@ test('Chromium: avanzada recibe foco y lo devuelve a consulta al cerrar repetida
         assert.deepEqual(errors, []);
     } finally { await browser.close(); }
 });
+
+async function responsiveCabinetFixture(withTable = false) {
+    const browser = await chromium.launch({headless:true});
+    try {
+        const page = await browser.newPage({viewport:{width:1280,height:900}}), errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        await page.route(/^https?:/,route=>route.abort());
+        const parsed=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
+        const ids=['consulta_gabinete','modal_option_search_gabinete','doc135_detail','modal_visor_migracion_documento'];
+        await page.setContent('<div id="parent_workflow">'+ids.map(id=>parsed.window.document.getElementById(id).outerHTML).join('')+'</div>');
+        for(const node of parsed.window.document.querySelectorAll('link[rel="stylesheet"]')) {
+            const href=node.getAttribute('href');
+            if(href&&!/^https?:/.test(href))await page.addStyleTag({path:path.resolve(root,'Docuarchi',href)});
+        }
+        for(const node of parsed.window.document.querySelectorAll('style'))await page.addStyleTag({content:node.textContent});
+        parsed.window.close();
+        for(const file of ['js/ui/jquery-3.4.1.min.js','colorlib/vendor/bootstrap/js/popper.min.js','bootstrap/js/bootstrap.min.js'])await page.addScriptTag({path:path.join(root,file)});
+        if(withTable){
+            const assets=process.env.DOC135_TABLE_ASSET_DIR||path.join(root,'.tmp/doc135-dependencies');
+            const dependencies = [['bootstrap-table-1.23.1.min.js','ac7cb86aa1b747cea7a022ef49b26df66e07155b8a373db49a935221fc76d407'],['bootstrap-table-1.23.1.min.css','6c3d1cbffe234edadb2de1f75467c2c4fede200c9a97dd5d45d1c8045bc93aec']];
+            for (const [name, expected] of dependencies) {
+                const target = path.join(assets,name);
+                if (!fs.existsSync(target)) {
+                    const extension = name.endsWith('.js') ? 'js' : 'css';
+                    const response = await fetch('https://cdn.jsdelivr.net/npm/bootstrap-table@1.23.1/dist/bootstrap-table.min.'+extension,{signal:AbortSignal.timeout(20000)});
+                    assert.equal(response.status,200);const bytes=Buffer.from(await response.arrayBuffer());
+                    assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),expected);
+                    fs.mkdirSync(assets,{recursive:true});fs.writeFileSync(target,bytes);
+                }
+                assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(target)).digest('hex'),expected);
+            }
+            await page.addStyleTag({path:path.join(assets,'bootstrap-table-1.23.1.min.css')});
+            await page.addScriptTag({path:path.join(assets,'bootstrap-table-1.23.1.min.js')});
+            assert.equal(await page.evaluate(()=>jQuery.fn.bootstrapTable.Constructor.VERSION),'1.23.1');
+        }
+        for(const file of ['js/Docuarchi/consulta-gabinete-state.js','js/Docuarchi/consulta-gabinete-client.js','js/Docuarchi/consulta-gabinete-table.js','js/Docuarchi/consulta-gabinete-detail.js'])await page.addScriptTag({path:path.join(root,file)});
+        await page.addScriptTag({content:'const AsmxServicesConfig={Docuarchi:"/fixture/"};'});
+        await page.addScriptTag({path:path.join(root,'js/Docuarchi/WebFormDaPrincipal.js')});
+        await page.evaluate(async withTable=>{
+            // Only query transport is controlled; DOM, state, table and modal plugins are real.
+            const app=Doc135EnsureApp();app.state.open({id:37,name:'MERCANTIL'});
+            window.__fixtureCalls=[];
+            app.client.query=async request=>{window.__fixtureCalls.push(request);return {Estado:'Ready',Filas:[{ID:101,MATRICULA:'00051001',RAZONSOCIAL:'EMPRESA DE EJEMPLO',CERO:0,FALSO:false,NULO:null,INTERNO:'NO_VISIBLE',DBT:0,ESTADO_FIRMA_DIGITAL:1},{ID:102,MATRICULA:'00051002',RAZONSOCIAL:'OTRA EMPRESA',DBT:1}],Columnas:[{field:'selected',checkbox:true,visible:true},{field:'MATRICULA',title:'Matrícula',visible:true,viisble_sql:1,visible_like_sql:1,sortable:true},{field:'RAZONSOCIAL',title:'Razón social',visible:true,viisble_sql:1,visible_like_sql:1,sortable:true},{field:'CERO',title:'Cero',visible:true,viisble_sql:1},{field:'FALSO',title:'Falso',visible:true,viisble_sql:1},{field:'NULO',title:'Ausente',visible:true,viisble_sql:1},{field:'INTERNO',visible:false,viisble_sql:0},{field:'operate',title:'Acciones',visible:true,viisble_sql:0}],TieneMas:false};};
+            document.getElementById('gabinet_title').textContent='MERCANTIL';
+            window.table_boot_return_objet_jonson=row=>row;
+            window.TableAgregaIconoAwesonGabinete=()=> 'fa-file';
+            if(withTable)await app.table.run({TipoConsulta:'General',Termino:'0005',ModoTexto:'Contiene',Filtros:[],TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});
+            else await app.state.query(app.client,{TipoConsulta:'General',Termino:'0005',TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});
+            window.__fixtureDetail=document.createElement('button');__fixtureDetail.type='button';__fixtureDetail.id='fixture-responsive-detail';__fixtureDetail.textContent='Detalle';
+            if (!withTable) document.getElementById('doc135_pager').append(__fixtureDetail);
+            __fixtureDetail.onclick=event=>DocuArchiGabinete.showDetail(app.state,app.state.rows[0],event.currentTarget);
+            $('#consulta_gabinete').modal('show');
+        },withTable);
+        await page.waitForTimeout(400);
+        return {browser,page,errors};
+    }catch(error){await browser.close();throw error;}
+}
+
+test('Chromium: detalle bajo estilos reales recibe clic por encima del fondo y cierra',async()=>{
+    const h=await responsiveCabinetFixture();try{
+        await h.page.locator('#fixture-responsive-detail').click();await h.page.waitForTimeout(400);
+        const close=h.page.locator('#doc135_detail .modal-header [data-dismiss]').first();
+        assert.equal(await close.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}),true,'the actual close button must receive pointer input above its backdrop');
+        await close.click();await h.page.locator('#doc135_detail').waitFor({state:'hidden'});
+        assert.equal(await h.page.locator('#consulta_gabinete').isVisible(),true);
+        assert.deepEqual(h.errors,[]);
+    }finally{await h.browser.close();}
+});
+
+test('Chromium: Bootstrap Table 1.23.1 cambia a tarjetas sin consulta ni perder seleccion',async()=>{
+    const h=await responsiveCabinetFixture(true);try{
+        await h.page.evaluate(()=>jQuery('#table_consulta_gabinete').bootstrapTable('check',0));
+        assert.equal(await h.page.locator('#doc135_selection_count').textContent(),'1 seleccionado');
+        assert.equal(await h.page.locator('#Button_activa_elimina_registro_documento').isDisabled(),false);
+        for(const width of [320,390,680,681,768,1024,1280,1440,390,1280]){
+            await h.page.setViewportSize({width,height:900});
+            await h.page.waitForFunction(mobile=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===mobile,width<=680);
+            assert.deepEqual(await h.page.evaluate(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getSelections').map(row=>row.ID)),[101]);
+            assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),1,'resize cannot issue a query');
+            assert.equal(await h.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page must fit '+width);
+            assert.equal(await h.page.locator('#doc135_selection_count').textContent(),'1 seleccionado');
+        }
+        await h.page.setViewportSize({width:390,height:844});
+        await h.page.locator('#doc135_select_page').check();
+        assert.equal(await h.page.locator('#doc135_selection_count').textContent(),'2 seleccionados');
+        await h.page.locator('#doc135_clear_selection').click();
+        assert.equal(await h.page.locator('#doc135_select_page').isChecked(),false);
+        assert.match(await h.page.locator('#doc135_criteria_value').textContent(),/0005/);
+        await h.page.locator('#doc135_mobile_sort').selectOption('MATRICULA');
+        await h.page.waitForFunction(()=>__fixtureCalls.length===2&&DocuArchiGabineteApp.state.phase==='ready');
+        assert.equal(await h.page.locator('#doc135_selection').isVisible(),false);
+        assert.deepEqual(await h.page.evaluate(()=>__fixtureCalls[1].Orden),{Campo:'MATRICULA',Direccion:'ASC'});
+        assert.equal(await h.page.evaluate(()=>__fixtureCalls[1].Cursor),null);
+        assert.equal(await h.page.locator('#table_consulta_gabinete').textContent().then(value=>value.includes('NO_VISIBLE')),false);
+        await h.page.locator('#doc135_export_options').click();
+        assert.equal(await h.page.locator('#doc135_export_page').isVisible(),true);
+        assert.equal(await h.page.locator('#btn_dow_load_gabonete').isVisible(),true);
+        assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),2,'opening export options cannot query');
+        await h.page.keyboard.press('Escape');
+        if(process.env.DOC135_UI_EVIDENCE_DIR){fs.mkdirSync(process.env.DOC135_UI_EVIDENCE_DIR,{recursive:true});await h.page.screenshot({path:path.join(process.env.DOC135_UI_EVIDENCE_DIR,'implementacion-movil.png')});await h.page.setViewportSize({width:1280,height:900});await h.page.waitForFunction(()=>!jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView);await h.page.screenshot({path:path.join(process.env.DOC135_UI_EVIDENCE_DIR,'implementacion-escritorio.png')});}
+        assert.deepEqual(h.errors,[]);
+    }finally{await h.browser.close();}
+});
+
+test('Chromium: acciones reales del detalle conservan foco, valores y cierre tras diez aperturas',async()=>{
+    const h=await responsiveCabinetFixture(true);try{
+        const button=h.page.locator('#table_consulta_gabinete .active_view_detail_row').first();
+        for(let count=0;count<10;count++){
+            await button.click();
+            await h.page.waitForFunction(()=>document.querySelector('#doc135_detail .modal-header button')===document.activeElement);
+            assert.equal(await h.page.locator('#doc135_detail tbody tr').count(),5);
+            assert.match(await h.page.locator('#doc135_detail').textContent(),/00051001/);
+            assert.match(await h.page.locator('#doc135_detail').textContent(),/Sin dato/);
+            assert.equal(await h.page.locator('#doc135_detail').textContent().then(value=>value.includes('NO_VISIBLE')),false);
+            if(count===0){for(let step=0;step<6;step++)await h.page.keyboard.press('Tab');assert.equal(await h.page.evaluate(()=>document.getElementById('doc135_detail').contains(document.activeElement)),true);}
+            if(count%3===0)await h.page.locator('#doc135_detail .modal-header [data-dismiss]').click();else if(count%3===1)await h.page.locator('#doc135_detail .modal-footer [data-dismiss]').click();else await h.page.keyboard.press('Escape');
+            await h.page.waitForFunction(()=>!document.getElementById('doc135_detail').classList.contains('show'));
+            await h.page.waitForFunction(()=>document.activeElement?.classList.contains('active_view_detail_row'));
+            assert.equal(await h.page.locator('#consulta_gabinete').isVisible(),true);
+            assert.equal(await h.page.locator('.modal-backdrop').count(),0);
+        }
+        await h.page.setViewportSize({width:320,height:568});
+        await h.page.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView);
+        await h.page.locator('#table_consulta_gabinete .active_view_detail_row').first().click();
+        await h.page.waitForFunction(()=>document.getElementById('doc135_detail').contains(document.activeElement));
+        assert.equal(await h.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+        if(process.env.DOC135_UI_EVIDENCE_DIR)await h.page.screenshot({path:path.join(process.env.DOC135_UI_EVIDENCE_DIR,'implementacion-detalle-movil.png')});
+        await h.page.evaluate(()=>{DocuArchiGabineteApp.state.open({id:38,name:'OTRO'});Doc135CloseRelatedViews();});
+        await h.page.waitForFunction(()=>!document.getElementById('doc135_detail').classList.contains('show'));
+        assert.equal(await h.page.evaluate(()=>document.activeElement?.classList.contains('active_view_detail_row')),false,'invalidated row cannot regain focus');
+        assert.deepEqual(h.errors,[]);
+    }finally{await h.browser.close();}
+});
+
+test('Chromium: menu de fila queda fuera del scroll de la tabla y desaparece al invalidar',async()=>{
+    const h=await responsiveCabinetFixture(true);try{
+        const more=h.page.locator('#table_consulta_gabinete .doc135-more').last();await more.click();
+        const menu=h.page.locator('#consulta_gabinete > .doc135-row-menu');await menu.waitFor({state:'visible'});
+        assert.equal(await menu.locator('.active_view_version').count(),1);
+        await menu.locator('.active_view_version').focus();await h.page.keyboard.press('End');
+        assert.equal(await menu.locator('.elimina_registro_documento').evaluate(el=>el===document.activeElement),true);
+        await h.page.keyboard.press('Escape');assert.equal(await more.evaluate(el=>el===document.activeElement),true);
+        await more.click();await menu.waitFor({state:'visible'});
+        assert.equal(await menu.locator('.elimina_registro_documento').evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}),true,'last row menu must receive pointer input');
+        await h.page.evaluate(()=>{DocuArchiGabineteApp.state.invalidate();DocuArchiGabineteApp.table.clear();DocuArchiGabineteApp.table.updateControls();});
+        assert.equal(await h.page.locator('#consulta_gabinete > .doc135-row-menu').count(),0);
+        assert.equal(await h.page.locator('#Button_active_update_index_bacth').isDisabled(),true);
+        assert.deepEqual(h.errors,[]);
+    }finally{await h.browser.close();}
+});
+
+test('Chromium: general admite uno a tres caracteres sin solicitar autocomplete',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{
+   const app=DocuArchiGabineteApp;window.__shortSuggestions=0;
+   app.client.suggestions=async()=>{window.__shortSuggestions++;return {Estado:'Ready',Sugerencias:[]};};
+   app.suggestionCleanups.push(DocuArchiGabinete.bindAutocomplete(document.getElementById('textBox_buequeda_general_gabinete'),app.client,app.state));
+  });
+  for(const term of ['A','00','000']){
+   await h.page.locator('#textBox_buequeda_general_gabinete').fill(term);
+   await h.page.waitForTimeout(340);
+   await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');
+   await h.page.waitForFunction(value=>DocuArchiGabineteApp.state.criteria?.Termino===value&&DocuArchiGabineteApp.state.phase==='ready',term);
+   assert.equal(await h.page.evaluate(()=>__shortSuggestions),0);
+  }
+  assert.deepEqual(await h.page.evaluate(()=>__fixtureCalls.slice(1).map(request=>request.Termino)),['A','00','000']);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

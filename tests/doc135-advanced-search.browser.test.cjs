@@ -152,3 +152,19 @@ test('Chromium: el menu que se abre al pasar el puntero no se cierra con un clic
   const frame=await openCabinetFromMenu(context,10000);assert.match(new URL(frame.url()).pathname,/Docuarchi\/WebFormDaPrincipal\.aspx$/);
  }finally{await browser.close();}
 });
+
+test('Chromium: avanzada mantiene sus cierres y Buscar accesibles en 320x568',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);
+  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:600,height:800},{width:1280,height:900}]){
+   await page.setViewportSize(viewport);
+   const modal=page.locator('#modal_option_search_gabinete');
+   for(const selector of ['.modal-header [data-dismiss]','#Button_search_gabinete','.modal-footer input[value="Cerrar"]']){
+    const button=modal.locator(selector);await button.scrollIntoViewIfNeeded();
+    assert.equal(await button.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}),true,'advanced control must be reachable at '+viewport.width);
+   }
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

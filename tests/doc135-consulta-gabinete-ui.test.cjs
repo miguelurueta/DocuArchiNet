@@ -134,7 +134,7 @@ test('Chromium: detalle y visor usan el documento vigente al paginar y cambiar g
   assert.match(await h.page.locator('[data-doc135-detail-title]').textContent(),/A — documento 1/);
   assert.equal(await h.page.locator('#doc135_detail tbody tr').count(),1);assert.equal(await h.page.locator('#doc135_detail img').count(),0);
   assert.equal(await h.page.evaluate(()=>window.__injected),undefined);
-  await h.page.locator('#doc135_detail [data-dismiss]').click();await h.page.locator('#doc135_detail.show').waitFor({state:'hidden'});
+  await h.page.locator('#doc135_detail [data-dismiss]').first().click();await h.page.locator('#doc135_detail.show').waitFor({state:'hidden'});
   await h.page.evaluate(()=>window.__setReadPage(2));await h.page.locator('#fixture-view').click();
   await h.page.locator('#modal_visor_migracion_documento.show').waitFor();
   assert.match(await h.page.locator('#h_title_gabinete_image_migracion').innerText(),/DOCUMENTO\s*: 2\s+GABINETE : A/);
@@ -190,7 +190,7 @@ test('una consulta nueva cierra vistas relacionadas solo de la instancia vigente
 
 function tableHarness(client) {
  const dom=new JSDOM('<div id="doc135_status"></div><button id="doc135_next"></button><button id="doc135_previous"></button><button id="doc135_first"></button><select id="doc135_page_size"><option value="50">50</option><option value="100">100</option></select><table id="table_consulta_gabinete"></table><div id="contenido_table_boot_migracion"></div>');
- const tablePlugin={options:null,destroyed:0,off(){return this;},data(){return this.options;},empty(){return this;},bootstrapTable(argument){if(argument==='destroy'){this.options=null;this.destroyed++;}else if(typeof argument==='object')this.options=argument;return this;}};
+ const tablePlugin={options:null,destroyed:0,on(){return this;},off(){return this;},data(){return this.options;},empty(){return this;},bootstrapTable(argument){if(argument==='destroy'){this.options=null;this.destroyed++;}else if(typeof argument==='object')this.options=argument;return this;}};
  const state=new QueryState();state.open({id:37,name:'FIXTURE'});
  const scope={window:dom.window,AbortController,setTimeout:()=>0,clearTimeout,console};
  dom.window.jQuery=()=>tablePlugin;
@@ -452,7 +452,7 @@ test('Chromium: descarga XLSX real de la pagina vigente y lector independiente v
 test('detalle muestra valores como texto y rechaza una fila de una generacion anterior',async()=>{
  const dom=new JSDOM('<div id="doc135_detail"><h5 data-doc135-detail-title></h5><table><tbody></tbody></table></div>');
  const state=new QueryState();state.open({id:1,name:'A'});let shown=0;
- dom.window.jQuery=()=>({off(){return this;},modal(){shown++;}});
+ dom.window.jQuery=()=>({on(){return this;},off(){return this;},modal(){shown++;}});
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-detail.js'),'utf8'),{window:dom.window});
  await state.query({query:async()=>({...response(1),Filas:[{ID:1,NOMBRE:'<img src=x onerror=alert(1)>',INTERNO:'privado'}],Columnas:[{field:'NOMBRE',title:'Nombre',visible:true,viisble_sql:1},{field:'INTERNO',visible:false,viisble_sql:1},{field:'operate',visible:true,viisble_sql:0}]})},criteria());
  const row=state.rows[0];dom.window.DocuArchiGabinete.showDetail(state,row);

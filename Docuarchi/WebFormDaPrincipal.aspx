@@ -5,6 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Docuarchi.net</title>
      <script src="../js/ui/jquery-3.4.1.min.js" type="text/javascript"></script>
      <script src="../js/jquery-ui-1.12.1.custom/jquery-ui.min.js" type="text/javascript"></script>
@@ -55,9 +56,9 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261216-doc135-8"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261216-doc135-6"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261216-doc135-3"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261216-doc135-6"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-9"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261217-doc135-9"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(100vh - 2rem); border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
@@ -87,6 +88,121 @@
         #modal_option_search_gabinete #contenido_controles_buton_consulta input[value=Cerrar] { margin-right:auto !important; }
         #modal_option_search_gabinete .modal-footer .btn { min-height:40px; border-radius:7px; padding:8px 16px; font-size:.9rem; }
         @media (max-width:767px) { #modal_option_search_gabinete .doc135-advanced-grid { grid-template-columns:minmax(0,1fr); } #modal_option_search_gabinete .modal-header, #modal_option_search_gabinete .modal-body, #modal_option_search_gabinete .modal-footer { padding-left:14px; padding-right:14px; } }
+        #consulta_gabinete { z-index:100050; background:#f4f7fb !important; color:#20334a; font-family:"Segoe UI",Arial,sans-serif; }
+        #consulta_gabinete.show, #doc135_detail.show, #modal_option_search_gabinete.show, #modal_visor_migracion_documento.show { opacity:1; }
+        #consulta_gabinete .modal-dialog { margin:0; width:100%; max-width:none; height:100vh; height:100dvh; transform:none; }
+        #consulta_gabinete .modal-content-fullscreen { height:100% !important; min-width:0; border:0; border-radius:0; background:#f4f7fb; overflow:hidden; }
+        #consulta_gabinete .doc135-query-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-shrink:0; padding:22px 28px 18px; }
+        #consulta_gabinete .doc135-breadcrumb { font-size:12px; color:#617186; margin-bottom:7px; }
+        #consulta_gabinete h1 { margin:0 0 6px; font-size:26px; font-weight:650; letter-spacing:-.5px; }
+        #consulta_gabinete .doc135-query-heading p { margin:0; color:#617186; font-size:13px; }
+        #consulta_gabinete .doc135-heading-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+        #consulta_gabinete .doc135-heading-actions .navbar-icon { display:inline-flex; position:static; width:auto; height:auto; gap:5px; background:white; transform:none; }
+        #consulta_gabinete #svg-icon { width:22px; height:22px; }
+        #consulta_gabinete .doc135-close-query { font-size:24px; line-height:1; padding:7px 12px; }
+        #consulta_gabinete .btn { border-radius:7px; min-height:38px; font-size:12px; border:1px solid #dce4ed; background:white; color:#294c75; }
+        #consulta_gabinete .btn-primary { background:#1d5eaa; border-color:#1d5eaa; color:white; }
+        #consulta_gabinete .btn:disabled { opacity:.45; }
+        #consulta_gabinete .btn:focus-visible, #consulta_gabinete input:focus-visible, #consulta_gabinete select:focus-visible, #doc135_detail button:focus-visible { outline:3px solid #8bb6eb; outline-offset:2px; }
+        #consulta_gabinete .doc135-consulta-body { display:flex; flex-direction:column; gap:18px; flex:1; min-height:0; padding:0 28px 20px; overflow:auto; }
+        #consulta_gabinete .doc135-query-panel { flex-shrink:0; border:1px solid #dce4ed; border-radius:12px; background:white; padding:18px 20px; }
+        #consulta_gabinete .doc135-query-panel h2, #consulta_gabinete .doc135-results-heading h2 { font-size:15px; font-weight:650; margin:0 0 16px; }
+        #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:end; }
+        #consulta_gabinete .doc135-query-fields > div { min-width:0; }
+        #consulta_gabinete label { color:#465a71; font-size:12px; font-weight:600; margin:0 0 7px; }
+        #consulta_gabinete .doc135-query-fields .form-control { min-width:0; width:100%; height:42px; border-radius:7px; border:1px solid #c4d0de; font-size:13px; color:#20334a; }
+        #consulta_gabinete .search-input { padding:8px 12px; }
+        #consulta_gabinete #BtnsearchgabineteGeneral { height:42px; padding:8px 18px; }
+        #consulta_gabinete #doc135_query_hint { margin:12px 0 0; font-size:12px; color:#617186; line-height:1.5; }
+        #consulta_gabinete .doc135-results { display:flex; flex-direction:column; flex:1 0 350px; min-height:350px; min-width:0; border:1px solid #dce4ed; border-radius:12px; background:white; overflow:hidden; }
+        #consulta_gabinete .doc135-results-heading { display:flex; flex-shrink:0; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #dce4ed; }
+        #consulta_gabinete .doc135-results-heading > div:first-child { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+        #consulta_gabinete .doc135-results-heading h2 { margin:0; }
+        #consulta_gabinete #doc135_result_count { font-size:12px; color:#617186; }
+        #consulta_gabinete .doc135-result-actions { display:flex; gap:7px; align-items:center; }
+        #consulta_gabinete .dropdown-menu { border:1px solid #cfdbe8; border-radius:8px; box-shadow:0 8px 24px #18324b20; font-size:12px; }
+        #consulta_gabinete .dropdown-item { padding:10px 14px; }
+        #consulta_gabinete .doc135-selection { display:flex; align-items:center; gap:10px; padding:8px 18px; font-size:12px; background:#edf4fc; border-bottom:1px solid #d6e6f9; }
+        #consulta_gabinete .doc135-selection[hidden] { display:none; }
+        #consulta_gabinete .doc135-selection .btn { min-height:30px; padding:3px 8px; }
+        #consulta_gabinete .doc135-mobile-order { display:none; }
+        #consulta_gabinete .doc135-table-host { flex:1; min-height:0; min-width:0; overflow:hidden; }
+        #consulta_gabinete .bootstrap-table { height:100%; min-width:0; }
+        #consulta_gabinete .fixed-table-body { overscroll-behavior:contain; }
+        #consulta_gabinete .fixed-table-container { border:0; }
+        #consulta_gabinete .fixed-table-container table { font-size:12px; color:#20334a; }
+        #consulta_gabinete .fixed-table-container table th { background:#f7f9fc; color:#536780; border-left:0; border-right:0; font-size:11px; vertical-align:middle; }
+        #consulta_gabinete .fixed-table-container table td { border-left:0; border-right:0; border-color:#eaf0f5; padding:12px; vertical-align:middle; }
+        #consulta_gabinete .fixed-table-container table tbody tr:hover { background:#f7faff; }
+        #consulta_gabinete .fixed-table-container table .selected { background:#edf4fc; }
+        #consulta_gabinete .doc135-row-actions { display:flex; align-items:center; gap:3px; white-space:nowrap; }
+        #consulta_gabinete .doc135-row-actions .btn { border:0; min-height:34px; font-size:11px; padding:6px 8px; background:transparent; }
+        #consulta_gabinete .doc135-more { font-size:22px !important; line-height:1; min-width:32px; }
+        #consulta_gabinete .doc135-pager { display:flex; flex-shrink:0; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 18px; border-top:1px solid #dce4ed; }
+        #consulta_gabinete .doc135-page-size { display:flex; align-items:center; gap:9px; }
+        #consulta_gabinete .doc135-page-size label { margin:0; font-weight:400; }
+        #consulta_gabinete #doc135_page_size { width:74px; height:36px; font-size:12px; }
+        #consulta_gabinete .doc135-pager nav { display:flex; gap:6px; }
+        #consulta_gabinete #doc135_status { flex-shrink:0; padding:10px 18px; font-size:12px; line-height:1.5; border-top:1px solid #edf1f6; background:#fafcfe; color:#617186; min-height:38px; }
+        #consulta_gabinete .doc135-row-menu { z-index:100060; }
+        #doc135_detail { z-index:100062; background:rgba(21,39,61,.38); color:#20334a; }
+        #doc135_detail .modal-dialog { width:calc(100% - 32px); max-width:840px; margin:24px auto; }
+        #doc135_detail .modal-content { border:1px solid #d2dce7; border-radius:12px; max-height:calc(100vh - 48px); max-height:calc(100dvh - 48px); overflow:hidden; background:white; box-shadow:0 24px 80px #14294240; }
+        #doc135_detail .modal-header { flex-shrink:0; padding:20px 24px; align-items:flex-start; }
+        #doc135_detail .modal-title { font-size:18px; line-height:1.5; }
+        #doc135_detail .modal-body { overflow:auto; min-height:0; padding:10px 24px 20px; }
+        #doc135_detail .modal-footer { flex-shrink:0; padding:12px 24px; }
+        #doc135_detail table { width:100%; margin:0; border:0; }
+        #doc135_detail tbody { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 24px; }
+        #doc135_detail tr { display:flex; flex-direction:column; padding:14px 0; border-bottom:1px solid #edf1f6; min-width:0; }
+        #doc135_detail th { font-size:12px; font-weight:400; color:#617186; background:white; }
+        #doc135_detail td { font-size:14px; line-height:1.6; overflow-wrap:anywhere; color:#20334a; }
+        #doc135_detail th, #doc135_detail td { border:0; padding:0; text-align:left; }
+        #doc135_detail th { padding-bottom:6px; }
+        #doc135_detail .btn, #doc135_detail .close { min-height:40px; min-width:40px; }
+        #modal_option_search_gabinete { background:rgba(21,39,61,.38) !important; }
+        #modal_visor_migracion_documento { z-index:100060; }
+        #parent_workflow #div_gabinetes { min-width:190px; max-width:100%; }
+        @media (max-width:1000px) { #consulta_gabinete .doc135-query-fields { grid-template-columns:1fr 1fr; } #consulta_gabinete .doc135-search-value { grid-column:1/-1; } #consulta_gabinete #BtnsearchgabineteGeneral { grid-column:1/-1; } }
+        @media (max-width:680px) {
+            #consulta_gabinete .doc135-query-heading { padding:16px 14px; gap:8px; align-items:flex-start; }
+            #consulta_gabinete h1 { font-size:23px; }
+            #consulta_gabinete .doc135-query-heading p { font-size:12px; max-width:200px; }
+            #consulta_gabinete .doc135-heading-actions { flex-wrap:nowrap; gap:4px; }
+            #consulta_gabinete .doc135-heading-actions .btn { min-width:36px; min-height:40px; padding:6px 8px; }
+            #consulta_gabinete .doc135-heading-actions span { display:none; }
+            #consulta_gabinete .doc135-consulta-body { padding:0 12px 14px; gap:14px; }
+            #consulta_gabinete .doc135-query-panel { padding:15px 14px; }
+            #consulta_gabinete .doc135-results { flex-basis:540px; min-height:540px; }
+            #consulta_gabinete .doc135-results-heading { padding:13px; align-items:flex-start; flex-direction:column; }
+            #consulta_gabinete .doc135-result-actions { width:100%; justify-content:flex-end; }
+            #consulta_gabinete .doc135-results-heading > div:first-child { width:100%; justify-content:space-between; }
+            #consulta_gabinete .doc135-mobile-order { display:flex; align-items:center; gap:7px; padding:10px 12px; border-bottom:1px solid #dce4ed; }
+            #consulta_gabinete .doc135-mobile-order label { margin:0; white-space:nowrap; font-size:11px; }
+            #consulta_gabinete .doc135-mobile-order select { flex:1; min-width:0; width:0; height:36px; padding:5px; font-size:11px; }
+            #consulta_gabinete .card-views { padding:8px 2px; }
+            #consulta_gabinete .card-view { display:flex; gap:12px; padding:5px 0; text-align:left; }
+            #consulta_gabinete .card-view .title { min-width:0; flex:0 0 38%; font-size:11px; color:#617186; white-space:normal; overflow-wrap:anywhere; }
+            #consulta_gabinete .card-view .value { min-width:0; flex:1; white-space:normal; overflow-wrap:anywhere; }
+            #consulta_gabinete .card-view .doc135-row-actions { flex-wrap:wrap; }
+            #consulta_gabinete .doc135-pager { padding:12px; }
+            #consulta_gabinete .doc135-page-size { width:100%; justify-content:space-between; }
+            #consulta_gabinete .doc135-pager nav { width:100%; justify-content:space-between; }
+            #consulta_gabinete .doc135-selection { padding:8px 12px; flex-wrap:wrap; gap:7px; }
+            #doc135_detail .modal-dialog { width:calc(100% - 16px); margin:10px auto; }
+            #doc135_detail .modal-content { max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); }
+            #doc135_detail tbody { grid-template-columns:minmax(0,1fr); }
+            #doc135_detail .modal-header, #doc135_detail .modal-footer { padding:14px 17px; }
+            #doc135_detail .modal-body { padding:4px 17px 17px; }
+            #parent_workflow #div_gabinetes { float:none !important; width:100% !important; height:auto !important; }
+            #parent_workflow #div_carpetas { width:100% !important; float:none !important; }
+        }
+        @media (max-width:480px) { #modal_option_search_gabinete #contenido_controles_buton_consulta { flex-wrap:wrap; } #modal_option_search_gabinete .modal-footer .btn { font-size:12px; padding:7px 10px; } }
+        #consulta_gabinete .doc135-criteria { display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid #edf1f6; margin-top:14px; padding-top:12px; color:#617186; font-size:12px; }
+        #consulta_gabinete .doc135-criteria[hidden] { display:none; }
+        #consulta_gabinete #doc135_criteria_value { padding:5px 9px; background:#f1f5fa; border:1px solid #e0e7f0; border-radius:6px; max-width:100%; overflow-wrap:anywhere; }
+        #consulta_gabinete .doc135-mobile-select { display:none; }
+        @media (max-width:680px) { #consulta_gabinete .doc135-mobile-select { display:block; padding:9px 12px; border-bottom:1px solid #dce4ed; background:#f7f9fc; } #consulta_gabinete .doc135-mobile-select label { display:flex; gap:8px; align-items:center; margin:0; font-size:11px; font-weight:400; } #consulta_gabinete #doc135_select_page { width:18px; height:18px; } }
     </style>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
@@ -154,110 +270,56 @@
              </div>
         </div>
         </div>
-        <div class="modal fade modal_opacity" id="consulta_gabinete" role="dialog" tabindex="-1" data-backdrop="false">
+        <div class="modal fade modal_opacity" id="consulta_gabinete" role="dialog" aria-labelledby="label_titel_consulta" tabindex="-1" data-backdrop="false">
             <div class="modal-dialog modal-fullscreen-sm-down">
                 <div class="modal-content-fullscreen modal-content-fullscreen-no-border">
-                    <div id="header_consulta_gabinete" style="width: 100%">
-                        <div class="modal-header" style="max-height: 50px">
-                            <h7 class="modal-title" id="label_titel_consulta" style="color: black"></h7>
-                            <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    <header id="header_consulta_gabinete" class="doc135-query-heading">
+                        <div><div class="doc135-breadcrumb">Gabinetes / <span id="gabinet_title"></span></div><h1 id="label_titel_consulta">Documentos</h1><p>Consulta y gestiona los documentos de tu gabinete.</p></div>
+                        <div class="doc135-heading-actions">
+                            <button id="b_opcion_busqueda" title="Búsqueda avanzada" class="btn btn-light" type="button"><i aria-hidden="true" class="fas fa-search-plus"></i><span> Búsqueda avanzada</span></button>
+                            <button type="button" class="btn btn-light navbar-icon doc135-change-cabinet" data-dismiss="modal" aria-label="Cambiar gabinete" title="Cambiar gabinete"><img id="svg-icon" src="../Docuarchi/imagenes/gabinete_azul.svg" alt="" width="22" height="22"/><span> Cambiar gabinete</span></button>
+                            <button type="button" class="btn btn-light doc135-close-query" data-dismiss="modal" aria-label="Cerrar consulta" title="Cerrar consulta">×</button>
                         </div>
+                    </header>
+                    <div class="doc135-consulta-body">
+                        <section id="tool_bar_version_document" class="doc135-query-panel" role="search" aria-label="Buscar documentos">
+                            <h2>Buscar documentos</h2>
+                            <div class="search-container doc135-query-fields">
+                                <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control"><option value="">Todos los campos</option></select></div>
+                                <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
+                                <div class="doc135-search-value"><label for="textBox_buequeda_general_gabinete">Valor a buscar</label><input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" maxlength="256" placeholder="Escribe el valor que deseas consultar…" aria-describedby="doc135_query_hint"/></div>
+                                <button type="button" id="BtnsearchgabineteGeneral" class="btn btn-primary"><i aria-hidden="true" class="fas fa-search"></i> Buscar</button>
+                            </div>
+                            <p id="doc135_query_hint">Las sugerencias aparecen desde 4 caracteres. Usa la búsqueda avanzada para combinar campos o consultar rangos.</p>
+                            <div id="doc135_criteria" class="doc135-criteria" hidden><span>Consulta aplicada</span><span id="doc135_criteria_value"></span></div>
+                        </section>
+                        <section id="Contenedorderecho" class="doc135-results" aria-label="Resultados de documentos">
+                            <div id="error_content_consulta_gabinete"></div>
+                            <div id="contenido_icon_boton_migra" class="d-none"></div>
+                            <div class="doc135-results-heading"><div><h2>Resultados</h2><span id="doc135_result_count"></span></div><div id="toolbar" class="doc135-result-actions">
+                                <button class="btn btn-light" type="button" id="Button_active_update_index_bacth"><i aria-hidden="true" class="fas fa-info-circle"></i> Índice</button>
+                                <button class="btn btn-light text-danger" type="button" id="Button_activa_elimina_registro_documento"><i aria-hidden="true" class="fas fa-trash-alt"></i> Eliminar</button>
+                                <div class="dropdown"><button class="btn btn-light dropdown-toggle" type="button" id="doc135_export_options" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i aria-hidden="true" class="fas fa-download"></i> Exportar</button><div class="dropdown-menu dropdown-menu-right" aria-labelledby="doc135_export_options">
+                                    <button type="button" class="dropdown-item" id="doc135_export_page">Página actual</button>
+                                    <button type="button" class="dropdown-item" id="btn_dow_load_gabonete">Todos los resultados filtrados</button>
+                                </div></div>
+                            </div></div>
+                            <div id="doc135_selection" class="doc135-selection" hidden><strong id="doc135_selection_count"></strong><span>Solo esta página</span><button type="button" id="doc135_clear_selection" class="btn btn-sm">Quitar selección</button></div>
+                            <div class="doc135-mobile-order"><label for="doc135_mobile_sort">Ordenar por</label><select id="doc135_mobile_sort" class="form-control"></select><label class="sr-only" for="doc135_mobile_direction">Dirección del orden</label><select id="doc135_mobile_direction" class="form-control"><option value="ASC">Ascendente</option><option value="DESC">Descendente</option></select></div>
+                            <div class="doc135-mobile-select"><label for="doc135_select_page"><input type="checkbox" id="doc135_select_page"/> Seleccionar documentos de esta página</label></div>
+                            <div id="contenido_table_boot_migracion" tabindex="0" role="region" aria-label="Documentos de la página actual" class="doc135-table-host">
+                                <table id="table_consulta_gabinete" data-pagination="false" data-show-export="false" data-show-refresh="false" data-cache="true" data-toggle="table" data-id-field="ID" data-unique-id="ID" data-sortable="true" data-sort-name="ID" data-sort-order="asc" data-click-to-select="true" data-search="false" data-export-excel-file-name="ReporteGabinete" data-locale="es-SP"><thead></thead></table>
+                            </div>
+                            <div id="doc135_pager" class="doc135-pager"><div class="doc135-page-size"><label for="doc135_page_size">Registros por página</label><select id="doc135_page_size" class="form-control"><option value="50">50</option><option value="100">100</option></select></div><nav aria-label="Páginas de documentos"><button type="button" class="btn btn-light" id="doc135_first">Inicio</button><button type="button" class="btn btn-light" id="doc135_previous">Anterior</button><button type="button" class="btn btn-light" id="doc135_next">Siguiente</button></nav></div>
+                            <div id="doc135_status" role="status" aria-live="polite"></div>
+                            <div id="contenido_footer_migracion" class="d-none"><h6 id="state_migracion">Estado</h6></div>
+                        </section>
                     </div>
-                    <div class="modal-body-fullscreen">
-                        <div id="tool_bar_version_document" class=" w-100 navbar-expand-sm   row">
-                            <!-- Barra de navegación -->
-                            <nav class="navbar navbar-expand-lg navbar-light w-100">
-                                <div class="container-fluid">
-                                    <a id="gabinet_title" class="navbar-brand " href="#"></a>
-                                    <div class="icon-container ">
-                                        <!-- Menú hamburguesa -->
-                                        <div role="button" class="navbar-icon d-flex align-items-center" aria-expanded="true" aria-label="Menú principal">
-                                            <img focusable="false" id="svg-icon" src="../Docuarchi/imagenes/gabinete_azul.svg" alt="Gabinete" width="300" height="300"/>
-
-                                        </div>
-
-                                    </div>
-
-                                    <div class="d-flex ms-auto">
-                                        <div class="search-container">
-                                            <label class="sr-only" for="doc135_search_mode">Modo de búsqueda</label>
-                                            <select id="doc135_search_mode" class="form-control" aria-label="Modo de búsqueda"><option value="Contiene">Contiene</option><option value="Exacto">Exacto</option><option value="Prefijo">Empieza por</option></select>
-                                            <label class="sr-only" for="doc135_search_field">Campo de búsqueda</label>
-                                            <select id="doc135_search_field" class="form-control" aria-label="Campo de búsqueda"><option value="">Todos los campos</option></select>
-                                            <input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" placeholder="Buscar general..." aria-label="Buscar"/>
-                                            <span id="BtnsearchgabineteGeneral"  class="search-icon"><i class="fas fa-search"></i></span>
-                                        </div>
-                                          <button id="b_opcion_busqueda" title="Busqueda avanzada" class="btn menu-button ms-3"  type="button"><i class="fas fa-search-plus"></i> Búsqueda avanzada</button>
-                                    </div>
-                                    <!-- Menú de opciones -->
-                                    <div class="ms-3" id="toolbar">
-                                        <button class="btn menu-button" title="Eliminar los documentos seleccionados" type="button" id="Button_activa_elimina_registro_documento"><i class="fas fa-trash-alt"></i> Eliminar</button>
-                                        <button class="btn menu-button" title="Actualizar el índice de los documentos seleccionados" type="button" id="Button_active_update_index_bacth"><i class="fas fa-info"></i> Índice</button>
-                                        <button class="btn menu-button" title="Exportar todos los resultados filtrados" type="button" id="btn_dow_load_gabonete"><i class="fas fa-download"></i></button>
-                                    </div>
-                                </div>
-                            </nav>   
-                        </div>
-                        <div class="col-12 modal-body-fullscreen mr-0 ml-0 pl-0 pr-0 pb-0 pt-0 float-sm-right" id="Contenedorderecho">
-                            <div id="error_content_consulta_gabinete" style="position: relative; width: 100%"></div>
-                            <div id="contenido_icon_boton_migra" class=" nav_botota_person_black nav_no_border_peroson d-none">
-
-                            </div>
-                            <div class="d-flex flex-wrap align-items-center p-1" id="doc135_pager">
-                                <button type="button" class="btn btn-light" id="doc135_first">Inicio</button>
-                                <button type="button" class="btn btn-light" id="doc135_previous">Anterior</button>
-                                <button type="button" class="btn btn-light" id="doc135_next">Siguiente</button>
-                                <label for="doc135_page_size" class="mb-0 ml-2">Registros por página</label>
-                                <select id="doc135_page_size" class="form-control w-auto"><option value="50">50</option><option value="100">100</option></select>
-                                <button type="button" class="btn btn-light ml-2" id="doc135_export_page">Exportar página actual</button>
-                                <span id="doc135_status" role="status" aria-live="polite" class="ml-2"></span>
-                            </div>
-                            <div id="contenido_table_boot_migracion" class="p-1 " style="height: 100%; width: 100%; position: relative; margin-top: 1px; background-color: white">
-                                <table class="table_over " style="background-color: white"
-                                    id="table_consulta_gabinete"
-                                    data-pagination="false"
-                                    data-show-export="false"
-                                    data-show-refresh="false"
-                                    data-cache="true"
-                                    data-toggle="table"
-                                    data-id-field="ID"
-                                    data-unique-id="ID"
-                                    data-sortable="true" 
-                                    data-sort-name="ID"  
-                                    data-sort-order="asc" 
-                                    data-click-to-select="true"
-                                    data-search="false"
-                                    data-export-excel-file-name="ReporteGabinete"
-                                    data-locale="es-SP">
-                                    <thead class="GridviewScrollHeader_line_blue_wite">
-
-                                    </thead>
-                                </table>
-                            </div>
-
-                            <div id="contenido_footer_migracion"  class="d-none" style="width: 100%; position: relative; margin-top: 1px; background-color: white">
-                                <div class="modal-header justify-content-start">
-                                    <h6 style="color: black" id="state_migracion">Estado </h6>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="footer_consulta_gabinete" class="d-none">
-                        <div class=" modal-footer" style="max-height: 73px">
-                            <div class="row row-body-fullscreen">
-                                <div class="col-6 justify-content-start">
-                                    <h6 style="color: black" id="h_title_gabinete_image"></h6>
-                                </div>
-                                <div class="col-6 justify-content-end">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
+                    <div id="footer_consulta_gabinete" class="d-none"><h6 id="h_title_gabinete_image"></h6></div>
                 </div>
-
             </div>
         </div>
+
         <!--modal visor migracion documento--->
 
         <div class="modal fade modal_opacity" id="modal_visor_migracion_documento" role="dialog" data-backdrop="false">
@@ -384,10 +446,11 @@
             Processing ...
         </div>
 
-        <div id="doc135_detail" class="modal fade" tabindex="-1" role="dialog" aria-label="Detalle del documento">
+        <div id="doc135_detail" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="doc135_detail_title" data-backdrop="false">
             <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" data-doc135-detail-title=""></h5><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">&times;</button></div>
-                <div class="modal-body"><table class="table table-bordered"><tbody></tbody></table></div>
+                <div class="modal-header"><h2 class="modal-title" id="doc135_detail_title" data-doc135-detail-title=""></h2><button type="button" class="close" data-dismiss="modal" aria-label="Cerrar detalle">&times;</button></div>
+                <div class="modal-body"><table class="table"><caption class="sr-only">Campos autorizados del documento seleccionado</caption><tbody></tbody></table></div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cerrar detalle</button></div>
             </div></div>
         </div>
 </form>

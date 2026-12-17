@@ -84,3 +84,12 @@ Resultado local: **130 comprobaciones PASS**, cero errores JavaScript, cero soli
 La evidencia y las capturas se escriben fuera de Git en `_build/doc135-uix-review` del workspace local: `revision-uix-result.json`, `actual-bloqueo-detalle.png`, `maqueta-escritorio.png`, `maqueta-movil.png`, `maqueta-detalle-escritorio.png`, `maqueta-detalle-movil.png`, `maqueta-avanzada-escritorio.png` y `maqueta-avanzada-movil.png`. Los hashes del HTML y archivos productivos examinados quedan en el resultado.
 
 Límites: búsqueda/orden/paginación del HTML se simulan en memoria; no acreditan SQL, cursores protegidos, servicios, permisos ni exportación reales. Las acciones de visor/versiones/índice/eliminación/exportación explican su destino sin ejecutarlo. Las tarjetas no constituyen una migración ya realizada de Bootstrap Table. La verificación de la maqueta no sustituye la suite de producto ni garantiza por sí sola ausencia de regresiones al integrarla.
+
+
+## Integracion responsive de la interfaz — 2026-12-17
+
+Actualizacion del estado: las secciones anteriores documentan la entrega de la maqueta en c7aaa504, antes de implementar. Ahora se integra la interfaz en los archivos locales de Gabinetes. Se conserva WebForms/jQuery/Bootstrap/Bootstrap Table, sin copiar el dialog nativo ni el motor simulado del HTML. El cambio de gabinete vuelve al selector existente; la cabecera Workflow no se reemplaza por el encabezado ilustrativo del prototipo.
+
+Se implementan consulta etiquetada y criterio aplicado, acciones/paginador separados, cardView por instancia hasta 680 px con orden y seleccion de pagina, detalle de columnas autorizadas con fondo/foco/cierre corregidos, y menus que no quedan recortados por el scroll. Se mantienen los endpoints, validaciones de general/avanzada, campos dinamicos, callbacks, confirmaciones y alcances de exportacion. No cambian helpers ni CSS globales, configuracion o almacenamiento.
+
+Comprobacion: suite productiva 61 PASS, 337 backend y 46 lector XLSX; Chrome/IIS LOCAL 64 PASS con consultas y detalle reales. Se distinguen los limites y la aceptacion pendiente de los grupos 13/14 en 05-PruebasEvidencia y 06-MatrizValidacion. Las pruebas positivas de escritura/descarga y la regresion transversal completa no se adjudican a la corrida de lectura. La maqueta queda como referencia historica; las capturas productivas con datos ficticios estan en _build/doc135-interface-preview y las de IIS saneadas en _build/doc135-interface-iis-final, fuera de Git.

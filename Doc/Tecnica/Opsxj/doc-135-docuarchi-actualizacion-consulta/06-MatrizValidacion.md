@@ -175,3 +175,26 @@ La evidencia incluye dos defectos de foco/resize reproducidos y corregidos solo 
 4.6..4.11 completadas. Ocho casos Chromium nuevos mas 47 anteriores, 337 comprobaciones backend y 46 lector XLSX. IIS LOCAL real: 20 comprobaciones, sugerencias positivas de Matrícula/NIT, seleccion sin postback, Contiene/Rango con seis filas, limpiar y grid de dos/una columna. E03/E04 cuentan con ese subconjunto real; no se elevan todos sus negativos ni toda la matriz a PASS. E14 conserva el cierre anterior de 6.4.
 
 El video y sus regresiones se registran en 05. Sigue pendiente 6.3/6.5/7.x/8.x/9.x segun cada tarea; no se acredita carga de 4,5 millones ni despliegue de produccion. La DLL LOCAL encontrada fue verificada y conservada; el instalador no escribio. No se cambia almacenamiento, esquema, datos documentales o Web.config.
+
+
+## Integracion responsive de la interfaz — 2026-12-17
+
+Mapa de cobertura de la maqueta a producto (14.1). Los grupos de las 130 aserciones del HTML se tratan como referencia; sus simulaciones no son el oraculo de datos/SQL. General conserva 1..256 caracteres y autocomplete 4..256; los campos vienen de metadatos y los modales productivos conservan Bootstrap.
+
+| Implementacion / grupo de maqueta | Caso y nivel productivo disponible | Estado de aceptacion ampliada |
+| --- | --- | --- |
+| 13.1..13.4: detalle/capas, cierres repetidos, foco, valores | lifecycle.browser: fallo previo, clic/hit testing, Tab, 10 ciclos, contexto obsoleto y texto seguro; Chrome/IIS: 10 ciclos y movil, cero HTTP de detalle | Detalle 14.7 PASS con este alcance |
+| 13.5: campo/modo/valor, Enter y boton Buscar | UI/advanced.browser preservan DTO; lifecycle acepta 1..3 sin sugerencias; Chrome/IIS Enter/clic una consulta sin postback | 14.2 parcial: matriz de tipos/limites y controles de resultado completos pendientes |
+| 13.6: alturas, scroll y controles alcanzables | CSS/Bootstrap reales: resize sin biblioteca no alerta; avanzada en 320x568; Chrome/IIS sin overflow horizontal del iframe | 14.8 parcial: zoom, orientacion y alto externo pendientes |
+| 13.7..13.8: tarjetas y orden movil | Bootstrap Table 1.23.1 real, 10 cambios de ancho sin HTTP/perdida de seleccion; orden movil una consulta y cursor inicial | 14.5 parcial: conjuntos 0/1/50/51 y keyset reales conservan su nivel pendiente |
+| 13.9: Ver/Detalle/Mas acciones | Formatter real, menu portado con teclado y limpieza; pruebas previas de visor/versiones con JS/Bootstrap y transporte declarado | 14.9..14.10: lectura autenticada completa de visor/versiones pendiente |
+| 13.10: seleccion de pagina, resumen y disponibilidad | Plugin real: individual/toda pagina/limpiar/resize/orden; Chrome/IIS individual/toda pagina/limpiar | 14.6 parcial: matriz completa de pagina/contexto/accion pendiente |
+| 13.11: exportacion de pagina y filtrados | UI y XLSX/lector reales de pagina, 46 comprobaciones; controles del menu visibles en Chrome/IIS sin descarga | 14.13..14.14: descarga autorizada IIS y control de datos pendientes |
+| 13.12: avanzada, operadores y sugerencias | Nueve pruebas advanced.browser, metadatos/tipos y estados; Chrome/IIS sugerencias reales Matricula/NIT, Contiene/rango con coincidencias | 14.3..14.4 parciales: no todos los campos/gabinetes/casos negativos IIS |
+| 13.13: carga/vacio/error/respuestas anteriores | Suite UI productiva conserva cancelacion/error/finally antiguo, dependencia ausente y error publico | 14.15 parcial: inyecciones acotadas y sesion/permiso reales pendientes |
+| Confirmaciones, guardado/eliminacion del recorrido de maqueta | Componentes productivos prueban cancelar/doble clic/lease/fallo parcial; E2E actual solo selecciona | 14.11..14.12 pendientes de fixture y alcance de escritura propios |
+| Compatibilidad y evidencia del recorrido completo | Cuatro contratos globales, hashes compartidos intactos, suite conjunta 61 y Chrome/IIS 64; assets JS servidos verificados | 14.16..14.18 no equivalen a regresion integral/piloto/escala; observaciones SII previas separadas |
+
+La implementacion de 13.1..13.13 se completa con evidencia de componentes y del recorrido de lectura descrito en 05. 13.14..13.18 siguen abiertos como puertas vinculadas al grupo 14; no se completan al implementar parcialmente sus pruebas. Se completan 14.1 (este mapa) y 14.7 (detalle), manteniendo el resto de la aceptacion ampliada pendiente y sus niveles parciales identificados. Las pruebas de maqueta no se suman a las 61 de producto ni a las 64 de IIS para fabricar una sola corrida.
+
+Reproduccion local de la suite: node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-consulta-gabinete-ui.test.cjs tests/bootstrap-table-global-contract.test.cjs tests/doc135-gabinete-lifecycle.browser.test.cjs tools/e2e/tests/doc135-consulta-gabinete-runner.test.cjs tests/doc135-advanced-search.browser.test.cjs. Las dependencias de test 1.23.1 se cachean bajo .tmp/doc135-dependencies o DOC135_TABLE_ASSET_DIR y se comprueba SHA; DOC135_UI_EVIDENCE_DIR dirige capturas con datos ficticios a una ubicacion privada. E2E de lectura: mismo runner con DOC135_E2E_RESPONSIVE_ONLY=1 y DOC135_E2E_OUTPUT propio; no reutilizar la evidencia final como nueva ejecucion.

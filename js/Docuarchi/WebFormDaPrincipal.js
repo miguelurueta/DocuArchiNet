@@ -140,6 +140,7 @@ const EventElementClickPromise = async (e) => {
             spinner.ocultarProgresBar();
         }
         document.getElementById(IdControl).disabled = false;
+        window.DocuArchiGabineteApp?.table.updateControls();
     }
 }
 function event_click(e) {
@@ -531,32 +532,19 @@ const EvenActivaVersionadoDocumento = async (Idmagen) => {
     }
 }
 function operateFormattertablebootmig(value, row, index) {
-    let icono_font
-    let ident = table_boot_return_objet_jonson(row);
-    if (parseInt(ident.ESTADO_FIRMA_DIGITAL) === 1) {
-        icono_font = "fal fa-file-certificate";
-    } else {
-        icono_font = "fal " + TableAgregaIconoAwesonGabinete(ident.DBT);
-    }
-    return [
-        '<div class="row pl-2">',
-        '<div class="col-8 p-0">',
-        '<a class="active_view_document nav-link pl-5 justify-content-end font-weight-light" style="color: black" href="javascript:void(0)" title="Visualiza documento">  <i style="color: black" class="' + icono_font + '"></i>  </a>',
-        '</div > ',
-        '<div class="col-4 p-0">',
-        '<a class="nav-link  dropdown-toggle justify-content-start" style="color: black" href="#"  data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i style="color: black; display:none" class="fad fa-th-list"></i>  ',
-        '</a>',
-        '<div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink_">',
-        '<a class="active_view_version dropdown-item font-weight-light" href="javascript:void(0)" title="Lista versiones del documento">  <i style="color: #black" class="far fa-folder-open"></i> Versiones del documento </a>',
-        '<a class="active_view_detail_row dropdown-item font-weight-light" href="javascript:void(0)" title="Detalle del documento">  <i style="color: #black" class="fas fa-list"></i> Detalle del documento</a>',
-        '<a class="active_indice_documento btn dropdown-item font-weight-light" href="javascript:void(0)" title="Indice del documento">  <i style="color: #black" class="fas fa-info-square"></i> Lista índice del documento </a>',
-        '<a class="elimina_registro_documento dropdown-item font-weight-light" href="javascript:void(0)" title="Eliminar documento">  <i style="color: #black" class="fas fa-download"></i> Eliminar documento </a>',
-        '<a style="color: black" href="#" class="dropdown-item font-weight-light"><i class="far fa-sign-out"></i> Salir del menu</a>',
-        '</div>',
-        '</a>',
-        '</div>',
-        '</div>',
-    ].join('')
+    const ident = table_boot_return_objet_jonson(row);
+    const fileIcon = parseInt(ident.ESTADO_FIRMA_DIGITAL) === 1 ? 'fa-file-certificate' : TableAgregaIconoAwesonGabinete(ident.DBT);
+    // Only application-owned icon tokens enter markup; document values stay in escaped columns.
+    const icon = /^[a-zA-Z0-9_ -]+$/.test(fileIcon) ? fileIcon : 'fa-file';
+    return '<div class="doc135-row-actions">' +
+        '<button type="button" class="active_view_document btn btn-sm" title="Visualiza documento"><i aria-hidden="true" class="fas ' + icon + '"></i> Ver</button>' +
+        '<button type="button" class="active_view_detail_row btn btn-sm" title="Detalle del documento"><i aria-hidden="true" class="fas fa-list"></i> Detalle</button>' +
+        '<div class="dropdown"><button type="button" class="btn btn-sm doc135-more" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones del documento" title="Más acciones">⋯</button>' +
+        '<div class="dropdown-menu dropdown-menu-right">' +
+        '<button type="button" class="active_view_version dropdown-item"><i aria-hidden="true" class="fas fa-history"></i> Versiones del documento</button>' +
+        '<button type="button" class="active_indice_documento dropdown-item"><i aria-hidden="true" class="fas fa-info-circle"></i> Índice del documento</button>' +
+        '<button type="button" class="elimina_registro_documento dropdown-item text-danger"><i aria-hidden="true" class="fas fa-trash-alt"></i> Eliminar documento</button>' +
+        '</div></div></div>';
 }
 const EventExtenOperateEvent = async (e, value, row, index, ContentError, NameOperate) => {
     e.preventDefault();
@@ -598,7 +586,7 @@ window.operateEvents  =  {
     }, 'click .active_view_detail_row': (e, value, row, index) => {
         e.preventDefault();
         const app = Doc135EnsureApp();
-        window.DocuArchiGabinete.showDetail(app.state, row);
+        window.DocuArchiGabinete.showDetail(app.state, row, e.currentTarget);
     }
 }
 function rezize_event() {
@@ -708,40 +696,8 @@ function auto_zise_docuarchi() {
     }
 }
 function AutoZiseConsultaModal() {
-    try {
-        var espacio_iframe = 420;
-        var hidenpadre = 0;
-        var with_frame = 420;
-        if (window.innerHeight) {
-            //navegadores basados en mozilla 
-            espacio_iframe = window.innerHeight;
-            with_frame = window.innerWidth;
-        } else {
-            if (document.body.clientHeight) {
-                //Navegadores basados en IExplorer, es que no tengo innerheight 
-                espacio_iframe = document.body.clientHeight;
-                with_frame = document.body.clientWidth;
-            } else {
-                //otros navegadores y iframe
-                //hidenpadre = $('#Hiddenheigpaginapopup', window.parent.document).val(); 
-
-            }
-        }
-
-        //$('#Contentizquierdo').css("height", ((espacio_iframe - (60 +  document.getElementById("tool_bar_version_document").clientHeight) ) - 1) + "px");
-        //$('#sidebar_').css("height", ((espacio_iframe - (60 + document.getElementById("tool_bar_version_document").clientHeight)) - 1) + "px");
-        //$("#contenido_controles_consulta").css("height", (document.getElementById("Contentizquierdo").clientHeight) - (document.getElementById('contenido_controles_buton_consulta').clientHeight ) + "px");
-        //$("#contenido_consulta_gabinetes_migracion").css("height", (document.getElementById("Contentizquierdo").clientHeight) - (document.getElementById('contenido_controles_buton_consulta').clientHeight) + "px");
-        $('#Contenedorderecho').css("height", ((espacio_iframe - (60 + document.getElementById("tool_bar_version_document").clientHeight)) - 1) + "px");
-        $('#contenido_table_boot_migracion').css("height", (document.getElementById("Contenedorderecho").clientHeight - (document.getElementById("contenido_icon_boton_migra").clientHeight + 5 )) + "px");
-        let heig_table = document.getElementById('contenido_table_boot_migracion').clientHeight - 5;
-        if (typeof $.fn.bootstrapTable === "function") {
-            table_reize_heigth("table_consulta_gabinete", heig_table, "", "table-borderless",true);
-        }
-
-
-    } catch (ex) { alert("Funcion auto_zise_consulta " + ex.message); }
-
+    const app = window.DocuArchiGabineteApp;
+    if (app && typeof app.table.resize === 'function') app.table.resize();
 }
 function AutoZiseModalOptionConsulta() {
     try {
