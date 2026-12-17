@@ -56,16 +56,16 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261217-doc135-13"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-9"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-15"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261217-doc135-12"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261217-doc135-14"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
-        #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(100vh - 2rem); border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
-        #modal_option_search_gabinete .modal-header { padding:20px 24px; border-bottom:1px solid #e6edf4; }
+        #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
+        #modal_option_search_gabinete .modal-header { flex-shrink:0; padding:20px 24px; border-bottom:1px solid #e6edf4; }
         #modal_option_search_gabinete .modal-header h4 { margin:0; color:#18324d; font-size:1.2rem; font-weight:600; }
         #modal_option_search_gabinete .doc135-search-intro { margin:5px 0 0; font-size:.86rem; color:#64748b; }
-        #modal_option_search_gabinete .modal-body { padding:20px 24px; max-height:calc(100vh - 16rem) !important; overflow:auto; }
+        #modal_option_search_gabinete .modal-body { padding:20px 24px; max-height:none !important; flex:1 1 auto; min-height:0; overflow:auto; }
         #modal_option_search_gabinete .doc135-advanced-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
         #modal_option_search_gabinete .doc135-filter-card { padding:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; min-width:0; }
         #modal_option_search_gabinete .doc135-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
@@ -86,11 +86,12 @@
         #modal_option_search_gabinete .modal-footer { padding:14px 24px; border-top:1px solid #e6edf4; }
         #modal_option_search_gabinete #contenido_controles_buton_consulta { display:flex; align-items:center; gap:10px; width:100%; }
         #modal_option_search_gabinete #contenido_controles_buton_consulta input[value=Cerrar] { margin-right:auto !important; }
+        #modal_option_search_gabinete .modal-footer { flex-shrink:0; }
         #modal_option_search_gabinete .modal-footer .btn { min-height:40px; border-radius:7px; padding:8px 16px; font-size:.9rem; }
         @media (max-width:767px) { #modal_option_search_gabinete .doc135-advanced-grid { grid-template-columns:minmax(0,1fr); } #modal_option_search_gabinete .modal-header, #modal_option_search_gabinete .modal-body, #modal_option_search_gabinete .modal-footer { padding-left:14px; padding-right:14px; } }
         #consulta_gabinete { z-index:100050; background:#f4f7fb !important; color:#20334a; font-family:"Segoe UI",Arial,sans-serif; }
         #consulta_gabinete.show, #doc135_detail.show, #modal_option_search_gabinete.show, #modal_visor_migracion_documento.show { opacity:1; }
-        #consulta_gabinete .modal-dialog { margin:0; width:100%; max-width:none; height:100vh; height:100dvh; transform:none; }
+        #consulta_gabinete .modal-dialog { margin:0; width:100%; max-width:none; height:100vh; height:100dvh; height:var(--doc135-visible-height,100dvh) !important; transform:none; }
         #consulta_gabinete .modal-content-fullscreen { height:100% !important; min-width:0; border:0; border-radius:0; background:#f4f7fb; overflow:hidden; }
         #consulta_gabinete .doc135-query-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-shrink:0; padding:22px 28px 18px; }
         #consulta_gabinete .doc135-breadcrumb { font-size:12px; color:#617186; margin-bottom:7px; }
@@ -144,10 +145,10 @@
         #consulta_gabinete #doc135_page_size { width:74px; height:36px; font-size:12px; }
         #consulta_gabinete .doc135-pager nav { display:flex; gap:6px; }
         #consulta_gabinete #doc135_status { flex-shrink:0; padding:10px 18px; font-size:12px; line-height:1.5; border-top:1px solid #edf1f6; background:#fafcfe; color:#617186; min-height:38px; }
-        #consulta_gabinete .doc135-row-menu { z-index:100060; }
+        #consulta_gabinete .doc135-row-menu { z-index:100060; position:fixed !important; transform:none !important; left:var(--doc135-menu-left,auto) !important; top:var(--doc135-menu-top,auto) !important; right:auto !important; bottom:auto !important; }
         #doc135_detail { z-index:100062; background:rgba(21,39,61,.38); color:#20334a; }
         #doc135_detail .modal-dialog { width:calc(100% - 32px); max-width:840px; margin:24px auto; }
-        #doc135_detail .modal-content { border:1px solid #d2dce7; border-radius:12px; max-height:calc(100vh - 48px); max-height:calc(100dvh - 48px); overflow:hidden; background:white; box-shadow:0 24px 80px #14294240; }
+        #doc135_detail .modal-content { border:1px solid #d2dce7; border-radius:12px; max-height:calc(100vh - 48px); max-height:calc(var(--doc135-visible-height,100dvh) - 48px); overflow:hidden; background:white; box-shadow:0 24px 80px #14294240; }
         #doc135_detail .modal-header { flex-shrink:0; padding:20px 24px; align-items:flex-start; }
         #doc135_detail .modal-title { font-size:18px; line-height:1.5; }
         #doc135_detail .modal-body { overflow:auto; min-height:0; padding:10px 24px 20px; }
@@ -190,7 +191,7 @@
             #consulta_gabinete .doc135-pager nav { width:100%; justify-content:space-between; }
             #consulta_gabinete .doc135-selection { padding:8px 12px; flex-wrap:wrap; gap:7px; }
             #doc135_detail .modal-dialog { width:calc(100% - 16px); margin:10px auto; }
-            #doc135_detail .modal-content { max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px); }
+            #doc135_detail .modal-content { max-height:calc(100vh - 20px); max-height:calc(var(--doc135-visible-height,100dvh) - 20px); }
             #doc135_detail tbody { grid-template-columns:minmax(0,1fr); }
             #doc135_detail .modal-header, #doc135_detail .modal-footer { padding:14px 17px; }
             #doc135_detail .modal-body { padding:4px 17px 17px; }
@@ -203,6 +204,9 @@
         #consulta_gabinete #doc135_criteria_value { padding:5px 9px; background:#f1f5fa; border:1px solid #e0e7f0; border-radius:6px; max-width:100%; overflow-wrap:anywhere; }
         #consulta_gabinete .doc135-mobile-select { display:none; }
         @media (max-width:680px) { #consulta_gabinete .doc135-mobile-select { display:block; padding:9px 12px; border-bottom:1px solid #dce4ed; background:#f7f9fc; } #consulta_gabinete .doc135-mobile-select label { display:flex; gap:8px; align-items:center; margin:0; font-size:11px; font-weight:400; } #consulta_gabinete #doc135_select_page { width:18px; height:18px; } }
+        #modal_option_search_gabinete.doc135-short-viewport .modal-header, #modal_option_search_gabinete.doc135-short-viewport .modal-body, #modal_option_search_gabinete.doc135-short-viewport .modal-footer { padding:8px 14px; }
+        #modal_option_search_gabinete.doc135-short-viewport .modal-header h4 { font-size:1rem; }
+        #modal_option_search_gabinete.doc135-short-viewport .doc135-search-intro { font-size:12px; line-height:1.2; margin-top:3px; }
     </style>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">

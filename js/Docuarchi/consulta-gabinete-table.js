@@ -9,6 +9,52 @@
             this.cleanups = [];
             this.exportTicket = null;
             this.rowMenus = new Map();
+            const panel = root.document.getElementById('consulta_gabinete');
+            const closeDropdownFirst = event => {
+                if (event.key !== 'Escape') return;
+                const target = event.target, menu = target.closest?.('.dropdown-menu');
+                let toggle = target.closest?.('[data-toggle="dropdown"]');
+                if (!toggle && menu) {
+                    const home = this.rowMenus.size && Array.from(this.rowMenus).find(([, candidate]) => candidate === menu)?.[0];
+                    toggle = (home || menu.parentElement)?.querySelector('[data-toggle="dropdown"]');
+                }
+                if (!toggle || toggle.getAttribute('aria-expanded') !== 'true') return;
+                event.preventDefault(); event.stopPropagation();
+                root.jQuery(toggle).dropdown('toggle');
+                if (toggle.isConnected) toggle.focus();
+            };
+            panel?.addEventListener('keydown', closeDropdownFirst, true);
+            this.cleanups.push(() => panel?.removeEventListener('keydown', closeDropdownFirst, true));
+            if (panel) {
+            root.jQuery(panel).on('show.bs.dropdown.doc135Menus', '.dropdown', event => {
+                const home = event.currentTarget, menu = home.querySelector('.dropdown-menu');
+                const parent = root.document.getElementById('consulta_gabinete');
+                if (menu && parent) {
+                    this.rowMenus.set(home, menu); menu.classList.add('doc135-row-menu'); parent.appendChild(menu); this.positionMenu(home, menu);
+                    root.jQuery(menu).off('.doc135Menu').on('keydown.doc135Menu', key => {
+                        if (!['Escape','Tab','ArrowDown','ArrowUp','Home','End'].includes(key.key)) return;
+                        key.stopPropagation();
+                        const toggle = home.querySelector('[data-toggle="dropdown"]');
+                        if (key.key === 'Escape' || key.key === 'Tab') {
+                            if (key.key === 'Escape') key.preventDefault();
+                            root.jQuery(toggle).dropdown('toggle');
+                            if (key.key === 'Escape' && toggle.isConnected) toggle.focus();
+                            return;
+                        }
+                        key.preventDefault();
+                        const items = Array.from(menu.querySelectorAll('button:not([disabled])'));
+                        const index = items.indexOf(root.document.activeElement);
+                        const next = key.key === 'Home' ? 0 : key.key === 'End' ? items.length - 1 : (index + (key.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+                        items[next]?.focus();
+                    });
+                }
+            }).on('hidden.bs.dropdown.doc135Menus', '.dropdown', event => {
+                const home = event.currentTarget, menu = this.rowMenus.get(home);
+                if (menu) { root.jQuery(menu).off('.doc135Menu'); home.appendChild(menu); menu.classList.remove('doc135-row-menu'); this.rowMenus.delete(home); ['position','transform','left','top','max-height','max-width','overflow-y','--doc135-menu-left','--doc135-menu-top'].forEach(property => menu.style.removeProperty(property)); }
+            });
+                this.cleanups.push(() => root.jQuery(panel).off('.doc135Menus'));
+            }
+
             this.resizeHandler = () => {
                 if (this.resizeFrame) return;
                 if (typeof root.requestAnimationFrame !== 'function') { this.resize(); return; }
@@ -49,6 +95,22 @@
             if (!this.$table.data('bootstrap.table')) return [];
             const rows = this.$table.bootstrapTable('getSelections');
             return Array.isArray(rows) ? rows.filter(row => this.state.owns(row)) : [];
+        }
+        positionMenu(home, menu) {
+            const panel = root.document.getElementById('consulta_gabinete');
+            const available = parseFloat(panel?.style.getPropertyValue('--doc135-visible-height'));
+            const height = Number.isFinite(available) ? available : root.innerHeight;
+            menu.style.maxHeight = Math.max(40, height - 16) + 'px';
+            menu.style.overflowY = 'auto'; menu.style.maxWidth = 'calc(100vw - 16px)';
+            menu.style.visibility = 'hidden'; menu.classList.add('show');
+            const bounds = home.querySelector('[data-toggle="dropdown"]').getBoundingClientRect();
+            const size = menu.getBoundingClientRect();
+            const left = Math.max(8, Math.min(bounds.right - size.width, root.innerWidth - size.width - 8));
+            const preferred = bounds.bottom + size.height + 4 <= height - 8 ? bounds.bottom + 4 : bounds.top - size.height - 4;
+            const top = Math.max(8, Math.min(preferred, height - size.height - 8));
+            menu.classList.remove('show'); menu.style.visibility = '';
+            menu.style.setProperty('--doc135-menu-left', left + 'px');
+            menu.style.setProperty('--doc135-menu-top', top + 'px');
         }
         mobile() { return root.innerWidth <= 680; }
         height() {
@@ -143,32 +205,6 @@
             this.clear();
             const cabinet = state.cabinet, generation = state.generation;
             this.$table.on('check.bs.table.doc135 uncheck.bs.table.doc135 check-all.bs.table.doc135 uncheck-all.bs.table.doc135', () => this.updateControls());
-            this.$table.on('show.bs.dropdown.doc135', '.dropdown', event => {
-                const home = event.currentTarget, menu = home.querySelector('.dropdown-menu');
-                const parent = root.document.getElementById('consulta_gabinete');
-                if (menu && parent) {
-                    this.rowMenus.set(home, menu); menu.classList.add('doc135-row-menu'); parent.appendChild(menu);
-                    root.jQuery(menu).off('.doc135Menu').on('keydown.doc135Menu', key => {
-                        if (!['Escape','Tab','ArrowDown','ArrowUp','Home','End'].includes(key.key)) return;
-                        key.stopPropagation();
-                        const toggle = home.querySelector('[data-toggle="dropdown"]');
-                        if (key.key === 'Escape' || key.key === 'Tab') {
-                            if (key.key === 'Escape') key.preventDefault();
-                            root.jQuery(toggle).dropdown('toggle');
-                            if (key.key === 'Escape' && toggle.isConnected) toggle.focus();
-                            return;
-                        }
-                        key.preventDefault();
-                        const items = Array.from(menu.querySelectorAll('button:not([disabled])'));
-                        const index = items.indexOf(root.document.activeElement);
-                        const next = key.key === 'Home' ? 0 : key.key === 'End' ? items.length - 1 : (index + (key.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
-                        items[next]?.focus();
-                    });
-                }
-            }).on('hidden.bs.dropdown.doc135', '.dropdown', event => {
-                const home = event.currentTarget, menu = this.rowMenus.get(home);
-                if (menu) { root.jQuery(menu).off('.doc135Menu'); home.appendChild(menu); menu.classList.remove('doc135-row-menu'); this.rowMenus.delete(home); }
-            });
             const columns = state.columns.map(metadata => {
                 const column = Object.assign({}, metadata);
                 column.sortable = metadata.data_sortable === true || metadata.sortable === true || String(metadata.sortable).toLowerCase() === 'true';

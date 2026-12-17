@@ -798,6 +798,47 @@ function Doc135EnsureApp() {
     const table = new api.QueryTable(state, client);
     const app = { state, client, table, clearRelatedViews: Doc135CloseRelatedViews, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
     window.DocuArchiGabineteApp = app;
+    const viewportOwners = [];
+    try {
+        let owner = window;
+        for (;;) { viewportOwners.push(owner); if (owner === owner.parent || !owner.frameElement) break; owner = owner.parent; }
+    } catch (_) { /* Cross-origin hosts keep the local viewport fallback. */ }
+    let lastViewportHeight = null;
+    app.fitViewport = () => {
+        let height = window.innerHeight, owner = window, top = 0, scale = 1;
+        try {
+            while (owner !== owner.parent && owner.frameElement) {
+                const frame = owner.frameElement, bounds = frame.getBoundingClientRect();
+                const factor = bounds.height / (frame.offsetHeight || bounds.height) || 1;
+                top = bounds.top + frame.clientTop * factor + top * factor; scale *= factor;
+                owner = owner.parent;
+                height = Math.min(height, ((owner.visualViewport?.height || owner.innerHeight) - top) / scale);
+            }
+        } catch (_) { /* A different origin cannot expose its parent geometry. */ }
+        height = Math.max(0, Math.floor(height));
+        if (height === lastViewportHeight) return;
+        lastViewportHeight = height;
+        ['consulta_gabinete', 'doc135_detail', 'modal_option_search_gabinete'].forEach(id => {
+            const modal = document.getElementById(id);
+            modal?.style.setProperty('--doc135-visible-height', height + 'px');
+            modal?.classList.toggle('doc135-short-viewport', height < 400);
+        });
+        if (typeof table.resize === 'function') table.resize();
+    };
+    const fitViewport = () => app.fitViewport();
+    let viewportListening = false;
+    const attachViewport = () => {
+        if (!viewportListening) viewportOwners.forEach(owner => { owner.addEventListener('resize', fitViewport); owner.addEventListener('scroll', fitViewport, true); owner.visualViewport?.addEventListener('resize', fitViewport); });
+        viewportListening = true; app.fitViewport();
+    };
+    app.disposeViewport = () => {
+        viewportOwners.forEach(owner => { owner.removeEventListener('resize', fitViewport); owner.removeEventListener('scroll', fitViewport, true); owner.visualViewport?.removeEventListener('resize', fitViewport); });
+        viewportListening = false;
+    };
+    window.addEventListener('pagehide', () => app.disposeViewport());
+    window.addEventListener('pageshow', attachViewport);
+    attachViewport();
+
     const childFocus = new Map();
     app.rememberChildFocus = (id, element) => {
         if (!element || typeof element.closest !== 'function') return;

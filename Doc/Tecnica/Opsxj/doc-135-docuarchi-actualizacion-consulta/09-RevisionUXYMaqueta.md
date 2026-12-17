@@ -108,3 +108,10 @@ Se corrige el retorno de scroll y foco de las ventanas hijas al listado. Ver dev
 ## Avanzada/autocomplete verificados — 2026-12-17
 
 La primera flecha arriba ya recorre correctamente la lista desde la ultima sugerencia. Se acreditan diez reaperturas sin duplicar controles/solicitudes, seleccion sin envio de consulta y controles reales de los 26 campos de MERCANTIL, conservando Bootstrap y los controles actuales. 74 pruebas PASS y 223 comprobaciones IIS en un intento documental; 14.3/14.4 completas en ese alcance. No modifica componentes compartidos ni almacenamiento. Matriz, fronteras de transporte, popup nativo y pendientes de zoom/orientacion/mutaciones en 05/06.
+
+
+## Ajuste al espacio visible del contenedor — 2026-12-17
+
+El listado, detalle y avanzada se limitan ahora al espacio visible real, aunque Workflow conserve una altura de iframe mayor. La avanzada compacta sus margenes en contenedores bajos sin ocultar campos o acciones; menus locales flotan dentro del area visible y Escape cierra primero el menu. Flujo: resize/scroll del contexto -> Doc135EnsureApp.app.fitViewport -> variables CSS locales -> QueryTable.resize (toggleView/resetView/updateControls), sin Controller/Service/Repository ni solicitud nueva. Mostrar dropdown -> QueryTable.positionMenu -> coordenadas locales limitadas; Escape -> dropdown.toggle; contexto/limpieza -> restauracion del menu.
+
+Componentes y corte IIS acreditan los diez anchos, horizontal, tactil/scroll y ausencia de perdida de datos/seleccion. 76 pruebas PASS, 414 comprobaciones previas al zoom; 14.8 sigue pendiente exclusivamente de la comprobacion nativa de 200 % y conserva su gate abierto. Almacenamiento, iframe padre, Bootstrap y tabla compartida intactos; pruebas con efectos permanecen separadas.

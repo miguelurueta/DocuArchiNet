@@ -85,6 +85,10 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
+    if (process.env.DOC135_E2E_RESPONSIVE_ACCEPTANCE === '1') {
+        if (process.env.DOC135_E2E_READ_ACTIONS !== '1') throw Object.assign(new Error('DOC135_RESPONSIVE_SCOPE_REQUIRED'),{code:'DOC135_RESPONSIVE_SCOPE_REQUIRED'});
+        return runViewportAcceptance(options);
+    }
     if (process.env.DOC135_E2E_ADVANCED_ACCEPTANCE === '1') {
         if (process.env.DOC135_E2E_READ_ACTIONS !== '1') throw Object.assign(new Error('DOC135_ADVANCED_SCOPE_REQUIRED'),{code:'DOC135_ADVANCED_SCOPE_REQUIRED'});
         return runAdvancedAcceptance(options);
@@ -574,4 +578,70 @@ async function runAdvancedAcceptance(options) {
         check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_ADV_ACCEPTANCE_NO_WRITES_OR_JS_ERRORS');
         result.stage='complete';persist();
     } finally {frame.page().off('request',listener);}
+}
+
+async function runViewportAcceptance(options) {
+    const fs=require('node:fs'),{frame,result,check,persist,output}=options;
+    await reload(frame);await openQuery(frame,options.cabinet,check);await query(frame,result,check);
+    check(await frame.evaluate(()=>DocuArchiGabineteApp.state.phase==='ready'&&DocuArchiGabineteApp.state.rows.length>0),'DOC135_VIEWPORT_EXISTING_ROWS');
+    const retained=await frame.evaluate(()=>DocuArchiGabineteApp.state.rows.map(row=>row.ID));
+    await frame.locator('#table_consulta_gabinete tbody input[name="btSelectItem"]').first().check();
+    const selected=await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().map(row=>row.ID));
+    const masks=()=>['#table_consulta_gabinete tbody','#doc135_criteria_value','#textBox_buequeda_general_gabinete','#doc135_detail tbody','[data-doc135-detail-title]'].map(selector=>frame.locator(selector));
+    const reachable=async(selector)=>{
+        const control=frame.locator(selector).first();await control.scrollIntoViewIfNeeded();const box=await control.boundingBox(),size=frame.page().viewportSize();
+        check(!!box&&box.x>=0&&box.y>=0&&box.x+box.width<=size.width+1&&box.y+box.height<=size.height+1,'DOC135_VIEWPORT_CONTROL_WITHIN_PARENT');
+        check(await control.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_VIEWPORT_CONTROL_RECEIVES_POINTER');
+    };
+    const modalReady=async id=>frame.waitForFunction(id=>{const modal=jQuery('#'+id).data('bs.modal');return modal?._isShown&&!modal._isTransitioning;},id);
+    const exercise=async(capture)=>{
+        const before=result.http.queries;
+        await frame.waitForFunction(()=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===(innerWidth<=680));
+        check(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'DOC135_VIEWPORT_NO_HORIZONTAL_OVERFLOW');
+        for(const control of ['#BtnsearchgabineteGeneral','#doc135_page_size','.doc135-close-query'])await reachable(control);
+        for(const [toggle,items] of [['#table_consulta_gabinete .doc135-more','#consulta_gabinete > .doc135-row-menu .dropdown-item'],['#doc135_export_options','#doc135_export_page,#btn_dow_load_gabonete']]){
+            await frame.locator(toggle).first().click();for(const item of await frame.locator(items).all()){
+                const box=await item.boundingBox(),size=frame.page().viewportSize();check(!!box&&box.y>=0&&box.y+box.height<=size.height+1,'DOC135_VIEWPORT_MENU_WITHIN_PARENT');
+                check(await item.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_VIEWPORT_MENU_RECEIVES_POINTER');
+            }
+            await frame.page().keyboard.press('Escape');check(await frame.locator('#consulta_gabinete').evaluate(el=>el.classList.contains('show')),'DOC135_VIEWPORT_ESCAPE_PRESERVES_QUERY');
+        }
+        await frame.locator('#b_opcion_busqueda').click();await modalReady('modal_option_search_gabinete');
+        for(const control of ['#modal_option_search_gabinete .modal-header [data-dismiss]','#div_consulta_gabinetes_migracion input[atrib_campo_n]:not([atrib_campo_beetwen])','#Button_search_gabinete','#modal_option_search_gabinete .modal-footer input[value="Cerrar"]'])await reachable(control);
+        const last=frame.locator('#div_consulta_gabinetes_migracion input[atrib_campo_n]:not([atrib_campo_beetwen])').last();await last.scrollIntoViewIfNeeded();const lastBox=await last.boundingBox();
+        check(!!lastBox&&lastBox.y>=0&&lastBox.y+lastBox.height<=frame.page().viewportSize().height+1,'DOC135_VIEWPORT_LAST_ADVANCED_FIELD_REACHABLE');
+        await frame.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();await frame.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+        await frame.locator('#table_consulta_gabinete .active_view_detail_row').first().click();await modalReady('doc135_detail');
+        await reachable('#doc135_detail .modal-header [data-dismiss]');await reachable('#doc135_detail .modal-footer [data-dismiss]');
+        if(capture)await frame.locator('#doc135_detail .modal-dialog').screenshot({path:path.join(output,capture+'-detail.png'),mask:masks()});
+        await frame.locator('#doc135_detail .modal-footer [data-dismiss]').click();await frame.locator('#doc135_detail').waitFor({state:'hidden'});
+        check(await frame.evaluate(({retained,selected})=>JSON.stringify(DocuArchiGabineteApp.state.rows.map(row=>row.ID))===JSON.stringify(retained)&&JSON.stringify(DocuArchiGabineteApp.table.selectedRows().map(row=>row.ID))===JSON.stringify(selected),{retained,selected}),'DOC135_VIEWPORT_ROWS_AND_SELECTION_UNCHANGED');
+        check(result.http.queries===before,'DOC135_VIEWPORT_RESIZE_AND_OPEN_WITHOUT_QUERY');
+        if(capture)await frame.locator('#consulta_gabinete .modal-dialog').screenshot({path:path.join(output,capture+'-query.png'),mask:masks()});
+    };
+    result.viewportAcceptance={layouts:[],nativeZoom200:'NOT_EXECUTED',readOnly:true};persist();
+    const sizes=[{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:600,height:800},{width:680,height:800},{width:768,height:800},{width:800,height:800},{width:1024,height:768},{width:1280,height:900},{width:1440,height:900},{width:844,height:390},{width:568,height:320}];
+    for(const size of sizes){
+        result.stage='viewport-'+size.width+'-'+size.height;persist();await frame.page().setViewportSize(size);await exercise(size.width===320||size.height===390?'viewport-'+size.width+'-'+size.height:null);
+        result.viewportAcceptance.layouts.push({requested:size,actual:await frame.evaluate(()=>({width:innerWidth,height:innerHeight,visibleHeight:parseFloat(document.getElementById('consulta_gabinete').style.getPropertyValue('--doc135-visible-height')),cards:jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView}))});persist();
+    }
+    if(process.env.DOC135_E2E_MANUAL_ZOOM==='1'){
+        await frame.page().setViewportSize({width:1280,height:900});
+        const session=await frame.page().context().newCDPSession(frame.page());
+        const readZoom=async()=>{const metrics=await session.send('Page.getLayoutMetrics');return metrics.cssVisualViewport.zoom;};
+        result.status='WAITING_MANUAL_ZOOM';result.stage='viewport-native-zoom-200';persist();
+        const controlFile=path.join(output,'zoom-control.json');
+        for(;;){
+            if(frame.page().isClosed())throw Object.assign(new Error('DOC135_BROWSER_CLOSED'),{code:'DOC135_BROWSER_CLOSED'});
+            const zoom=await readZoom();
+            if(typeof zoom==='number'&&Math.abs(zoom-2)<0.02){
+                result.status='RUNNING';result.viewportAcceptance.nativeZoom200=zoom;persist();await exercise('native-zoom-200');break;
+            }
+            if(fs.existsSync(controlFile)){const action=JSON.parse(fs.readFileSync(controlFile,'utf8')).action;fs.unlinkSync(controlFile);if(action==='skip'){result.viewportAcceptance.nativeZoom200='NOT_EXECUTED';break;}}
+            await new Promise(resolve=>setTimeout(resolve,500));
+        }
+        await session.detach();
+    }
+    check(result.http.blocked===0&&result.pageErrors===0&&result.dialogs===0,'DOC135_VIEWPORT_NO_WRITES_OR_JS_ERRORS');
+    result.status='RUNNING';result.stage='complete';persist();
 }

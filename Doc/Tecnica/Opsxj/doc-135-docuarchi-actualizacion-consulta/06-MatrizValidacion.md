@@ -242,3 +242,15 @@ El fixture de lifecycle respeta que las ventanas estaticas son hermanas de paren
 | 14.4 general | Datalist real/contrato change entrega una vez y limpia; wiring Enter/Buscar de 14.2 permanece | PASS del contrato; popup nativo externo no automatizado |
 
 74 pruebas productivas PASS y 223 comprobaciones de lectura en el ultimo intento IIS, un intento de menu y un intento documental. Son niveles separados. 14.3/14.4 se completan; 13.14 sigue pendiente de 14.15 y no se alteran los restantes gates. Los hashes, limites y comandos estan en 05 y tools/e2e/README.md.
+
+
+## Responsive dentro de iframe — corte previo al zoom, 2026-12-17
+
+| Caso 14.8 | Resultado/evidencia | Estado |
+| --- | --- | --- |
+| Diez anchos y dos horizontales en iframe | 76 pruebas de suite; snapshot IIS 414 checks, controles/menus/detalle/avanzada alcanzables, filas/seleccion conservadas, una consulta inicial | Verificado en ese corte |
+| Scroll, textos largos y tactil | Componente con altura fija del iframe, sugerencias y detalle reales, hasTouch/tap; transportes declarados | PASS de componente |
+| Escape de menus | Reproduccion de cierre accidental, correccion solo en QueryTable local, hit testing y retorno en componente/IIS | Verificado, sin ejecutar exportacion/eliminacion |
+| Zoom nativo 200 % | WAITING_MANUAL_ZOOM; atajos sin efecto y sondeo nativo sin accion compatible; arnes exige lectura CDP real | NOT_EXECUTED; 14.8 sigue abierta |
+
+El snapshot previo al zoom es inmutable; result.json activo puede cambiar. No se convierte este corte en aceptacion integral ni se suman corridas antiguas como una sola. Detalle, fuentes servidas y limites en 05.

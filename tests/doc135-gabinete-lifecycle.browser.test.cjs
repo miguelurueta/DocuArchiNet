@@ -67,12 +67,17 @@ test('Chromium: avanzada recibe foco y lo devuelve a consulta al cerrar repetida
     } finally { await browser.close(); }
 });
 
-async function responsiveCabinetFixture(withTable = false) {
+async function responsiveCabinetFixture(withTable = false, framed = false, touch = false) {
     const browser = await chromium.launch({headless:true});
     try {
-        const page = await browser.newPage({viewport:{width:1280,height:900}}), errors=[];
+        const hostPage = await browser.newPage({viewport:{width:1280,height:900},hasTouch:touch}), errors=[];
+        let page=hostPage;
         page.on('pageerror',error=>errors.push(error.message));
         await page.route(/^https?:/,route=>route.abort());
+        if(framed){
+            await hostPage.setContent('<style>html,body{margin:0;height:100%;overflow:hidden}header{height:106px}iframe{width:100%;height:794px;border:0}</style><header>Contenedor de prueba</header><iframe srcdoc=""></iframe>');
+            page=hostPage.frames().find(frame=>frame.parentFrame());
+        }
         const parsed=new JSDOM(fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
         const ids=['consulta_gabinete','modal_option_search_gabinete','doc135_detail','modal_visor_migracion_documento'];
         // Static ASPX modals are siblings of parent_workflow; dynamic Versiones mounts inside it.
@@ -121,7 +126,7 @@ async function responsiveCabinetFixture(withTable = false) {
             $('#consulta_gabinete').modal('show');
         },withTable);
         await page.waitForTimeout(400);
-        return {browser,page,errors};
+        return {browser,page,errors,hostPage};
     }catch(error){await browser.close();throw error;}
 }
 
@@ -422,5 +427,68 @@ test('Chromium: controles generales conservan modo, campo y literales con Enter 
   assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),previous,'exact mode without a field is rejected before transport');
   assert.match(await h.page.locator('#doc135_status').textContent(),/Seleccione un campo/);
   assert.deepEqual(await h.page.evaluate(()=>__generalWarnings),[]);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: orientacion horizontal dentro de iframe conserva paginador y cierres alcanzables',async()=>{
+ const h=await responsiveCabinetFixture(true,true);try{
+  for(const viewport of [{width:320,height:568},{width:360,height:640},{width:390,height:844},{width:600,height:800},{width:680,height:800},{width:768,height:800},{width:800,height:800},{width:1024,height:768},{width:1280,height:900},{width:1440,height:900},{width:844,height:390},{width:568,height:320}]){
+  await h.hostPage.setViewportSize(viewport);
+  await h.page.waitForTimeout(80);
+  for(const selector of ['#BtnsearchgabineteGeneral','#doc135_page_size','.doc135-close-query']){
+   const control=h.page.locator(selector);await control.scrollIntoViewIfNeeded();const box=await control.boundingBox();
+   const layout=await h.page.evaluate(()=>{const rect=id=>{const el=document.querySelector(id),style=getComputedStyle(el);return {height:el.clientHeight,display:style.display,overflow:style.overflow,heightStyle:style.height};};return {visible:document.getElementById('consulta_gabinete').style.getPropertyValue('--doc135-visible-height'),dialog:rect('#consulta_gabinete .modal-dialog'),content:rect('#consulta_gabinete .modal-content-fullscreen'),body:rect('#consulta_gabinete .doc135-consulta-body')};});
+   assert.ok(box&&box.y>=0&&box.y+box.height<=viewport.height+1,'control must fit the visible parent viewport: '+selector+' '+JSON.stringify({box,layout}));
+  }
+  assert.equal(await h.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  assert.deepEqual(await h.page.evaluate(()=>DocuArchiGabineteApp.state.rows.map(row=>row.ID)),[101,102]);
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),1);
+  for(const [toggle,items] of [['#table_consulta_gabinete .doc135-more','#consulta_gabinete > .doc135-row-menu .dropdown-item'],['#doc135_export_options','#doc135_export_page,#btn_dow_load_gabonete']]){
+   await h.page.locator(toggle).first().click();
+   for(const item of await h.page.locator(items).all()){const rect=await item.boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=viewport.height+1,'menu item must fit parent: '+JSON.stringify({viewport,rect}));assert.equal(await item.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}),true,'menu item receives pointer');}
+   await h.hostPage.keyboard.press('Escape');
+   assert.equal(await h.page.locator('#consulta_gabinete').evaluate(el=>el.classList.contains('show')),true,'Escape closes the dropdown before the query');
+  }
+  }
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: avanzada sugerencias y detalle son alcanzables con tactil e iframe bajo',async()=>{
+ const h=await responsiveCabinetFixture(true,true,true);try{
+  await h.page.addScriptTag({path:path.join(root,'js/java_general/general_control_java.js')});
+  await h.page.addScriptTag({content:'class SpinnerManager {}\nclass ASMXClient {}'});
+  await h.page.addScriptTag({path:path.join(root,'js/Docuarchi/JSOptionConsultaGabinete.js')});
+  await h.page.evaluate(async()=>{
+   window.__layoutCriteria=JSON.parse(JSON.stringify(DocuArchiGabineteApp.state.criteria));
+   DocuArchiGabineteApp.client.suggestions=async()=>({Estado:'Ready',Sugerencias:['00051001','00051002']});
+   _JSPopupBusquedaGabinete=new JSPopupBusquedaGabinete({NameControlPadre:'div_consulta_gabinetes_migracion',NameClassControlGroup:'responsive'});
+   _JSPopupBusquedaGabinete.ArregloEstructuraControles=[{name_campo:'MATRICULA',tipo_campo:'INT',aleas_campo:'MATRICULA',campo_tip:'1',disable_campo:1,Tom_alow:null,obligatorio_campo:0,alow_null:1,max_leng_campo:100,control_tip_correo:0,name_campo_id:'MATRICULA'}];
+   await _JSPopupBusquedaGabinete._AddCotntrolSearch();
+  });
+  const reachable=async(selector,height)=>{
+   const element=h.page.locator(selector);await element.scrollIntoViewIfNeeded();const box=await element.boundingBox();
+   assert.ok(box&&box.y>=0&&box.y+box.height<=height+1,'control outside visible parent: '+selector+' '+JSON.stringify(box));
+   assert.equal(await element.evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}),true,'control receives pointer: '+selector);
+  };
+  for(const viewport of [{width:844,height:390},{width:568,height:320},{width:320,height:568},{width:390,height:844}]){
+   await h.hostPage.setViewportSize(viewport);await h.page.waitForTimeout(80);
+   await h.page.evaluate(()=>jQuery('#modal_option_search_gabinete').modal('show'));await h.page.waitForTimeout(350);
+   for(const selector of ['#modal_option_search_gabinete .modal-header [data-dismiss]','#MATRICULA_responsive','#Button_search_gabinete','#modal_option_search_gabinete .modal-footer input[value="Cerrar"]'])await reachable(selector,viewport.height);
+   await h.page.locator('#MATRICULA_responsive').fill('0005');
+   await h.page.locator('#MATRICULA_responsive_doc135_suggestions [role=option]').last().waitFor({state:'visible'});
+   await reachable('#MATRICULA_responsive_doc135_suggestions [role=option]:last-child',viewport.height);
+   await h.page.locator('#MATRICULA_responsive_doc135_suggestions [role=option]').last().tap();
+   assert.equal(await h.page.locator('#MATRICULA_responsive').inputValue(),'00051002');
+   await h.page.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').tap();
+   await h.page.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+   await h.page.evaluate(async()=>{await DocuArchiGabineteApp.table.run(__layoutCriteria);DocuArchiGabineteApp.state.rows[0].RAZONSOCIAL='TEXTO LARGO '.repeat(150);});
+   await h.page.locator('#table_consulta_gabinete .active_view_detail_row').first().tap();await h.page.waitForTimeout(350);
+   await reachable('#doc135_detail .modal-header [data-dismiss]',viewport.height);
+   await reachable('#doc135_detail .modal-footer [data-dismiss]',viewport.height);
+   assert.equal(await h.page.locator('#doc135_detail').evaluate(el=>el.scrollWidth<=innerWidth+1),true);
+   await h.page.locator('#doc135_detail .modal-footer [data-dismiss]').tap();await h.page.locator('#doc135_detail').waitFor({state:'hidden'});
+  }
+  assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
