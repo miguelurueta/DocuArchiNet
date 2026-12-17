@@ -1,0 +1,86 @@
+# DOC-135 — Revisión UX de documentos y maqueta responsive
+
+Fecha: 2026-12-17. Base de producto: `97373478` (`feature/DOC-135`).
+
+Entrega: [maqueta HTML interactiva](mockups/consulta-documentos-responsive.html), autocontenida y sin dependencias de red. Abrir el archivo directamente en un navegador. Incluye lista, consulta general, avanzada, selección, ordenación, paginación y detalle. Los datos son ficticios. No se modifican archivos de la aplicación, servicios, permisos, base de datos, almacenamiento ni configuración.
+
+## Hallazgos comprobados
+
+| Prioridad | Hallazgo y evidencia | Tratamiento de la propuesta |
+| --- | --- | --- |
+| P0 | `Styles/Aplicaction.css`, selector global `.modal` alrededor de la línea 1228: `z-index:99`, fondo negro y `opacity:0.8`. `consulta-gabinete-detail.js::showDetail` abre `#doc135_detail` con `.modal('show')`; el markup no desactiva backdrop. Chromium reproduce modal en 99 y backdrop en 1040. `elementFromPoint` sobre la X devuelve `modal-backdrop fade show`, no el botón. | El detalle tiene una única capa de fondo y un cierre alcanzable. La integración deberá aislar capas/estilos en los IDs de Gabinetes; no cambiar el selector global compartido. |
+| P1 | El detalle hereda el estilo de oscurecimiento de `.modal`, además del backdrop de Bootstrap. El cuadro y su texto también quedan atenuados. | Superficie blanca opaca y oscurecimiento solo alrededor. |
+| P1 | `Doc135EnsureApp` restaura foco y estado del padre al cerrar **avanzada**, pero no define el mismo tratamiento específico para **detalle**. `showDetail` tampoco conserva el disparador de la fila. | La maqueta devuelve el foco al botón exacto que abrió el detalle; Escape y ambos cierres funcionan. La restauración en la aplicación requiere comprobar padre aún abierto, contexto vigente y elemento conectado. Es una carencia de cobertura/cableado, no una afirmación de que todas las sesiones IIS fallen de la misma manera. |
+| P1 | `AutoZiseConsultaModal` resta altura de cabecera/barra, pero asigna al contenedor de tabla una altura que no descuenta `doc135_pager`; `QueryTable.render` aplica además una resta fija de 70 px. Hay dos responsables del tamaño. | Contenedor con altura disponible/scroll propio; paginación y estado fuera del área desplazable. En integración, conservar el resize del plugin y eliminar únicamente la aritmética redundante local que se demuestre incorrecta. |
+| P1 | El ASPX no incluye `meta viewport`. `.search-input` tiene ancho fijo de 350 px; la barra mezcla navegación, tres controles de consulta, avanzada y acciones masivas. | Viewport, consulta en grid adaptable y acciones separadas. El texto escrito nunca determina el ancho de la página. |
+| P2 | Los selectores de modo/campo tienen etiquetas para lectores de pantalla, pero no etiquetas visibles; el disparador general es un `span` de icono sin semántica nativa de botón. | Etiquetas visibles Campo/Coincidencia/Valor y botón Buscar que admite teclado. Se conservan los IDs y el contrato del envío. |
+| P2 | Acciones por fila escondidas en un menú, icono principal sin texto y formato con cierres de ancla sobrantes. «Eliminar documento» usa un icono de descarga. | Ver y Detalle visibles; Versiones, Índice y Eliminar en Más acciones. Iconos y nombres coherentes. No cambiar qué permiso habilita cada opción. |
+| P2 | `QueryTable.updateControls` habilita Índice/Eliminar cuando existen filas, aunque todavía no haya selección. Las validaciones de negocio están en las acciones. | La maqueta deshabilita las acciones masivas hasta seleccionar filas; esto es claridad visual, no reemplazo de las guardas de negocio. |
+
+El bloqueo P0 se reprodujo sin credenciales, con HTML, CSS, jQuery, Bootstrap y `showDetail` productivos. Se suministra una fila ficticia y un estado autorizado mínimo. Esto acredita la colisión de capas; no es una E2E autenticada ni una comprobación de permisos del servidor. Las pruebas previas de texto/contexto del detalle no acreditaban hit testing del botón bajo los estilos reales.
+
+## Recorrido de la maqueta
+
+1. Elegir gabinete y consultar con Campo + Coincidencia + Valor. Los modos conservan Contiene, Exacto y Prefijo. Enter realiza la búsqueda; un criterio menor de cuatro caracteres informa el motivo.
+2. Abrir Búsqueda avanzada. Se conservan Igual/Contiene para texto y Igual/Entre para tipos compatibles. Hasta aparece solo al seleccionar Entre y se vacía al abandonar el rango. Fechas usan controles de fecha; los identificadores siguen siendo texto.
+3. Escribir cuatro caracteres para ver sugerencias. Seleccionar con ratón o flechas/Enter no dispara la consulta avanzada. Se muestran estados y se descartan sugerencias al limpiar/cerrar.
+4. Consultar y revisar la página. Se informa el número de filas de la página, no un total global que el contrato de cursores no entrega. La ordenación, el tamaño 50/100 y los botones Inicio/Anterior/Siguiente se conservan.
+5. Seleccionar filas de la página. Cambiar criterio, página, orden o gabinete elimina la selección; no conserva acciones sobre filas anteriores. Exportar distingue Página actual de Todos los resultados filtrados.
+6. Abrir Detalle de una fila. Muestra sus valores, distingue Sin dato de cero y no permite editar. La X, Cerrar detalle y Escape cierran y devuelven el foco; Tab permanece dentro mientras está abierto. Al cambiar gabinete se descarta el contexto anterior.
+
+La sección plegable «Recorrido de la maqueta» permite comprobar varias páginas, vacío, error y reintento. Estas herramientas pertenecen al prototipo y no se trasladan a la pantalla de producción.
+
+## Composición y adaptación
+
+- Escritorio: selector de gabinete lateral, consulta con etiquetas visibles, tabla con acciones separadas y detalle centrado. Tablas anchas desplazan su propio contenido.
+- Tableta: selector de gabinete compacto y barra de consulta que distribuye controles en filas según el espacio. Las columnas no empujan la página hacia los lados.
+- Hasta 680 px: tarjetas con los mismos datos de cada fila de ejemplo, selección, Ver, Detalle y Más acciones. Ordenar por/dirección continúan disponibles. El cierre de consulta se conserva como botón accesible, incluso en móvil.
+- Detalle: dos columnas de pares campo/valor en escritorio y una en móvil; cabecera/pie quedan visibles y solo se desplaza el contenido. El texto puede partirse sin invadir el ancho de la pantalla.
+- Avanzada: dos columnas en escritorio y una en móvil, con pie Buscar/Limpiar filtros/Cerrar. Altura limitada por el viewport disponible.
+
+La paleta azul/gris y las funciones proceden del módulo existente. El encabezado reducido del prototipo da contexto al archivo independiente; no propone reemplazar la cabecera Workflow ni su navegación.
+
+## Contratos que deben conservarse en la implementación
+
+| Área real | Continuidad exigida |
+| --- | --- |
+| `Doc135EnsureApp`, `QueryState` | Una instancia, gabinete/generación vigentes, invalidación de borrador y selección de página. No almacenar una copia de negocio independiente para las tarjetas. |
+| `EventSolicitaConsultaGeneralGabinete`, `JSPopupBusquedaGabinete._ConsultaOpcionesGabinete` | Mismos DTO y filtros tipados; mismo debounce/contexto del autocomplete ya corregido. La presentación no autoriza nuevas columnas ni omite validaciones del servidor. |
+| `QueryTable.render` / `onSort` | Mantener Bootstrap Table y su ciclo destroy/render. Para el modo móvil, reutilizar primero su vista de tarjetas y los eventos actuales, verificando los IDs/selección; no duplicar listeners o peticiones con una segunda tabla productiva. |
+| `operateEvents`, `Doc135CurrentDocument`, `EventExtenOperateEvent` | Cada acción conserva documento/gabinete/generación, comprobaciones `owns`, confirmaciones, leases y tratamiento de errores. Un cambio visual no habilita acciones que estaban prohibidas. |
+| `showDetail` | Conservar el filtro `viisble_sql === 1 && visible && field !== 'operate'` y renderizar valores mediante `textContent`. No imprimir HTML recibido ni hacer una consulta nueva para el detalle actual. |
+| `Doc135CloseRelatedViews` | Cerrar vistas del contexto invalidado, incluyendo apertura aún en transición. Restaurar foco solo si el padre y el disparador siguen vigentes. |
+| Exportación | Separar página actual de filtrados completos y conservar sus permisos, campos visibles, preparación, cancelación y errores. |
+| Configuración dinámica | Los seis campos ilustrativos de avanzada/detalle no son una nueva configuración fija. En producto, los campos/alias/visibilidad/tipos provienen de los metadatos autorizados de cada gabinete, incluidos los campos fuera del ejemplo. |
+
+No se propone cambiar `workflow/ClassAlmacenamiento.vb`, endpoints, `Web.config`, CSS global, scripts compartidos, bibliotecas, reglas de importación SII ni el modelo de autorización.
+
+## Corrección a integrar después de revisar la maqueta
+
+La maqueta usa `<dialog>` nativo para ser autocontenida y probar el diseño sin cargar estilos globales. **Esto no es un parche listo para sustituir los modales Bootstrap de la aplicación.** Copiar su script encima de la pantalla productiva duplicaría estado y eventos.
+
+La corrección productiva P0 debe mantener Bootstrap y sus contratos actuales. En `#doc135_detail`, configurar de forma consistente la propiedad de su fondo: o bien una capa propia sin backdrop adicional, o bien un backdrop de la instancia con su orden correcto. En ambos casos el cuadro y su X deben quedar por encima, con opacidad propia de 1. No basta con aumentar el z-index del cuadro y dejar el fondo global interceptando otra ventana. No seleccionar/eliminar todos los `.modal-backdrop` ni retirar globalmente `modal-open`/`focusin`.
+
+Orden propuesto de integración, sin tareas de producto marcadas como hechas:
+
+1. Corregir las capas del detalle con estilos/configuración limitados a Gabinetes; comprobar el fallo reproducido antes/después y el clic real en X.
+2. Completar su ciclo de foco, cierre durante transición y convivencia con consulta, avanzada, visor, versiones e índice, sin cambiar los handlers de otros módulos.
+3. Aplicar viewport y composición local de consulta/lista; consolidar el cálculo de altura con Bootstrap Table.
+4. Adaptar filas a móvil usando los metadatos, las acciones y la selección existentes, incluyendo ordenación y todos los campos autorizados.
+5. Reutilizar la E2E real autorizada de Gabinetes y cubrir foco/capas, respuesta tardía, controles, anchos y acciones con permisos. Comprobar que cambiar presentación no genera solicitudes nuevas ni eventos duplicados.
+
+La revisión visual del prototipo y el diagnóstico son esta entrega. La corrección de la aplicación y su E2E posterior continúan pendientes; no se declara resuelto el bloqueo en producción.
+
+## Verificación reproducible
+
+Desde la raíz del repositorio, usando Playwright/JSDOM ya instalados:
+
+```powershell
+node Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/mockups/verificar-maqueta.cjs --out C:\Users\maum_\source\repos\_build\doc135-uix-review
+```
+
+Resultado local: **130 comprobaciones PASS**, cero errores JavaScript, cero solicitudes HTTP externas. Incluye diez ciclos de detalle con cierre alternado X/Escape, foco/Tab, acción secundaria del detalle, límites de página, selección/orden, consulta por Enter, ceros iniciales, autocomplete, rango abierto, vacío/error/reintento, cambio de gabinete y controles accesibles. Prueba anchos 1440, 1280, 1024, 800, 768, 680, 600, 390, 360 y 320 px; además avanzada en 320×568, 390×844, 768×1024 y 1280×900.
+
+La evidencia y las capturas se escriben fuera de Git en `_build/doc135-uix-review` del workspace local: `revision-uix-result.json`, `actual-bloqueo-detalle.png`, `maqueta-escritorio.png`, `maqueta-movil.png`, `maqueta-detalle-escritorio.png`, `maqueta-detalle-movil.png`, `maqueta-avanzada-escritorio.png` y `maqueta-avanzada-movil.png`. Los hashes del HTML y archivos productivos examinados quedan en el resultado.
+
+Límites: búsqueda/orden/paginación del HTML se simulan en memoria; no acreditan SQL, cursores protegidos, servicios, permisos ni exportación reales. Las acciones de visor/versiones/índice/eliminación/exportación explican su destino sin ejecutarlo. Las tarjetas no constituyen una migración ya realizada de Bootstrap Table. La verificación de la maqueta no sustituye la suite de producto ni garantiza por sí sola ausencia de regresiones al integrarla.
