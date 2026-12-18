@@ -1,0 +1,60 @@
+name: doc135-query-lab
+services:
+  mysql:
+    image: ${DOC135_MYSQL_IMAGE:?Imagen local requerida}
+    pull_policy: never
+    labels:
+      com.docuarchi.lab: doc135
+    cpus: 2
+    mem_limit: 2g
+    pids_limit: 160
+    restart: "no"
+    ports:
+      - "127.0.0.1:33135:3306"
+    environment:
+      MYSQL_DATABASE: doc135_lab
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/root_password
+    command:
+      - --character-set-server=utf8
+      - --collation-server=utf8_general_ci
+      - --sql-mode=NO_ENGINE_SUBSTITUTION
+      - --skip-log-bin
+      - --key-buffer-size=256M
+      - --myisam-sort-buffer-size=256M
+      - --innodb-buffer-pool-size=128M
+      - --max-connections=24
+      - --performance-schema=ON
+    secrets:
+      - root_password
+      - root_client
+    volumes:
+      - type: bind
+        source: ${DOC135_DATA_DIR:?Directorio privado requerido}
+        target: /var/lib/mysql
+      - type: bind
+        source: ./mysql-client.sh
+        target: /opt/doc135/mysql-client.sh
+        read_only: true
+    tmpfs:
+      - /run/doc135:mode=0700,size=1m
+    networks:
+      - isolated
+    healthcheck:
+      test: ["CMD", "sh", "/opt/doc135/mysql-client.sh", "--batch", "--skip-column-names", "--execute=SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+networks:
+  isolated:
+    driver: bridge
+secrets:
+  root_password:
+    file: ${DOC135_PRIVATE_DIR:?Directorio privado requerido}/root-password
+  root_client:
+    file: ${DOC135_PRIVATE_DIR:?Directorio privado requerido}/root-client.cnf

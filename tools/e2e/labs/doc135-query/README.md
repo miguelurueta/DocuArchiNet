@@ -1,0 +1,40 @@
+# DOC-135: laboratorio Docker de consultas
+
+MySQL aislado para trabajar con la estructura MERCANTIL suministrada y, mediante un paso explicito, hasta 10 millones de registros sinteticos. La estructura conserva las 57 columnas, MyISAM, charset utf8 y los 11 indices originales, incluido el ID redundante. No cambia los indices de produccion ni conecta con sus bases.
+
+La imagen local esta fijada por digest y corresponde a MySQL 5.7. Su version efectiva se registra al iniciar; **la version de produccion sigue sin confirmar**. Los datos sinteticos no reproducen automaticamente la distribucion, hardware, cache o configuracion productivos. Este entorno permite comparar planes y cambios, no certificar por si solo el SLA productivo.
+
+Desde la raiz del repositorio:
+
+```powershell
+node tools/e2e/labs/doc135-query/lab.cjs start
+node tools/e2e/labs/doc135-query/lab.cjs status
+node tools/e2e/labs/doc135-query/lab.cjs verify
+```
+
+El servidor escucha solo en `127.0.0.1:33135`, base `doc135_lab`; 2 CPU, 2 GiB y red bridge exclusiva del proyecto Compose. Se publica loopback para los clientes Windows; no se declara aislamiento de trafico saliente del contenedor. No hay conexiones de produccion configuradas. Los datos residen en `.tmp/doc135-query-lab/data` bajo el repositorio (D: en este equipo). No usar volumen administrado en C: para esta carga, donde queda poco espacio. Docker Desktop debe estar en modo Linux y disponer de acceso a la carpeta D:. La imagen debe existir localmente; no se descarga ni se cambia de version automaticamente.
+
+Las credenciales se generan para este laboratorio y quedan en `.tmp/doc135-query-lab`, excluido de Git. El cliente de medicion usa `reader.json`, con permiso exclusivamente SELECT. La administracion entra por `docker compose exec` con fichero privado, sin contrasenas en argumentos. No imprimir esos ficheros ni usar `docker compose config` como evidencia con secretos externos. Compose monta los [secretos como archivos](https://docs.docker.com/compose/how-tos/use-secrets/) y la base mediante [bind mount](https://docs.docker.com/engine/storage/bind-mounts/).
+
+`mysql-client.sh` copia las opciones a un fichero 0600 dentro de tmpfs y lo retira al terminar: MySQL ignora ficheros de opciones que aparecen como world-writable en bind mounts de Windows. La salud ejecuta SELECT 1 autenticado; no usa mysqladmin ping, cuyo codigo de salida puede indicar servidor activo incluso ante rechazo de credenciales.
+
+Carga sintetica, solo tras elegir esta fuente de datos:
+
+```powershell
+node tools/e2e/labs/doc135-query/lab.cjs seed 7100000
+node tools/e2e/labs/doc135-query/lab.cjs verify
+```
+
+Genera lotes de hasta 100.000, IDs consecutivos, valores frecuentes/raros/NULL, DBT variados, identificadores de texto con ceros, fechas, acentos, apostrofes y literales `%/_`. Temporalmente deshabilita indices no unicos de **esta tabla nueva de laboratorio** para cargar; los reconstruye antes de declarar la carga completa. La llave primaria permanece. Una interrupcion puede dejar carga parcial; `status` indica fuente/meta y `seed` solo reanuda su propio conjunto contiguo, nunca borra filas. No medir hasta `seedComplete=true` y `verify` correcto. No se afirma que abortar el cliente Docker cancele una sentencia ya enviada; ante plazo agotado comprobar el contenedor antes de reintentar.
+
+Para registros reales hace falta un volcado autorizado y la version/collation/sql_mode de produccion. No se descubre ni extrae produccion con estos comandos; la carga de ese volcado se prepara contra este servidor aislado cuando exista su ruta, sin tratarlo como un backup obligatorio. No sustituir silenciosamente una copia real por datos sinteticos.
+
+Este laboratorio incluye la base; Web Forms/ASMX permanece en IIS de Windows. No cambia `Web.config`, DLL activa, autenticacion, conexiones de la aplicacion existente ni ClassAlmacenamiento. La prueba completa de interfaz requerira un sitio IIS aislado y sus metadatos/autorizacion compatibles; no basta cambiar una cadena de conexion al esquema que solo contiene MERCANTIL. La medicion de espera ASP.NET/serializacion/render tambien requiere esa fase.
+
+Detener sin eliminar datos:
+
+```powershell
+node tools/e2e/labs/doc135-query/lab.cjs stop
+```
+
+No hay comandos de borrado, prune, reset ni importacion productiva en este lanzador. La evidencia privada `status.json` indica version/motor/filas/tamano/indices y origen de datos; debe mantenerse separada de aceptacion productiva y E2E.
