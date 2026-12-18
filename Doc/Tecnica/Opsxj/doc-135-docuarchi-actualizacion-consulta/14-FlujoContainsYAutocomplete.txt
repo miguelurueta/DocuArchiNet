@@ -174,3 +174,34 @@ adaptativa nueva. SQL y presupuesto conservan sus decisiones anteriores.
 ASMX permanece para compatibilidad y mutaciones/exportacion, sin cambios.
 Publicar DLL/ASHX/pagina/scripts como conjunto compatible; no se instalo la
 DLL en el sitio principal. No es E2E con SSO o cuentas reales de produccion.
+
+
+UI-NATIVE-BLUR-01 / UI-DETAIL-POSITION-01 (codigo final, 2026-12-18)
++------------------------------------------------------------------------+
+| bindAutocomplete.onChange: solo datalist nativo, callback y opcion igual |
+| al valor actual. Personalizado/sin callback/sin opcion -> sin accion.   |
++----------------------------------+-------------------------------------+
+                                   v
+           +-------------------------------------------------+
+           | Estado loading/ready/empty + criterio General + |
+           | Termino===input.value + CampoTexto=getField()?   |
+           +------------------+------------------------------+
+                      SI      |          NO
+              clear lista;    |   clear lista; onSelect(value)
+              sin reconsulta  |   -> EventSolicitaConsultaGeneralGabinete
+                                   -> QueryTable.run -> flujo previo.
+Enter/Buscar explicitos conservan su consulta; borrador distinto invalida
+el estado por el listener existente. No se agrega reintento automatico.
+
++------------------------------------------------------------------------+
+| DocuArchiGabinete.showDetail(state,row,trigger): state.owns(row)?         |
+| NO -> retorna. SI -> texto de columnas visibles; modal sin backdrop.    |
+| CSS de WebFormDaPrincipal: #doc135_detail .modal-dialog con transform:   |
+| none y transition:none; evita desplazar el cierre por el fade heredado. |
+| shown: verifica fila vigente y enfoca cierre; hidden: restaura foco y   |
+| bloqueo de scroll del padre cuando fila/elemento siguen vigentes.       |
+| No cambia API HTTP, autorizacion, tabla compartida ni almacenamiento.    |
++------------------------------------------------------------------------+
+La fixture de recuperacion HTTP y el observador de sugerencias prueban la
+ruta ASHX actual. Codigos HTTP/funcionales y reglas del servicio anteriores
+se conservan. Matriz y limites del recorrido asistido: informe 17.

@@ -49,3 +49,13 @@ test('el arnes permite solo consultas y sugerencias del handler de lectura de la
  assert.equal(cabinetReadAllowed({method:'POST',url:'https://other.local/GestionDocumental-Docuarchi.net/webservice/GabineteQueryRead.ashx?operation=query'},root),false);
  assert.equal(cabinetReadAllowed({method:'POST',url:'https://localhost/Other/webservice/GabineteQueryRead.ashx?operation=query'},root),false);
 });
+
+test('el observador E2E de autocomplete cuenta ASMX y ASHX sin contar consultas u otros destinos',()=>{
+ const {isSuggestionRequest}=require('./support/doc135-cabinet-readonly.cjs');
+ const root='https://localhost/GestionDocumental-Docuarchi.net/webservice/';
+ const check=(url,method='POST')=>isSuggestionRequest({method,url},root);
+ assert.equal(check(root+'WebServiceDocuarchi.asmx/ServiceAutoCompleteGabinetePaginado'),true);
+ assert.equal(check(root+'GabineteQueryRead.ashx?operation=suggestions'),true);
+ for(const url of [root+'GabineteQueryRead.ashx?operation=query',root+'GabineteQueryRead.ashx?operation=suggestions&extra=1','https://other.local/GestionDocumental-Docuarchi.net/webservice/GabineteQueryRead.ashx?operation=suggestions','https://localhost/Other/webservice/GabineteQueryRead.ashx?operation=suggestions'])assert.equal(check(url),false);
+ assert.equal(check(root+'GabineteQueryRead.ashx?operation=suggestions','GET'),false);
+});

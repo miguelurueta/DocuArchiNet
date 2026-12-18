@@ -440,3 +440,6 @@ Secuencias SQL de Docker y seis pares HTTP en IIS Express aislado, sesiones sint
 ## SQL-READONLY-01 (2026-12-18)
 
 Build privado/852 comprobaciones y 46 JS/UI PASS; IIS propio con helpers/Resolve reales, metadatos/permisos sinteticos y nueva ruta ReadOnly: 51 comprobaciones, 22 casos y cinco pares. Autocomplete concurrente 13,01 s ASMX ->1,97 s handler; Todos conserva timeout. Revocacion/fallback, dos gabinetes, fechas/cursor/cliente real y convivencia con escritor acreditados al nivel del laboratorio, sin login real. Inventario, artefacto, intento de fixture fallido y limites en [16-LecturasSesionReadOnly.md](16-LecturasSesionReadOnly.md). No se renuevan ventanas SII ni se instala DLL en el sitio principal.
+
+
+Regresion local ampliada 2026-12-18: 954 comprobaciones en seis recorridos aceptados, ambas exportaciones (6 x 31, cero diferencias) y 106 regresiones de codigo/Chromium. Se descubren y corrigen doble consulta por change nativo y traslacion del detalle; intentos fallidos y limites se conservan en [17-RegresionIntegralConsultaLocal.md](17-RegresionIntegralConsultaLocal.md). No acredita aceptacion integral/productiva ni mutaciones reales de documentos.

@@ -55,10 +55,10 @@
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-readonly1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-blur1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-15"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-readonly1"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-blur1"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
@@ -147,7 +147,7 @@
         #consulta_gabinete #doc135_status { flex-shrink:0; padding:10px 18px; font-size:12px; line-height:1.5; border-top:1px solid #edf1f6; background:#fafcfe; color:#617186; min-height:38px; }
         #consulta_gabinete .doc135-row-menu { z-index:100060; position:fixed !important; transform:none !important; left:var(--doc135-menu-left,auto) !important; top:var(--doc135-menu-top,auto) !important; right:auto !important; bottom:auto !important; }
         #doc135_detail { z-index:100062; background:rgba(21,39,61,.38); color:#20334a; }
-        #doc135_detail .modal-dialog { width:calc(100% - 32px); max-width:840px; margin:24px auto; }
+        #doc135_detail .modal-dialog { width:calc(100% - 32px); max-width:840px; margin:24px auto; transform:none; transition:none; }
         #doc135_detail .modal-content { border:1px solid #d2dce7; border-radius:12px; max-height:calc(100vh - 48px); max-height:calc(var(--doc135-visible-height,100dvh) - 48px); overflow:hidden; background:white; box-shadow:0 24px 80px #14294240; }
         #doc135_detail .modal-header { flex-shrink:0; padding:20px 24px; align-items:flex-start; }
         #doc135_detail .modal-title { font-size:18px; line-height:1.5; }

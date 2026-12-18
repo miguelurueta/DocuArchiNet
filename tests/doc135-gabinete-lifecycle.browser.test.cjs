@@ -501,12 +501,13 @@ test('Chromium: avanzada sugerencias y detalle son alcanzables con tactil e ifra
 async function nativeRecoveryFixture() {
  const http=require('node:http');let template;
  const transport={mode:'success',held:[],posts:0,heldReady:null};
+ const queryPath='/doc135-recovery/GabineteQueryRead.ashx?operation=query';
  const server=http.createServer((request,response)=>{
   request.resume();
   if(request.method==='GET'){
    response.writeHead(request.url==='/expired-login'?200:404,{'Content-Type':'text/html'});response.end('<p>Fixture de acceso terminado</p>');return;
   }
-  if(request.method!=='POST'||request.url!=='/doc135-recovery/ServiceConsultaGabinetePaginada'){response.writeHead(404);response.end();return;}
+  if(request.method!=='POST'||request.url!==queryPath){response.writeHead(404);response.end();return;}
   transport.posts++;
   const send=({status=200,headers={},json,body=''})=>{
    if(response.destroyed)return;
@@ -529,8 +530,8 @@ async function nativeRecoveryFixture() {
  try{
   h=await responsiveCabinetFixture(true,false,false,origin+'/doc135-recovery-host');
   template=await h.page.evaluate(()=>({Estado:'Ready',Filas:DocuArchiGabineteApp.state.rows,Columnas:DocuArchiGabineteApp.state.columns,TieneMas:false}));
-  await h.page.route(origin+'/doc135-recovery/ServiceConsultaGabinetePaginada',route=>transport.mode==='network'?route.abort('failed'):route.continue());
-  await h.page.evaluate(base=>{const client=DocuArchiGabineteApp.client,nativeFetch=client.fetch;window.__recoveryDispatches=0;client.fetch=(...args)=>{window.__recoveryDispatches++;return nativeFetch(...args);};client.baseUrl=base;client.query=DocuArchiGabinete.QueryClient.prototype.query;},origin+'/doc135-recovery/');
+  await h.page.route(url=>url.href===origin+queryPath,route=>transport.mode==='network'?route.abort('failed'):route.continue());
+  await h.page.evaluate(base=>{const client=DocuArchiGabineteApp.client,nativeFetch=client.fetch;window.__recoveryDispatches=0;client.fetch=(...args)=>{window.__recoveryDispatches++;return nativeFetch(...args);};client.baseUrl=base;client.readBaseUrl=base+'GabineteQueryRead.ashx';client.query=DocuArchiGabinete.QueryClient.prototype.query;},origin+'/doc135-recovery/');
   const submit=async term=>{await h.page.locator('#textBox_buequeda_general_gabinete').fill(term);await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');};
   const settled=()=>h.page.waitForFunction(()=>['ready','empty','error'].includes(DocuArchiGabineteApp.state.phase));
   const close=async()=>{await h.browser.close();await closeServer();};
@@ -621,4 +622,60 @@ test('Chromium HTTP: biblioteca ausente comunica el fallo y recargarla permite p
   await h.page.evaluate(()=>{jQuery.fn.bootstrapTable=__originalTablePlugin;});await h.submit('RECUPERADA');await h.settled();
   assert.equal(await h.page.evaluate(()=>DocuArchiGabineteApp.state.phase),'ready');assert.deepEqual(h.errors,[]);
  }finally{await h.close();}
+});
+
+
+test('Chromium: autocomplete nativo aplicado no repite consulta al salir del campo y permite abrir detalle',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{
+   const app=DocuArchiGabineteApp;
+   app.client.suggestions=async()=>({Estado:'Ready',Sugerencias:['00051001','00051002']});
+   const input=document.getElementById('textBox_buequeda_general_gabinete');
+   app.suggestionCleanups.push(DocuArchiGabinete.bindAutocomplete(input,app.client,app.state,value=>EventSolicitaConsultaGeneralGabinete(value,2),{getField:()=>document.getElementById('doc135_search_field').value||null}));
+  });
+  await h.page.locator('#doc135_search_field').selectOption('MATRICULA');
+  const input=h.page.locator('#textBox_buequeda_general_gabinete');
+  const before=await h.page.evaluate(()=>__fixtureCalls.length);
+  await input.fill('00051001');await input.press('Enter');
+  await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready'&&DocuArchiGabineteApp.state.criteria.Termino==='00051001');
+  await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);
+  await input.press('Tab');
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1,'blur of an already applied suggestion cannot dispatch another query');
+  await h.page.locator('#table_consulta_gabinete .active_view_detail_row').first().click();
+  await h.page.locator('#doc135_detail.show').waitFor({state:'visible'});
+  await h.page.waitForFunction(()=>{const modal=jQuery('#doc135_detail').data('bs.modal');return modal?._isShown&&!modal._isTransitioning;});
+  await h.page.locator('#doc135_detail .modal-footer [data-dismiss]').click();await h.page.locator('#doc135_detail').waitFor({state:'hidden'});
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);
+  // A different selection and an explicit refresh still perform their queries.
+  await input.fill('00051002');
+  await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});
+  await input.press('Tab');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready'&&DocuArchiGabineteApp.state.criteria.Termino==='00051002');
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+2);
+  await input.focus();await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+3);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+
+test('Chromium: detalle largo en iframe mantiene el cierre visible despues de cerrar por el pie y reabrir',async()=>{
+ const h=await responsiveCabinetFixture(true,true);try{
+  // Reproduce the legacy fade transform observed in the IIS page cascade.
+  await h.page.addStyleTag({content:'.modal.fade .modal-dialog { transform:translate(0,-25%); }'});
+  await h.page.evaluate(()=>{
+   const state=DocuArchiGabineteApp.state;
+   for(let index=0;index<36;index++){const field='CAMPO_FIXTURE_'+index;state.columns.push({field,title:'Campo '+index,visible:true,viisble_sql:1});state.rows[0][field]='Texto de prueba '.repeat(15);}
+  });
+  const opener=h.page.locator('#table_consulta_gabinete .active_view_detail_row').first();
+  for(let cycle=0;cycle<4;cycle++){
+   await opener.click();await h.page.waitForFunction(()=>document.querySelector('#doc135_detail .modal-header button')===document.activeElement);
+   const geometry=await h.page.locator('#doc135_detail .modal-header button').evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {visible:b.top>=0&&b.bottom<=innerHeight,hit:hit===el||el.contains(hit)};});
+   assert.deepEqual(geometry,{visible:true,hit:true});
+   await h.page.locator('#doc135_detail .modal-footer [data-dismiss]').click();await h.page.locator('#doc135_detail.show').waitFor({state:'hidden'});
+   await h.page.waitForFunction(()=>document.activeElement?.classList.contains('active_view_detail_row'));
+   assert.equal(await h.page.locator('#consulta_gabinete').isVisible(),true);
+  }
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
 });

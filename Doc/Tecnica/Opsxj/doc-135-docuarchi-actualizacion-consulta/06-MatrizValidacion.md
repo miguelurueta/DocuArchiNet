@@ -391,3 +391,6 @@ No cerrar 6.3 completa o SLA de produccion por una fixture de autorizacion pre-r
 | 8.4 / SSO/proveedor destino/carga/consumidores vecinos | SQL Todos sigue fallando; sin homologacion productiva o E2E con cuentas reales | ABIERTAS |
 
 El cierre de la adaptacion localizada no cierra 6.3/16.6 completos ni los gates integrales del DOC.
+
+
+Regresion local ampliada 2026-12-18: 954 comprobaciones en seis recorridos aceptados, ambas exportaciones (6 x 31, cero diferencias) y 106 regresiones de codigo/Chromium. Se descubren y corrigen doble consulta por change nativo y traslacion del detalle; intentos fallidos y limites se conservan en [17-RegresionIntegralConsultaLocal.md](17-RegresionIntegralConsultaLocal.md). No acredita aceptacion integral/productiva ni mutaciones reales de documentos.

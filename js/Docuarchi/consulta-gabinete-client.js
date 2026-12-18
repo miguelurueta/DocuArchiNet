@@ -106,7 +106,14 @@
                 } catch (_) { if (current()) hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); }
             }, 300);
         };
-        const onChange = () => { if (!custom && Array.from(list.children).some(option => option.value === input.value) && onSelect) { clear(); onSelect(input.value); } };
+        const onChange = () => {
+            if (custom || !onSelect || !Array.from(list.children).some(option => option.value === input.value)) return;
+            // Native change can arrive on blur after Enter already applied this value.
+            const criteria = state.criteria;
+            const applied = ['loading', 'ready', 'empty'].includes(state.phase) && criteria?.TipoConsulta === 'General' && criteria.Termino === input.value && (criteria.CampoTexto || null) === currentField();
+            clear();
+            if (!applied) onSelect(input.value);
+        };
         const onKey = event => {
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); clear(); hint(''); return; }
             if (event.key === 'Tab') { clear(); hint(''); return; }

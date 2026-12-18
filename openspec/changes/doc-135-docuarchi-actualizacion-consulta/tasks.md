@@ -362,3 +362,16 @@ Cierre SQL-READONLY-01 — 2026-12-18: adaptacion localizada de 16.7 y 16.30..16
 ### SQL-METADATA-REGRESSION-01: diagnostico por E2E del timeout local
 
 - [x] 16.36 [M] Eliminar el EXISTS correlacionado de ReadPhysicalColumns, conservar tipos/collations/indices completos y ampliar el guardian del arnes a lecturas ASHX del mismo sitio. Area/archivos: GabineteQueryRepository.vb; run-doc135-consulta-gabinete.cjs; doc135-consulta-gabinete-runner.test.cjs; Doc135MetadataReadTests.cs; informe 16 y flujo 14. Origen: D-11, RQ-11, D-12, RQ-12. Verificacion: reproducir timeout autenticado ASHX/ASMX, medir SELECT contra DA local, contrastar metadatos con SHOW, ejecutar regresiones compiladas y repetir consulta general/exacta/sugerencias desde navegador sin mutaciones. Validada localmente; homologacion productiva y 8.4 conservan sus pendientes.
+
+
+### UI-NATIVE-BLUR-01: conservar la consulta aplicada al salir del autocomplete
+
+- [x] 16.37 [M] Evitar que change del autocomplete nativo vuelva a consultar el mismo criterio ya aplicado y quite la fila al abrir Detalle. Area/archivos: consulta-gabinete-client.js; WebFormDaPrincipal.aspx; package-doc135-consulta-gabinete.cjs; doc135-gabinete-lifecycle.browser.test.cjs; observadores del arnes. Origen: D-05, RQ-05, D-06, RQ-06, D-08, RQ-08, D-13, RQ-13. Verificacion: E2E completa reproduce cambio de foco -> segunda consulta; regresion Chromium falla antes con 3 solicitudes en vez de 2. Mantener seleccion diferente, consulta explicita, invalidacion, modos/campo y cancelacion; adaptar fixtures/contadores al ASHX nuevo sin retirar aserciones, conservar corridas fallidas y repetir los seis recorridos implementados, incluido zoom nativo. Almacenamiento/configuracion/DLL activos intactos.
+
+
+### UI-DETAIL-POSITION-01: aislar el detalle de la traslacion de fade
+
+- [x] 16.38 [M] Neutralizar la traslacion y transicion heredadas de fade solo en #doc135_detail .modal-dialog. Area/archivos: WebFormDaPrincipal.aspx; doc135-gabinete-lifecycle.browser.test.cjs; doc135-cabinet-readonly.cjs. Origen: D-05, RQ-05, D-08, RQ-08, D-13, RQ-13. Verificacion: conservar E2E con boton Y=-171.7, modal con scroll cero y dialog transform=-200.5; la traslacion persiste despues de 350 ms sin transicion activa. Regresion Chromium reproduce la regla heredada translate(0,-25%) y falla antes; despues exige cabecera visible y puntero en cuatro reaperturas con detalle largo/iframe. Repetir diez cierres, doce medidas y zoom nativo con aserciones anteriores. El intento de reset de scroll se retira; sin cambios finales en detalle JS, tabla, framework, estilos globales o almacenamiento.
+
+
+Cierre UI-NATIVE-BLUR-01/UI-DETAIL-POSITION-01 2026-12-18: 954 comprobaciones aceptadas de consulta/UI, complemento de exportacion y 106 regresiones pasan. Diagnostico rojo-verde, regla CSS local y limites documentados en informe 17; no se modifican almacenamiento, tabla compartida, framework, configuracion ni DLL activa. No se cierran los gates integrales/productivos por esta evidencia asistida.

@@ -1,6 +1,14 @@
 'use strict';
 const path = require('node:path');
 
+function isSuggestionRequest(request, serviceRoot) {
+    if (request.method !== 'POST') return false;
+    const target = new URL(request.url), root = new URL(serviceRoot);
+    const legacy = target.origin === root.origin && target.pathname.toLowerCase() === (root.pathname + 'WebServiceDocuarchi.asmx/ServiceAutoCompleteGabinetePaginado').toLowerCase() && !target.search;
+    const modern = require('../../scripts/run-doc135-consulta-gabinete.cjs').cabinetReadAllowed(request, serviceRoot) && target.searchParams.get('operation') === 'suggestions';
+    return legacy || modern;
+}
+
 async function reload(frame) {
     // A same-URL goto can be a fragment navigation; require a new server document.
     const [response] = await Promise.all([
@@ -176,7 +184,7 @@ async function run(options) {
     check(true, 'DOC135_COLLAPSED_MENU_REOPENED_AUTOMATICALLY');
     result.stage = 'complete'; persist();
 }
-module.exports = { run, openQuery, query, modalFocus, partialPostbacks };
+module.exports = { run, openQuery, query, modalFocus, partialPostbacks, isSuggestionRequest };
 
 async function runAdvanced(options) {
     const { frame, result, output, cabinet, check, persist } = options;
@@ -284,7 +292,10 @@ async function runResponsive(options) {
         const requests=result.http.queries;
         await opener.click();
         await frame.waitForFunction(()=>document.querySelector('#doc135_detail .modal-header button')===document.activeElement);
-        check(await frame.locator('#doc135_detail .modal-header button').evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return hit===el||el.contains(hit);}), 'DOC135_RESPONSIVE_DETAIL_CLOSE_RECEIVES_POINTER');
+        const pointer = async () => frame.locator('#doc135_detail .modal-header button').evaluate(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {ok:hit===el||el.contains(hit),box:{x:b.x,y:b.y,width:b.width,height:b.height},viewport:{width:innerWidth,height:innerHeight},hitTag:hit?.tagName,hitModal:hit?.closest('.modal')?.id,hitClass:typeof hit?.className==='string'?hit.className:null,transitioning:jQuery('#doc135_detail').data('bs.modal')?._isTransitioning};});
+        const hit = await pointer();
+        if (!hit.ok) { result.detailPointerFailure={cycle,immediate:hit}; await frame.page().waitForTimeout(350); result.detailPointerFailure.afterSettle=await pointer(); persist(); }
+        check(hit.ok, 'DOC135_RESPONSIVE_DETAIL_CLOSE_RECEIVES_POINTER');
         if(cycle===0)await frame.locator('#doc135_detail').screenshot({path:path.join(output,'detail-desktop.png'),mask:[frame.locator('#doc135_detail tbody'),frame.locator('[data-doc135-detail-title]'),frame.locator('#table_consulta_gabinete tbody'),frame.locator('#doc135_criteria_value'),frame.locator('#textBox_buequeda_general_gabinete')]});
         if(cycle%3===0)await frame.locator('#doc135_detail .modal-header [data-dismiss]').click();else if(cycle%3===1)await frame.locator('#doc135_detail .modal-footer [data-dismiss]').click();else await frame.page().keyboard.press('Escape');
         await frame.locator('#doc135_detail.show').waitFor({state:'hidden'});
@@ -512,7 +523,7 @@ async function runAdvancedAcceptance(options) {
     const operator=field=>frame.locator('[id="'+field.id+'_operator"]');
     let advancedSuggestions=0;
     const listener=request=>{
-        if(request.method()!=='POST'||!new URL(request.url()).pathname.endsWith('/ServiceAutoCompleteGabinetePaginado'))return;
+        if(!isSuggestionRequest({method:request.method(),url:request.url()},new URL('../webservice/',frame.url()).href))return;
         try {const body=JSON.parse(request.postData()||'{}');if(body.request?.CampoTexto==='MATRICULA')advancedSuggestions++;}catch{}
     };
     frame.page().on('request',listener);
