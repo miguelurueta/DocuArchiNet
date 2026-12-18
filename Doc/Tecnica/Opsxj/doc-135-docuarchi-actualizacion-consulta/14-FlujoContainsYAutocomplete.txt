@@ -349,3 +349,49 @@ parsererror, timeout o error funcional se presentan como fallo de lectura.
 No hay codigos HTTP nuevos ni codigo GAB ficticio para Versiones.
 Extension opcional y estados del resto de modulos conservan sus defaults.
 Evidencia y limites: informe 20-VersionesEstadosLectura.md.
+
+
+UI-DATE-PRESENTATION-01 / 2026-12-18 (16.9 completado en los niveles locales documentados)
++------------------------------------------------------------------------+
+| Cliente: QueryClient.query -> GabineteQueryReadHandler.ProcessRequest   |
+| o ServiceConsultaGabinetePaginada (contratos de lectura existentes)      |
+| -> GabineteQueryService.Query -> authorization.Resolve                 |
+| -> builder.Normalize/Build/cursor -> GabineteQueryRepository.Read       |
+| SQL/parametros/DBT/permisos/metadatos/cursor originales se conservan.    |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| Service.Query conserva Filas originales y llama DatePresentation       |
+| Column.Projected && DataType IN date/datetime/timestamp?                |
+| NO -> sin descriptor. SI -> fila contiene campo e ID? NO -> omitir.     |
+| SI -> DateTime o MySqlDateTime valido: ISO con calendario retornado,     |
+| sin ToUniversalTime. null/DBNull -> Valor null; invalido/MinValue/otro   |
+| tipo no representable -> Valor vacio. Campo usa nombre publico de       |
+| TableColumns; diccionario Fechas[ID][campo]={Tipo,Valor}.                |
+| Error -> limpiar Filas/Fechas/columnas/cursor y PublicError existente.   |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| GabineteQueryResponseDto: Fechas aditivo; Filas conserva DateTime y      |
+| serializacion ASMX /Date(...)/ anterior. HTTP/codigos no se amplian.     |
+| QueryState.query: contexto/generacion vigentes? NO -> descartar.         |
+| SI -> rows originales clonadas como antes + dates separado; invalidate |
+| y error limpian dates junto con filas. No se agrega un campo a la fila. |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| QueryTable.render: columna con descriptor temporal?                     |
+| SI -> formatter local formatDateValue; NO -> representacion anterior.  |
+| showDetail: descriptor por ID/campo? SI -> el mismo formatDateValue;     |
+| NO -> texto previo. Valida componentes/calendario sin new Date.         |
+| date -> dd/MM/yyyy; datetime/timestamp -> fecha + HH:mm:ss[.fraccion].   |
+| null -> Sin dato; invalido -> Fecha no valida; salida de texto segura. |
++-----------------------------------+------------------------------------+
+                                    v
+Edicion, orden y exportPage leen Filas originales. Exportacion filtrada
+conserva ReadAll/Writer anteriores; Fechas no entra en sus columnas.
+Servidor antiguo sin Fechas conserva la vista anterior; instalar DLL y
+assets compatibles para esta mejora. Solo se instalo en IIS LOCAL.
+Zero-date que el proveedor no puede leer/serializar conserva su fallo;
+la proyeccion de UI no transforma Filas ni cambia opciones del conector.
+Pruebas, paquete, tipos observados y limites: informe 21-FechasTipadas.md.

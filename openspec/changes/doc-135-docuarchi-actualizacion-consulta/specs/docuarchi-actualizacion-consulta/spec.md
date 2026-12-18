@@ -197,6 +197,14 @@ El sistema SHALL cumplir D-08: Conservar ID, DBT y ESTADO_FIRMA_DIGITAL; todas l
 - **WHEN** cierra Versiones o cambia el documento/gabinete/generacion antes de terminar una lectura
 - **THEN** cancela su transporte y descarta respuestas antiguas, sin reabrir el modal ni reemplazar el visor de una apertura posterior; no afirma cancelacion SQL
 
+#### Scenario: Presentacion de calendario tipado
+- **WHEN** la respuesta contiene Fechas por documento/campo proyectado de tipo fisico date, datetime o timestamp
+- **THEN** lista y detalle muestran dd/MM/yyyy y hora/fraccion cuando corresponde sin convertir zonas del navegador ni reinterpretar texto ordinario, cero o false; Filas, cursor y datos de edicion no se transforman
+
+#### Scenario: Fecha ausente o invalida del proveedor
+- **WHEN** llega un descriptor temporal con valor null o vacio
+- **THEN** la interfaz distingue Sin dato de Fecha no valida; si el proveedor no puede leer/serializar una zero-date, se mantiene el fallo de transporte/lectura existente y no se configura ni reemplaza silenciosamente ese valor
+
 ### Requirement: RQ-09 — Exportacion con alcance declarado
 
 El sistema SHALL cumplir D-09: Ofrecer pagina actual y resultados filtrados; conservar XLSX y columnas permitidas; exportacion filtrada por servidor en bloques, con permisos y limites explicitos, separada del listado.
@@ -212,6 +220,10 @@ El sistema SHALL cumplir D-09: Ofrecer pagina actual y resultados filtrados; con
 #### Scenario: Error o permiso
 - **WHEN** falta permiso de exportar, cambia el contexto antes de iniciar o se agota la cuota/presupuesto
 - **THEN** se rechaza o comunica el error sin entregar un archivo parcial como completo ni revelar datos ajenos
+
+#### Scenario: Fechas de presentacion no alteran exportaciones
+- **WHEN** se exporta la pagina o el conjunto filtrado despues de mostrar fechas formateadas
+- **THEN** se conservan los valores y tipos del contrato de exportacion existente, sin incluir Fechas como columna o convertir el formato visual en el valor de la fila
 
 ### Requirement: RQ-10 — Compatibilidad HTML y bibliotecas
 

@@ -400,3 +400,6 @@ Actualizacion 2026-12-18 / UI-QUERY-ERRORS-01: 16.11 completa en los niveles de 
 
 
 Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstadosLectura.md) cierra 16.15 con 99 regresiones y 40 comprobaciones IIS. Versiones muestra carga/vacio/error y lista/visor; closing/contexto/preview y responsive cubiertos. IIS acredita empty real en tres tamanos, seis lecturas sin respuestas sustituidas. Positivos/errores/timeout siguen identificados como componentes controlados. 16.17/16.18 parciales; regresion autenticada de vecinos 14.16, fechas, observabilidad GAB, escala y produccion permanecen pendientes.
+
+
+2026-12-18 / UI-DATE-PRESENTATION-01: [informe 21](21-FechasTipadas.md) cierra 16.9 al nivel local: 102 UI/contratos, 922 comprobaciones VB y 175 regresiones SII compiladas PASS; sin importacion SII real. Candidato/DLL instalados solo localmente. Tras recuperar login: 35 comprobaciones IIS de fechas DATE (tres zonas/tres tamanos), 10 de exportacion real pagina/filtrada y tres del helper PASS. Ambos XLSX tienen seis filas/31 columnas, cero diferencias normalizadas y cero formulas. DATETIME/TIMESTAMP/invalidos conservan el nivel compilado/componente; 16.1/16.17/16.18 parciales y otros gates pendientes.

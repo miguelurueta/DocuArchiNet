@@ -58,10 +58,12 @@ Public Class GabineteQueryService
             response.Filas = rows.Take(normalized.TamanoPagina).ToList()
             response.Columnas = context.TableColumns
             If response.TieneMas Then response.CursorSiguiente = cursors.NextCursor(response.Filas.Last(), normalized.Orden.Campo, fingerprint)
+            response.Fechas = DatePresentation(context, response.Filas)
             response.Estado = If(response.Filas.Count = 0, "Empty", "Ready")
         Catch ex As Exception
             response.Estado = "Error"
             response.Filas.Clear()
+            response.Fechas.Clear()
             response.Columnas = New List(Of class_campos_table_bostra_table)()
             response.TieneMas = False
             response.CursorSiguiente = Nothing
@@ -74,6 +76,37 @@ Public Class GabineteQueryService
             End Try
         End Try
         Return response
+    End Function
+
+    Private Shared Function DatePresentation(context As GabineteQueryContext, rows As IEnumerable(Of Dictionary(Of String, Object))) As Dictionary(Of String, Dictionary(Of String, GabineteQueryDateDto))
+        Dim result As New Dictionary(Of String, Dictionary(Of String, GabineteQueryDateDto))(StringComparer.Ordinal)
+        Dim columns = context.Columns.Where(Function(column) column.Projected AndAlso {"date", "datetime", "timestamp"}.Contains(column.DataType)).ToArray()
+        For Each row In rows
+            Dim id As Object = Nothing
+            If Not row.TryGetValue("ID", id) OrElse id Is Nothing Then Continue For
+            Dim values As New Dictionary(Of String, GabineteQueryDateDto)(StringComparer.Ordinal)
+            For Each column In columns
+                Dim value As Object = Nothing
+                If Not row.TryGetValue(column.Name, value) Then Continue For
+                Dim text As String = Nothing
+                If value IsNot Nothing AndAlso value IsNot DBNull.Value Then
+                    text = String.Empty
+                    Dim calendar As DateTime = DateTime.MinValue
+                    If TypeOf value Is DateTime Then
+                        calendar = DirectCast(value, DateTime)
+                    ElseIf TypeOf value Is MySql.Data.Types.MySqlDateTime Then
+                        Dim mysqlDate = DirectCast(value, MySql.Data.Types.MySqlDateTime)
+                        If mysqlDate.IsValidDateTime Then calendar = mysqlDate.GetDateTime()
+                    End If
+                    If calendar <> DateTime.MinValue Then text = calendar.ToString(If(column.DataType = "date", "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF"), CultureInfo.InvariantCulture)
+                End If
+                Dim metadata = context.TableColumns.FirstOrDefault(Function(item) String.Equals(item.field, column.Name, StringComparison.OrdinalIgnoreCase))
+                Dim field = If(metadata Is Nothing, column.Name, metadata.field)
+                values(field) = New GabineteQueryDateDto With {.Tipo = column.DataType, .Valor = text}
+            Next
+            If values.Count > 0 Then result(Convert.ToString(id, CultureInfo.InvariantCulture)) = values
+        Next
+        Return result
     End Function
 
     Public Function Suggestions(request As GabineteQueryRequestDto) As GabineteSuggestionsResponseDto

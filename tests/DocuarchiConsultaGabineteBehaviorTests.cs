@@ -864,11 +864,11 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
                 SessionStateUtility.AddHttpSessionStateToContext(http,session);http.Session["sentinel"]="preserved";
                 int count=http.Session.Count,reads=repo.Calls;
                 if(scenario=="no-session"){SessionStateUtility.RemoveHttpSessionStateFromContext(http);new P.GabineteQueryReadHandler().ProcessRequest(http);}else handler.ProcessRequest(http);
-                http.Response.Flush();var raw=output.ToString();var envelope=Newtonsoft.Json.Linq.JObject.Parse(raw);var d=envelope["d"];
+                http.Response.Flush();var raw=output.ToString();var envelope=Newtonsoft.Json.JsonConvert.DeserializeObject<Newtonsoft.Json.Linq.JObject>(raw,new Newtonsoft.Json.JsonSerializerSettings{DateParseHandling=Newtonsoft.Json.DateParseHandling.None});var d=envelope["d"];
                 Check(d!=null&&!raw.Contains("private"),"read envelope and private error boundary: "+scenario);
                 if(scenario=="query"||scenario=="suggestions"){
                     Check((string)d["Estado"]=="Ready"&&d["Error"].Type==Newtonsoft.Json.Linq.JTokenType.Null,"same productive service DTO returned: "+scenario);
-                    if(scenario=="query")Check(raw.Contains("/Date("),"read transport preserves Microsoft JSON dates");
+                    if(scenario=="query"){Check(raw.Contains("/Date("),"read transport preserves Microsoft JSON dates");Check((string)d["Fechas"]["1"]["FECHA"]["Valor"]=="2026-12-18T00:00:00","read transport adds canonical display without changing raw dates");}
                 }else{
                     string expected=scenario=="foreign-cabinet"?"GAB_QUERY_FORBIDDEN":scenario=="no-session"?"GAB_QUERY_SESSION_EXPIRED":"GAB_QUERY_INVALID";
                     Check((string)d["Estado"]=="Error"&&(string)d["Error"]["Codigo"]==expected&&repo.Calls==reads,"invalid action/input/identity cannot reach document reads: "+scenario);
@@ -879,8 +879,40 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         }finally{HttpContext.Current=previous;}
     }
 
+    private sealed class DateAuthorization : P.GabineteQueryAuthorizationAdapter {
+        public override P.GabineteQueryContext Resolve(int id,string action) {
+            var columns=new[]{new P.GabineteQueryColumn("ID","int",false,false,true,true),new P.GabineteQueryColumn("DBT","int",false,false,true,true),new P.GabineteQueryColumn("DIA","date",true),new P.GabineteQueryColumn("ACTUALIZADO","datetime",true),new P.GabineteQueryColumn("EVENTO","timestamp",true),new P.GabineteQueryColumn("TEXTO","varchar",true),new P.GabineteQueryColumn("OCULTA","date",false,true,true,false)};
+            return new P.GabineteQueryContext(7,1,"fixture_gabinete",columns,columns.Where(c=>c.Projected).Select(c=>new P.class_campos_table_bostra_table{field=c.Name,title=c.Name,visible=true,viisble_sql=1}).ToList());
+        }
+    }
+    private sealed class DateRepository : P.GabineteQueryRepository {
+        public Dictionary<string,object> Row;
+        public DateRepository():base(()=>{throw new Exception("No connection for date projection");}){}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows){return new List<Dictionary<string,object>>{Row};}
+    }
+    private static void DatePresentation() {
+        foreach(var kind in new[]{DateTimeKind.Unspecified,DateTimeKind.Local,DateTimeKind.Utc}) {
+            var day=new DateTime(2024,2,29,0,0,0,kind);var instant=new DateTime(2026,12,18,0,15,1,kind).AddTicks(1234560);
+            var row=new Dictionary<string,object>{{"ID",7},{"DBT",0},{"DIA",day},{"ACTUALIZADO",instant},{"EVENTO",new DateTime(2026,12,17,23,59,59,kind)},{"TEXTO","2026-12-18"},{"OCULTA",day}};
+            var repository=new DateRepository{Row=row};var service=new P.GabineteQueryService(new DateAuthorization(),repository);var response=service.Query(General("2026"));
+            Check(response.Estado=="Ready"&&response.Error==null,"typed date query succeeds "+kind);
+            var display=response.Fechas["7"];Check(display["DIA"].Tipo=="date"&&display["DIA"].Valor=="2024-02-29","DATE calendar preserved "+kind);
+            Check(display["ACTUALIZADO"].Valor=="2026-12-18T00:15:01.123456","datetime wall clock and fraction preserved "+kind);
+            Check(display["EVENTO"].Tipo=="timestamp"&&display["EVENTO"].Valor=="2026-12-17T23:59:59","timestamp uses returned SQL session calendar");
+            Check(!display.ContainsKey("TEXTO")&&!display.ContainsKey("OCULTA"),"only projected physical date types get presentation");
+            Check(Object.ReferenceEquals(response.Filas[0],row)&&(DateTime)row["DIA"]==day&&(DateTime)row["ACTUALIZADO"]==instant,"raw provider rows preserved");
+            row["DIA"]=new MySql.Data.Types.MySqlDateTime(day);row["ACTUALIZADO"]=new MySql.Data.Types.MySqlDateTime(instant);response=service.Query(General("2026"));
+            Check(response.Fechas["7"]["DIA"].Valor=="2024-02-29","valid native provider DATE preserved");Check(response.Fechas["7"]["ACTUALIZADO"].Valor=="2026-12-18T00:15:01","native constructor calendar preserved without inventing discarded fractions");
+            foreach(var value in new object[]{null,DBNull.Value,DateTime.MinValue,default(MySql.Data.Types.MySqlDateTime),"0000-00-00"}) {
+                row["DIA"]=value;response=service.Query(General("2026"));Check(response.Estado=="Ready","invalid/empty provider date does not crash projection");
+                Check(response.Fechas["7"]["DIA"].Valor==(value==null||value==DBNull.Value?null:""),"missing differs from invalid native date");
+                Check(Object.ReferenceEquals(row["DIA"],value),"invalid/null raw value not rewritten");
+            }
+        }
+    }
+
     public static int Main() {
-        try { Queries();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();DatePresentation();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

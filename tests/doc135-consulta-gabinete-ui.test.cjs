@@ -194,6 +194,7 @@ function tableHarness(client) {
  const state=new QueryState();state.open({id:37,name:'FIXTURE'});
  const scope={window:dom.window,AbortController,setTimeout:()=>0,clearTimeout,console};
  dom.window.jQuery=()=>tablePlugin;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-state.js'),'utf8'),scope);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-client.js'),'utf8'),scope);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-table.js'),'utf8'),scope);
  const table=new dom.window.DocuArchiGabinete.QueryTable(state,client);
@@ -688,4 +689,19 @@ test('Versiones: extension por instancia conserva el recorrido anterior y el vis
  calls.length=0;let passed;const modern=create({LoadReadPresentation:async(component,current)=>{passed=component;assert.equal(current(),true);calls.push('adapter');return 'YES';}});await modern.LoadJSVesrionDocumento();assert.equal(passed,modern);assert.deepEqual(calls,['_ModalShowJSVesrionDocumento','adapter']);
  calls.length=0;await scope.sut.view(5);assert.deepEqual(calls,['progress','viewer-5']);
  scope._JSVesrionDocumento.settings.ReadVersionPreview=async id=>calls.push('scoped-'+id);calls.length=0;await scope.sut.view(6);assert.deepEqual(calls,['scoped-6']);
+});
+
+
+test('fechas de presentacion validan calendario sin interpretar zona horaria ni HTML',()=>{
+ const {formatDateValue}=require('../js/Docuarchi/consulta-gabinete-state');
+ for(const [type,value,expected] of [['date','2024-02-29','29/02/2024'],['date','1900-02-29','Fecha no válida'],['date','0000-00-00','Fecha no válida'],['date',null,'Sin dato'],['date','','Fecha no válida'],['datetime','2026-12-18T00:15:01.123456','18/12/2026 00:15:01.123456'],['timestamp','2026-12-17T23:59:59','17/12/2026 23:59:59'],['datetime','2026-12-18T24:00:00','Fecha no válida'],['date','<img src=x>','Fecha no válida'],['varchar','2026-12-18','Fecha no válida']])assert.equal(formatDateValue({Tipo:type,Valor:value}),expected);
+});
+
+test('los datos de fecha no cambian las filas originales y se invalidan con su consulta',async()=>{
+ const state=new QueryState();state.open({id:37,name:'A'});const old=deferred(),fresh=deferred();
+ const first=state.query({query:()=>old.promise},criteria());const second=state.query({query:()=>fresh.promise},criteria());
+ const fechas={'2':{FECHA:{Tipo:'date',Valor:'2026-12-18'}}};
+ fresh.resolve({...response(2),Fechas:fechas});await second;old.resolve({...response(1),Fechas:{'1':{FECHA:{Tipo:'date',Valor:'2000-01-01'}}}});await first;
+ assert.deepEqual(state.dates,fechas);assert.equal(state.rows[0].ID,2);assert.equal(Object.hasOwn(state.rows[0],'Fechas'),false);
+ state.invalidate();assert.deepEqual(state.dates,{});
 });

@@ -859,3 +859,32 @@ test('Chromium: visor de Versiones usa su callback y descarta una respuesta tras
   assert.deepEqual(await h.page.evaluate(()=>__versionTest.alerts),[]);assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+test('Chromium: lista y detalle presentan fechas tipadas sin mover dias ni cambiar edicion o XLSX',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  const session=await h.page.context().newCDPSession(h.page);
+  for(const zone of ['America/Bogota','UTC','Pacific/Kiritimati']){
+   await session.send('Emulation.setTimezoneOverride',{timezoneId:zone});
+   for(const width of [1280,390]){
+    await h.page.setViewportSize({width,height:900});
+    await h.page.evaluate(async()=>{
+     const columns=[['DIA','Día'],['ACTUALIZADO','Actualizado'],['EVENTO','Evento'],['SIN_FECHA','Sin fecha'],['FECHA_INVALIDA','Inválida'],['PARECE_FECHA','Texto'],['CERO','Cero'],['FALSO','Falso']].map(([field,title])=>({field,title,visible:true,viisble_sql:1}));columns.push({field:'operate',title:'Acciones',visible:true,viisble_sql:0});
+     const raw={ID:101,DIA:'/Date(1797560400000-0500)/',ACTUALIZADO:'/Date(1797561301123)/',EVENTO:'/Date(1797560399000+1400)/',SIN_FECHA:null,FECHA_INVALIDA:'0000-00-00',PARECE_FECHA:'2026-12-18',CERO:0,FALSO:false,DBT:0};
+     window.__dateOriginal=JSON.stringify(raw);
+     const Fechas={'101':{DIA:{Tipo:'date',Valor:'2026-12-18'},ACTUALIZADO:{Tipo:'datetime',Valor:'2026-12-18T00:15:01.123456'},EVENTO:{Tipo:'timestamp',Valor:'2026-12-17T23:59:59'},SIN_FECHA:{Tipo:'date',Valor:null},FECHA_INVALIDA:{Tipo:'date',Valor:''}}};
+     const app=DocuArchiGabineteApp;app.client.query=async()=>({Estado:'Ready',Filas:[raw],Columnas:columns,TieneMas:false,Fechas});await app.table.run({TipoConsulta:'General',Termino:'fixture',ModoTexto:'Contiene',TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});
+    });
+    const text=await h.page.locator('#table_consulta_gabinete').textContent();for(const expected of ['18/12/2026','18/12/2026 00:15:01.123456','17/12/2026 23:59:59','Sin dato','Fecha no válida','2026-12-18'])assert.ok(text.includes(expected),zone+'/'+width+' '+expected);
+    assert.doesNotMatch(text,/Date\(/);
+    await h.page.locator('#table_consulta_gabinete .active_view_detail_row').first().click();await h.page.locator('#doc135_detail').waitFor({state:'visible'});await h.page.waitForTimeout(350);
+    const detail=await h.page.locator('#doc135_detail tbody').textContent();for(const expected of ['18/12/2026 00:15:01.123456','17/12/2026 23:59:59','2026-12-18','false'])assert.ok(detail.includes(expected),expected);
+    await h.page.locator('#doc135_detail [data-dismiss]').first().click();await h.page.locator('#doc135_detail').waitFor({state:'hidden'});
+    assert.equal(await h.page.evaluate(()=>{const row={...DocuArchiGabineteApp.state.rows[0]};delete row.__gabineteId;delete row.__gabineteGeneration;return JSON.stringify(row)===__dateOriginal;}),true,'edit values remain raw');
+    await h.page.evaluate(()=>{window.XLSX={utils:{book_new:()=>({}),aoa_to_sheet:values=>{window.__dateXlsx=values;return {};},book_append_sheet(){}},writeFile(){}};DocuArchiGabineteApp.table.exportPage();});
+    assert.equal(await h.page.evaluate(()=>__dateXlsx[1][0]),'/Date(1797560400000-0500)/');assert.equal(await h.page.evaluate(()=>__dateXlsx[1][6]),0);assert.equal(await h.page.evaluate(()=>__dateXlsx[1][7]),false);
+   }
+  }
+  await session.detach();assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

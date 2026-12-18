@@ -197,7 +197,28 @@ async function assertVersionReadState(frame, check) {
     return {phase:presentation.phase,count:presentation.count};
 }
 
-module.exports = { assertVersionReadState, run, openQuery, query, modalFocus, partialPostbacks, isSuggestionRequest };
+async function assertDatePresentation(frame, check) {
+    const sample = await frame.evaluate(() => {
+        const state = DocuArchiGabineteApp.state, row = state.rows[0];
+        if (!row) return {count:0};
+        const values = state.dates?.[String(row.ID)] || {};
+        const entries = state.columns.filter(c => c.visible && c.viisble_sql === 1 && values[c.field]).map(c => {
+            const date = values[c.field], text = date.Valor == null ? 'Sin dato' : date.Valor === '' ? 'Fecha no válida' : date.Valor.slice(0,10).split('-').reverse().join('/') + (date.Tipo === 'date' ? '' : ' ' + date.Valor.slice(11));
+            return {title:c.title || c.field,text};
+        });
+        return {count:entries.length,entries,raw:JSON.stringify(state.rows),listMatches:entries.every(d => document.getElementById('table_consulta_gabinete').textContent.includes(d.text))};
+    });
+    if (!sample.count) return {state:'NOT_APPLICABLE',fields:0};
+    check(sample.listMatches, 'DOC135_DATES_LIST_MATCHES_TYPED_CALENDAR');
+    await frame.locator('#table_consulta_gabinete .active_view_detail_row').first().click();
+    await frame.locator('#doc135_detail').waitFor({state:'visible'});await frame.waitForTimeout(350);
+    check(await frame.evaluate(entries => entries.every(d => Array.from(document.querySelectorAll('#doc135_detail tbody tr')).some(tr => tr.querySelector('th').textContent === d.title && tr.querySelector('td').textContent === d.text)), sample.entries), 'DOC135_DATES_DETAIL_MATCHES_TYPED_CALENDAR');
+    await frame.locator('#doc135_detail [data-dismiss]').first().click();await frame.locator('#doc135_detail').waitFor({state:'hidden'});
+    check(await frame.evaluate(raw => JSON.stringify(DocuArchiGabineteApp.state.rows) === raw, sample.raw), 'DOC135_DATES_RAW_ROWS_PRESERVED');
+    return {state:'PASS',fields:sample.count};
+}
+
+module.exports = { assertDatePresentation, assertVersionReadState, run, openQuery, query, modalFocus, partialPostbacks, isSuggestionRequest };
 
 async function runAdvanced(options) {
     const { frame, result, output, cabinet, check, persist } = options;
@@ -428,6 +449,7 @@ async function runReadActions(options) {
     await frame.locator('#modal_visor_migracion_documento.show').waitFor({state:'hidden'});
     check(await frame.locator('#consulta_gabinete').isVisible(),'DOC135_READ_VIEWER_CLOSE_RETURNS_TO_LIST');
     result.readAcceptance.viewer=true;persist();
+    result.readAcceptance.dates=await assertDatePresentation(frame,check);persist();
     result.stage='read-versions';persist();
     await frame.locator('#table_consulta_gabinete .doc135-more').first().click();
     await frame.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').click();

@@ -211,7 +211,10 @@
                 column.escape = true;
                 column.escapeTitle = true;
                 if (metadata.field === 'operate') { column.formatter = root.operateFormattertablebootmig; column.events = root.operateEvents; column.escape = false; column.clickToSelect = false; }
-                else { delete column.formatter; delete column.events; }
+                else {
+                    delete column.formatter; delete column.events;
+                    if (state.rows.some(row => ['date','datetime','timestamp'].includes(state.dates?.[String(row.ID)]?.[metadata.field]?.Tipo))) column.formatter = (_value, row) => api.formatDateValue(state.dates[String(row.ID)]?.[metadata.field]);
+                }
                 return column;
             });
             this.$table.bootstrapTable({ columns, data: state.rows, idField: 'ID', uniqueId: 'ID', pagination: false, search: false, showRefresh: false, clickToSelect: true, maintainMetaData: false, sidePagination: 'server', serverSort: true, sortName: state.criteria.Orden.Campo, sortOrder: state.criteria.Orden.Direccion.toLowerCase(), classes: 'table table-bordered', height: this.height(), cardView: this.mobile(),

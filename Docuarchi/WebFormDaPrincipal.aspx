@@ -54,10 +54,10 @@
     <script  src="../Awesome/js/brands.js" type="text/javascript"></script>
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-errors1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-errors1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261218-doc135-errors1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261218-doc135-dates1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-versions1"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }

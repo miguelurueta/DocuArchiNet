@@ -45,7 +45,8 @@
             const value = root.document.createElement('td');
             title.scope = 'row';
             title.textContent = column.title || column.field;
-            value.textContent = row[column.field] == null || row[column.field] === '' ? 'Sin dato' : String(row[column.field]);
+            const date = state.dates?.[String(row.ID)]?.[column.field];
+            value.textContent = date ? namespace.formatDateValue(date) : row[column.field] == null || row[column.field] === '' ? 'Sin dato' : String(row[column.field]);
             tr.append(title, value);
             body.appendChild(tr);
         });

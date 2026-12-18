@@ -369,3 +369,12 @@ Un ticket por documento/gabinete/generacion rechaza doble apertura, cancela lect
 
 
 UI-VERSIONS-STATES-01 implementado: ReadVersionPreview es tambien opcional y conserva el visor anterior sin opcion. Gabinetes exige pertenencia del ID a la tabla de versiones vigente y una secuencia de preview; los callbacks de versiones existentes conservan controles y globals. Lecturas usan JSON.stringify, respuestas ASMX d[0]/Error_result y errores genericos sin copiar texto interno. El arnes reutilizable assertVersionReadState valida fase/cantidad/estado accesible en sus recorridos de lectura y vistas hijas; el empaquetador comprueba version coherente de los siete consumidores. La lista/visor mantienen altura util en iframe corto mediante scroll del cuerpo; el cierre queda fuera de ese scroll. Evidencia final y limites en informe 20.
+
+
+## UI-DATE-PRESENTATION-01: calendario tipado sin desplazar el valor original (2026-12-18)
+
+16.9 / D-03, D-05, D-08, D-09; RQ-03, RQ-05, RQ-08, RQ-09. GabineteQueryResponseDto agrega Fechas, diccionario por ID y campo publico con Tipo fisico (date/datetime/timestamp) y Valor ISO de calendario. GabineteQueryService lo proyecta solo para columnas Projected a partir de DateTime/MySqlDateTime antes de serializar; Filas, cursor, SQL, edicion y ambos XLSX permanecen con sus valores originales. No se altera la clase compartida de columnas ni se convierte texto por apariencia. No hay conversion de zona en esta proyeccion; TIMESTAMP refleja el calendario devuelto por la sesion SQL existente, sin cambiarla.
+
+DATE se muestra dd/MM/yyyy; DATETIME/TIMESTAMP dd/MM/yyyy HH:mm:ss con fraccion no nula conservada. Valor null significa Sin dato; vacio significa Fecha no valida (MySqlDateTime invalido, DateTime.MinValue o valor no representable). Si el proveedor rechaza una zero-date durante Read, continua el error publico existente; esta UI no reconfigura el conector ni rescata filas que no llegaron. El formatter valida calendario/horas con componentes, sin new Date, offsets o heuristica sobre strings ordinarios. Un servidor antiguo sin Fechas conserva su representacion previa; el despliegue completo requiere DTO/servicio/DLL y assets compatibles.
+
+QueryState mantiene Fechas fuera de las filas y las invalida por generacion. Lista/detalle comparten formatDateValue, salida textual y sin modificar datos. El estado antiguo no puede restaurar fechas del contexto anterior. Este anexo define solo la politica de fechas de 16.1; cache/diagnostico y la aceptacion de escala siguen pendientes.

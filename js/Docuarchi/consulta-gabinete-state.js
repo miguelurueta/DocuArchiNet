@@ -2,6 +2,17 @@
     'use strict';
     const namespace = root.DocuArchiGabinete = root.DocuArchiGabinete || {};
     const clone = value => JSON.parse(JSON.stringify(value));
+    // Calendar components come from the physical SQL type, before ASMX timezone serialization.
+    function formatDateValue(date) {
+        if (!date || !['date', 'datetime', 'timestamp'].includes(date.Tipo)) return 'Fecha no válida';
+        if (date.Valor == null) return 'Sin dato';
+        const match = typeof date.Valor === 'string' && /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(\.\d{1,7})?)?$/.exec(date.Valor);
+        if (!match || (date.Tipo === 'date' ? !!match[4] : !match[4])) return 'Fecha no válida';
+        const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+        const days = [31, year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        if (year < 1 || month < 1 || month > 12 || day < 1 || day > days[month - 1] || Number(match[4] || 0) > 23 || Number(match[5] || 0) > 59 || Number(match[6] || 0) > 59) return 'Fecha no válida';
+        return match[3] + '/' + match[2] + '/' + match[1] + (match[4] ? ' ' + match[4] + ':' + match[5] + ':' + match[6] + (match[7] || '') : '');
+    }
     class QueryState {
         constructor() {
             this.generation = 0;
@@ -9,6 +20,7 @@
             this.phase = 'closed';
             this.rows = [];
             this.columns = [];
+            this.dates = {};
             this.current = null;
             this.criteria = null;
             this.page = 0;
@@ -30,6 +42,7 @@
             this.current = null;
             this.rows = [];
             this.columns = [];
+            this.dates = {};
             this.nextCursor = null;
         }
         close() {
@@ -83,6 +96,7 @@
                 if (!Array.isArray(response.Filas) || !Array.isArray(response.Columnas) || !['Ready', 'Empty'].includes(response.Estado) || response.Filas.length > request.TamanoPagina || (response.TieneMas && !response.CursorSiguiente)) throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE', correlation: response?.Correlacion });
                 this.rows = response.Filas.map(row => Object.assign({}, row, { __gabineteGeneration: this.generation, __gabineteId: this.cabinet.id }));
                 this.columns = response.Columnas;
+                this.dates = response.Fechas && typeof response.Fechas === 'object' && !Array.isArray(response.Fechas) ? response.Fechas : {};
                 this.nextCursor = response.TieneMas ? response.CursorSiguiente : null;
                 this.phase = this.rows.length ? 'ready' : 'empty';
                 if (navigation) this.page = navigation.page;
@@ -96,6 +110,7 @@
                 this.phase = 'error';
                 this.rows = [];
                 this.columns = [];
+                this.dates = {};
                 this.nextCursor = null;
                 const message = error.name === 'AbortError' ? 'La consulta fue cancelada.' : (error.message || 'No fue posible completar la consulta.');
                 if (hooks.error) hooks.error(message, error);
@@ -113,6 +128,7 @@
             return this.query(client, this.criteria, hooks, { cursor: this.history.get(this.page - 1), page: this.page - 1 });
         }
     }
+    namespace.formatDateValue = formatDateValue;
     namespace.QueryState = QueryState;
-    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryState };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryState, formatDateValue };
 }(typeof window !== 'undefined' ? window : globalThis));
