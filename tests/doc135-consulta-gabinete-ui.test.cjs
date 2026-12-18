@@ -575,6 +575,27 @@ test('autocomplete tras 1/3/10 inicializaciones emite una sola solicitud y limpi
   dispose();assert.equal(dom.window.document.querySelectorAll('datalist').length,0);input.dispatchEvent(new dom.window.Event('input'));await sleep(320);assert.equal(calls,1);dom.window.close();
  }
 });
+test('autocomplete general transporta el campo vigente y cancela respuestas de campo anterior',async()=>{
+ const dom=new JSDOM('<input id="term"><select id="field"><option value="MATRICULA">Matricula</option><option value="RAZONSOCIAL">Nombre</option></select><select id="mode"><option value="Contiene">Contiene</option><option value="Prefijo">Prefijo</option></select>');
+ const input=dom.window.document.getElementById('term'),field=dom.window.document.getElementById('field'),mode=dom.window.document.getElementById('mode'),state=new QueryState();
+ state.open({id:1,name:'A'});const pending=[];
+ const client=new QueryClient('/asmx/',async(url,options)=>{const next=deferred();pending.push({url,options,body:JSON.parse(options.body),...next});return next.promise;});
+ const dispose=bindAutocomplete(input,client,state,null,{getField:()=>field.value,scopeElements:[field,mode]});
+ input.value='9913';input.dispatchEvent(new dom.window.Event('input'));await sleep(340);
+ assert.equal(pending.length,1);assert.equal(pending[0].body.request.CampoTexto,'MATRICULA');
+ assert.match(pending[0].url,/ServiceAutoCompleteGabinetePaginado$/);
+ field.value='RAZONSOCIAL';field.dispatchEvent(new dom.window.Event('change'));await sleep(340);
+ assert.equal(pending[0].options.signal.aborted,true);assert.equal(pending[1].body.request.CampoTexto,'RAZONSOCIAL');
+ pending[0].resolve({ok:true,status:200,redirected:false,json:async()=>({d:{Estado:'Ready',Sugerencias:['OLD_FIELD']}})});
+ pending[1].resolve({ok:true,status:200,redirected:false,json:async()=>({d:{Estado:'Ready',Sugerencias:['CURRENT_FIELD']}})});await sleep(0);
+ assert.deepEqual([...dom.window.document.querySelectorAll('option')].filter(x=>x.parentElement.tagName==='DATALIST').map(x=>x.value),['CURRENT_FIELD']);
+ mode.value='Prefijo';mode.dispatchEvent(new dom.window.Event('change'));await sleep(340);assert.equal(pending.length,3);
+ assert.equal(pending[2].body.request.CampoTexto,'RAZONSOCIAL');
+ dispose();pending[2].resolve({ok:true,status:200,redirected:false,json:async()=>({d:{Estado:'Ready',Sugerencias:['DISPOSED']}})});await sleep(0);
+ field.dispatchEvent(new dom.window.Event('change'));input.dispatchEvent(new dom.window.Event('input'));await sleep(330);
+ assert.equal(pending.length,3);assert.equal(dom.window.document.querySelectorAll('datalist').length,0);dom.window.close();
+});
+
 test('sugerencia antigua no se pinta al cambiar gabinete o borrar termino',async()=>{
  const dom=new JSDOM('<input id="term">');const input=dom.window.document.getElementById('term'),state=new QueryState(),pending=deferred();state.open({id:1,name:'A'});
  const dispose=bindAutocomplete(input,{suggestions:()=>pending.promise},state,null);

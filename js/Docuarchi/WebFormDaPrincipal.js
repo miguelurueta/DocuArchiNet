@@ -245,7 +245,12 @@ const EventSolicitiaFormularioConsulta = async (e) => {
         if (app.state.cabinet !== cabinet) return 'YES';
         if (loaded !== 'YES') return loaded;
         app.table.setSearchFields(popup.ArregloEstructuraControles.filter(field => !['ID','DATE1'].includes(field.name_campo)).map(field => ({ name: field.name_campo, title: field.aleas_campo })));
-        app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2)));
+        const suggestionField = document.getElementById('doc135_search_field');
+        const suggestionMode = document.getElementById('doc135_search_mode');
+        app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2), {
+            getField: () => suggestionField?.value || null,
+            scopeElements: [suggestionField, suggestionMode]
+        }));
         $('#consulta_gabinete').modal('show');
         AutoZiseConsultaModal();
         return 'YES';

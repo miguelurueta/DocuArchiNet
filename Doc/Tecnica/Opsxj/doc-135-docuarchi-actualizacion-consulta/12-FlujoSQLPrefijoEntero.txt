@@ -102,3 +102,8 @@ columnas consultables de fixture; no representa los metadatos de produccion.
 Los tiempos HTTP, bloqueo de Session y render siguen pendientes de IIS.
 Al incorporar el nuevo metadato a la huella, un cursor previo puede requerir
 reiniciar con CURSOR_EXPIRED. No se instalo la DLL candidata en el sitio activo.
+
+ACTUALIZACION POSTERIOR SQL-CONTAINS-COVER-01 (2026-12-18)
+El bloque anterior de autocomplete describe exclusivamente el corte de prefijo.
+Para el codigo final con planes Contiene y sugerencias por candidatos, consultar
+14-FlujoContainsYAutocomplete.txt y las mediciones/limites del informe 13.

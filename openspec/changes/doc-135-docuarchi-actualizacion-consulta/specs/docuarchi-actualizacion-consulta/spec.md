@@ -69,6 +69,10 @@ El sistema SHALL cumplir D-03: Conservar Contiene como modo general; ofrecer Exa
 - **WHEN** cambia COLUMN_TYPE del contexto autorizado entre paginas
 - **THEN** la huella de esquema impide reutilizar el cursor de la representacion anterior y comunica el error catalogado para reiniciar el recorrido
 
+#### Scenario: Contiene con candidatos de indice y consulta inicial acotada
+- **WHEN** la consulta usa ID ASC y campos/tipos/indices completos aptos del contrato SQL-CONTAINS-COVER-01
+- **THEN** una ventana inicial con N+1 coincidencias puede devolver la primera pagina; una ventana parcial se descarta antes de la consulta completa por candidatos, que revalida LIKE/DBT, deduplica IDs y conserva subcadena, orden y cursor sin usar valores de otra lectura para restringir filas nuevas
+
 ### Requirement: RQ-04 — Paginacion de servidor por cursor
 
 El sistema SHALL cumplir D-04: Endpoint aditivo con 50 filas por defecto, opciones 50/100, maximo 100, orden estable por campo permitido e ID; N+1 y cursores protegidos sin COUNT por pagina.
@@ -128,6 +132,14 @@ El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300
 #### Scenario: Seleccion accesible y estados de sugerencias
 - **WHEN** se escribe, navega con flechas, acepta con Enter/raton, cancela con Escape o se cierra avanzada
 - **THEN** las opciones y estados buscando/vacio/error son visibles, la seleccion no dispara postback, no quedan opciones antiguas y los listeners se limpian al reemplazar el formulario
+
+#### Scenario: Sugerencias por lotes con elegibilidad y presupuesto
+- **WHEN** los primeros candidatos de un campo textual indexado son inactivos y hay mas valores
+- **THEN** se continua hasta 15 sugerencias elegibles o el fin real, con verificacion final y orden/DISTINCT de servidor; agotarse el presupuesto produce Error/TIMEOUT sin presentar candidatos internos ni un lote parcial como vacio valido
+
+#### Scenario: Selector general de autocomplete cambia durante una respuesta
+- **WHEN** cambia campo o modo con una sugerencia pendiente
+- **THEN** la siguiente peticion usa el CampoTexto vigente y la anterior no repinta ni dispara busqueda; limpiar/reabrir no duplica listeners y Todos conserva alcance explicito
 
 ### Requirement: RQ-07 — Seleccion y acciones seguras
 

@@ -52,3 +52,21 @@ node tools/e2e/labs/doc135-query/benchmark.cjs
 El runner valida el dataset, ejecuta 240 oraculos SELECT inline (120 por build) y compara doce casos con tres repeticiones exitosas maximas. Tras un fallo de una alternativa deja de repetirla; SQL identico se mide como unchanged. Solo usa SELECT y variables de sesion para query cache/profiling/max_execution_time; no vacia cache del SO, cambia indices o permite conexiones fuera de 127.0.0.1:33135/doc135_lab. Registra medianas/min/max de completados, tiempos reportados por MySQL, planes estimados, contadores Handler y digests, sin convertir timeout en resultado exitoso ni llamar Rows_examined a Handler. El vigilante solo cancela su propia consulta; el limite del motor no garantiza tiempo de pared exacto.
 
 Salida privada: measurement-product.json con hashes de DLL y resultado antes/despues. Credenciales/datos no se imprimen. Los tiempos Node/mysql2 no son los de .NET/ASMX/IIS/Session. Informe del corte inicial: Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/11-MedicionSQLDocker.md.
+
+## Medir Contiene y autocomplete desde .NET
+
+El segundo arnes invoca GabineteQueryService/SqlBuilder/Repository compilados con MySql.Data real. Usa autorizacion pre-resuelta de fixture (no usuario IIS), metadatos reales del laboratorio y cuatro campos consultables elegidos para la muestra: MATRICULA, RAZONSOCIAL, NITCEDULA y RECIBOCAJA. La proyeccion tiene siete columnas. El tiempo incluye servicio y lecturas, pero excluye resolver metadatos de la fixture; no mide HTTP, permisos reales, Session ni render. No instala DLL ni configura IIS.
+
+Antes de los oraculos, crear/reanudar solo las dos tablas auxiliares de 170 filas (CI y binaria). El script comprueba la etiqueta del contenedor, usa CREATE IF NOT EXISTS/INSERT IGNORE sobre nombres fijos y no modifica MERCANTIL:
+
+```powershell
+node tools/e2e/labs/doc135-query/contains-fixtures.cjs
+.\tools\e2e\labs\doc135-query\measure-contains.ps1 -Role baseline -BinaryDirectory "$PWD\.tmp\doc135-query-lab\contains-baseline-bin"
+.\tools\e2e\labs\doc135-query\measure-contains.ps1 -Role candidate -BinaryDirectory "$PWD\.tmp\doc135-query-lab\contains-closed-bin"
+.\tools\e2e\labs\doc135-query\measure-contains.ps1 -Role baseline -BinaryDirectory "$PWD\.tmp\doc135-query-lab\contains-baseline-bin" -Mode oracles
+.\tools\e2e\labs\doc135-query\measure-contains.ps1 -Role candidate -BinaryDirectory "$PWD\.tmp\doc135-query-lab\contains-closed-bin" -Mode oracles
+```
+
+Comparar por id, error, count y digest los 134 pares de oraculos; un codigo de proceso cero solo indica que termino el arnes, no que todos los escenarios completaron. Conserva tres muestras grandes exitosas como maximo y deja de repetir un caso tras un fallo. Los casos -reference se identifican aparte: hasta 60 s; las referencias de filas usan ORDER BY (ID+0), equivalente para el ID INT conocido pero distinto plan del original. Sirven para contrastar conjuntos, no para atribuir ese tiempo al SQL anterior original. Mode references-only repite esas tres referencias de filas, plans-only obtiene EXPLAIN con parametros reales para cuatro casos fuera del lote de tiempos y numeric-only repite el autocomplete numerico aislado.
+
+Las salidas contains-ROLE-MODE.json quedan privadas y tienen hash de DLL, SQL, lecturas, estado, tiempos y digests sinteticos; no credenciales. No reutilizar el arnes para datos reales sin revisar alcance de evidencia. No limpiar cache del SO ni elevar el timeout del candidato. Un CommandTimeout no garantiza cancelacion inmediata del SQL en servidor; observar variacion despues de un fallo, sin ocultar muestras fallidas. Informe de este corte: 13-MedicionContainsYAutocomplete.md y flujo 14-FlujoContainsYAutocomplete.txt. Los scripts antiguos de prefijo conservan su alcance historico.

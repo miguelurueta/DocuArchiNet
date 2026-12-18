@@ -9,18 +9,34 @@ Public Class GabineteQueryService
     Private ReadOnly repository As GabineteQueryRepository
     Private ReadOnly builder As New GabineteQuerySqlBuilder()
     Private ReadOnly cursors As New GabineteQueryCursorProtector()
+    Private ReadOnly clockMilliseconds As Func(Of Double)
 
     Public Sub New()
         Me.New(New GabineteQueryAuthorizationAdapter(), New GabineteQueryRepository())
     End Sub
     Public Sub New(authorization As GabineteQueryAuthorizationAdapter, repository As GabineteQueryRepository)
+        Me.New(authorization, repository, Function() CDbl(Stopwatch.GetTimestamp()) * 1000.0 / Stopwatch.Frequency)
+    End Sub
+    Public Sub New(authorization As GabineteQueryAuthorizationAdapter, repository As GabineteQueryRepository, clockMilliseconds As Func(Of Double))
+        If clockMilliseconds Is Nothing Then Throw New ArgumentNullException(NameOf(clockMilliseconds))
         Me.authorization = authorization
         Me.repository = repository
+        Me.clockMilliseconds = clockMilliseconds
     End Sub
+
+    Private Function ReadWithinBudget(plan As GabineteQueryPlan, maximumRows As Integer, started As Double) As List(Of Dictionary(Of String, Object))
+        Dim remaining = 10000.0 - (clockMilliseconds() - started)
+        If remaining <= 0 Then Throw New GabineteQueryException("GAB_QUERY_TIMEOUT")
+        plan.TimeoutSeconds = Math.Min(10, Math.Max(1, CInt(Math.Ceiling(remaining / 1000.0))))
+        Dim rows = repository.Read(plan, maximumRows)
+        If clockMilliseconds() - started >= 10000 Then Throw New GabineteQueryException("GAB_QUERY_TIMEOUT")
+        Return rows
+    End Function
 
     Public Function Query(request As GabineteQueryRequestDto) As GabineteQueryResponseDto
         Dim response As New GabineteQueryResponseDto With {.Correlacion = Guid.NewGuid().ToString("N")}
         Dim elapsed = Stopwatch.StartNew()
+        Dim budgetStarted = clockMilliseconds()
         Try
             If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
             Dim context = authorization.Resolve(request.IdGabinete)
@@ -28,7 +44,16 @@ Public Class GabineteQueryService
             Dim fingerprint = cursors.Fingerprint(normalized, context)
             Dim after As GabineteQueryCursorData = Nothing
             If Not String.IsNullOrEmpty(normalized.Cursor) Then after = cursors.Unprotect(normalized.Cursor, fingerprint, DateTime.UtcNow)
-            Dim rows = repository.Read(builder.Build(normalized, context, after), normalized.TamanoPagina + 1)
+            Dim scan = builder.BuildContainsScan(normalized, context, after)
+            Dim rows As List(Of Dictionary(Of String, Object))
+            If scan Is Nothing Then
+                rows = repository.Read(builder.Build(normalized, context, after), normalized.TamanoPagina + 1)
+            Else
+                ' Common matches retain the cheap early-ID path. Partial windows are discarded;
+                ' the fallback is one complete SQL statement, not an IN list from stale probes.
+                rows = ReadWithinBudget(builder.BuildContainsWindow(normalized, context, after), normalized.TamanoPagina + 1, budgetStarted)
+                If rows.Count <= normalized.TamanoPagina Then rows = ReadWithinBudget(scan, normalized.TamanoPagina + 1, budgetStarted)
+            End If
             response.TieneMas = rows.Count > normalized.TamanoPagina
             response.Filas = rows.Take(normalized.TamanoPagina).ToList()
             response.Columnas = context.TableColumns
@@ -53,16 +78,65 @@ Public Class GabineteQueryService
 
     Public Function Suggestions(request As GabineteQueryRequestDto) As GabineteSuggestionsResponseDto
         Dim response As New GabineteSuggestionsResponseDto With {.Correlacion = Guid.NewGuid().ToString("N")}
+        Dim budgetStarted = clockMilliseconds()
         Try
             If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
             Dim context = authorization.Resolve(request.IdGabinete)
-            Dim rows = repository.Read(builder.BuildSuggestions(request, context), 15)
-            response.Sugerencias = rows.Select(Function(r) Convert.ToString(r("sugerencia"), CultureInfo.InvariantCulture)).Distinct(StringComparer.Ordinal).ToList()
+            Dim original = builder.BuildSuggestions(request, context)
+            Dim columns = If(String.IsNullOrEmpty(request.CampoTexto), context.Columns.Where(Function(c) c.Searchable), {context.FindColumn(request.CampoTexto, True)}.AsEnumerable()).ToList()
+            ' Merge parameters use the connection collation. Preserve the original UNION
+            ' for the whole scope if any field cannot safely participate in that ordering.
+            If columns.Any(Function(c) Not GabineteQuerySqlBuilder.CanCoverInteger(c) AndAlso Not (GabineteQuerySqlBuilder.CanCoverText(c) AndAlso c.TextOrderMatchesConnection)) Then
+                response.Sugerencias = SuggestionValues(repository.Read(original, 15))
+            Else
+                Dim merged As New List(Of String)
+                For Each column In columns
+                    Dim values As List(Of String)
+                    If GabineteQuerySqlBuilder.CanCoverInteger(column) Then
+                        values = SuggestionValues(ReadWithinBudget(builder.BuildNumericSuggestions(request, context, column.Name), 15, budgetStarted))
+                    ElseIf GabineteQuerySqlBuilder.CanCoverText(column) AndAlso column.TextOrderMatchesConnection Then
+                        values = ReadTextSuggestions(request, context, column.Name, budgetStarted)
+                    Else
+                        Dim fieldRequest As New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .Termino = request.Termino, .TipoConsulta = request.TipoConsulta, .CampoTexto = column.Name}
+                        values = SuggestionValues(ReadWithinBudget(builder.BuildSuggestions(fieldRequest, context), 15, budgetStarted))
+                    End If
+                    If values.Count > 0 Then
+                        If merged.Count = 0 Then
+                            merged = values
+                        Else
+                            merged = SuggestionValues(ReadWithinBudget(builder.BuildSuggestionMerge(merged.Concat(values)), 15, budgetStarted))
+                        End If
+                    End If
+                Next
+                response.Sugerencias = merged
+            End If
             response.Estado = If(response.Sugerencias.Count = 0, "Empty", "Ready")
         Catch ex As Exception
             response.Error = PublicError(ex)
         End Try
         Return response
+    End Function
+
+    Private Shared Function SuggestionValues(rows As List(Of Dictionary(Of String, Object))) As List(Of String)
+        Return rows.Select(Function(r) Convert.ToString(r("sugerencia"), CultureInfo.InvariantCulture)).Distinct(StringComparer.Ordinal).ToList()
+    End Function
+
+    Private Function ReadTextSuggestions(request As GabineteQueryRequestDto, context As GabineteQueryContext, field As String, started As Double) As List(Of String)
+        Dim values As New List(Of String)
+        Dim afterValue As String = Nothing
+        Do
+            Dim candidates = ReadWithinBudget(builder.BuildTextSuggestionCandidates(request, context, field, afterValue), 32, started)
+            If candidates.Count = 0 Then Exit Do
+            Dim raw = candidates.Select(Function(r) Convert.ToString(r("candidate_value"), CultureInfo.InvariantCulture)).ToArray()
+            values.AddRange(SuggestionValues(ReadWithinBudget(builder.BuildTextSuggestionEligibility(request, context, field, raw), 15, started)))
+            If values.Count >= 15 OrElse candidates.Count < 32 Then Exit Do
+            Dim nextValue = raw.Last()
+            If String.Equals(afterValue, nextValue, StringComparison.Ordinal) Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
+            afterValue = nextValue
+        Loop
+        If values.Count = 0 Then Return values
+        ' Recheck the small final set together: never expose an unverified index candidate.
+        Return SuggestionValues(ReadWithinBudget(builder.BuildTextSuggestionEligibility(request, context, field, values.Take(15)), 15, started))
     End Function
 
     Public Function QueryLegacy(request As GabineteQueryRequestDto, ByRef columns As List(Of class_campos_table_bostra_table)) As List(Of Dictionary(Of String, Object))
@@ -88,9 +162,19 @@ Public Class GabineteQueryService
         Return request
     End Function
 
+    Private Shared Function IsTimeout(ex As Exception) As Boolean
+        For depth As Integer = 0 To 7
+            If ex Is Nothing Then Exit For
+            If TypeOf ex Is TimeoutException Then Return True
+            If TypeOf ex Is MySqlException AndAlso {3024, -2}.Contains(DirectCast(ex, MySqlException).Number) Then Return True
+            ex = ex.InnerException
+        Next
+        Return False
+    End Function
+
     Public Shared Function PublicError(ex As Exception) As GabineteQueryErrorDto
         Dim code = If(TypeOf ex Is GabineteQueryException, DirectCast(ex, GabineteQueryException).Code, "GAB_QUERY_UNAVAILABLE")
-        If TypeOf ex Is MySqlException AndAlso {3024, -2}.Contains(DirectCast(ex, MySqlException).Number) Then code = "GAB_QUERY_TIMEOUT"
+        If Not TypeOf ex Is GabineteQueryException AndAlso IsTimeout(ex) Then code = "GAB_QUERY_TIMEOUT"
         Dim message As String
         Select Case code
             Case "GAB_QUERY_INVALID" : message = "Revise el criterio de búsqueda, los rangos y el orden seleccionado."

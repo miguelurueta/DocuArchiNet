@@ -92,3 +92,10 @@ Pruebas: componentes VB compilados con sink inyectable y archivos privados tempo
 ## SQL-PREFIJO-32-01: medicion Docker y prefijo entero localizado
 
 Solicitud 2026-12-18: medir las consultas del laboratorio ya cargado y mejorar el SQL. Cobertura D-02/RQ-02, D-03/RQ-03, D-04/RQ-04 y D-12/RQ-12; contrato acotado en design/spec, vinculado a 8.1..8.4 y 16.4/16.16. Solo se autoriza la equivalencia del prefijo de enteros fisicos hasta 32 bits, con metadata servidor, limites nativos y fallback conservador. No se completa por ello el resto del anexo 16.1 ni se acepta Contiene, produccion, sesion/IIS o toda la escala. Las pruebas deben contrastar oraculo de cadenas, SQL productivo compilado, resultados reales MySQL y tiempos acotados; no declarar ganador un timeout ni confundir estimaciones con filas examinadas.
+
+
+## SQL-CONTAINS-COVER-01
+
+Contrato localizado D-01/RQ-01, D-02/RQ-02, D-03/RQ-03, D-04/RQ-04, D-05/RQ-05, D-06/RQ-06 y D-11/RQ-11 para las tareas 16.19..16.24 y el binding 16.2. Se reutilizan indices completos y semantica de Contiene; se prueban planes, presupuestos cooperativos y devolucion solo de valores elegibles. Las alternativas se miden en Docker sintetico y las solicitudes cliente por pruebas de componente; ninguna implica certificar produccion, reconfigurar sesion o instalar el candidato en IIS. No cierra cache/infraestructura del resto de 16.1 ni los gates 6.3/8/14 pendientes.
+
+SQL-CONTAINS-COVER-01 implementado y verificado a nivel compilado/MySQL/componente; reportes 13/14. 16.2 y 16.19..16.24 cierran ese alcance, sin cerrar rendimiento de Todos (8.4), sesion, cache o aceptacion productiva. El fallback del UNION global protege collation mixta.

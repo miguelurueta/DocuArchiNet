@@ -243,6 +243,114 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         Return plan
     End Function
 
+    Public Shared Function CanCoverInteger(column As GabineteQueryColumn) As Boolean
+        Dim kind = If(column.DataType = "integer", "int", column.DataType)
+        Return column.HasFullLeadingIndex AndAlso {"tinyint", "smallint", "mediumint", "int"}.Contains(kind) AndAlso Regex.IsMatch(column.PhysicalColumnType, "^" & kind & "(?:\([0-9]+\))?(?: unsigned)?$", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+    End Function
+
+    Public Shared Function CanCoverText(column As GabineteQueryColumn) As Boolean
+        Return column.HasFullLeadingIndex AndAlso {"char", "varchar"}.Contains(column.DataType) AndAlso column.MaximumLength > 0 AndAlso column.MaximumLength <= 256
+    End Function
+
+    Private Function ContainsColumns(request As GabineteQueryRequestDto, context As GabineteQueryContext) As List(Of GabineteQueryColumn)
+        If request.Orden.Campo <> "ID" OrElse request.Orden.Direccion <> "ASC" OrElse Not CanCoverInteger(context.FindColumn("ID")) Then Return Nothing
+        Dim columns As List(Of GabineteQueryColumn)
+        If request.TipoConsulta = "General" AndAlso request.ModoTexto = "Contiene" Then
+            columns = context.Columns.Where(Function(c) c.Searchable AndAlso (String.IsNullOrEmpty(request.CampoTexto) OrElse String.Equals(c.Name, request.CampoTexto, StringComparison.OrdinalIgnoreCase))).ToList()
+        ElseIf request.TipoConsulta = "Avanzada" AndAlso request.Filtros.Count = 1 AndAlso request.Filtros(0).Operador = "Contiene" Then
+            columns = New List(Of GabineteQueryColumn) From {context.FindFilterColumn(request.Filtros(0).Campo)}
+        Else
+            Return Nothing
+        End If
+        If columns.Count = 0 OrElse columns.Count > 8 OrElse columns.Any(Function(c) Not CanCoverInteger(c) AndAlso Not CanCoverText(c)) Then Return Nothing
+        Return columns
+    End Function
+
+    Public Function BuildContainsScan(request As GabineteQueryRequestDto, context As GabineteQueryContext, Optional after As GabineteQueryCursorData = Nothing) As GabineteQueryPlan
+        Dim normalized = Normalize(request, context)
+        Dim columns = ContainsColumns(normalized, context)
+        If columns Is Nothing Then Return Nothing
+        Dim plan = Build(normalized, context, after)
+        Dim table = GabineteQueryContext.QuoteIdentifier(context.TableName)
+        Dim term = If(normalized.TipoConsulta = "General", normalized.Termino, normalized.Filtros(0).Desde)
+        Dim branches As New List(Of String)
+        For Each column In columns
+            Dim field = GabineteQueryContext.QuoteIdentifier(column.Name)
+            Dim pattern = AddParameter(plan, LiteralPattern(term, "Contiene"), MySqlDbType.VarChar)
+            ' Expressions prevent a loose DISTINCT scan from doing one random seek per value.
+            ' CONCAT keeps the text column collation; +0 is exact only for our known <=32-bit integers.
+            Dim value = If(CanCoverInteger(column), "(" & field & "+0)", "CONCAT(" & field & ",'')")
+            Dim branch = "SELECT DISTINCT e.`ID` AS hit_id FROM (SELECT DISTINCT " & value & " AS candidate_value FROM " & table & " WHERE " & field & " LIKE " & pattern & " ESCAPE '!') AS c STRAIGHT_JOIN " & table & " AS e ON e." & field & "=c.candidate_value WHERE e.`DBT`<=1 AND e." & field & " LIKE " & pattern & " ESCAPE '!'"
+            If after IsNot Nothing Then branch &= " AND e.`ID`>" & AddParameter(plan, after.UltimoId, MySqlDbType.Int64)
+            ' Top N+1 of a union is contained in the union of each branch's top N+1.
+            ' Bound hit-ID materialization before retrieving full document rows.
+            branch &= " ORDER BY e.`ID` ASC LIMIT " & AddParameter(plan, normalized.TamanoPagina + 1, MySqlDbType.Int32)
+            branches.Add("(" & branch & ")")
+        Next
+        Dim fromIndex = plan.CommandText.IndexOf(" FROM ", StringComparison.Ordinal)
+        Dim whereIndex = plan.CommandText.IndexOf(" WHERE ", StringComparison.Ordinal)
+        plan.CommandText = plan.CommandText.Substring(0, fromIndex) & " FROM (" & String.Join(" UNION ", branches) & ") AS hits STRAIGHT_JOIN " & table & " AS da ON da.`ID`=hits.hit_id" & plan.CommandText.Substring(whereIndex)
+        Return plan
+    End Function
+
+    Public Function BuildContainsWindow(request As GabineteQueryRequestDto, context As GabineteQueryContext, Optional after As GabineteQueryCursorData = Nothing) As GabineteQueryPlan
+        Dim normalized = Normalize(request, context)
+        If ContainsColumns(normalized, context) Is Nothing Then Return Nothing
+        Dim plan = Build(normalized, context, after)
+        Dim nextId = If(after Is Nothing, String.Empty, " WHERE w.`ID`>" & AddParameter(plan, after.UltimoId, MySqlDbType.Int64))
+        Dim condition = " AND da.`ID`<=(SELECT CAST(MIN(w.`ID`) AS SIGNED)+8191 FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " AS w" & nextId & ")"
+        Dim orderIndex = plan.CommandText.IndexOf(" ORDER BY ", StringComparison.Ordinal)
+        plan.CommandText = plan.CommandText.Insert(orderIndex, condition)
+        Return plan
+    End Function
+
+    Private Function SuggestionField(request As GabineteQueryRequestDto, context As GabineteQueryContext, field As String) As GabineteQueryColumn
+        ' Keep the existing minimum, maximum, cabinet and searchable-field checks.
+        BuildSuggestions(New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .Termino = request.Termino, .TipoConsulta = request.TipoConsulta, .CampoTexto = field}, context)
+        Return context.FindColumn(field, True)
+    End Function
+
+    Public Function BuildNumericSuggestions(request As GabineteQueryRequestDto, context As GabineteQueryContext, field As String) As GabineteQueryPlan
+        Dim column = SuggestionField(request, context, field)
+        If Not CanCoverInteger(column) Then Return Nothing
+        Dim plan As New GabineteQueryPlan
+        Dim name = GabineteQueryContext.QuoteIdentifier(column.Name), table = GabineteQueryContext.QuoteIdentifier(context.TableName)
+        Dim pattern = AddParameter(plan, LiteralPattern(request.Termino.Trim(), "Contiene"), MySqlDbType.VarChar)
+        plan.CommandText = "SELECT DISTINCT CAST(c.candidate_value AS CHAR) AS sugerencia FROM (SELECT DISTINCT (" & name & "+0) AS candidate_value FROM " & table & " WHERE CAST(" & name & " AS CHAR) LIKE " & pattern & " ESCAPE '!') AS c WHERE EXISTS(SELECT 1 FROM " & table & " AS e WHERE e." & name & "=c.candidate_value AND e.`DBT`<=1) ORDER BY sugerencia LIMIT 15"
+        Return plan
+    End Function
+
+    Public Function BuildTextSuggestionCandidates(request As GabineteQueryRequestDto, context As GabineteQueryContext, field As String, Optional afterValue As String = Nothing) As GabineteQueryPlan
+        Dim column = SuggestionField(request, context, field)
+        If Not CanCoverText(column) OrElse Not column.TextOrderMatchesConnection Then Return Nothing
+        Dim plan As New GabineteQueryPlan
+        Dim name = GabineteQueryContext.QuoteIdentifier(column.Name)
+        plan.CommandText = "SELECT " & name & " AS candidate_value FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " WHERE " & name & " LIKE " & AddParameter(plan, LiteralPattern(request.Termino.Trim(), "Contiene"), MySqlDbType.VarChar) & " ESCAPE '!'"
+        If afterValue IsNot Nothing Then plan.CommandText &= " AND " & name & ">" & AddParameter(plan, afterValue, MySqlDbType.VarChar)
+        plan.CommandText &= " GROUP BY " & name & " HAVING COUNT(*)>0 ORDER BY " & name & " LIMIT 32"
+        Return plan
+    End Function
+
+    Public Function BuildTextSuggestionEligibility(request As GabineteQueryRequestDto, context As GabineteQueryContext, field As String, values As IEnumerable(Of String)) As GabineteQueryPlan
+        Dim column = SuggestionField(request, context, field)
+        Dim candidates = values.ToArray()
+        If Not CanCoverText(column) OrElse Not column.TextOrderMatchesConnection OrElse candidates.Length = 0 OrElse candidates.Length > 32 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim name = GabineteQueryContext.QuoteIdentifier(column.Name)
+        Dim parameters = candidates.Select(Function(value) AddParameter(plan, value, MySqlDbType.VarChar)).ToArray()
+        plan.CommandText = "SELECT DISTINCT CAST(" & name & " AS CHAR) AS sugerencia FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " WHERE `DBT`<=1 AND " & name & " IN (" & String.Join(",", parameters) & ") AND CAST(" & name & " AS CHAR) LIKE " & AddParameter(plan, LiteralPattern(request.Termino.Trim(), "Contiene"), MySqlDbType.VarChar) & " ESCAPE '!' ORDER BY sugerencia LIMIT 15"
+        Return plan
+    End Function
+
+    Public Function BuildSuggestionMerge(values As IEnumerable(Of String)) As GabineteQueryPlan
+        Dim candidates = values.ToArray()
+        If candidates.Length = 0 OrElse candidates.Length > 30 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        Dim plan As New GabineteQueryPlan
+        Dim branches = candidates.Select(Function(value) "SELECT CAST(" & AddParameter(plan, value, MySqlDbType.VarChar) & " AS CHAR) AS sugerencia").ToArray()
+        plan.CommandText = "SELECT DISTINCT sugerencia FROM (" & String.Join(" UNION ALL ", branches) & ") AS merged ORDER BY sugerencia LIMIT 15"
+        Return plan
+    End Function
+
     Public Function BuildSuggestions(request As GabineteQueryRequestDto, context As GabineteQueryContext) As GabineteQueryPlan
         If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
         Dim normalized = Normalize(New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .Termino = request.Termino, .TipoConsulta = request.TipoConsulta}, context)

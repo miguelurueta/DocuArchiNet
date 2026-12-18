@@ -181,6 +181,102 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         Check(protector.Fingerprint(cursorRequest,known)!=protector.Fingerprint(cursorRequest,changedFormat),"cursor binds physical formatting metadata instead of reusing a different numeric representation");
     }
 
+    private static P.GabineteQueryContext CoverContext(bool indexed=true,bool sameCollation=true) {
+        var columns=new[]{
+          new P.GabineteQueryColumn("ID","int",false,false,false,true,0,false,"int(11)",indexed,false),
+          new P.GabineteQueryColumn("DBT","int",false,true,false,true),
+          new P.GabineteQueryColumn("MATRICULA","int",true,true,true,true,0,false,"int(11)",indexed,false),
+          new P.GabineteQueryColumn("RAZONSOCIAL","varchar",true,true,true,true,240,false,"varchar(240)",indexed,sameCollation)
+        };
+        return new P.GabineteQueryContext(7,1,"fixture_cover",columns,new List<P.class_campos_table_bostra_table>());
+    }
+    private sealed class CoverAuthorization:P.GabineteQueryAuthorizationAdapter {
+        public int Calls;
+        public bool Compatible=true;
+        public override P.GabineteQueryContext Resolve(int id,string action){Calls++;if(id!=1)throw new P.GabineteQueryException("GAB_QUERY_FORBIDDEN");return CoverContext(true,Compatible);}
+    }
+    private sealed class CoverRepository:P.GabineteQueryRepository {
+        public List<P.GabineteQueryPlan> Plans=new List<P.GabineteQueryPlan>();
+        public int WindowRows,ScanRows=51,CandidatePages;
+        public bool SkipFirstPage;
+        public Action AfterRead;
+        public CoverRepository():base(()=>{throw new Exception("No SQL in component fixture");}){}
+        public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maxRows){
+            Plans.Add(plan);if(AfterRead!=null)AfterRead();
+            if(plan.CommandText.Contains(" AS candidate_value FROM ")&&plan.CommandText.Contains("HAVING COUNT(*)")){
+                var start=CandidatePages++*32;
+                return Enumerable.Range(start,32).Select(i=>new Dictionary<string,object>{{"candidate_value","v"+i.ToString("D5")}}).ToList();
+            }
+            if(plan.CommandText.StartsWith("SELECT DISTINCT CAST(`RAZONSOCIAL`")){
+                var values=plan.Parameters.Select(p=>Convert.ToString(p.Value,CultureInfo.InvariantCulture)).Where(v=>v.StartsWith("v",StringComparison.Ordinal)).ToList();
+                if(SkipFirstPage&&values.First()=="v00000")return new List<Dictionary<string,object>>();
+                return values.Take(15).Select(v=>new Dictionary<string,object>{{"sugerencia",v}}).ToList();
+            }
+            if(plan.CommandText.Contains(" AS merged "))return Enumerable.Range(0,15).Select(i=>new Dictionary<string,object>{{"sugerencia",i.ToString("D5")}}).ToList();
+            if(plan.CommandText.Contains(" AS suggestions "))return new List<Dictionary<string,object>>{new Dictionary<string,object>{{"sugerencia","Fixture"}}};
+            if(plan.CommandText.Contains("CAST(c.candidate_value AS CHAR)"))return Enumerable.Range(0,15).Select(i=>new Dictionary<string,object>{{"sugerencia",i.ToString("D5")}}).ToList();
+            var count=plan.CommandText.Contains("8191")?WindowRows:ScanRows;
+            return Enumerable.Range(1,Math.Min(maxRows,count)).Select(i=>new Dictionary<string,object>{{"ID",i},{"DBT",0},{"MATRICULA",i},{"RAZONSOCIAL","v"+i.ToString("D5")}}).ToList();
+        }
+    }
+    private static void CoveringQueries() {
+        var b=new P.GabineteQuerySqlBuilder();var context=CoverContext();var request=General("9913");request.CampoTexto="MATRICULA";
+        var scan=b.BuildContainsScan(request,context);
+        Check(scan.CommandText.Contains("STRAIGHT_JOIN")&&scan.CommandText.Contains("SELECT DISTINCT (`MATRICULA`+0)")&&scan.CommandText.Contains("e.`DBT`<=1")&&scan.CommandText.Contains("WHERE da.`DBT` <= 1 AND"),"covering contains uses candidates first and rechecks global eligibility");
+        Check(scan.Parameters.Count(p=>Convert.ToString(p.Value)=="%9913%")>=2&&!scan.CommandText.Contains("%9913%"),"contains values remain parameters in both verification layers");
+        Check(b.BuildContainsWindow(request,context).CommandText.Contains("CAST(MIN(w.`ID`) AS SIGNED)+8191"),"early window is anchored to actual minimum ID, not ID zero");
+        var after=new P.GabineteQueryCursorData{UltimoId=12345,UltimoValor="12345"};
+        Check(b.BuildContainsScan(request,context,after).CommandText.Contains("e.`ID`>")&&b.BuildContainsWindow(request,context,after).CommandText.Contains("WHERE w.`ID`>"),"both contains paths respect keyset cursor");
+        Check(b.BuildContainsScan(request,CoverContext(false))==null,"unknown or incomplete index keeps previous plan");
+        request.Orden.Direccion="DESC";Check(b.BuildContainsScan(request,context)==null,"unsupported order keeps original query");request.Orden.Direccion="ASC";
+        request.ModoTexto="Prefijo";Check(b.BuildContainsScan(request,context)==null,"contains strategy cannot change prefix semantics");request.ModoTexto="Contiene";
+        request.CampoTexto=null;
+        var allFields=b.BuildContainsScan(request,context);
+        Check(allFields.CommandText.Contains(" UNION "),"all supported fields deduplicate matching IDs before projection");
+        Check(System.Text.RegularExpressions.Regex.Matches(allFields.CommandText,"ORDER BY e.`ID` ASC LIMIT").Count==2,"each field limits hit IDs to N+1 without truncating the global top N+1");
+        request.CampoTexto="MATRICULA";
+        Check(b.BuildNumericSuggestions(request,context,"MATRICULA").CommandText.Contains("EXISTS")&&b.BuildNumericSuggestions(request,context,"MATRICULA").CommandText.Contains("+0"),"numeric suggestions verify DBT after covering scan without loose random seeks");
+        request.Termino="O'BRIEN%_!";request.CampoTexto="RAZONSOCIAL";
+        var probe=b.BuildTextSuggestionCandidates(request,context,"RAZONSOCIAL","previous");
+        Check(probe.CommandText.Contains("HAVING COUNT(*)>0")&&probe.CommandText.EndsWith("LIMIT 32")&&!probe.CommandText.Contains(request.Termino),"text candidates are bounded covering index groups with literal parameter");
+        Check(probe.Parameters.Any(p=>p.Value.Equals("previous")),"text candidate cursor is bound, not interpolated");
+        Check(b.BuildTextSuggestionCandidates(request,CoverContext(true,false),"RAZONSOCIAL")==null,"different connection collation keeps original cast semantics");
+        var verified=b.BuildTextSuggestionEligibility(request,context,"RAZONSOCIAL",new[]{"O'BRIEN","100%_!"});
+        Check(verified.CommandText.Contains("WHERE `DBT`<=1 AND")&&verified.CommandText.Contains(" IN (")&&verified.Parameters.Any(p=>p.Value.Equals("O'BRIEN")),"index candidates never become public without eligibility and literal recheck");
+        Invalid(()=>b.BuildTextSuggestionEligibility(request,context,"RAZONSOCIAL",new string[0]));
+        Invalid(()=>b.BuildTextSuggestionCandidates(request,context,"DBT"));
+        Check(b.BuildSuggestionMerge(new[]{"O'BRIEN","a","A"}).CommandText.EndsWith("ORDER BY sugerencia LIMIT 15"),"cross-field merge uses server collation, not client ordinal sorting");
+        Check(typeof(P.GabineteQueryColumn).GetConstructors().Any(c=>c.GetParameters().Length==9),"previous physical metadata constructor stays binary compatible");
+        var auth=new CoverAuthorization();var repo=new CoverRepository{WindowRows=51};double now=0;
+        var service=new P.GabineteQueryService(auth,repo,()=>now);
+        request=General("9913");request.CampoTexto="MATRICULA";
+        var response=service.Query(request);
+        Check(response.Filas.Count==50&&response.TieneMas&&repo.Plans.Count==1&&repo.Plans[0].CommandText.Contains("8191"),"frequent contains completes early window without full covering scan");
+        repo.Plans.Clear();repo.WindowRows=0;repo.AfterRead=()=>now=2000;
+        response=service.Query(request);
+        Check(response.Filas.Count==50&&repo.Plans.Count==2&&repo.Plans[1].TimeoutSeconds==8,"sparse contains uses complete SQL with only remaining request budget");
+        now=0;repo.Plans.Clear();repo.AfterRead=()=>now=10001;
+        response=service.Query(request);
+        Check(response.Estado=="Error"&&response.Error.Codigo=="GAB_QUERY_TIMEOUT"&&response.Filas.Count==0&&repo.Plans.Count==1,"budget exhaustion returns timeout, not partial page or automatic retry");
+        now=0;repo.Plans.Clear();repo.AfterRead=null;repo.SkipFirstPage=true;
+        request.CampoTexto="RAZONSOCIAL";request.Termino="TEXT";
+        var suggestions=service.Suggestions(request);
+        Check(suggestions.Estado=="Ready"&&suggestions.Sugerencias.Count==15&&repo.CandidatePages==2,"inactive first candidate batch does not silently truncate suggestions");
+        Check(suggestions.Sugerencias[0]=="v00032"&&repo.Plans.Count==5,"suggestions are paged and final set is reverified together");
+        auth.Compatible=false;repo.Plans.Clear();request.CampoTexto=null;
+        suggestions=service.Suggestions(request);
+        Check(suggestions.Estado=="Ready"&&repo.Plans.Count==1&&repo.Plans[0].CommandText.Contains(" AS suggestions "),"mixed incompatible collation preserves the original global UNION without connection-collation merge");
+        auth.Compatible=true;request.CampoTexto="RAZONSOCIAL";
+        now=0;repo.Plans.Clear();repo.AfterRead=()=>now=10001;
+        suggestions=service.Suggestions(request);
+        Check(suggestions.Estado=="Error"&&suggestions.Error.Codigo=="GAB_QUERY_TIMEOUT"&&suggestions.Sugerencias.Count==0,"suggestion deadline never masquerades as empty or partial result");
+        request.IdGabinete=2;repo.Plans.Clear();
+        Check(service.Suggestions(request).Error.Codigo=="GAB_QUERY_FORBIDDEN"&&repo.Plans.Count==0,"no candidate probe precedes authorization");
+        var timeout=P.GabineteQueryService.PublicError(new Exception("password=private; SQL",new TimeoutException("server-private")));
+        Check(timeout.Codigo=="GAB_QUERY_TIMEOUT"&&timeout.EsReintentable&&!timeout.MensajeVisible.Contains("private"),"wrapped provider timeout maps by type without leaking messages");
+        Check(P.GabineteQueryService.PublicError(new Exception("other fatal failure")).Codigo=="GAB_QUERY_UNAVAILABLE","unknown failures do not become timeouts merely because provider code is zero");
+    }
+
     private static void IndexPlans() {
         var columns=new[] {
             new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),
@@ -740,7 +836,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         } finally {HttpContext.Current=null;}
     }
     public static int Main() {
-        try { Queries();IntegerPrefixPlans();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();IntegerPrefixPlans();CoveringQueries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

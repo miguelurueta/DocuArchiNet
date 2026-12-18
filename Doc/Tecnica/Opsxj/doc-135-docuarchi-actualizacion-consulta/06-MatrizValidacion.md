@@ -355,3 +355,15 @@ El control se recibe en la conversacion; el agente compara los tres valores y no
 | 6.3/16.6/16.7 y 8.1/8.3 completas | Sin servidor/version/distribucion productiva homologados, carga concurrente ni recorrido IIS/Session | Pendientes |
 
 Metodo, datos y limites en 11-MedicionSQLDocker.md; no se sustituyen las evidencias anteriores ni las tareas integrales pendientes.
+
+## SQL-CONTAINS-COVER-01 (2026-12-18)
+
+| Alcance | Evidencia | Estado |
+|---|---|---|
+| 16.2 y 16.24 campo vigente | 45 JS/UI, JSON real de QueryClient y cancelacion/listeners | PASS componente |
+| 16.19..16.22 planes/budget/timeout | 811 checks compilados, 134 pares MySQL y referencias grandes | PASS localizado |
+| 16.23 medicion | 7,1 M sinteticos, EXPLAIN real, digests, errores conservados y tres muestras por caso exitoso | PASS de medicion local |
+| 8.4 Todos/Contiene | Timeout alrededor de 10,7 s; tampoco se certifica estabilidad numerica tras fallo | ABIERTA |
+| 16.3/16.6/16.7, 6.3/8.1/8.3 completos | Sin rediseño por modo/cache, IIS/Session o perfil productivo homologado | ABIERTAS |
+
+Informe 13 y flujo 14 actualizan el comportamiento final de consulta/autocomplete. 11/12 permanecen historicos. No se alteran los estados de SII/recuperacion ni la aceptacion integral.

@@ -1,0 +1,155 @@
+SQL-CONTAINS-COVER-01 — FLUJO DEL CODIGO FINAL (2026-12-18)
+Lecturas Gabinetes; complementa el corte historico de prefijo del archivo 12.
+No representa importacion SII, edicion, eliminacion o exportacion como caminos
+optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
+
++--------------------------------------------------------------------------+
+| CLIENTE: WebFormDaPrincipal.js / DocuArchiGabinete.QueryClient              |
+| EventSolicitiaFormularioConsulta configura bindAutocomplete(input,client,  |
+| state,onSelect,{getField,scopeElements}). Campo/modo vigente, no al abrir.  |
+| input: trim, 4..256 caracteres, gabinete elegido; debounce 300 ms.          |
+| Cambio campo/modo -> clear, AbortController, secuencia nueva; dispose      |
+| retira listeners. Cambio gabinete/generacion/respuesta antigua no repinta. |
+| General CampoTexto vacio = Todos; avanzada mantiene su campo estatico.     |
+| QueryClient.query / suggestions -> call: POST JSON {request:DTO},         |
+| same-origin, deadline cliente 15 s; no concatenacion de SQL en cliente.    |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| FACHADA ASMX (controller de esta arquitectura Web Forms)                   |
+| WebServiceDocuarchi.ServiceConsultaGabinetePaginada(request) -> Query       |
+| WebServiceDocuarchi.ServiceAutoCompleteGabinetePaginado(request) ->         |
+|   GabineteQueryService.Suggestions(request). EnableSession=True conservado.|
+| DTO: IdGabinete, TipoConsulta, Termino, CampoTexto, ModoTexto, Filtros,     |
+| Orden, TamanoPagina y Cursor. No flags de indice/collation del navegador.  |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| SERVICE / SEGURIDAD: GabineteQueryAuthorizationAdapter.Resolve(id,"Read") |
+| ReadIdentity: Session.ID_USUARIO_DOCUARCHI > 0 y DA_gruposusu valido.        |
+| Falta/invalidos -> GAB_QUERY_SESSION_EXPIRED. Id <=0 -> INVALID.            |
+| ClassDaGabinete.SolicitaListaGabinetesPermitidos(grupo,usuario):             |
+| sin gabinete -> FORBIDDEN; duplicado/fallo -> UNAVAILABLE.                 |
+| Class_system1.SolicitaNombreGabinetePorId + QuoteIdentifier.               |
+| SolicitaPermisosGeneralesGabinete: precedencia de grupo/fallback usuario   |
+| existente. CONSULTA_IMAGEN debe ser 1; en otro caso FORBIDDEN.              |
+| No bifurcacion nueva por nombre de rol/usuario; no permisos cacheados.      |
+| ReadMetadata -> Class_DETALLE_GABIENETE.SolicitaEstructuraCamposGabinetePorId|
+| y SolicitaEstructuraCamposConsultaGabineteBootStra. Fallo -> UNAVAILABLE.   |
+| Repository.ReadPhysicalColumns: INFORMATION_SCHEMA.COLUMNS/STATISTICS      |
+| parametrizado por tabla; tipo fisico, longitud, nulabilidad, indice BTREE  |
+| completo SEQ_IN_INDEX=1/SUB_PART NULL, collation y @@collation_connection.  |
+| Solo columnas fisicas/configuradas; Searchable=visible_like_sql=1;         |
+| proyectadas viisble_sql=1, filtros VISIBLE=1/SISTEMA=0/ESTADO=0, ID/DATE1    |
+| ofrecen filtros existentes. Columna visible ausente -> UNAVAILABLE.       |
++-------------------------------------+------------------------------------+
+                                      |
+                         +------------+------------+
+                         | QUERY o SUGGESTIONS ?    |
+                         +----+---------------+----+
+                              |               |
+                     QUERY    v               v    SUGGESTIONS
++-----------------------------------------+ +--------------------------------+
+| Normalize(request,context)               | | BuildSuggestions valida antes |
+| Gabinete coincide, pagina 50/100; orden   | | de cualquier probe: General,   |
+| autorizado ASC/DESC; <=64 filtros unicos. | | termino 4..256, CampoTexto      |
+| General: termino 1..256, Contiene/Prefijo/ | | autorizado Searchable o Todos. |
+| Exacto; campo autorizado si es especifico.| | Mantiene Contiene, CAST/        |
+| Avanzada: Igual/Rango/Contiene segun tipo, | | DATE_FORMAT, DBT<=1, DISTINCT,  |
+| limites 256, rangos validos, algun filtro.| | ORDER BY y LIMIT15 originales. |
+| Invalido -> GAB_QUERY_INVALID.            | +---------------+----------------+
+| Fingerprint -> cursor Unprotect: firma,  |                 |
+| identidad/gabinete/criterio, vigencia     |                 v
+| 15 min. Incompatible -> CURSOR_EXPIRED.   | +--------------------------------+
++-------------------+---------------------+ | TODOS los campos del alcance  |
+                    |                       | aptos para candidatos/merge?  |
+                    v                       | Entero <=32 bits sin ZEROFILL, |
++-----------------------------------------+ | indice completo; o CHAR/VARCHAR|
+| BuildContainsScan apto?                  | | <=256 con indice completo y    |
+| ID ASC, ID entero conocido <=32 bits     | | collation igual a conexion.    |
+| indexado; General/Contiene o Avanzada     | +--------+---------------+-------+
+| con un unico Contiene textual. 1..8       |    NO    |               | SI
+| campos; todos entero apto o CHAR/VARCHAR  |          v               v
+| <=256 con indice completo.               | +---------------+ +------------------+
++------------------+----------------------+ | Read original | | Por campo:       |
+          NO       |             SI         | UNION global. | | entero ->        |
+          v        |              v         | No merge con  | | BuildNumeric-    |
++---------------------+ +------------------+ | otra collation| | Suggestions:     |
+| Build original +    | | BuildContains-   | +-------+-------+ | DISTINCT(valor+0)|
+| Repository.Read.    | | Window +         |         |         | CAST LIKE, EXISTS|
+| Otros modos/ordenes,| | ReadWithinBudget |         |         | DBT<=1; orden15. |
+| indices/tipos usan  | | ID <= MIN(ID     |         |         |                  |
+| ruta previa. No hay| | restante)+8191;  |         |         | Texto ->          |
+| cambio a Prefijo.  | | conserva DBT,    |         |         | ReadTextSuggestions|
++----------+----------+ | LIKE, cursor y   |         |         | Candidates de32, |
+           |            | limite N+1.     |         |         | GROUP/HAVING COUNT|
+           |            +--------+---------+         |         | valor > cursor.  |
+           |                     |                   |         | Eligibility: IN  |
+           |            +--------v---------+         |         | tipado, DBT/LIKE, |
+           |            | mas de N filas? |         |         | orden15. Falta15 |
+           |            +----+--------+----+         |         | y hay otra pagina?|
+           |                 | SI     | NO           |         | SI -> continuar. |
+           |                 |        v              |         | NO -> revalidar15|
+           |                 | +------------------+  |         | juntos. Nunca    |
+           |                 | | DESCARTAR ventana |  |         | exponer candidatos|
+           |                 | | parcial; ejecutar|  |         | sin verificar.   |
+           |                 | | scan completo en |  |         |                  |
+           |                 | | UNA sentencia.   |  |         | Entre campos:    |
+           |                 | | DISTINCT valor   |  |         | BuildSuggestion- |
+           |                 | | indexado +0/CONCAT| |         | Merge en servidor|
+           |                 | | -> STRAIGHT_JOIN |  |         | DISTINCT/ORDER15,|
+           |                 | | por valor, DBT y |  |         | <=30 parametros. |
+           |                 | | LIKE/cursor otra |  |         +---------+--------+
+           |                 | | vez. Cada rama   |  |                   |
+           |                 | | top N+1 IDs;     |  |                   |
+           |                 | | UNION deduplica, |  |                   |
+           |                 | | join por ID y    |  |                   |
+           |                 | | filtro original. |  |                   |
+           |                 | +--------+---------+  |                   |
+           +-----------------+----------+            |                   |
+                             |                       +---------+---------+
+                             v                                 v
++-----------------------------------------+ +--------------------------------+
+| Query: TieneMas = filas > N; Take(N).     | | Suggestions: <=15 elegibles,    |
+| NextCursor(ultima fila,orden,huella)      | | Estado Ready o Empty.          |
+| si TieneMas; Columnas autorizadas.       | | Datos vivos entre lecturas; no  |
+| Estado Ready o Empty.                    | | snapshot transaccional nuevo.  |
++--------------------+--------------------+ +----------------+---------------+
+                     |                                       |
+                     +-------------------+-------------------+
+                                         v
++--------------------------------------------------------------------------+
+| REPOSITORY comun: Read(plan,maxRows) / CreateCommand / BindCommand         |
+| OpenDAConnection: sesion DA_TYPE_DBMS_MODULO=mysql + conexion DA existente. |
+| SQL parametrizado, identificadores del allowlist/QuoteIdentifier.          |
+| CommandTimeout=10 anterior; ReadWithinBudget lo ajusta al resto (ceil1..10)|
+| de 10 s monotono desde entrada al Service para recorridos optimizados.     |
+| Comprueba presupuesto antes/despues. No cancela instantaneamente Open/SQL. |
+| Read max1..5000, detecta exceso; conexiones/comandos/readers con Using.     |
+| No cache persistente, escrituras, reintentos, Session=False o Task.Run.    |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| ERROR / RESPUESTA: GabineteQueryService.PublicError(ex)                    |
+| GabineteQueryException conserva catalogo; TimeoutException anidada hasta8 |
+| o MySQL3024/-2 -> GAB_QUERY_TIMEOUT. Otros -> GAB_QUERY_UNAVAILABLE.         |
+| No interpretar todo MySQL0 como timeout ni publicar ex.Message/SQL.       |
+| Query Error limpia filas/columnas/cursor/TieneMas. Suggestions Error no    |
+| publica valores parciales, conservados solo en variables internas.        |
+| DTO tiene Correlacion GUID; Error Codigo/MensajeVisible/EsReintentable.     |
+| ASMX devuelve envoltura d; estos metodos NO asignan codigo HTTP por error  |
+| funcional capturado. No inventar 400/403/500 de servidor para esos DTO.     |
+| QueryClient: HTTP401/redirect -> SESSION_EXPIRED, 403 -> FORBIDDEN, otro    |
+| HTTP fallido -> UNAVAILABLE; JSON/d invalido -> INVALID_RESPONSE; deadline |
+| cliente -> TIMEOUT; cancelacion -> AbortError. La respuesta funcional      |
+| Error puede llegar por HTTP exitoso. Front acepta solo generacion vigente.|
+| Autocomplete ante error deja escribir y muestra aviso, no candidatos.     |
++--------------------------------------------------------------------------+
+
+RIESGO MEDIDO / ESTADO: informe 13. Contiene por campo mejora, pero Todos aun
+agota presupuesto. Autocomplete numerico tuvo tambien una muestra fallida
+tras ese timeout y tres aisladas exitosas. No se declara SLA ni cancelacion
+inmediata. 811 checks, 45 JS/UI, 134 pares MySQL; sin E2E IIS autenticada nueva.

@@ -44,11 +44,17 @@ Public NotInheritable Class GabineteQueryColumn
     End Property
     ' Trusted INFORMATION_SCHEMA.COLUMN_TYPE; unknown metadata retains the legacy predicate.
     Public ReadOnly Property PhysicalColumnType As String
+    Public ReadOnly Property HasFullLeadingIndex As Boolean
+    Public ReadOnly Property TextOrderMatchesConnection As Boolean
     Public Sub New(name As String, dataType As String, searchable As Boolean, Optional nullable As Boolean = True, Optional filterable As Boolean = True, Optional projected As Boolean = True, Optional maximumLength As Long = 0, Optional editable As Boolean = False)
         Me.New(name, dataType, searchable, nullable, filterable, projected, maximumLength, editable, Nothing)
     End Sub
 
     Public Sub New(name As String, dataType As String, searchable As Boolean, nullable As Boolean, filterable As Boolean, projected As Boolean, maximumLength As Long, editable As Boolean, physicalColumnType As String)
+        Me.New(name, dataType, searchable, nullable, filterable, projected, maximumLength, editable, physicalColumnType, False, False)
+    End Sub
+
+    Public Sub New(name As String, dataType As String, searchable As Boolean, nullable As Boolean, filterable As Boolean, projected As Boolean, maximumLength As Long, editable As Boolean, physicalColumnType As String, hasFullLeadingIndex As Boolean, textOrderMatchesConnection As Boolean)
         Me.Name = name
         Me.DataType = dataType.ToLowerInvariant()
         Me.Searchable = searchable
@@ -58,6 +64,8 @@ Public NotInheritable Class GabineteQueryColumn
         Me.MaximumLength = maximumLength
         Me.Editable = editable
         Me.PhysicalColumnType = If(physicalColumnType, String.Empty)
+        Me.HasFullLeadingIndex = hasFullLeadingIndex
+        Me.TextOrderMatchesConnection = textOrderMatchesConnection
         Me.CanSort = projected AndAlso maximumLength <= 1024 AndAlso Not {"text", "mediumtext", "longtext", "blob", "mediumblob", "longblob", "json", "geometry"}.Contains(Me.DataType)
     End Sub
 

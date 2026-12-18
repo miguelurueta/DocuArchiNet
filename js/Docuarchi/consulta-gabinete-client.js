@@ -40,6 +40,8 @@
     function bindAutocomplete(input, client, state, onSelect, options = {}) {
         const old = bindings.get(input);
         if (old) old();
+        const currentField = () => (typeof options.getField === 'function' ? options.getField() : options.field) || null;
+        const scopeElements = (options.scopeElements || []).filter(Boolean);
         const custom = options.presentation === 'listbox', document = input.ownerDocument;
         const list = document.createElement(custom ? 'div' : 'datalist');
         list.id = input.id + '_doc135_suggestions';
@@ -71,15 +73,15 @@
             if (selecting) return;
             clear(); const term = input.value.trim();
             if (term.length < 4 || term.length > 256 || !state.cabinet) { hint(term.length && term.length < 4 ? 'Escribe al menos 4 caracteres.' : ''); return; }
-            const cabinet = state.cabinet, operation = sequence;
+            const cabinet = state.cabinet, operation = sequence, field = currentField();
             timer = setTimeout(async () => {
-                if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term) return;
+                if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term || currentField() !== field) return;
                 // Delegated input handlers have now invalidated the draft for this same event.
                 const generation = state.generation;
                 active = new AbortController(); hint('Buscando sugerencias…');
-                const current = () => sequence === operation && state.cabinet === cabinet && state.generation === generation && input.value.trim() === term;
+                const current = () => sequence === operation && state.cabinet === cabinet && state.generation === generation && input.value.trim() === term && currentField() === field;
                 try {
-                    const response = await client.suggestions({ IdGabinete: cabinet.id, Termino: term, CampoTexto: options.field || null }, active.signal);
+                    const response = await client.suggestions({ IdGabinete: cabinet.id, Termino: term, CampoTexto: field }, active.signal);
                     if (!current()) { if (sequence === operation) { clear(); hint(''); } return; }
                     if (!response || response.Estado === 'Error' || !Array.isArray(response.Sugerencias)) { hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); return; }
                     const values = [...new Set(response.Sugerencias.map(String))].slice(0, 15);
@@ -122,9 +124,11 @@
         const onPointer = event => { const option = event.target.closest('[role="option"]'); if (option && list.contains(option)) { event.preventDefault(); choose(option); } };
         const onBlur = () => { clear(); hint(''); };
         input.addEventListener('input', onInput); input.addEventListener('change', onChange);
+        scopeElements.forEach(element => element.addEventListener('change', onInput));
         if (custom) { input.addEventListener('keydown', onKey); input.addEventListener('blur', onBlur); list.addEventListener('pointerdown', onPointer); }
         const dispose = () => {
             clear(); input.removeEventListener('input', onInput); input.removeEventListener('change', onChange);
+            scopeElements.forEach(element => element.removeEventListener('change', onInput));
             input.removeAttribute('list'); list.remove();
             if (custom) {
                 input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer); status.remove();
