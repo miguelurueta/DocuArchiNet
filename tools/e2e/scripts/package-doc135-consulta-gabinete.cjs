@@ -16,6 +16,7 @@ const productAssets=Object.freeze([
  'webservice/WebServiceDocuarchi.asmx','webservice/GabineteQueryExport.ashx','webservice/GabineteQueryRead.ashx'
 ]);
 const newCompile=Object.freeze([
+ 'Infrastructure/Docuarchi/ConsultaGabinete/GabineteQueryDiagnostics.vb',
  'Infrastructure/Workflow/ImportarServicioWeb/ImportExecutionDiagnostics.vb',
  'Modelo/Docuarchi/ConsultaGabinete/GabineteQueryDefinition.vb',
  'DTOs/Docuarchi/ConsultaGabinete/GabineteQueryDtos.vb',
@@ -79,6 +80,7 @@ function loadProof(root){
  const head=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).trim();
  if(evidence.issueKey!=='DOC-135'||evidence.status!=='PASS'||evidence.level!=='offline_compiled_behavior'||head!==evidence.baseCommit)throw new Error('DOC135_COMPILED_EVIDENCE_STALE');
  if(!Number.isInteger(evidence.diagnosticAssertions)||evidence.diagnosticAssertions<=0||!evidence.sourceInputs['tests/ImportarServicioWebDiagnosticBehaviorTests.cs'])throw new Error('DOC135_DIAGNOSTIC_PROOF_REQUIRED');
+ if(!Number.isInteger(evidence.gabDiagnosticAssertions)||evidence.gabDiagnosticAssertions<=0||!evidence.sourceInputs['tests/GabineteQueryDiagnosticsBehaviorTests.cs'])throw new Error('DOC135_GAB_DIAGNOSTIC_PROOF_REQUIRED');
  if(!evidence.runtimeDependencies||!Object.keys(evidence.runtimeDependencies).length)throw new Error('DOC135_DEPENDENCY_PROOF_REQUIRED');
  for(const [file,expected] of Object.entries(evidence.sourceInputs))if(sha256(inside(root,file))!==expected)throw new Error('DOC135_SOURCE_CHANGED: '+file);
  for(const file of productAssets)if(!evidence.sourceInputs[file])throw new Error('DOC135_ASSET_PROOF_MISSING: '+file);

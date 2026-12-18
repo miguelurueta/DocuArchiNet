@@ -277,6 +277,14 @@ El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con time
 - **WHEN** ocurre una excepcion con SQL, configuracion o datos sensibles
 - **THEN** ni respuesta publica ni evidencia compartida incluyen esos datos; la telemetria usa categorias y referencias
 
+#### Scenario: Destino privado GAB acotado e independiente
+- **WHEN** el componente de diagnostico recibe un evento de consulta autorizado por el servidor
+- **THEN** escribe solo UTC, operacion/etapa permitidas, referencia segura, duracion y tipos/codigos/metodos acotados bajo App_Data/GabineteQueryDiagnostics, con limite de evento 16 KiB, segmento 1 MiB, total 16 MiB/32 archivos y retencion UTC 14 dias; no almacena SQL, valores buscados o mensajes arbitrarios ni toca los archivos SII
+
+#### Scenario: Destino de diagnostico indisponible
+- **WHEN** el mutex, archivo, limpieza, permisos o serializacion impiden registrar el evento
+- **THEN** TryRecord devuelve False sin sustituir la excepcion ni resultado de negocio, sin cola ilimitada, seguir enlaces o ampliar plazos de SQL; la falta de archivo no prueba ausencia de error
+
 ### Requirement: RQ-12 — Optimizacion demostrada e indices reversibles
 
 El sistema SHALL cumplir D-12: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa.

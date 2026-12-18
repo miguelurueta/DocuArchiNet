@@ -26,7 +26,7 @@ function compile(){
   const compiler=run('powershell.exe',['-NoProfile','-Command','(Get-Command csc.exe -ErrorAction Stop).Source']).trim();
   const exe=path.join(directory,'Doc135Tests.exe');
   const references=['System.dll','System.Core.dll','System.Data.dll','System.Web.dll','System.Xml.dll','System.Xml.Linq.dll','System.IO.Compression.dll',path.join(directory,'GestionDocumental-Docuarchi.net.dll'),path.join(directory,'MySql.Data.dll'),path.join(directory,'Newtonsoft.Json.dll'),path.join(directory,'ExcelDataReader.dll')];
-  run(compiler,['/nologo','/target:exe','/out:'+exe,...references.map(r=>'/reference:'+r),'tests/DocuarchiConsultaGabineteBehaviorTests.cs']);
+  run(compiler,['/nologo','/target:exe','/out:'+exe,...references.map(r=>'/reference:'+r),'tests/DocuarchiConsultaGabineteBehaviorTests.cs','tests/GabineteQueryDiagnosticsBehaviorTests.cs']);
   return {directory,exe};
 }
 module.exports={compile,run};
@@ -35,7 +35,7 @@ test('DOC-135 ejecuta consultas parametrizadas, rangos, cursores protegidos y se
   const project='GestionDocumental-Docuarchi.net.vbproj';
   const productAssets=packager.productAssets;
   const sources=[...fs.readFileSync(path.join(root,project),'utf8').matchAll(/<Compile\s+Include="([^"]+)"/g)].map(match=>match[1].replace(/\\/g,'/').replace(/&amp;/g,'&'));
-  const inputs=[...new Set([project,...sources,...productAssets,'js/ui/jquery-3.4.1.min.js','js/jquery-ui-1.12.1.custom/jquery-ui.min.js','js/jquery-ui-1.12.1.custom/jquery-ui.min.css','js/java_general/general_code_java.js','bootstrap/js/bootstrap.min.js','bootstrap/css/bootstrap.min.css','tools/e2e/scripts/support/sii-diagnostic-read-capture.cjs','tools/e2e/scripts/adapters/importar-servicio-web-e2e-adapter.cjs','tests/doc135-sii-diagnostic-read-capture.test.cjs','tests/ImportarServicioWebDiagnosticBehaviorTests.cs','tests/ImportarServicioWebConfiguredFieldsBehaviorTests.cs','tests/doc135-sii-configured-fields.behavior.test.cjs','tests/DocuarchiConsultaGabineteBehaviorTests.cs','tests/Doc135PageExportWorkbookTests.cs','tests/doc135-consulta-gabinete.behavior.test.cjs','tests/doc135-consulta-gabinete-ui.test.cjs','tests/bootstrap-table-global-contract.test.cjs','tools/e2e/scripts/package-doc135-consulta-gabinete.cjs'])].sort();
+  const inputs=[...new Set([project,...sources,...productAssets,'js/ui/jquery-3.4.1.min.js','js/jquery-ui-1.12.1.custom/jquery-ui.min.js','js/jquery-ui-1.12.1.custom/jquery-ui.min.css','js/java_general/general_code_java.js','bootstrap/js/bootstrap.min.js','bootstrap/css/bootstrap.min.css','tools/e2e/scripts/support/sii-diagnostic-read-capture.cjs','tools/e2e/scripts/adapters/importar-servicio-web-e2e-adapter.cjs','tests/doc135-sii-diagnostic-read-capture.test.cjs','tests/ImportarServicioWebDiagnosticBehaviorTests.cs','tests/ImportarServicioWebConfiguredFieldsBehaviorTests.cs','tests/doc135-sii-configured-fields.behavior.test.cjs','tests/DocuarchiConsultaGabineteBehaviorTests.cs','tests/GabineteQueryDiagnosticsBehaviorTests.cs','tests/Doc135PageExportWorkbookTests.cs','tests/doc135-consulta-gabinete.behavior.test.cjs','tests/doc135-consulta-gabinete-ui.test.cjs','tests/bootstrap-table-global-contract.test.cjs','tools/e2e/scripts/package-doc135-consulta-gabinete.cjs'])].sort();
   const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   const snapshot=()=>Object.fromEntries(inputs.map(file=>[file,hash(path.join(root,file))]));
   const before=snapshot();
@@ -48,7 +48,7 @@ test('DOC-135 ejecuta consultas parametrizadas, rangos, cursores protegidos y se
   assert.deepEqual(snapshot(),before,'las fuentes compiladas y los assets permanecen estables durante la prueba');
   fs.writeFileSync(path.join(harness.directory,'behavior-result.txt'),output);
   const runtimeDependencies=Object.fromEntries(fs.readdirSync(harness.directory).filter(name=>name.toLowerCase().endsWith('.dll')).sort().map(name=>[name,hash(path.join(harness.directory,name))]));
-  const evidence={version:1,issueKey:'DOC-135',level:'offline_compiled_behavior',timestampUtc:new Date().toISOString(),baseCommit:run('git',['rev-parse','HEAD']).trim(),workingTreeDirty:run('git',['status','--porcelain']).length>0,status:'PASS',diagnosticAssertions:Number(siiOutput.match(/assertions=(\d+)/)[1]),assertions:Number(output.match(/assertions=(\d+)/)[1]),sourceInputs:before,runtimeDependencies,artifacts:{assemblySha256:hash(path.join(harness.directory,'GestionDocumental-Docuarchi.net.dll')),testExeSha256:hash(harness.exe)},externalOperations:{http:0,sql:0,deployment:false},limitations:['No acredita ASMX/MySQL reales, E2E de navegador, rendimiento ni despliegue.']};
+  const evidence={version:1,issueKey:'DOC-135',level:'offline_compiled_behavior',timestampUtc:new Date().toISOString(),baseCommit:run('git',['rev-parse','HEAD']).trim(),workingTreeDirty:run('git',['status','--porcelain']).length>0,status:'PASS',diagnosticAssertions:Number(siiOutput.match(/assertions=(\d+)/)[1]),assertions:Number(output.match(/DOC135_BEHAVIOR_PASS assertions=(\d+)/)[1]),gabDiagnosticAssertions:Number(output.match(/DOC135_GAB_DIAGNOSTIC_PASS assertions=(\d+)/)[1]),sourceInputs:before,runtimeDependencies,artifacts:{assemblySha256:hash(path.join(harness.directory,'GestionDocumental-Docuarchi.net.dll')),testExeSha256:hash(harness.exe)},externalOperations:{http:0,sql:0,deployment:false},limitations:['No acredita ASMX/MySQL reales, E2E de navegador, rendimiento ni despliegue.']};
   fs.writeFileSync(path.join(harness.directory,'evidence.json'),JSON.stringify(evidence,null,2));
   const evidenceDirectory=path.join(root,'.tmp','doc135-implementation');
   fs.mkdirSync(evidenceDirectory,{recursive:true});
@@ -59,7 +59,7 @@ test('DOC-135 ejecuta consultas parametrizadas, rangos, cursores protegidos y se
 });
 test('DOC-135 empaqueta entradas unicas y payload permitido; detecta cambios y archivos extra',()=>{
  const {directory,manifest}=packager.createCandidate(root);
- assert.equal(manifest.projectEntries.compile,12);assert.equal(manifest.projectEntries.content,packager.productAssets.length);
+ assert.equal(manifest.projectEntries.compile,13);assert.equal(manifest.projectEntries.content,packager.productAssets.length);
  assert.ok(manifest.files.some(file=>file.path==='bin/GestionDocumental-Docuarchi.net.dll'));
  assert.ok(manifest.files.some(file=>file.path==='webservice/GabineteQueryRead.ashx'));
  assert.ok(manifest.files.every(file=>!/(^|\/)(tests|profiles|artifacts|App_Data|\.opsxj)\//i.test(file.path)&&!file.path.endsWith('.config')));

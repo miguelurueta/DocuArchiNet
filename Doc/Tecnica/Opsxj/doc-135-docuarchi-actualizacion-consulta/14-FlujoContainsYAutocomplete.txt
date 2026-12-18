@@ -459,3 +459,31 @@ E2E-CORRECTIONS-01 / 16.18 (2026-12-18, flujo de prueba; producto intacto)
      Versiones empty real no acredita ready/error. Zoom nativo nuevo y
      diagnostico privado de GAB permanecen NOT_EXECUTED/PENDING.
 Informe 23 contiene ejecucion, evidencia privada y limites.
+
+
+GAB-DIAG-SINK-01 / 16.12 (2026-12-18, destino preparado, aun no conectado)
+
+[Query/Suggestions/handler actuales]
+  -> mantienen sus respuestas y comportamiento; NO llaman aun al sink GAB.
+     La conexion de etapas/referencia sigue pendiente en 16.13.
+
+[API preparada: GabineteQueryDiagnostics.TryRecord]
+  entradas de servidor: operation, reference, stage, elapsedMs, exception
+  -> Serialize: lista permitida de contexto + categorias/tipos/codigos/metodos
+     sin SQL/criterios/mensajes arbitrarios; cadena 8, metodos 8, 16 KiB
+  -> IGabineteQueryDiagnosticSink.TryWrite(json)
+     -> GabineteQueryDiagnosticFileSink: raiz fisica host, nunca request
+     -> mutex Local\Doc135GabDiag + hash ruta canonica (50 ms)
+        no adquirido / presupuesto cooperativo 100 ms vencido? -> False
+     -> App_Data/GabineteQueryDiagnostics: sin UNC/reparse points
+     -> retencion 14 dias / cota 16 MiB y 32 archivos propios
+     -> segmento fecha/PID/GUID, maximo 1 MiB, LF completo
+     -> append o crear nuevo: gab-errors-YYYYMMDD-pPID-GUID.jsonl
+        exito -> True; fallo de cualquier frontera -> False
+  -> TryRecord contiene tambien fallos de serializacion/destino: no reemplaza
+     la causa ni el resultado original, ni reintenta la operacion de negocio.
+
+IIS local: archivo temporal real bloqueado HTTP 404.8 por App_Data oculto;
+retirado despues de la comprobacion. No hay endpoint de descarga ni cambio
+de Web.config/DLL instalada. SII usa sus clases/nombres/directorio intactos.
+Informe 24 separa pruebas compiladas, sonda HTTP y captura aun pendiente.

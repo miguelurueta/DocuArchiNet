@@ -409,3 +409,6 @@ Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstad
 
 
 2026-12-18 / E2E-CORRECTIONS-01: [informe 23](23-ReutilizacionE2ECorrecciones.md). La batería opt-in de 16.18 incorpora al arnes los tres operadores/borrador, cinco literales, errores públicos reales y recuperación, fechas/Versiones disponibles en tres tamaños, diez postbacks y reapertura. Siete pruebas del runner y 136 comprobaciones IIS PASS (16 consultas/10 deltas, cero errores JS/POST bloqueados). Sin mocks de backend o escrituras documentales. Solo empty de Versiones y cuatro fechas reales; las otras fases conservan nivel de componente. Zoom nativo nuevo y diagnóstico privado/correlación/permisos/cache/concurrencia no ejecutados conservan tareas abiertas. La ejecución usa Chrome/login previamente autorizado, no un CLI nuevo completo.
+
+
+2026-12-18 / GAB-DIAG-SINK-01: [informe 24](24-DestinoDiagnosticoGabinetes.md) cierra 16.12 y define su parte del anexo de 16.1. 70 comprobaciones nuevas incluidas en 992 Gabinetes, 175 SII y paquete privado PASS; HTTP bloquea archivo temporal existente con 404.8. No está conectado al recorrido ni instalado: 16.13 continúa pendiente, 16.14 avanza solo en el destino y 16.18 mantiene el contraste de referencia/evento/etapas pendiente. No renueva E2E, escala o producción.

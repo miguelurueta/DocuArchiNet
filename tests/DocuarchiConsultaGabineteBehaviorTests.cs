@@ -911,8 +911,9 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         }
     }
 
-    public static int Main() {
-        try { Queries();DatePresentation();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+    public static int Main(string[] args) {
+        if(GabineteQueryDiagnosticsBehaviorTests.Child(args))return 0;
+        try { assertions+=GabineteQueryDiagnosticsBehaviorTests.Run();Queries();DatePresentation();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

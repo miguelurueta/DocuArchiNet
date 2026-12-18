@@ -11030,6 +11030,7 @@
     <Compile Include="DTOs\Docuarchi\ConsultaGabinete\GabineteQueryDtos.vb" />
     <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQuerySqlBuilder.vb" />
     <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryCursorProtector.vb" />
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryDiagnostics.vb" />
     <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryAuthorizationAdapter.vb" />
     <Compile Include="Infrastructure\Repositories\Docuarchi\ConsultaGabinete\GabineteQueryRepository.vb" />
     <Compile Include="Services\Docuarchi\ConsultaGabinete\GabineteQueryService.vb" />

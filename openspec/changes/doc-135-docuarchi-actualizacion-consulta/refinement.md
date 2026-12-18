@@ -105,3 +105,8 @@ SQL-SESSION-DIAG-01 vincula D-01/RQ-01, D-05/RQ-05, D-10/RQ-10, D-11/RQ-11, D-12
 SQL-READONLY-01 concreta D-01/RQ-01, D-10/RQ-10, D-11/RQ-11 y D-13/RQ-13 para 16.7 y 16.30..16.34: handler solo de lectura, reutilizacion de autorizacion vigente sin escrituras de helpers en los caminos inventariados y verificacion IIS con metadatos/permisos sinteticos reales. No cambia almacenamiento, sesion global o contratos de otros consumidores.
 
 Cierre SQL-READONLY-01 localizado: 16.7 y 16.30..16.35 implementadas/probadas; informe16 y flujo14. La parte de medicion de sesion de 6.3/16.6 se acredita para esta decision sin exigir ni cerrar la cache pendiente. 8.4 y aceptacion productiva mantienen su estado; los origenes historicos SII no se reescriben.
+
+
+## GAB-DIAG-SINK-01: anexo de diagnostico de 16.1/16.12 (2026-12-18)
+
+El contrato concreto se fija en design.md, seccion GAB-DIAG-SINK-01: clases/clave de etapa/directorio/nombres/mutex GAB independientes de SII, evento v1 sin datos de consulta, 16 KiB por evento y cotas/retencion locales. Implementacion y pruebas del destino en informe tecnico 24. Esto completa el destino de 16.12 y su parte del anexo, sin cerrar cache/sesion u otros apartados de 16.1. La captura automatica de la Correlacion de consulta requiere 16.13; su contraste real requiere 16.14/16.18. No basta la existencia del archivo para afirmar instrumentacion activa.
