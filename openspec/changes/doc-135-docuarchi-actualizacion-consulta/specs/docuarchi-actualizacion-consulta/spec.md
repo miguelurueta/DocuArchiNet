@@ -109,6 +109,10 @@ El sistema SHALL cumplir D-05: Estado unico para general/avanzada/paginacion y u
 - **WHEN** se cambia filtro, orden o pagina mientras existen referencias a filas previas
 - **THEN** esas referencias no pueden habilitar ni ejecutar acciones del contexto nuevo
 
+#### Scenario: Orientacion explicita de alcance de consulta
+- **WHEN** el usuario prepara una consulta general
+- **THEN** el hint asociado al campo explica que elegir un campo acota la busqueda y que Todos puede tardar mas, conservando el valor previo, Todos explicito, modos, DTO y solicitudes existentes
+
 ### Requirement: RQ-06 — Autocomplete idempotente y acotado
 
 El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300 ms, minimo 4 caracteres y maximo 15 sugerencias unicas; cancelar y descartar solicitudes reemplazadas.

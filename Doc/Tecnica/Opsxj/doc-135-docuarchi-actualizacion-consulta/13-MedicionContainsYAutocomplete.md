@@ -52,3 +52,5 @@ EXPLAIN confirma: ventana por range/IDl_01 (estimacion 7.983); candidatos entero
 - OpenSpec estricto se valida en este corte. El audit de refinement conserva los 46 origenes historicos faltantes de secciones SII 10/11/12; no se reescriben ni se declara aprobado el DOC completo.
 
 Fuentes reutilizables y comandos en tools/e2e/labs/doc135-query/README.md; flujo real en 14-FlujoContainsYAutocomplete.txt. Evidencia privada excluida de Git: contains-baseline-measurement.json, contains-closed-measurement.json, contains-reference-measurement.json, contains-numeric-isolated.json, contains-*-oracles.json, contains-explain.json y logs de build/JS. Son mediciones de Docker sintetico, no aceptacion de produccion o E2E IIS autenticada.
+
+Seguimiento posterior: [15-DiagnosticoSesionYCache.md](15-DiagnosticoSesionYCache.md) separa serializacion de sesion y variacion de cache mediante nuevas fixtures. No sustituye los resultados o limitaciones de este corte ni declara una correccion global de Todos.

@@ -70,3 +70,18 @@ node tools/e2e/labs/doc135-query/contains-fixtures.cjs
 Comparar por id, error, count y digest los 134 pares de oraculos; un codigo de proceso cero solo indica que termino el arnes, no que todos los escenarios completaron. Conserva tres muestras grandes exitosas como maximo y deja de repetir un caso tras un fallo. Los casos -reference se identifican aparte: hasta 60 s; las referencias de filas usan ORDER BY (ID+0), equivalente para el ID INT conocido pero distinto plan del original. Sirven para contrastar conjuntos, no para atribuir ese tiempo al SQL anterior original. Mode references-only repite esas tres referencias de filas, plans-only obtiene EXPLAIN con parametros reales para cuatro casos fuera del lote de tiempos y numeric-only repite el autocomplete numerico aislado.
 
 Las salidas contains-ROLE-MODE.json quedan privadas y tienen hash de DLL, SQL, lecturas, estado, tiempos y digests sinteticos; no credenciales. No reutilizar el arnes para datos reales sin revisar alcance de evidencia. No limpiar cache del SO ni elevar el timeout del candidato. Un CommandTimeout no garantiza cancelacion inmediata del SQL en servidor; observar variacion despues de un fallo, sin ocultar muestras fallidas. Informe de este corte: 13-MedicionContainsYAutocomplete.md y flujo 14-FlujoContainsYAutocomplete.txt. Los scripts antiguos de prefijo conservan su alcance historico.
+
+## Diagnostico posterior: sesion y cache
+
+observe-timeout.ps1 compila TimeoutSequence.cs en un build privado y ejecuta secuencias con/sin pooling; -StatusOnly limita a una secuencia. Solo lee Docker y observa IDs propios con etiquetas, no texto SQL, ademas de EXPLAIN y deltas globales. Es instrumentacion diagnostica con sobrecoste, no un benchmark limpio ni una prueba de produccion. Requiere laboratorio sin otras pruebas SQL para atribuir deltas.
+
+```powershell
+.\tools\e2e\labs\doc135-query\observe-timeout.ps1 -BinaryDirectory "$PWD\.tmp\doc135-query-lab\contains-closed-bin" -StatusOnly
+.\tools\e2e\labs\doc135-query\measure-session.ps1
+```
+
+measure-session.ps1 usa IIS Express instalado, copia tres DLL privadas y crea una configuracion propia ligada a loopback con puerto dinamico. IisSessionFixture.cs y measure-session.cjs no se instalan en el sitio principal: utilizan sesiones sinteticas, cuatro campos de fixture y ningun login real. SLEEP(0.8) y Service compilado distinguen serializacion de sesion del tiempo de SQL. El conductor usa 40 s para observar terminacion; no cambia los 15 s del cliente de la aplicacion. Detiene solo el proceso que creo, conserva evidencia privada y restaura el entorno del proceso padre. Requiere tener contains-closed-bin como build privado validado.
+
+Experimento opcional, solo cuando se autorice cambiar temporalmente memoria del Docker: despues de compilar TimeoutSequence.exe con el comando anterior, ejecutar node tools/e2e/labs/doc135-query/compare-keycache.cjs. Verifica etiqueta propia y 256 MiB iniciales; usa 768 MiB en dos secuencias y restaura 256 MiB en finally. No cambiar esta cifra en produccion por inferencia. No hay restart, DDL, cambio de compose o permisos adicionales para el lector. No ejecutar en paralelo con otras pruebas del laboratorio.
+
+Informe 15-DiagnosticoSesionYCache.md documenta muestras frias/fallidas, limites de pooling/monitor y el prototipo SQL descartado. Los seis pares HTTP son fixture de IIS, no E2E autenticada del sitio. 16.7/8.4 permanecen abiertos y el sitio principal/configuracion/almacenamiento se conservan.

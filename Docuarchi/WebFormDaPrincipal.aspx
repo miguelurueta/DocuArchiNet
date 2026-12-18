@@ -289,12 +289,12 @@
                         <section id="tool_bar_version_document" class="doc135-query-panel" role="search" aria-label="Buscar documentos">
                             <h2>Buscar documentos</h2>
                             <div class="search-container doc135-query-fields">
-                                <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control"><option value="">Todos los campos</option></select></div>
+                                <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control" aria-describedby="doc135_query_hint"><option value="">Todos los campos</option></select></div>
                                 <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
                                 <div class="doc135-search-value"><label for="textBox_buequeda_general_gabinete">Valor a buscar</label><input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" maxlength="256" placeholder="Escribe el valor que deseas consultar…" aria-describedby="doc135_query_hint"/></div>
                                 <button type="button" id="BtnsearchgabineteGeneral" class="btn btn-primary"><i aria-hidden="true" class="fas fa-search"></i> Buscar</button>
                             </div>
-                            <p id="doc135_query_hint">Las sugerencias aparecen desde 4 caracteres. Usa la búsqueda avanzada para combinar campos o consultar rangos.</p>
+                            <p id="doc135_query_hint">Para acotar la búsqueda, elige un campo. «Todos los campos» amplía la búsqueda y puede tardar más. Las sugerencias aparecen desde 4 caracteres. Usa la búsqueda avanzada para combinar campos o consultar rangos.</p>
                             <div id="doc135_criteria" class="doc135-criteria" hidden><span>Consulta aplicada</span><span id="doc135_criteria_value"></span></div>
                         </section>
                         <section id="Contenedorderecho" class="doc135-results" aria-label="Resultados de documentos">

@@ -367,3 +367,16 @@ Metodo, datos y limites en 11-MedicionSQLDocker.md; no se sustituyen las evidenc
 | 16.3/16.6/16.7, 6.3/8.1/8.3 completos | Sin rediseño por modo/cache, IIS/Session o perfil productivo homologado | ABIERTAS |
 
 Informe 13 y flujo 14 actualizan el comportamiento final de consulta/autocomplete. 11/12 permanecen historicos. No se alteran los estados de SII/recuperacion ni la aceptacion integral.
+
+## SQL-SESSION-DIAG-01 (2026-12-18)
+
+| Alcance | Resultado | Estado |
+|---|---|---|
+| 16.25 diagnostico posterior | Secuencia reproducida con/sin pooling; etiquetas/EXPLAIN y Key_reads, sin KILL ni SQL privado | PASS de diagnostico local |
+| 16.26 orientacion | Hint y aria-describedby; controles/seleccion/DTO conservados | PASS localizado con regresiones UI |
+| 16.27 IIS aislado | Seis pares, misma/distinta sesion; serializacion visible y servidor distinto de HTTP | PASS de fixture, no permisos reales |
+| 16.28 cache temporal | Dos secuencias a 768 MiB, fria/caliente separadas y restauracion verificada a 256 MiB | PASS de experimento, no despliegue |
+| 16.29 documentacion | Informe 15, flujo 14 actualizado y tareas amplias conservadas | PASS localizado |
+| 16.7 / 8.4 | Sin adaptador productivo de lectura ReadOnly ni solucion global de Todos | ABIERTAS |
+
+No cerrar 6.3 completa o SLA de produccion por una fixture de autorizacion pre-resuelta.
