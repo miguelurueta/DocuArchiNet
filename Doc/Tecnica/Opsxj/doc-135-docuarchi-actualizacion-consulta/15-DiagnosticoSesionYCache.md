@@ -59,3 +59,5 @@ SHOW GLOBAL STATUS WHERE Variable_name IN
 ```
 
 Fuentes reutilizables en tools/e2e/labs/doc135-query; evidencias privadas: timeout-sequence-first.json, timeout-sequence.json, timeout-status*.json, timeout-keycache-*.json, keycache-experiment.json, anchor-probe.json y el measurement.json del ultimo iis-session-*. Ninguna es evidencia de produccion. Las observaciones historicas de trazabilidad de tareas SII se conservan; no se declara cierre integral del DOC.
+
+Actualizacion posterior: SQL-READONLY-01 implementa la adaptacion localizada de 16.7. Ver [16-LecturasSesionReadOnly.md](16-LecturasSesionReadOnly.md) y flujo 14 para el codigo final; los parrafos anteriores conservan el diagnostico previo y no describen una ruta todavia ausente. 8.4 sigue abierta.

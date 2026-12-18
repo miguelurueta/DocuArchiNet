@@ -380,3 +380,14 @@ Informe 13 y flujo 14 actualizan el comportamiento final de consulta/autocomplet
 | 16.7 / 8.4 | Sin adaptador productivo de lectura ReadOnly ni solucion global de Todos | ABIERTAS |
 
 No cerrar 6.3 completa o SLA de produccion por una fixture de autorizacion pre-resuelta.
+
+## SQL-READONLY-01 (2026-12-18)
+
+| Alcance | Evidencia | Estado |
+|---|---|---|
+| 16.7/16.30..16.32 | Inventario sin escrituras Session, handler ReadOnly y transporte localizado; 852 backend/46 UI | PASS localizado |
+| 16.33 | IIS con autorizacion/helpers reales sobre fixture sintetica: 51 checks/22 casos/5 pares, permisos y cursores; escritor previo respetado | PASS integracion sintetica |
+| 16.34/16.35 | Informe16/flujo14 y empaquetador con ASHX/DLL/assets compatibles | Entrega local, no despliegue |
+| 8.4 / SSO/proveedor destino/carga/consumidores vecinos | SQL Todos sigue fallando; sin homologacion productiva o E2E con cuentas reales | ABIERTAS |
+
+El cierre de la adaptacion localizada no cierra 6.3/16.6 completos ni los gates integrales del DOC.

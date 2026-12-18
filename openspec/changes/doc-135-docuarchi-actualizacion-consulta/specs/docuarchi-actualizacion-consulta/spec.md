@@ -21,6 +21,10 @@ El sistema SHALL cumplir D-01: Resolver identidad, permisos, gabinete, tabla y c
 - **WHEN** el usuario consulta y solicita sugerencias sobre el mismo gabinete
 - **THEN** ambos recorridos usan el origen de datos resuelto en servidor y no una seleccion RA/WF enviada por el cliente
 
+#### Scenario: Lecturas concurrentes con sesion ReadOnly y permisos vigentes
+- **WHEN** listado y sugerencias usan GabineteQueryRead.ashx de la misma sesion
+- **THEN** el handler solicita IReadOnlySessionState y reutiliza Resolve/Service sin cache de permisos ni escritura de sesion; ausencia de identidad, gabinete ajeno y revocacion siguen denegados, mientras ASMX de mutacion/exportacion y configuracion global conservan su contrato
+
 ### Requirement: RQ-02 — SQL parametrizado y DBT global
 
 El sistema SHALL cumplir D-02: Construir consultas con parametros tipados, identificadores permitidos y DBT <= 1 AND (predicados); cubrir general, avanzada y sugerencias.

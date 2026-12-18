@@ -2,11 +2,12 @@
     'use strict';
     const namespace = root.DocuArchiGabinete = root.DocuArchiGabinete || {};
     class QueryClient {
-        constructor(baseUrl, fetchImplementation) {
+        constructor(baseUrl, fetchImplementation, readBaseUrl = null) {
+            this.readBaseUrl = readBaseUrl;
             this.baseUrl = baseUrl || '../webservice/WebServiceDocuarchi.asmx/';
             this.fetch = fetchImplementation || root.fetch.bind(root);
         }
-        async call(method, body, signal, parameterName = 'request') {
+        async call(method, body, signal, parameterName = 'request', endpoint = null) {
             const controller = new AbortController();
             let expired = false;
             const abort = () => controller.abort();
@@ -14,7 +15,7 @@
             if (signal) signal.addEventListener('abort', abort, { once: true });
             const deadline = setTimeout(() => { expired = true; controller.abort(); }, 15000);
             try {
-                const response = await this.fetch(this.baseUrl + method, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ [parameterName]: body }), signal: controller.signal });
+                const response = await this.fetch(endpoint || this.baseUrl + method, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ [parameterName]: body }), signal: controller.signal });
                 if (response.status === 401 || response.redirected) throw Object.assign(new Error('Su sesión ha terminado. Inicie sesión nuevamente.'), { code: 'GAB_QUERY_SESSION_EXPIRED' });
                 if (response.status === 403) throw Object.assign(new Error('No tiene permiso para consultar este gabinete.'), { code: 'GAB_QUERY_FORBIDDEN' });
                 if (!response.ok) throw Object.assign(new Error('No fue posible completar la consulta. Intente nuevamente.'), { code: 'GAB_QUERY_UNAVAILABLE' });
@@ -31,8 +32,8 @@
                 if (signal) signal.removeEventListener('abort', abort);
             }
         }
-        query(request, signal) { return this.call('ServiceConsultaGabinetePaginada', request, signal); }
-        suggestions(request, signal) { return this.call('ServiceAutoCompleteGabinetePaginado', request, signal); }
+        query(request, signal) { return this.call('ServiceConsultaGabinetePaginada', request, signal, 'request', this.readBaseUrl && this.readBaseUrl + '?operation=query'); }
+        suggestions(request, signal) { return this.call('ServiceAutoCompleteGabinetePaginado', request, signal, 'request', this.readBaseUrl && this.readBaseUrl + '?operation=suggestions'); }
         prepareExport(request, signal) { return this.call('ServicePreparaExportacionGabinete', request, signal); }
         exportStatus(id, signal) { return this.call('ServiceEstadoExportacionGabinete', id, signal, 'exportId'); }
     }

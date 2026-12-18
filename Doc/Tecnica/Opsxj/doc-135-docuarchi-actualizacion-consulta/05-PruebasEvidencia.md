@@ -436,3 +436,7 @@ Build privado, 811 comprobaciones backend, 45 JS/UI PASS y 134 pares MySQL (268 
 ## Corte SQL-SESSION-DIAG-01 (2026-12-18)
 
 Secuencias SQL de Docker y seis pares HTTP en IIS Express aislado, sesiones sinteticas sin login real; tiempos y limites en [15-DiagnosticoSesionYCache.md](15-DiagnosticoSesionYCache.md). Se observaron serializacion por sesion y demora ligada a Key_reads; cache temporal de 768 MiB se restauro a 256 MiB y no resolvio Todos. Prototipo de ventana adaptativa descartado tras tres fallos. Producto: solo orientacion del hint y aria-describedby del selector; permisos, endpoints, sesion, almacenamiento y helpers intactos. No renueva ventanas SII ni acredita E2E autenticada.
+
+## SQL-READONLY-01 (2026-12-18)
+
+Build privado/852 comprobaciones y 46 JS/UI PASS; IIS propio con helpers/Resolve reales, metadatos/permisos sinteticos y nueva ruta ReadOnly: 51 comprobaciones, 22 casos y cinco pares. Autocomplete concurrente 13,01 s ASMX ->1,97 s handler; Todos conserva timeout. Revocacion/fallback, dos gabinetes, fechas/cursor/cliente real y convivencia con escritor acreditados al nivel del laboratorio, sin login real. Inventario, artefacto, intento de fixture fallido y limites en [16-LecturasSesionReadOnly.md](16-LecturasSesionReadOnly.md). No se renuevan ventanas SII ni se instala DLL en el sitio principal.

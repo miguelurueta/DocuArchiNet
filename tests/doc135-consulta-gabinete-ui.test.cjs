@@ -654,3 +654,14 @@ test('error del indice: excepcion usa el contenedor configurado y libera la acci
   assert.equal(h.state.actionInFlight,false);assert.equal(h.dom.window.document.getElementById('btn_indice_Batch_gabinete_001').disabled,false);
  }finally{h.dom.window.close();}
 });
+
+test('lecturas ReadOnly conservan DTO y exportacion ASMX sin reintento',async()=>{
+ const calls=[];const transport=async(url,options)=>{calls.push({url,options});return {ok:true,status:200,redirected:false,json:async()=>({d:response(1)})};};
+ const client=new QueryClient('/asmx/',transport,'/read.ashx');
+ await client.query(criteria());await client.suggestions({IdGabinete:1,Termino:'FIXTURE',CampoTexto:'MATRICULA'});await client.prepareExport(criteria());await client.exportStatus('ticket');
+ assert.deepEqual(calls.map(x=>x.url),['/read.ashx?operation=query','/read.ashx?operation=suggestions','/asmx/ServicePreparaExportacionGabinete','/asmx/ServiceEstadoExportacionGabinete']);
+ assert.equal(JSON.parse(calls[0].options.body).request.Termino,'FIXTURE');assert.equal(JSON.parse(calls[1].options.body).request.CampoTexto,'MATRICULA');
+ assert.equal(JSON.parse(calls[3].options.body).exportId,'ticket');
+ let attempts=0;const failed=new QueryClient('/asmx/',async()=>{attempts++;throw new Error('offline');},'/read.ashx');
+ await assert.rejects(failed.query(criteria()),error=>error.code==='GAB_QUERY_UNAVAILABLE');assert.equal(attempts,1);
+});

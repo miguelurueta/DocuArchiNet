@@ -55,10 +55,10 @@
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-contains1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-readonly1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-15"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-contains1"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-readonly1"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }

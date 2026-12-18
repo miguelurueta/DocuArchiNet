@@ -11037,7 +11037,11 @@
   <ItemGroup>
     <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteExportWriter.vb" />
     <Compile Include="Services\Docuarchi\ConsultaGabinete\GabineteExportService.vb" />
+    <Compile Include="webservice\GabineteQueryRead.ashx.vb">
+      <DependentUpon>GabineteQueryRead.ashx</DependentUpon>
+    </Compile>
     <Compile Include="webservice\GabineteQueryExport.ashx.vb" />
+    <Content Include="webservice\GabineteQueryRead.ashx" />
     <Content Include="webservice\GabineteQueryExport.ashx" />
     <Content Include="js\Docuarchi\consulta-gabinete-state.js" />
     <Content Include="js\Docuarchi\consulta-gabinete-client.js" />

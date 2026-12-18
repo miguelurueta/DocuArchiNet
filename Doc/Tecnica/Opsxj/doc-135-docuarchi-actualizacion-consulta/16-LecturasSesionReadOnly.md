@@ -1,0 +1,54 @@
+# SQL-READONLY-01 — implementacion localizada de 16.7
+
+Fecha 2026-12-18. Base c35cbcdb. Candidato probado en IIS: DLL SHA-256 59f4ffa7e073b7ccf83b34561024f97f4981877ba11cd7fbe3ebaad3ce127e94. Target del proyecto conserva v4.6.1; el laboratorio usa CLR/ASP.NET 4.8 instalado, sin migrar framework del producto. No se instala la DLL en el sitio principal ni se modifica Web.config.
+
+## Cambio implementado
+
+GabineteQueryRead.ashx/GabineteQueryReadHandler implementa IHttpHandler e IReadOnlySessionState, IsReusable=False. Solo acepta POST JSON y operation=query o suggestions; cuerpo {request:GabineteQueryRequestDto}. Reutiliza GabineteQueryService.Query/Suggestions y GabineteQueryAuthorizationAdapter.Resolve existentes. No altera consultas, DBT, permisos de grupo/usuario, limite de filas, cursor, cache MyISAM, almacenamiento o configuracion global de sesion. Un escritor exclusivo ya activo puede seguir haciendo esperar a una lectura.
+
+ReadRequest acota a 1 MiB antes de deserializar UTF-8; el mismo servicio conserva sus limites de criterio y campos autorizados. Serializa d con JavaScriptSerializer, Microsoft JSON dates y MaxJsonLength/RecursionLimit de la seccion existente. DTOs/errores/correlacion se conservan: errores funcionales HTTP200 como ASMX; protocolo distinto de POST ->405/Allow POST, media distinta de application/json ->415. JSON/envelope/operacion invalidos -> GAB_QUERY_INVALID. No permite acciones de mutacion o elegir tabla/SQL. Respuesta no-store y sin redirect de Forms Auth; el cliente conserva su tratamiento de HTTP externos/redirect y su plazo 15 s. Abortar fetch no cancela necesariamente SQL.
+
+QueryClient agrega readBaseUrl opcional como tercer argumento; solo WebFormDaPrincipal lo suministra. query/suggestions usan el handler; prepareExport/exportStatus y constructores existentes de dos argumentos conservan ASMX. No hay fallback/reintento automatico. Se versionan unicamente consulta-gabinete-client.js y WebFormDaPrincipal.js en el ASPX. Bootstrap Table y helpers globales no cambian.
+
+## Inventario de sesion y autorizacion
+
+Resolve.ReadIdentity lee ID_USUARIO_DOCUARCHI y DA_gruposusu. ReadAllowedCabinets invoca ClassDaGabinete.SolicitaListaGabinetesPermitidos -> helpers de grupos/usuarios -> SELECT DA de system1/permisos. ReadCabinetName usa Class_system1.SolicitaNombreGabinetePorId. ReadPermissions usa SolicitaPermisosGeneralesGabinete y sus SELECT: si existe registro del grupo, manda ese registro; solo si falta hay fallback a usuario. Se consulta de nuevo en cada request, sin utilizar banderas de permiso cacheadas de gabinete.
+
+ReadMetadata invoca Class_DETALLE_GABIENETE.SolicitaEstructuraCamposGabinetePorId con SELECT sobre RA/DETALLE_GABIENETE y el formateo BootStra en memoria. ReadPhysicalColumns y documentos usan DA. Defaul/conect.vb lee los prefijos RA_/DA_ TYPE_DBMS_MODULO, DB_NAME_MODULO, IP_SERVER_MODULO, USER_DBMS_MODULO, PASW_DBMS_MODULO, ACTIVA_POOL_DBMS y NUMERO_DBMS_CONEX; crea conexiones/comandos/datasets de instancia. Ninguno de estos caminos escribe Session. Se mantienen los helpers originales: no se clona, reemplaza o deshabilita sesion. El inventario no autoriza cambiar otros metodos de esas clases.
+
+Se verificaron dieciseis huellas protegidas: ClassAlmacenamiento, Web.config, DLL activa, conect, cinco clases de gabinete/permisos/metadatos, AuthorizationAdapter/Repository/Service, ASMX existente y tres helpers JS compartidos. No hay nuevas tablas/campos/indices de produccion.
+
+## Pruebas
+
+Build privado PASS y 852 comprobaciones compiladas (antes 811); cubren marker ReadOnly, transporte d/fechas, entrada acotada, protocolo, gabinete/campo ajenos, sesion ausente, no escrituras y no filtracion de detalles. 46 pruebas JS/UI y contrato global PASS; constructor anterior, URLs, DTO/cancelacion y exportacion siguen compatibles.
+
+IIS Express propio con nueva DLL/ASHX, tres dependencias privadas y proceso detenido en finally. Cuatro perfiles sinteticos y dos gabinetes; DA/RA apuntan al Docker doc135, sin login o cuentas reales. La fachada ASMX de laboratorio es un proxy que invoca los metodos reales compilados; el nuevo handler, Service, Resolve, permisos, metadatos y conectores son los productivos, sin overrides de autorizacion. Las tablas sinteticas se crean solo con etiqueta/marcador de propiedad y el permiso temporal se restaura.
+
+Corrida completa: 51 comprobaciones, 22 casos y cinco pares HTTP. Evidencia privada readonly-iis-1a45738a2bd247719d5bb92ee192ef20/measurement.json. Incluye:
+
+- Mismas filas/columnas y fechas Microsoft frente a ASMX; cursor del ASMX reutilizable en el handler, cien IDs sin duplicacion en dos paginas.
+- Sugerencias iguales y transporte a IIS mediante QueryClient productivo.
+- Sesion ausente/expirada, gabinete ajeno, identidad falsificada en body, campo no consultable, JSON y acciones no permitidas rechazados, sin datos.
+- Gabinete dos devuelve solo IDs 1/3 (DBT 0/1), excluye DBT 2/NULL; grupo con precedencia, usuario sin grupo y fallback cuando no hay registro del grupo.
+- Revocar CONSULTA_IMAGEN del grupo niega aun con permiso de usuario; quitar registro del grupo permite fallback; restauracion comprobada y Snapshot de las cuatro sesiones sin cambio de claves/valores.
+- Header privado de fixture confirma Session.IsReadOnly=True; lecturas de la misma sesion se solapan. Un escritor positivo agrega/retira una clave transitoria y se verifica que el lector espere si el escritor ya estaba activo.
+
+| Par del corte completo | Pared total | Solapamiento | Detalle |
+|---|---|---|---|
+| legacy-same-session | 13.011 s | 0.000 s | 10.658 s HTTP / 10.646 s handler; ReadOnly=False GAB_QUERY_TIMEOUT; 13.011 s HTTP / 1.853 s handler; ReadOnly=False |
+| readonly-same-session | 10.706 s | 1.967 s | 10.706 s HTTP / 10.690 s handler; ReadOnly=True GAB_QUERY_TIMEOUT; 1.972 s HTTP / 1.968 s handler; ReadOnly=True |
+| readonly-two-fast-reads | 1.994 s | 1.986 s | 1.993 s HTTP / 1.986 s handler; ReadOnly=True; 1.994 s HTTP / 1.986 s handler; ReadOnly=True |
+| readonly-different-identities | 2.064 s | 2.051 s | 2.064 s HTTP / 2.051 s handler; ReadOnly=True; 2.064 s HTTP / 2.051 s handler; ReadOnly=True |
+| exclusive-writer-before-readonly | 2.780 s | 0.000 s | 0.811 s HTTP / 0.804 s handler; ReadOnly=False; 2.746 s HTTP / 1.718 s handler; ReadOnly=True |
+
+El autocomplete concurrente pasa de unos 13,01 s HTTP en ASMX a 1,97 s en el handler. El listado Todos sigue terminando con GAB_QUERY_TIMEOUT alrededor de 10,7 s; no se presenta la eliminacion de cola de sesion como una mejora SQL. Dos lecturas rapidas de la misma sesion completan juntas en unos 1,99 s y ambas autorizan; con identidades distintas tambien se solapan.
+
+Una corrida anterior del control ampliado se detuvo por WRITER_DID_NOT_ENTER: la fixture intentaba Server.MapPath fuera de su raiz. Se corrigio solo el marcador privado y se ejecuto una corrida nueva completa; la fallida se conserva sin reetiquetarla como PASS. La primera corrida basica de 46 checks tampoco sustituye a las 51 del corte completo.
+
+## Entrega y limites
+
+El empaquetador agrega la entrada Compile/Content y el ASHX al payload permitido, actualiza las dos versiones locales y comprueba su inclusion. El paquete debe publicar DLL, handler, pagina y scripts conjuntamente. Editar fuentes o copiar solo JavaScript sobre una DLL vieja no instala la funcionalidad. No se hace fallback ante un despliegue incompleto; el piloto/retorno y la publicacion conservan sus gates. La evidencia de build/paquete queda ligada al SHA final con el arnes existente; sus rutas/hashes se guardan privados, sin configuracion, credenciales o fixtures en el payload.
+
+16.7 y 16.30..16.35 completan la implementacion/validacion localizada. Las partes de medicion/cache de 6.3/16.6 y homologacion de carga/proveedor/SSO de destino conservan sus pendientes: la dependencia funcional de sesion se acredita por 16.27/16.33 y no exige implantar una cache nueva. 8.4 Todos, produccion, consumidores vecinos y gates integrales siguen abiertos. El paralelismo probado es de dos lecturas; no acredita capacidad ilimitada ni cancela SQL al abortar un cliente. Configuracion principal y almacenamiento intactos.
+
+Flujo actualizado en 14-FlujoContainsYAutocomplete.txt. Repeticion controlada: tools/e2e/labs/doc135-query/setup-readonly-fixture.cjs y measure-readonly.ps1 sobre un build privado. Fixtures, cookies y permisos sinteticos no se instalan en el sitio. Los seis pares de informe 15 siguen historicos; este corte agrega autorizacion real sobre metadatos sinteticos, no una E2E con SSO productivo.

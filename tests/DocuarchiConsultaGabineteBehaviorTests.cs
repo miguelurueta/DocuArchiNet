@@ -393,11 +393,12 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         public int AvailableRows=101;
         public bool Fail;
         public bool InvalidCursorRow;
+        public DateTime? DateValue;
         public Repository():base(()=>{throw new Exception("Unit test must not open a connection");}) {}
         public override List<Dictionary<string,object>> Read(P.GabineteQueryPlan plan,int maximumRows) {
             Calls++;MaximumRows=maximumRows;LastPlan=plan;if(Fail)throw new Exception("password=private; raw SQL unavailable");
             if(plan.CommandText.Contains(" AS suggestions "))return Enumerable.Range(1,maximumRows).Select(i=>new Dictionary<string,object>{{"sugerencia","valor "+(i%5)}}).ToList();
-            return Enumerable.Range(1,Math.Min(maximumRows,AvailableRows)).Select(i=>new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase){{"ID",InvalidCursorRow?(object)"invalid":i},{"DBT",0},{"RAZONSOCIAL","FIXTURE"},{"MATRICULA",i},{"FECHA",null}}).ToList();
+            return Enumerable.Range(1,Math.Min(maximumRows,AvailableRows)).Select(i=>new Dictionary<string,object>(StringComparer.OrdinalIgnoreCase){{"ID",InvalidCursorRow?(object)"invalid":i},{"DBT",0},{"RAZONSOCIAL","FIXTURE"},{"MATRICULA",i},{"FECHA",(object)DateValue}}).ToList();
         }
         public override bool ContainsDocument(P.GabineteQueryContext context,long documentId) { return documentId==7; }
     }
@@ -835,8 +836,51 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             Check(service.Status(cancelled.ExportId).Estado=="Error" && !File.Exists(Path.Combine(root,"doc135-"+cancelled.ExportId+".xlsx")),"cancelled work never publishes partial workbook");
         } finally {HttpContext.Current=null;}
     }
+
+    private sealed class ReadWorkerRequest : System.Web.Hosting.SimpleWorkerRequest {
+        readonly string method,contentType;readonly byte[] body;
+        public ReadWorkerRequest(string method,string contentType,string body,string operation,TextWriter output):base("/",Path.GetTempPath(),"GabineteQueryRead.ashx","operation="+operation,output){this.method=method;this.contentType=contentType;this.body=System.Text.Encoding.UTF8.GetBytes(body);}
+        public override string GetHttpVerbName(){return method;}
+        public override string GetKnownRequestHeader(int index){return index==HttpWorkerRequest.HeaderContentType?contentType:index==HttpWorkerRequest.HeaderContentLength?body.Length.ToString(CultureInfo.InvariantCulture):base.GetKnownRequestHeader(index);}
+        public override byte[] GetPreloadedEntityBody(){return body;}
+        public override int GetTotalEntityBodyLength(){return body.Length;}
+        public override bool IsEntireEntityBodyIsPreloaded(){return true;}
+    }
+    private static void ReadHandlerGuards(){
+        var previous=HttpContext.Current;
+        try{
+            var auth=new Authorization();var repo=new Repository{AvailableRows=1,DateValue=new DateTime(2026,12,18)};
+            var service=new P.GabineteQueryService(auth,repo);var handler=new P.GabineteQueryReadHandler(service);
+            Check(handler is IReadOnlySessionState&&!handler.IsReusable,"read handler requests read-only session and no shared request state");
+            foreach(var scenario in new[]{"query","suggestions","invalid-json","foreign-cabinet","hidden-field","wrong-method","wrong-content","mutation","oversize","no-session"}){
+                var request=General("FIXTURE");request.CampoTexto="RAZONSOCIAL";
+                if(scenario=="foreign-cabinet")request.IdGabinete=2;
+                if(scenario=="hidden-field")request.CampoTexto="DBT";
+                string operation=scenario=="suggestions"?"suggestions":scenario=="mutation"?"delete":"query";
+                string body=scenario=="invalid-json"?"{private":"{\"request\":"+Newtonsoft.Json.JsonConvert.SerializeObject(request)+"}";
+                if(scenario=="oversize")body=new string(' ',1048577);
+                var output=new StringWriter();var http=new HttpContext(new ReadWorkerRequest(scenario=="wrong-method"?"GET":"POST",scenario=="wrong-content"?"text/plain":"application/json; charset=utf-8",body,operation,output));HttpContext.Current=http;
+                var session=new HttpSessionStateContainer("readonly-fixture",new SessionStateItemCollection(),new HttpStaticObjectsCollection(),10,true,HttpCookieMode.UseCookies,SessionStateMode.InProc,true);
+                SessionStateUtility.AddHttpSessionStateToContext(http,session);http.Session["sentinel"]="preserved";
+                int count=http.Session.Count,reads=repo.Calls;
+                if(scenario=="no-session"){SessionStateUtility.RemoveHttpSessionStateFromContext(http);new P.GabineteQueryReadHandler().ProcessRequest(http);}else handler.ProcessRequest(http);
+                http.Response.Flush();var raw=output.ToString();var envelope=Newtonsoft.Json.Linq.JObject.Parse(raw);var d=envelope["d"];
+                Check(d!=null&&!raw.Contains("private"),"read envelope and private error boundary: "+scenario);
+                if(scenario=="query"||scenario=="suggestions"){
+                    Check((string)d["Estado"]=="Ready"&&d["Error"].Type==Newtonsoft.Json.Linq.JTokenType.Null,"same productive service DTO returned: "+scenario);
+                    if(scenario=="query")Check(raw.Contains("/Date("),"read transport preserves Microsoft JSON dates");
+                }else{
+                    string expected=scenario=="foreign-cabinet"?"GAB_QUERY_FORBIDDEN":scenario=="no-session"?"GAB_QUERY_SESSION_EXPIRED":"GAB_QUERY_INVALID";
+                    Check((string)d["Estado"]=="Error"&&(string)d["Error"]["Codigo"]==expected&&repo.Calls==reads,"invalid action/input/identity cannot reach document reads: "+scenario);
+                }
+                Check(http.Response.StatusCode==(scenario=="wrong-method"?405:scenario=="wrong-content"?415:200),"read HTTP contract remains explicit: "+scenario);
+                if(scenario!="no-session")Check(http.Session.IsReadOnly&&http.Session.Count==count&&(string)http.Session["sentinel"]=="preserved","read handler leaves session contents unchanged: "+scenario);
+            }
+        }finally{HttpContext.Current=previous;}
+    }
+
     public static int Main() {
-        try { Queries();IntegerPrefixPlans();CoveringQueries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

@@ -59,8 +59,9 @@ test('DOC-135 ejecuta consultas parametrizadas, rangos, cursores protegidos y se
 });
 test('DOC-135 empaqueta entradas unicas y payload permitido; detecta cambios y archivos extra',()=>{
  const {directory,manifest}=packager.createCandidate(root);
- assert.equal(manifest.projectEntries.compile,11);assert.equal(manifest.projectEntries.content,packager.productAssets.length);
+ assert.equal(manifest.projectEntries.compile,12);assert.equal(manifest.projectEntries.content,packager.productAssets.length);
  assert.ok(manifest.files.some(file=>file.path==='bin/GestionDocumental-Docuarchi.net.dll'));
+ assert.ok(manifest.files.some(file=>file.path==='webservice/GabineteQueryRead.ashx'));
  assert.ok(manifest.files.every(file=>!/(^|\/)(tests|profiles|artifacts|App_Data|\.opsxj)\//i.test(file.path)&&!file.path.endsWith('.config')));
  const asset=path.join(directory,'js/Docuarchi/consulta-gabinete-state.js'),original=fs.readFileSync(asset);
  try{fs.writeFileSync(asset,Buffer.concat([original,Buffer.from('\n// fixture de alteracion\n')]));assert.throws(()=>packager.verifyCandidate(directory),/DOC135_PACKAGE_HASH_MISMATCH/);}

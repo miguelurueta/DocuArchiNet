@@ -85,3 +85,18 @@ measure-session.ps1 usa IIS Express instalado, copia tres DLL privadas y crea un
 Experimento opcional, solo cuando se autorice cambiar temporalmente memoria del Docker: despues de compilar TimeoutSequence.exe con el comando anterior, ejecutar node tools/e2e/labs/doc135-query/compare-keycache.cjs. Verifica etiqueta propia y 256 MiB iniciales; usa 768 MiB en dos secuencias y restaura 256 MiB en finally. No cambiar esta cifra en produccion por inferencia. No hay restart, DDL, cambio de compose o permisos adicionales para el lector. No ejecutar en paralelo con otras pruebas del laboratorio.
 
 Informe 15-DiagnosticoSesionYCache.md documenta muestras frias/fallidas, limites de pooling/monitor y el prototipo SQL descartado. Los seis pares HTTP son fixture de IIS, no E2E autenticada del sitio. 16.7/8.4 permanecen abiertos y el sitio principal/configuracion/almacenamiento se conservan.
+
+## Probar el handler ReadOnly con autorizacion real sobre datos sinteticos
+
+setup-readonly-fixture.cjs crea solo en el Docker etiquetado doc135 tablas sinteticas system1/permisos de grupo y usuario/DETALLE_GABIENETE y un segundo gabinete de cuatro filas. Rechaza tablas anteriores sin marcador de propiedad. MERCANTIL queda intacta; RA y DA de estas sesiones apuntan al mismo laboratorio, no a bases reales. El usuario lector conserva solo SELECT; el seeder y los cambios temporales de un permiso usan el cliente administrativo privado del contenedor.
+
+```powershell
+node tools/e2e/labs/doc135-query/setup-readonly-fixture.cjs
+.\tools\e2e\labs\doc135-query\measure-readonly.ps1 -BinaryDirectory "$PWD\.tmp\doc135-query-lab\readonly-bin"
+```
+
+El build debe contener el nuevo GabineteQueryReadHandler. El runner admite tambien el directorio privado de un build doc135-behavior para ligar la prueba al binario empaquetado. ReadOnlyFixture.cs inicia cuatro perfiles ficticios e invoca los metodos ASMX compilados mediante un proxy de laboratorio; el nuevo handler, Service, Resolve y helpers son los productivos, sin overrides de autorizacion. Comprueba d/fechas/cursor, dos gabinetes, identidad falsificada, precedencia/fallback/revocacion de permisos, sesiones ausentes/expiradas y Snapshot de claves sin publicar secretos. Global.asax de fixture registra modo de sesion/intervalos, no cambia el Global de la aplicacion. El escritor positivo solo agrega/retira una clave sintetica y un marcador privado.
+
+measure-readonly.cjs restaura el permiso de fixture en finally; el proceso IIS propio se detiene al terminar. Ejecutar sin otras pruebas que cambien estas tablas. No usar cuentas, sesiones o registros de negocio; no habilitar endpoints de fixture en la aplicacion. La prueba no acredita SSO real o proveedores de sesion distintos del InProc medido. Los errores/prototipos anteriores se conservan como historia. Informe 16-LecturasSesionReadOnly.md y flujo 14 documentan el codigo final y 8.4 pendiente.
+
+El sitio principal conserva su DLL/configuracion: para usar el frontend nuevo es necesario instalar conjuntamente el binario, ASHX y assets de un paquete compatible. Este runner solo los copia al sitio privado de prueba y no realiza ese despliegue.

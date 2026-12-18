@@ -799,7 +799,7 @@ function Doc135EnsureApp() {
     if (window.DocuArchiGabineteApp) return window.DocuArchiGabineteApp;
     const api = window.DocuArchiGabinete;
     const state = new api.QueryState();
-    const client = new api.QueryClient(AsmxServicesConfig.Docuarchi);
+    const client = new api.QueryClient(AsmxServicesConfig.Docuarchi, undefined, '../webservice/GabineteQueryRead.ashx');
     const table = new api.QueryTable(state, client);
     const app = { state, client, table, clearRelatedViews: Doc135CloseRelatedViews, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
     window.DocuArchiGabineteApp = app;

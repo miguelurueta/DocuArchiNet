@@ -1,4 +1,4 @@
-SQL-CONTAINS-COVER-01 — FLUJO DEL CODIGO FINAL (2026-12-18)
+SQL-READONLY-01 — FLUJO DEL CODIGO FINAL (2026-12-18)
 Lecturas Gabinetes; complementa el corte historico de prefijo del archivo 12.
 No representa importacion SII, edicion, eliminacion o exportacion como caminos
 optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
@@ -11,18 +11,26 @@ optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
 | Cambio campo/modo -> clear, AbortController, secuencia nueva; dispose      |
 | retira listeners. Cambio gabinete/generacion/respuesta antigua no repinta. |
 | General CampoTexto vacio = Todos; avanzada mantiene su campo estatico.     |
-| QueryClient.query / suggestions -> call: POST JSON {request:DTO},         |
+| Doc135EnsureApp crea QueryClient(baseASMX,undefined,urlReadOnly).           |
+| query/suggestions -> POST GabineteQueryRead.ashx?operation=query o         |
+| suggestions; {request:DTO}. Sin URL ReadOnly: ASMX de compatibilidad.      |
+| prepareExport/exportStatus conservan ASMX; no fallback por error.         |
 | same-origin, deadline cliente 15 s; no concatenacion de SQL en cliente.    |
 +-------------------------------------+------------------------------------+
                                       |
                                       v
 +--------------------------------------------------------------------------+
-| FACHADA ASMX (controller de esta arquitectura Web Forms)                   |
-| WebServiceDocuarchi.ServiceConsultaGabinetePaginada(request) -> Query       |
-| WebServiceDocuarchi.ServiceAutoCompleteGabinetePaginado(request) ->         |
-|   GabineteQueryService.Suggestions(request). EnableSession=True conservado.|
-| DTO: IdGabinete, TipoConsulta, Termino, CampoTexto, ModoTexto, Filtros,     |
-| Orden, TamanoPagina y Cursor. No flags de indice/collation del navegador.  |
+| FACHADA: GabineteQueryReadHandler : IHttpHandler, IReadOnlySessionState    |
+| IsReusable=False. ASP.NET solicita sesion ReadOnly antes de ejecutar.     |
+| Dos lecturas se solapan; un escritor exclusivo activo puede hacer esperar.|
+| ProcessRequest: no POST ->405/Allow POST; media no JSON ->415.             |
+| Solo operation=query/suggestions; otra ->GAB_QUERY_INVALID HTTP200.       |
+| ReadRequest: max1MiB, UTF8 estricto, JavaScriptSerializer.Deserialize y    |
+| ConvertToType; JSON/envelope invalidos ->GAB_QUERY_INVALID HTTP200.        |
+| operation=query -> GabineteQueryService.Query(request); suggestions ->   |
+| Suggestions(request). DTO conserva IdGabinete, TipoConsulta, Termino,     |
+| CampoTexto, ModoTexto, Filtros, Orden, TamanoPagina y Cursor.              |
+| No permite mutacion/exportacion ni flags de permiso/indice del cliente.  |
 +-------------------------------------+------------------------------------+
                                       |
                                       v
@@ -140,8 +148,10 @@ optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
 | Query Error limpia filas/columnas/cursor/TieneMas. Suggestions Error no    |
 | publica valores parciales, conservados solo en variables internas.        |
 | DTO tiene Correlacion GUID; Error Codigo/MensajeVisible/EsReintentable.     |
-| ASMX devuelve envoltura d; estos metodos NO asignan codigo HTTP por error  |
-| funcional capturado. No inventar 400/403/500 de servidor para esos DTO.     |
+| Handler serializa d con JavaScriptSerializer, fechas Microsoft y limites   |
+| MaxJsonLength/RecursionLimit configurados. Funcionales siguen HTTP200,     |
+| incluidos FORBIDDEN/SESSION_EXPIRED/TIMEOUT; 405/415 solo protocolo.        |
+| no-store y redirect Forms Auth suprimido. No hay ex.Message/SQL publico.  |
 | QueryClient: HTTP401/redirect -> SESSION_EXPIRED, 403 -> FORBIDDEN, otro    |
 | HTTP fallido -> UNAVAILABLE; JSON/d invalido -> INVALID_RESPONSE; deadline |
 | cliente -> TIMEOUT; cancelacion -> AbortError. La respuesta funcional      |
@@ -149,20 +159,15 @@ optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
 | Autocomplete ante error deja escribir y muestra aviso, no candidatos.     |
 +--------------------------------------------------------------------------+
 
-RIESGO MEDIDO / ESTADO: informe 13. Contiene por campo mejora, pero Todos aun
-agota presupuesto. Autocomplete numerico tuvo tambien una muestra fallida
-tras ese timeout y tres aisladas exitosas. No se declara SLA ni cancelacion
-inmediata. 811 checks, 45 JS/UI, 134 pares MySQL; sin E2E IIS autenticada nueva.
 
-
-SEGUIMIENTO SQL-SESSION-DIAG-01 (2026-12-18)
-CLIENTE: el mismo hint doc135_query_hint recomienda acotar por campo; selector
-doc135_search_field lo referencia mediante aria-describedby. Todos, modo,
-valor por defecto, payload y generacion conservan el flujo anterior.
-ASMX/SERVICE/REPOSITORY: sin cambio en este corte; EnableSession=True y los
-planes de SQL-CONTAINS-COVER-01 siguen activos en fuentes. No hay nuevo
-adaptador ReadOnly, indice de subcadenas o ventana adaptativa implementados.
-IIS Express/SQL: mediciones de fixture, NO un camino nuevo de la aplicacion;
-serializacion de misma sesion y cache MyISAM son contribuciones diferentes.
-Cache temporal restaurada a 256 MiB; configuracion activa/DLL/almacenamiento
-intactos. Informe 15 contiene resultados y pendientes 16.7/8.4.
+ESTADO Y LIMITES (informe 16)
+852 checks backend, 46 UI y 51 comprobaciones IIS sinteticas (22 casos,
+cinco pares). Autocomplete concurrente ~13,01 s ASMX ->~1,97 s ReadOnly.
+La ruta usa los mismos Resolve y helpers reales sin escrituras de Session;
+no se clona/reemplaza sesion ni se cachean permisos. Precedencia/fallback,
+revocacion, dos gabinetes/identidades, fechas y cursor conservados.
+8.4 Todos/Contiene sigue abierta; no hay indice de subcadenas o ventana
+adaptativa nueva. SQL y presupuesto conservan sus decisiones anteriores.
+ASMX permanece para compatibilidad y mutaciones/exportacion, sin cambios.
+Publicar DLL/ASHX/pagina/scripts como conjunto compatible; no se instalo la
+DLL en el sitio principal. No es E2E con SSO o cuentas reales de produccion.

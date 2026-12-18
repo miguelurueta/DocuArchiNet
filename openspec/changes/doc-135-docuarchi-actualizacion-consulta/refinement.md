@@ -101,3 +101,7 @@ Contrato localizado D-01/RQ-01, D-02/RQ-02, D-03/RQ-03, D-04/RQ-04, D-05/RQ-05, 
 SQL-CONTAINS-COVER-01 implementado y verificado a nivel compilado/MySQL/componente; reportes 13/14. 16.2 y 16.19..16.24 cierran ese alcance, sin cerrar rendimiento de Todos (8.4), sesion, cache o aceptacion productiva. El fallback del UNION global protege collation mixta.
 
 SQL-SESSION-DIAG-01 vincula D-01/RQ-01, D-05/RQ-05, D-10/RQ-10, D-11/RQ-11, D-12/RQ-12 y D-13/RQ-13 a 16.25..16.29. Orientacion visible conservadora, diagnostico local y comparacion de sesion/cache con alcance de fixture; no introduce Session=False ni altera el alcance de las tareas productivas pendientes.
+
+SQL-READONLY-01 concreta D-01/RQ-01, D-10/RQ-10, D-11/RQ-11 y D-13/RQ-13 para 16.7 y 16.30..16.34: handler solo de lectura, reutilizacion de autorizacion vigente sin escrituras de helpers en los caminos inventariados y verificacion IIS con metadatos/permisos sinteticos reales. No cambia almacenamiento, sesion global o contratos de otros consumidores.
+
+Cierre SQL-READONLY-01 localizado: 16.7 y 16.30..16.35 implementadas/probadas; informe16 y flujo14. La parte de medicion de sesion de 6.3/16.6 se acredita para esta decision sin exigir ni cerrar la cache pendiente. 8.4 y aceptacion productiva mantienen su estado; los origenes historicos SII no se reescriben.
