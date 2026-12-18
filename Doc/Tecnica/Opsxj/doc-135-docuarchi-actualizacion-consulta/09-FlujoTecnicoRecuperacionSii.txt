@@ -714,7 +714,7 @@ Este cotejo y la lectura arquitectonica no acreditan la recuperacion [P].
 ANEXO FINAL IMPLEMENTADO: SII-DIAG-01 / seccion 15 / 2026-12-17
 Este anexo describe el codigo entregado del diagnostico. Los bloques [P]/[D]
 de recuperacion del cuerpo anterior siguen siendo propuesta: no se declaran
-implementados por agregar este diagnostico. Host candidato IIS: pendiente15.10.
+implementados por agregar este diagnostico. Host IIS aislado: 15.10 acreditada en nueva ventana de solo lectura.
 
 +------------------------------------------------------------------------+
 | CLIENTE EXISTENTE: ImportarServicioWebApi.create(...).invoke(op,request) |
@@ -853,3 +853,14 @@ regresiones SII. Fallos SQL/IO/proyeccion controlados en componentes reales;
 no se ejecuta MySQL ni se atribuyen a IIS. 15.10 exige el host candidato,
 fixture autorizada, referencia HTTP/evento y controles SELECT independientes.
 No se cierra con la E2E positiva anterior ni se instalan DLL para simularlo.
+
+CORTE IIS 15.10: PASS. Chrome autentica/selecciona la tarea; el arnes usa
+APIRequestContext de esa sesion: Get(Completado,3) -> marca unica de servidor
+-> Get(WORKFLOW_RECONCILIATION_UNAVAILABLE,HTTP200) -> evento privado
+WORKFLOW_SNAPSHOT/MySQL1146/misma referencia -> GET archivo privado HTTP404
+-> Get(Completado,mismos3IDs). Siete SELECT antes/despues iguales; cero
+Create/Execute/Reconcile/Store. El SELECT que falla pertenece solo a la
+sobrecapa de repositorio compilada del laboratorio, no al producto. El
+servidor propio se detuvo; no se reimporto ni actualizo IIS activo/produccion.
+No se afirma reproduccion de la causa productiva o nueva prueba visual del
+modal. Caso, limites y hashes: 10-ValidacionIisDiagnosticoSii.md.

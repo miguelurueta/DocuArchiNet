@@ -419,7 +419,7 @@ const IMPORTAR_SERVICIO_WEB_E2E_ADAPTER = Object.freeze({
       const get = await invoke('GetImportIntent', request({ ...base(taskId), IntentId: profile.intentId }));
       const dto = assertResult(get, budgetMs, 'IMPORT_E2E_GET_FAILED');
       latencies.push(get.elapsedMs);
-      const recoveredItems = assertSingleStoredDocument(dto);
+      const recoveredItems = assertStoredDocuments(dto, profile.sampleSize || 1);
       return Object.freeze({
         codes: Object.freeze({ get: null }), count: recoveredItems.length, latenciesMs: Object.freeze(latencies),
         assertions: buildAssertionReport('import-sii-recovery')

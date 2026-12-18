@@ -197,6 +197,7 @@ internal static partial class ImportarServicioWebConfiguredFieldsBehaviorTests {
         var composeScope=new P.ImportDiagnosticScope("ExecuteImportIntent",completed.IntentId,220611,"ui-compose",projectionSink){CurrentStage="COMPOSE"};
         var composeError=composeScope.Run<Exception>(()=>{new P.MySqlImportReconciliationRepository(null,null);return null;},ex=>ex);
         Check(composeError is ArgumentNullException&&(string)Event(projectionSink)["Stage"]=="COMPOSE","dependency composition failure captured before execution");
+        Check(typeof(P.MySqlImportReconciliationRepository).GetMethod("Doc135ReadFault",BindingFlags.NonPublic|BindingFlags.Instance)==null,"normal product build excludes private IIS fault overlay");
         var asmx=new P.WebServiceImportarServicioWebModern();
         Check(asmx.GetImportIntent(null).Error.Codigo=="INVALID_REQUEST","actual ASMX retains validation gate");
         Check(asmx.GetImportIntent(new P.GetImportIntentRequestDto{SchemaVersion="1.0",TaskId=220611,ProviderId="INTEGRACIONSII",IntentId=new string('a',32),OperationId="diag-read",CorrelationId="ui-session"}).Error.Codigo=="FORBIDDEN","actual ASMX retains session gate");
