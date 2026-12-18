@@ -722,3 +722,50 @@ test('Chromium: contraer un borrador con sugerencias no lo consulta y reabrir ma
   await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+test('Chromium: errores catalogados muestran codigo mensaje y referencia sin HTML y permiten corregir',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  const codes=['INVALID','FORBIDDEN','SESSION_EXPIRED','CURSOR_EXPIRED','TIMEOUT','UNAVAILABLE','INVALID_RESPONSE'];
+  for(const suffix of codes){
+   const code='GAB_QUERY_'+suffix;
+   await h.page.evaluate(code=>{const app=DocuArchiGabineteApp;app.client.query=async()=>({Estado:'Error',Correlacion:'diag-16.11',Error:{Codigo:code,MensajeVisible:'Mensaje completo de prueba: revise el criterio <img src=x onerror=bad()>.',EsReintentable:false}});},code);
+   await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');
+   await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='error');
+   const status=h.page.locator('#doc135_status');
+   assert.equal(await status.textContent(),code+': Mensaje completo de prueba: revise el criterio <img src=x onerror=bad()>. Referencia: diag-16.11');
+   assert.equal(await status.locator('img').count(),0);assert.equal(await h.page.locator('#table_consulta_gabinete').getAttribute('aria-busy'),'false');
+   assert.equal(await h.page.locator('#Button_activa_elimina_registro_documento').isDisabled(),true);
+   await h.page.evaluate(()=>{DocuArchiGabineteApp.client.query=async()=>({Estado:'Empty',Filas:[],Columnas:[],TieneMas:false});});
+   await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='empty');
+   assert.match(await status.textContent(),/No se encontraron registros/);assert.doesNotMatch(await status.textContent(),/diag-16.11|GAB_QUERY_/);
+  }
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+for(const presentation of ['native','listbox'])test('Chromium: diagnostico completo de sugerencias '+presentation+' no bloquea escritura ni revive errores antiguos',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(presentation=>{
+   const app=DocuArchiGabineteApp,input=document.getElementById('textBox_buequeda_general_gabinete');
+   app.disposeSuggestions();input.setAttribute('aria-describedby','doc135_query_hint');window.__errorSuggestionCalls=0;window.__errorMode='public';window.__errorPending=[];
+   app.client.suggestions=async()=>{__errorSuggestionCalls++;if(__errorMode==='deferred')return new Promise((resolve,reject)=>__errorPending.push({resolve,reject}));if(__errorMode==='invalid')return {Estado:'Unknown',Sugerencias:[],Correlacion:'diag-invalid'};if(__errorMode==='private')throw new Error('SECRET_SQL connection=password');if(__errorMode==='abort')throw Object.assign(new Error('SECRET_ABORT'),{name:'AbortError'});if(__errorMode==='public')return {Estado:'Error',Correlacion:'diag-suggest',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'Sugerencias demoradas. Use un valor mas preciso <b>literal</b>.'}};return {Estado:'Empty',Sugerencias:[]};};
+   window.__disposeErrorSuggestions=DocuArchiGabinete.bindAutocomplete(input,app.client,app.state,null,{presentation:presentation==='native'?undefined:'listbox',getField:()=>null});
+  },presentation);
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),hint=h.page.locator('#textBox_buequeda_general_gabinete_doc135_hint');
+  await input.fill('ERROR');await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint')?.textContent.includes('GAB_QUERY_TIMEOUT'));
+  assert.equal(await hint.textContent(),'GAB_QUERY_TIMEOUT: Sugerencias demoradas. Use un valor mas preciso <b>literal</b>. Referencia: diag-suggest Puedes escribir el valor.');
+  assert.equal(await hint.locator('b').count(),0);assert.equal(await hint.getAttribute('role'),'status');assert.match(await input.getAttribute('aria-describedby'),/doc135_query_hint/);
+  await h.page.evaluate(()=>__errorMode='empty');await input.fill('VACIO');await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('Sin coincidencias'));
+  await h.page.evaluate(()=>__errorMode='invalid');await input.fill('INVALIDO');await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('GAB_QUERY_INVALID_RESPONSE'));
+  assert.match(await hint.textContent(),/diag-invalid/);
+  await h.page.evaluate(()=>__errorMode='private');await input.fill('PRIVADO');await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('GAB_QUERY_UNAVAILABLE'));
+  assert.doesNotMatch(await hint.textContent(),/SECRET|password|connection/);
+  await h.page.evaluate(()=>__errorMode='abort');await input.fill('CANCELADO');await h.page.waitForFunction(()=>__errorSuggestionCalls===5);await h.page.waitForTimeout(40);assert.equal(await hint.textContent(),'');
+  await h.page.evaluate(()=>__errorMode='deferred');await input.fill('ANTERIOR');await h.page.waitForFunction(()=>__errorPending.length===1);
+  await h.page.evaluate(()=>__errorMode='public');await input.fill('ACTUAL');await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('diag-suggest'));
+  const current=await hint.textContent();await h.page.evaluate(()=>__errorPending[0].reject(Object.assign(new Error('Viejo'),{code:'GAB_QUERY_FORBIDDEN'})));await h.page.waitForTimeout(60);assert.equal(await hint.textContent(),current);
+  await h.page.evaluate(()=>__disposeErrorSuggestions());assert.equal(await input.getAttribute('aria-describedby'),'doc135_query_hint');assert.equal(await hint.count(),0);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

@@ -75,8 +75,12 @@
             try {
                 const response = await client.query(request, ticket.controller.signal);
                 if (!this.isCurrent(ticket)) return { stale: true };
-                if (!response || response.Estado === 'Error') throw Object.assign(new Error(response && response.Error ? response.Error.MensajeVisible : 'No fue posible interpretar los resultados.'), { code: response && response.Error ? response.Error.Codigo : 'GAB_QUERY_INVALID_RESPONSE', correlation: response && response.Correlacion });
-                if (!Array.isArray(response.Filas) || !Array.isArray(response.Columnas) || !['Ready', 'Empty'].includes(response.Estado) || response.Filas.length > request.TamanoPagina || (response.TieneMas && !response.CursorSiguiente)) throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE' });
+                if (!response || response.Estado === 'Error') {
+                    const detail = response?.Error;
+                    const valid = typeof detail?.Codigo === 'string' && /^GAB_QUERY_[A-Z_]+$/.test(detail.Codigo) && typeof detail.MensajeVisible === 'string' && detail.MensajeVisible.length;
+                    throw Object.assign(new Error(valid ? detail.MensajeVisible : 'No fue posible interpretar los resultados.'), { code: valid ? detail.Codigo : 'GAB_QUERY_INVALID_RESPONSE', correlation: response?.Correlacion });
+                }
+                if (!Array.isArray(response.Filas) || !Array.isArray(response.Columnas) || !['Ready', 'Empty'].includes(response.Estado) || response.Filas.length > request.TamanoPagina || (response.TieneMas && !response.CursorSiguiente)) throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE', correlation: response?.Correlacion });
                 this.rows = response.Filas.map(row => Object.assign({}, row, { __gabineteGeneration: this.generation, __gabineteId: this.cabinet.id }));
                 this.columns = response.Columnas;
                 this.nextCursor = response.TieneMas ? response.CursorSiguiente : null;

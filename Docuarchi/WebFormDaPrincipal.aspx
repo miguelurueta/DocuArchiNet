@@ -54,9 +54,9 @@
     <script  src="../Awesome/js/brands.js" type="text/javascript"></script>
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261215-doc135-2"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-blur1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-15"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-errors1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-errors1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261218-doc135-errors1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-collapse1"></script>
     <style type="text/css">
@@ -114,6 +114,8 @@
         #consulta_gabinete #doc135_search_controls { margin-top:8px; }
         #consulta_gabinete #doc135_search_controls[hidden] { display:none; }
         #consulta_gabinete .doc135-search-collapsed .doc135-criteria { margin-top:8px; padding-top:8px; }
+        #consulta_gabinete .doc135-suggestion-status { display:block; margin-top:5px; font-size:12px; line-height:1.4; color:#465a71; overflow-wrap:anywhere; }
+        #consulta_gabinete .doc135-suggestion-status[hidden], #modal_option_search_gabinete .doc135-suggestion-status[hidden] { display:none; }
         #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:end; }
         #consulta_gabinete .doc135-query-fields > div { min-width:0; }
         #consulta_gabinete label { color:#465a71; font-size:12px; font-weight:600; margin:0 0 7px; }

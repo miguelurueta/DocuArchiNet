@@ -295,3 +295,18 @@ test('Chromium: seleccion general nativa conserva una entrega y elimina opciones
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('Chromium: aviso de error largo no desplaza el clic de Buscar ni Cerrar en avanzada',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await modern(page);const input=page.locator('#MATRICULA_advanced');
+  await page.evaluate(()=>{DocuArchiGabineteApp.client.suggestions=async()=>({Estado:'Error',Correlacion:'diag-long',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'No fue posible consultar. Revise el criterio y vuelva a intentarlo. '.repeat(8)}});});
+  for(const size of [{width:1280,height:900},{width:390,height:844}]){
+   await page.setViewportSize(size);await page.evaluate(()=>jQuery('#modal_option_search_gabinete').modal('show'));await page.waitForTimeout(350);
+   await input.fill('');await input.fill('1254');await page.waitForFunction(()=>document.getElementById('MATRICULA_advanced_doc135_hint').textContent.includes('diag-long'));
+   const before=await page.evaluate(()=>__queries.length);await page.locator('#Button_search_gabinete').click();await page.waitForFunction(n=>__queries.length===n+1,before);
+   await page.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();await page.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

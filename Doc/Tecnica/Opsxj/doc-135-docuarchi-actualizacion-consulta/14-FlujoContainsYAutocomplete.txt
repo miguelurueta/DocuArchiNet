@@ -235,3 +235,50 @@ UI-SEARCH-COLLAPSE-01 / 2026-12-18
 | los controles estan ocultos. No cambia Service/Repository/codigos HTTP. |
 +------------------------------------------------------------------------+
 Evidencia dirigida y limites: informe 18-PanelBusquedaColapsable.md.
+
+
+UI-QUERY-ERRORS-01 / 2026-12-18 (16.11, proyeccion del contrato existente)
++------------------------------------------------------------------------+
+| Cliente: QueryTable.run -> QueryState.query -> QueryClient.query        |
+| Autocomplete: bindAutocomplete.onInput (300 ms) -> client.suggestions    |
+| QueryClient.call: POST same-origin, deadline cliente 15 s, sin retry.    |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| GabineteQueryReadHandler.ProcessRequest (IReadOnlySessionState)         |
+| -> GabineteQueryService.Query / Suggestions -> Resolve + builder       |
+| -> GabineteQueryRepository.Read cuando supera validacion/autorizacion. |
+| Excepcion funcional -> PublicError -> Error publico + Correlacion.     |
+| HTTP 200 + envoltura d; no cambia controlador/servicio/repositorio.     |
++-----------------------------------+------------------------------------+
+                                    v
+                       +------------------------------+
+                       | Respuesta vigente en cliente?|
+                       +------------------------------+
+                         NO -> descartar. SI:
+                  +-----------------+------------------+
+                  |                                    |
+           QueryState.query                    bindAutocomplete
+           Error publico valido?               Ready/Empty + array?
+           SI -> Error con code/ref            SI -> opciones o Sin coincidencias
+           NO/envelope invalido ->             NO -> suggestionError:
+           GAB_QUERY_INVALID_RESPONSE          Error publico o INVALID_RESPONSE
+                  |                                    |
+           QueryTable.hooks.error              AbortError local? -> limpiar aviso
+           -> clear filas/seleccion            otro fallo sin codigo GAB?
+           -> formatQueryError                 -> UNAVAILABLE generico
+           -> message(textContent)             -> formatQueryError + puedes escribir
+           -> updateControls                   -> status.textContent / aria-live
+           finally vigente libera carga        sin bloquear input ni reintentar
+                  +-----------------+------------------+
+                                    v
+           Codigo + MensajeVisible + Referencia segura disponible.
+           Siguiente consulta explicita reemplaza el estado; sin recarga.
+
+HTTP externo: QueryClient.call conserva 401/redirect -> SESSION_EXPIRED,
+403 -> FORBIDDEN, otro no-OK/red -> UNAVAILABLE, JSON/envelope invalido ->
+INVALID_RESPONSE, deadline propio -> TIMEOUT. No se agregan codigos HTTP.
+Autocomplete conserva aria-describedby previo y lo restaura al disponer.
+Custom conserva el aviso al blur para no mover Buscar/Cerrar; si esperaba
+una respuesta, cancela y limpia Buscando. Sin SQL/ex.Message/Significado.
+Pruebas y limites: informe 19-DiagnosticoPublicoConsulta.md.

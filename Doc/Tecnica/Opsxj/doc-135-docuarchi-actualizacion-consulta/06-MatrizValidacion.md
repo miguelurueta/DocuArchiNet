@@ -394,3 +394,6 @@ El cierre de la adaptacion localizada no cierra 6.3/16.6 completos ni los gates 
 
 
 Regresion local ampliada 2026-12-18: 954 comprobaciones en seis recorridos aceptados, ambas exportaciones (6 x 31, cero diferencias) y 106 regresiones de codigo/Chromium. Se descubren y corrigen doble consulta por change nativo y traslacion del detalle; intentos fallidos y limites se conservan en [17-RegresionIntegralConsultaLocal.md](17-RegresionIntegralConsultaLocal.md). No acredita aceptacion integral/productiva ni mutaciones reales de documentos.
+
+
+Actualizacion 2026-12-18 / UI-QUERY-ERRORS-01: 16.11 completa en los niveles de [informe 19](19-DiagnosticoPublicoConsulta.md): 88 regresiones mas dos casos adicionales PASS y 18 comprobaciones IIS de lectura. Codigo/mensaje/referencia visibles, sugerencias error frente a vacio, cancelacion y callbacks antiguos cubiertos. Negativos de siete codigos son Chromium controlado; IIS real valida INVALID y recuperacion, con solicitud de campo invalido construida deliberadamente por el conductor. 16.17 parcial; no cierra diagnostico privado, fechas/Versiones, produccion, carga o gates integrales previos.

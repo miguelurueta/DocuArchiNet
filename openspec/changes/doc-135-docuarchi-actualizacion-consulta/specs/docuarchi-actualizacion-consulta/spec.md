@@ -229,6 +229,14 @@ El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con time
 - **WHEN** una consulta queda vacia, expira sesion, se deniega acceso, vence plazo o falla red/backend
 - **THEN** la interfaz distingue el resultado, muestra mensaje accionable/correlacion y finaliza solo su carga vigente
 
+#### Scenario: Diagnostico publico completo en listado y sugerencias
+- **WHEN** el servicio devuelve un error funcional vigente con Codigo, MensajeVisible y Correlacion
+- **THEN** listado y autocomplete general/avanzada presentan completos los campos disponibles como texto literal, anuncian el estado y permiten otra consulta explicita sin recargar ni reintentar automaticamente
+
+#### Scenario: Sugerencias invalidas, canceladas o antiguas
+- **WHEN** la respuesta de sugerencias es invalida, la lectura se cancela localmente o termina despues de cambiar el criterio
+- **THEN** la respuesta invalida se identifica como GAB_QUERY_INVALID_RESPONSE conservando la referencia segura, la cancelacion no se muestra como fallo y el callback antiguo no sustituye el estado actual; fallos de sugerencias no se presentan como cero coincidencias
+
 #### Scenario: Sesion y cancelacion
 - **WHEN** coinciden peticiones de la misma sesion o el navegador aborta una
 - **THEN** la medicion separa espera y ejecucion y no declara SQL cancelado sin comprobarlo ni desactiva autenticacion

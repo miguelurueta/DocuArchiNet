@@ -194,6 +194,7 @@ function tableHarness(client) {
  const state=new QueryState();state.open({id:37,name:'FIXTURE'});
  const scope={window:dom.window,AbortController,setTimeout:()=>0,clearTimeout,console};
  dom.window.jQuery=()=>tablePlugin;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-client.js'),'utf8'),scope);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/Docuarchi/consulta-gabinete-table.js'),'utf8'),scope);
  const table=new dom.window.DocuArchiGabinete.QueryTable(state,client);
  return {dom,state,table,tablePlugin};
@@ -462,7 +463,7 @@ test('detalle muestra valores como texto y rechaza una fila de una generacion an
 });
 
 test('inicializar diez veces conserva un solo Enter y evita el postback del formulario',async()=>{
- const dom=new JSDOM('<form><input id="textBox_buequeda_general_gabinete"><select id="doc135_search_mode"><option value="Contiene">Contiene</option></select><select id="doc135_search_field"><option value="">Todos</option></select><select id="doc135_page_size"><option value="50">50</option></select></form>');
+ const dom=new JSDOM('<form><button id="doc135_toggle_search" type="button"></button><div id="doc135_search_controls"></div><input id="textBox_buequeda_general_gabinete"><select id="doc135_search_mode"><option value="Contiene">Contiene</option></select><select id="doc135_search_field"><option value="">Todos</option></select><select id="doc135_page_size"><option value="50">50</option></select></form>');
  let calls=0;
  const jquery=()=>({off(){return this;},on(){return this;},modal(){return this;}});
  const api={QueryState,QueryClient:class{},QueryTable:class{constructor(state){this.state=state;}clear(){}message(){}updateControls(){}async run(){calls++;return 'YES';}}};
@@ -664,4 +665,14 @@ test('lecturas ReadOnly conservan DTO y exportacion ASMX sin reintento',async()=
  assert.equal(JSON.parse(calls[3].options.body).exportId,'ticket');
  let attempts=0;const failed=new QueryClient('/asmx/',async()=>{attempts++;throw new Error('offline');},'/read.ashx');
  await assert.rejects(failed.query(criteria()),error=>error.code==='GAB_QUERY_UNAVAILABLE');assert.equal(attempts,1);
+});
+
+
+test('respuesta funcional malformada conserva referencia publica y se puede consultar otra vez',async()=>{
+ for(const payload of [{Estado:'Error',Error:{}},{Estado:'Desconocido',Filas:[],Columnas:[]}]){
+  const state=new QueryState();state.open({id:37,name:'A'});let captured;
+  await state.query({query:async()=>({...payload,Correlacion:'diag-malformed'})},criteria(),{error:(message,error)=>captured={message,code:error.code,reference:error.correlation}});
+  assert.equal(captured.code,'GAB_QUERY_INVALID_RESPONSE');assert.equal(captured.reference,'diag-malformed');assert.match(captured.message,/No fue posible interpretar/);assert.equal(state.phase,'error');
+  await state.query({query:async()=>response(3)},criteria());assert.equal(state.phase,'ready');assert.equal(state.rows[0].ID,3);
+ }
 });

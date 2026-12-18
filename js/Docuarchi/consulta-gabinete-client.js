@@ -37,6 +37,20 @@
         prepareExport(request, signal) { return this.call('ServicePreparaExportacionGabinete', request, signal); }
         exportStatus(id, signal) { return this.call('ServiceEstadoExportacionGabinete', id, signal, 'exportId'); }
     }
+    // Only the public GAB contract is projected; arbitrary transport exceptions stay private.
+    function formatQueryError(error, fallback) {
+        const code = typeof error?.code === 'string' && /^GAB_QUERY_[A-Z_]+$/.test(error.code) ? error.code : '';
+        const message = code && typeof error.message === 'string' && error.message ? error.message : fallback;
+        const reference = typeof error?.correlation === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(error.correlation) ? error.correlation : '';
+        return (code ? code + ': ' : '') + message + (reference ? ' Referencia: ' + reference : '');
+    }
+    function suggestionError(response) {
+        const detail = response?.Error;
+        const valid = response?.Estado === 'Error' && typeof detail?.Codigo === 'string' && /^GAB_QUERY_[A-Z_]+$/.test(detail.Codigo) && typeof detail.MensajeVisible === 'string' && detail.MensajeVisible.length;
+        return Object.assign(new Error(valid ? detail.MensajeVisible : 'No fue posible interpretar las sugerencias.'), {
+            code: valid ? detail.Codigo : 'GAB_QUERY_INVALID_RESPONSE', correlation: response?.Correlacion
+        });
+    }
     const bindings = new WeakMap();
     function bindAutocomplete(input, client, state, onSelect, options = {}) {
         const old = bindings.get(input);
@@ -47,18 +61,22 @@
         const list = document.createElement(custom ? 'div' : 'datalist');
         list.id = input.id + '_doc135_suggestions';
         input.insertAdjacentElement('afterend', list);
-        const status = custom ? document.createElement('span') : null;
-        let timer = null, active = null, sequence = 0, activeIndex = -1, selecting = false;
+        const status = document.createElement('span');
+        const description = input.getAttribute('aria-describedby');
+        let timer = null, active = null, sequence = 0, activeIndex = -1, selecting = false, waiting = false;
         if (custom) {
             list.className = 'doc135-suggestion-panel'; list.setAttribute('role', 'listbox'); list.hidden = true;
             list.setAttribute('aria-label', 'Sugerencias para ' + (options.label || options.field || 'el campo'));
             input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
             input.setAttribute('aria-controls', list.id); input.setAttribute('aria-expanded', 'false'); input.setAttribute('autocomplete', 'off');
-            status.id = input.id + '_doc135_hint'; status.className = 'doc135-suggestion-status'; status.setAttribute('role', 'status');
-            input.setAttribute('aria-describedby', status.id); list.insertAdjacentElement('afterend', status);
+
         } else input.setAttribute('list', list.id);
-        const hint = message => { if (status) status.textContent = message; };
+        status.id = input.id + '_doc135_hint'; status.className = 'doc135-suggestion-status'; status.hidden = !custom;
+        status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true');
+        input.setAttribute('aria-describedby', [description, status.id].filter(Boolean).join(' ')); list.insertAdjacentElement('afterend', status);
+        const hint = message => { status.textContent = message; status.hidden = !custom && !message; };
         function clear() {
+            waiting = false;
             sequence++; clearTimeout(timer); if (active) active.abort(); active = null;
             list.replaceChildren(); activeIndex = -1;
             if (custom) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
@@ -79,12 +97,12 @@
                 if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term || currentField() !== field) return;
                 // Delegated input handlers have now invalidated the draft for this same event.
                 const generation = state.generation;
-                active = new AbortController(); hint('Buscando sugerencias…');
+                active = new AbortController(); waiting = true; hint('Buscando sugerencias…');
                 const current = () => sequence === operation && state.cabinet === cabinet && state.generation === generation && input.value.trim() === term && currentField() === field;
                 try {
                     const response = await client.suggestions({ IdGabinete: cabinet.id, Termino: term, CampoTexto: field }, active.signal);
                     if (!current()) { if (sequence === operation) { clear(); hint(''); } return; }
-                    if (!response || response.Estado === 'Error' || !Array.isArray(response.Sugerencias)) { hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); return; }
+                    if (!response || !['Ready', 'Empty'].includes(response.Estado) || !Array.isArray(response.Sugerencias)) throw suggestionError(response);
                     const values = [...new Set(response.Sugerencias.map(String))].slice(0, 15);
                     list.replaceChildren();
                     values.forEach((value, index) => {
@@ -103,7 +121,12 @@
                         list.style.bottom = upwards ? input.parentElement.clientHeight - input.offsetTop + 4 + 'px' : 'auto';
                     }
                     hint(values.length ? values.length + ' sugerencias. Usa las flechas y Enter para elegir.' : 'Sin coincidencias. Puedes escribir el valor.');
-                } catch (_) { if (current()) hint('No fue posible cargar las sugerencias. Puedes escribir el valor.'); }
+                } catch (error) {
+                    if (!current()) return;
+                    if (error.name === 'AbortError') { hint(''); return; }
+                    const failure = /^GAB_QUERY_[A-Z_]+$/.test(error.code || '') ? error : Object.assign(new Error('No fue posible cargar las sugerencias.'), { code: 'GAB_QUERY_UNAVAILABLE' });
+                    hint(formatQueryError(failure, 'No fue posible cargar las sugerencias.') + ' Puedes escribir el valor.');
+                } finally { if (current()) waiting = false; }
             }, 300);
         };
         const onChange = () => {
@@ -130,24 +153,27 @@
             const option = list.children[activeIndex]; input.setAttribute('aria-activedescendant', option.id); option.scrollIntoView?.({ block: 'nearest' });
         };
         const onPointer = event => { const option = event.target.closest('[role="option"]'); if (option && list.contains(option)) { event.preventDefault(); choose(option); } };
-        const onBlur = () => { clear(); hint(''); };
+        // Keep the status geometry while pointer focus moves to Buscar/Cerrar.
+        const onBlur = () => { const wasWaiting = waiting; clear(); if (wasWaiting) hint(''); };
         input.addEventListener('input', onInput); input.addEventListener('change', onChange);
         scopeElements.forEach(element => element.addEventListener('change', onInput));
         if (custom) { input.addEventListener('keydown', onKey); input.addEventListener('blur', onBlur); list.addEventListener('pointerdown', onPointer); }
         const dispose = () => {
             clear(); input.removeEventListener('input', onInput); input.removeEventListener('change', onChange);
             scopeElements.forEach(element => element.removeEventListener('change', onInput));
-            input.removeAttribute('list'); list.remove();
+            input.removeAttribute('list'); list.remove(); status.remove();
             if (custom) {
-                input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer); status.remove();
-                ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant', 'aria-describedby', 'autocomplete'].forEach(name => input.removeAttribute(name));
+                input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer);
+                ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant', 'autocomplete'].forEach(name => input.removeAttribute(name));
             }
+            if (description == null) input.removeAttribute('aria-describedby'); else input.setAttribute('aria-describedby', description);
             bindings.delete(input);
         };
         bindings.set(input, dispose);
         return dispose;
     }
+    namespace.formatQueryError = formatQueryError;
     namespace.QueryClient = QueryClient;
     namespace.bindAutocomplete = bindAutocomplete;
-    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryClient, bindAutocomplete };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryClient, bindAutocomplete, formatQueryError };
 }(typeof window !== 'undefined' ? window : globalThis));
