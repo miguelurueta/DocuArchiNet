@@ -679,3 +679,46 @@ test('Chromium: detalle largo en iframe mantiene el cierre visible despues de ce
   assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}])test('Chromium: panel de busqueda colapsable conserva datos y espacio '+viewport.width+'x'+viewport.height,async()=>{
+ const h=await responsiveCabinetFixture(true,true);try{
+  await h.hostPage.setViewportSize(viewport);
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),toggle=h.page.locator('#doc135_toggle_search');
+  await input.fill('0005');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');
+  await h.page.locator('#table_consulta_gabinete tbody input[name="btSelectItem"]').first().check();
+  const snapshot=()=>h.page.evaluate(()=>{const s=DocuArchiGabineteApp.state;return {generation:s.generation,criteria:s.criteria,ids:s.rows.map(r=>r.ID),selected:DocuArchiGabineteApp.table.selectedRows().map(r=>r.ID),value:document.getElementById('textBox_buequeda_general_gabinete').value,field:document.getElementById('doc135_search_field').value,mode:document.getElementById('doc135_search_mode').value,calls:__fixtureCalls.length};});
+  const before=await snapshot(),caption=await h.page.locator('#doc135_criteria_value').textContent();
+  const measure=()=>h.page.evaluate(()=>({panel:document.getElementById('tool_bar_version_document').getBoundingClientRect().height,results:document.getElementById('Contenedorderecho').getBoundingClientRect().height}));
+  const expanded=await measure();await toggle.click();await h.page.waitForFunction(()=>document.getElementById('doc135_search_controls').hidden);
+  await h.page.waitForFunction(()=>document.getElementById('doc135_toggle_search').getAttribute('aria-expanded')==='false');
+  const collapsed=await measure();assert.ok(collapsed.panel<expanded.panel-40,'collapse must release vertical space');
+  if(viewport.width===1280)assert.ok(collapsed.results>expanded.results+40,'desktop results must grow');
+  assert.deepEqual(await snapshot(),before);assert.equal(await h.page.locator('#doc135_criteria').isVisible(),true);assert.equal(await h.page.locator('#doc135_criteria_value').textContent(),caption);
+  assert.equal(await toggle.getAttribute('aria-label'),'Mostrar búsqueda');assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);
+  await toggle.press('Enter');await h.page.waitForFunction(()=>!document.getElementById('doc135_search_controls').hidden);assert.deepEqual(await snapshot(),before);
+  await toggle.press('Space');await h.page.waitForFunction(()=>document.getElementById('doc135_search_controls').hidden);assert.deepEqual(await snapshot(),before);
+  await toggle.press('Enter');await h.page.waitForFunction(()=>!document.getElementById('doc135_search_controls').hidden);
+  await input.focus();await h.page.evaluate(()=>DocuArchiGabineteApp.setSearchCollapsed(true));assert.equal(await toggle.evaluate(el=>el===document.activeElement),true);assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: contraer un borrador con sugerencias no lo consulta y reabrir mantiene un solo autocomplete',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{
+   const app=DocuArchiGabineteApp,input=document.getElementById('textBox_buequeda_general_gabinete');window.__collapseSuggestions=0;
+   app.client.suggestions=async()=>{__collapseSuggestions++;return {Estado:'Ready',Sugerencias:['00051001','00051002']};};
+   app.bindGeneralSuggestions=()=>{app.disposeGeneralSuggestions();app.generalSuggestionCleanup=DocuArchiGabinete.bindAutocomplete(input,app.client,app.state,value=>EventSolicitaConsultaGeneralGabinete(value,2));};app.bindGeneralSuggestions();
+  });
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),toggle=h.page.locator('#doc135_toggle_search');
+  await input.fill('00051001');await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});
+  const before=await h.page.evaluate(()=>__fixtureCalls.length);await toggle.click();
+  assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before);assert.equal(await input.inputValue(),'00051001');assert.equal(await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions').count(),0);
+  for(let cycle=0;cycle<4;cycle++){await toggle.click();await toggle.click();}
+  await toggle.click();const suggestions=await h.page.evaluate(()=>__collapseSuggestions);await input.fill('00051002');
+  await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});
+  assert.equal(await h.page.evaluate(()=>__collapseSuggestions),suggestions+1,'one request after repeated expand/collapse');
+  await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

@@ -247,10 +247,15 @@ const EventSolicitiaFormularioConsulta = async (e) => {
         app.table.setSearchFields(popup.ArregloEstructuraControles.filter(field => !['ID','DATE1'].includes(field.name_campo)).map(field => ({ name: field.name_campo, title: field.aleas_campo })));
         const suggestionField = document.getElementById('doc135_search_field');
         const suggestionMode = document.getElementById('doc135_search_mode');
-        app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2), {
-            getField: () => suggestionField?.value || null,
-            scopeElements: [suggestionField, suggestionMode]
-        }));
+        app.bindGeneralSuggestions = () => {
+            app.disposeGeneralSuggestions();
+            app.generalSuggestionCleanup = window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2), {
+                getField: () => suggestionField?.value || null,
+                scopeElements: [suggestionField, suggestionMode]
+            });
+        };
+        app.suggestionCleanups.push(() => app.disposeGeneralSuggestions());
+        app.setSearchCollapsed(false);
         $('#consulta_gabinete').modal('show');
         AutoZiseConsultaModal();
         return 'YES';
@@ -865,10 +870,32 @@ function Doc135EnsureApp() {
             if (saved && saved.cabinet === state.cabinet && saved.generation === state.generation && state.phase === 'ready') {
                 const target = saved.element;
                 if (target.isConnected && !target.disabled && target.getClientRects().length) target.focus();
-            } else if (!saved && state.phase === 'ready') document.getElementById('textBox_buequeda_general_gabinete').focus();
+            } else if (!saved && state.phase === 'ready') document.getElementById(document.getElementById('doc135_search_controls').hidden ? 'doc135_toggle_search' : 'textBox_buequeda_general_gabinete').focus();
         });
 
     const input = document.getElementById('textBox_buequeda_general_gabinete');
+    const searchControls = document.getElementById('doc135_search_controls');
+    const searchToggle = document.getElementById('doc135_toggle_search');
+    app.disposeGeneralSuggestions = () => {
+        app.generalSuggestionCleanup?.();
+        app.generalSuggestionCleanup = null;
+    };
+    app.setSearchCollapsed = collapsed => {
+        const focusedInside = searchControls.contains(document.activeElement);
+        if (collapsed) app.disposeGeneralSuggestions();
+        searchControls.hidden = collapsed;
+        document.getElementById('tool_bar_version_document').classList.toggle('doc135-search-collapsed', collapsed);
+        searchToggle.setAttribute('aria-expanded', String(!collapsed));
+        searchToggle.setAttribute('aria-label', collapsed ? 'Mostrar búsqueda' : 'Ocultar búsqueda');
+        searchToggle.textContent = collapsed ? 'Mostrar' : 'Ocultar';
+        if (collapsed && focusedInside) searchToggle.focus();
+        if (!collapsed) app.bindGeneralSuggestions?.();
+        table.resizeHandler();
+    };
+    // Dispose before pointer focus leaves the input: native change must not submit a draft.
+    searchToggle.addEventListener('pointerdown', () => { if (!searchControls.hidden) app.disposeGeneralSuggestions(); });
+    searchToggle.addEventListener('click', event => { event.preventDefault(); app.setSearchCollapsed(!searchControls.hidden); });
+    searchControls.addEventListener('focusin', () => { if (!app.generalSuggestionCleanup && !searchControls.hidden) app.bindGeneralSuggestions?.(); });
     const draftChanged = () => {
         if (!state.cabinet || state.actionInFlight) return;
         state.invalidate(); state.criteria = null; state.page = 0; state.history.clear(); state.phase = 'idle'; app.clearRelatedViews(); table.clear(); table.message('El criterio cambió. Realice la búsqueda.'); table.updateControls();

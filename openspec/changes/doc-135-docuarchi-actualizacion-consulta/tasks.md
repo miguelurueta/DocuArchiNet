@@ -375,3 +375,10 @@ Cierre SQL-READONLY-01 — 2026-12-18: adaptacion localizada de 16.7 y 16.30..16
 
 
 Cierre UI-NATIVE-BLUR-01/UI-DETAIL-POSITION-01 2026-12-18: 954 comprobaciones aceptadas de consulta/UI, complemento de exportacion y 106 regresiones pasan. Diagnostico rojo-verde, regla CSS local y limites documentados en informe 17; no se modifican almacenamiento, tabla compartida, framework, configuracion ni DLL activa. No se cierran los gates integrales/productivos por esta evidencia asistida.
+
+
+### UI-SEARCH-COLLAPSE-01: ampliar la lista al ocultar controles de busqueda
+
+- [x] 16.39 [M] Hacer colapsable Buscar documentos con boton accesible y resumen aplicado visible. Area/archivos: WebFormDaPrincipal.aspx; WebFormDaPrincipal.js; package-doc135-consulta-gabinete.cjs; pruebas de ciclo de vida existentes. Origen: D-05, RQ-05, D-08, RQ-08, D-13, RQ-13. Verificacion: expandido al abrir gabinete, conservar valores/filas/seleccion/criterio, foco y teclado, no ejecutar consultas/postbacks al alternar, liberar espacio y recalcular tabla mediante resize existente. Cancelar sugerencias al contraer y reanudar al expandir sin listeners duplicados. Probar escritorio/movil/iframe con casos dirigidos; tabla compartida, backend, almacenamiento y framework intactos.
+
+Cierre UI-SEARCH-COLLAPSE-01 2026-12-18: seis regresiones Chromium dirigidas y 25 comprobaciones IIS autenticadas pasan. Alternar no consulta ni provoca postbacks; escritorio gana unos 120 px en resultados. Informe 18 y flujo 14 actualizados. No se repite ni se atribuye a este cambio la suite integral previa; homologacion productiva conserva sus pendientes.

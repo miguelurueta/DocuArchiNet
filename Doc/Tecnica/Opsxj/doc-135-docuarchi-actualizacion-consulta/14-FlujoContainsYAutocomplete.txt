@@ -205,3 +205,33 @@ el estado por el listener existente. No se agrega reintento automatico.
 La fixture de recuperacion HTTP y el observador de sugerencias prueban la
 ruta ASHX actual. Codigos HTTP/funcionales y reglas del servicio anteriores
 se conservan. Matriz y limites del recorrido asistido: informe 17.
+
+UI-SEARCH-COLLAPSE-01 / 2026-12-18
++------------------------------------------------------------------------+
+| Apertura de gabinete -> EventSolicitiaFormularioConsulta                |
+| bindGeneralSuggestions -> setSearchCollapsed(false): controles visibles |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| #doc135_toggle_search: pointerdown con panel visible?                   |
+| SI -> disposeGeneralSuggestions antes de blur/change; NO -> continuar.  |
+| click -> setSearchCollapsed(!searchControls.hidden)                     |
++-----------------------------------+------------------------------------+
+                                    v
+                       +-------------------------+
+                       | Contraer controles?     |
+                       +-----------+-------------+
+                         SI        |        NO
+           limpiar sugerencias;    |    bindGeneralSuggestions:
+           ocultar wrapper;        |    dispose previo + un binding;
+           foco dentro? -> boton   |    mostrar controles
+                                    v
++------------------------------------------------------------------------+
+| hidden/clase local + aria-expanded/aria-label + texto Mostrar/Ocultar   |
+| -> table.resizeHandler() existente. Criterio aplicado fuera del wrapper.|
+| Conserva valores, filas, seleccion y generacion; sin solicitud HTTP.    |
+| No cancela consulta documental en curso. focusin restaura binding si un |
+| pointerdown fue cancelado. Fallback de foco de modal usa boton cuando   |
+| los controles estan ocultos. No cambia Service/Repository/codigos HTTP. |
++------------------------------------------------------------------------+
+Evidencia dirigida y limites: informe 18-PanelBusquedaColapsable.md.

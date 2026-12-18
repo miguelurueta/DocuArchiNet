@@ -117,6 +117,14 @@ El sistema SHALL cumplir D-05: Estado unico para general/avanzada/paginacion y u
 - **WHEN** el usuario prepara una consulta general
 - **THEN** el hint asociado al campo explica que elegir un campo acota la busqueda y que Todos puede tardar mas, conservando el valor previo, Todos explicito, modos, DTO y solicitudes existentes
 
+#### Scenario: Panel de busqueda colapsable
+- **WHEN** el usuario oculta o muestra Buscar documentos mediante puntero o teclado
+- **THEN** conserva valores, criterio aplicado visible, filas y seleccion; actualiza aria-expanded y recalcula la tabla sin consultar ni provocar postback; al abrir un gabinete comienza expandido
+
+#### Scenario: Contraer con sugerencias y borrador
+- **WHEN** el usuario contrae el panel con un borrador y vuelve a expandirlo varias veces
+- **THEN** cancela y limpia sugerencias antes del cambio de foco sin consultar el borrador; al expandir mantiene una sola suscripcion y la busqueda explicita continua disponible
+
 ### Requirement: RQ-06 — Autocomplete idempotente y acotado
 
 El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300 ms, minimo 4 caracteres y maximo 15 sugerencias unicas; cancelar y descartar solicitudes reemplazadas.

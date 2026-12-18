@@ -58,7 +58,7 @@
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-blur1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261217-doc135-15"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261217-doc135-9"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-blur1"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-collapse1"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
@@ -108,6 +108,12 @@
         #consulta_gabinete .doc135-consulta-body { display:flex; flex-direction:column; gap:18px; flex:1; min-height:0; padding:0 28px 20px; overflow:auto; }
         #consulta_gabinete .doc135-query-panel { flex-shrink:0; border:1px solid #dce4ed; border-radius:12px; background:white; padding:18px 20px; }
         #consulta_gabinete .doc135-query-panel h2, #consulta_gabinete .doc135-results-heading h2 { font-size:15px; font-weight:650; margin:0 0 16px; }
+        #consulta_gabinete #tool_bar_version_document { padding-top:12px; padding-bottom:12px; }
+        #consulta_gabinete .doc135-search-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        #consulta_gabinete .doc135-search-heading h2 { margin:0; }
+        #consulta_gabinete #doc135_search_controls { margin-top:8px; }
+        #consulta_gabinete #doc135_search_controls[hidden] { display:none; }
+        #consulta_gabinete .doc135-search-collapsed .doc135-criteria { margin-top:8px; padding-top:8px; }
         #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:end; }
         #consulta_gabinete .doc135-query-fields > div { min-width:0; }
         #consulta_gabinete label { color:#465a71; font-size:12px; font-weight:600; margin:0 0 7px; }
@@ -287,7 +293,8 @@
                     </header>
                     <div class="doc135-consulta-body">
                         <section id="tool_bar_version_document" class="doc135-query-panel" role="search" aria-label="Buscar documentos">
-                            <h2>Buscar documentos</h2>
+                            <div class="doc135-search-heading"><h2>Buscar documentos</h2><button type="button" id="doc135_toggle_search" class="btn btn-light" aria-expanded="true" aria-controls="doc135_search_controls" aria-label="Ocultar búsqueda">Ocultar</button></div>
+                            <div id="doc135_search_controls">
                             <div class="search-container doc135-query-fields">
                                 <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control" aria-describedby="doc135_query_hint"><option value="">Todos los campos</option></select></div>
                                 <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
@@ -295,6 +302,7 @@
                                 <button type="button" id="BtnsearchgabineteGeneral" class="btn btn-primary"><i aria-hidden="true" class="fas fa-search"></i> Buscar</button>
                             </div>
                             <p id="doc135_query_hint">Para acotar la búsqueda, elige un campo. «Todos los campos» amplía la búsqueda y puede tardar más. Las sugerencias aparecen desde 4 caracteres. Usa la búsqueda avanzada para combinar campos o consultar rangos.</p>
+                            </div>
                             <div id="doc135_criteria" class="doc135-criteria" hidden><span>Consulta aplicada</span><span id="doc135_criteria_value"></span></div>
                         </section>
                         <section id="Contenedorderecho" class="doc135-results" aria-label="Resultados de documentos">
