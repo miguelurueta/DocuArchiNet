@@ -310,3 +310,28 @@ test('Chromium: aviso de error largo no desplaza el clic de Buscar ni Cerrar en 
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('Chromium: resumen aplicado distingue avanzada Igual Contiene Rango del Prefijo general sin aplicar',async()=>{
+ const {browser,page,errors}=await fixture();try{
+  await page.locator('#doc135_search_mode').selectOption('Prefijo');await page.locator('#textBox_buequeda_general_gabinete').fill('BORRADOR GENERAL');
+  await modern(page);const name=page.locator('#RAZONSOCIAL_advanced');await name.fill("CELESTE O'BRIEN%_");
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===1);
+  const hint=page.locator('#doc135_query_hint'),caption=page.locator('#doc135_criteria_value');
+  assert.match(await hint.textContent(),/controles generales.*no se han aplicado/i);assert.match(await caption.textContent(),/^Búsqueda avanzada/);
+  assert.match(await caption.textContent(),/Igual/);assert.doesNotMatch(await caption.textContent(),/Empieza por|BORRADOR GENERAL/);
+  assert.equal(await page.locator('#doc135_search_mode').inputValue(),'Prefijo');assert.equal(await page.locator('#textBox_buequeda_general_gabinete').inputValue(),'BORRADOR GENERAL');
+  await page.locator('#RAZONSOCIAL_advanced_operator').selectOption('Contiene');
+  assert.equal(await page.locator('#doc135_criteria').getAttribute('hidden'),'');assert.equal(await page.evaluate(()=>DocuArchiGabineteApp.state.rows.length),0);
+  await page.locator('#modal_option_search_gabinete .modal-footer input[value="Cerrar"]').click();await page.locator('#modal_option_search_gabinete').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>__queries.length),1);
+  await page.evaluate(()=>jQuery('#modal_option_search_gabinete').modal('show'));await page.waitForTimeout(350);assert.equal(await name.inputValue(),"CELESTE O'BRIEN%_");
+  assert.match(await page.locator('.doc135-search-intro').textContent(),/solo al pulsar Buscar/);
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===2);assert.match(await caption.textContent(),/Contiene/);assert.match(await hint.textContent(),/no se han aplicado/);
+  await name.fill('');await page.locator('#MATRICULA_advanced_operator').selectOption('Rango');await page.locator('#MATRICULA_advanced').fill('10');await page.locator('#MATRICULA_advanced_par').fill('20');
+  await page.locator('#Button_search_gabinete').click();await page.waitForFunction(()=>__queries.length===3);assert.match(await caption.textContent(),/Entre · 10 — 20/);
+  assert.deepEqual(await page.evaluate(()=>__queries.map(q=>q.Filtros.map(f=>f.Operador))),[['Igual'],['Contiene'],['Rango']]);
+  assert.equal(await page.locator('#doc135_search_mode').inputValue(),'Prefijo');
+  await page.locator('#Button_restore_gabinete').click();assert.equal(await page.locator('#doc135_criteria').getAttribute('hidden'),'');assert.match(await hint.textContent(),/Para acotar/);assert.equal(await page.evaluate(()=>__queries.length),3);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

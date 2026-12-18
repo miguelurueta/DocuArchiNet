@@ -5,6 +5,7 @@
         constructor(state, client) {
             this.state = state;
             this.client = client;
+            this.generalQueryHint = root.document.getElementById('doc135_query_hint')?.textContent || '';
             this.$table = root.jQuery('#table_consulta_gabinete');
             this.cleanups = [];
             this.exportTicket = null;
@@ -185,8 +186,11 @@
             if (summary && caption) {
                 const criteria = this.state.criteria;
                 summary.hidden = !criteria || !['ready','empty'].includes(this.state.phase);
+                const hint = root.document.getElementById('doc135_query_hint');
+                const hintText = criteria?.TipoConsulta === 'Avanzada' && !summary.hidden ? 'Estos controles generales aún no se han aplicado. La lista corresponde a la búsqueda avanzada de «Consulta aplicada».' : this.generalQueryHint;
+                if (hint && hint.textContent !== hintText) { hint.textContent = hintText; this.resizeHandler(); }
                 const title = field => this.state.columns.find(column => column.field === field)?.title || field;
-                if (criteria?.TipoConsulta === 'Avanzada') caption.textContent = (criteria.Filtros || []).map(filter => title(filter.Campo) + ' · ' + (filter.Operador === 'Rango' ? 'Entre' : filter.Operador) + ' · ' + (filter.Desde || '…') + (filter.Operador === 'Rango' ? ' — ' + (filter.Hasta || '…') : '')).join(' / ');
+                if (criteria?.TipoConsulta === 'Avanzada') caption.textContent = 'Búsqueda avanzada · ' + (criteria.Filtros || []).map(filter => title(filter.Campo) + ' · ' + (filter.Operador === 'Rango' ? 'Entre' : filter.Operador) + ' · ' + (filter.Desde || '…') + (filter.Operador === 'Rango' ? ' — ' + (filter.Hasta || '…') : '')).join(' / ');
                 else caption.textContent = criteria ? (criteria.CampoTexto ? title(criteria.CampoTexto) : 'Todos los campos') + ' · ' + ({ Exacto:'Es igual a', Prefijo:'Empieza por', Contiene:'Contiene' }[criteria.ModoTexto] || '') + ' · ' + criteria.Termino : '';
             }
             const count = root.document.getElementById('doc135_selection_count');

@@ -888,3 +888,20 @@ test('Chromium: lista y detalle presentan fechas tipadas sin mover dias ni cambi
   await session.detach();assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+for(const width of [1280,390])test('Chromium: contexto aplicado persiste al paginar y colapsar '+width,async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.setViewportSize({width,height:900});await h.page.locator('#doc135_search_field').selectOption('MATRICULA');await h.page.locator('#doc135_search_mode').selectOption('Prefijo');
+  await h.page.evaluate(async()=>{await DocuArchiGabineteApp.table.run({TipoConsulta:'Avanzada',Termino:'',ModoTexto:'Contiene',Filtros:[{Campo:'MATRICULA',Operador:'Rango',Desde:'00051000',Hasta:'00052000'}],TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});});
+  const caption=h.page.locator('#doc135_criteria_value'),hint=h.page.locator('#doc135_query_hint');assert.match(await caption.textContent(),/^Búsqueda avanzada/);assert.match(await hint.textContent(),/no se han aplicado/);
+  const before=await h.page.evaluate(()=>__fixtureCalls.length);await h.page.locator('#doc135_page_size').selectOption('100');await h.page.waitForFunction(n=>__fixtureCalls.length===n+1,before);
+  assert.deepEqual(await h.page.evaluate(()=>__fixtureCalls.at(-1).Filtros),[{Campo:'MATRICULA',Operador:'Rango',Desde:'00051000',Hasta:'00052000'}]);assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).TipoConsulta),'Avanzada');
+  await h.page.evaluate(()=>jQuery('#table_consulta_gabinete').bootstrapTable('check',0));
+  const snapshot=()=>h.page.evaluate(()=>JSON.stringify({generation:DocuArchiGabineteApp.state.generation,ids:DocuArchiGabineteApp.state.rows.map(r=>r.ID),selected:DocuArchiGabineteApp.table.selectedRows().map(r=>r.ID),calls:__fixtureCalls.length}));
+  const applied=await snapshot();await h.page.locator('#doc135_toggle_search').click();assert.equal(await h.page.locator('#doc135_criteria').isVisible(),true);assert.match(await caption.textContent(),/Entre · 00051000 — 00052000/);
+  await h.page.locator('#doc135_toggle_search').click();assert.equal(await snapshot(),applied);assert.equal(await h.page.locator('#doc135_search_mode').inputValue(),'Prefijo');
+  await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.criteria?.TipoConsulta==='General'&&DocuArchiGabineteApp.state.phase==='ready');
+  assert.match(await caption.textContent(),/Empieza por/);assert.doesNotMatch(await caption.textContent(),/Búsqueda avanzada/);assert.match(await hint.textContent(),/Para acotar/);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

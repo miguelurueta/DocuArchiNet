@@ -125,6 +125,14 @@ El sistema SHALL cumplir D-05: Estado unico para general/avanzada/paginacion y u
 - **WHEN** el usuario contrae el panel con un borrador y vuelve a expandirlo varias veces
 - **THEN** cancela y limpia sugerencias antes del cambio de foco sin consultar el borrador; al expandir mantiene una sola suscripcion y la busqueda explicita continua disponible
 
+#### Scenario: General pendiente con resultado avanzado aplicado
+- **WHEN** una consulta avanzada Igual, Rango o Contiene termina y el selector general conserva Prefijo como borrador
+- **THEN** el resumen identifica la avanzada y sus operadores ejecutados; la ayuda general indica que esos controles no se aplicaron sin convertir el request ni cambiar el borrador para aparentar coincidencia
+
+#### Scenario: Editar y cancelar no aplica filtros
+- **WHEN** se edita, limpia, cierra o reabre el formulario avanzado sin pulsar Buscar
+- **THEN** se mantienen las reglas existentes de invalidacion de filas/seleccion/generacion y no se muestra ese borrador como consulta ejecutada; al paginar se usa el criterio aplicado y colapsar no consulta
+
 ### Requirement: RQ-06 — Autocomplete idempotente y acotado
 
 El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300 ms, minimo 4 caracteres y maximo 15 sugerencias unicas; cancelar y descartar solicitudes reemplazadas.
@@ -240,6 +248,10 @@ El sistema SHALL cumplir D-10: Adaptadores locales y opciones por instancia; pre
 #### Scenario: Assets y dependencias
 - **WHEN** se actualiza un script compartido o se retira una inclusion duplicada
 - **THEN** todos los consumidores afectados cargan la version coherente y sus funciones caracterizadas siguen operativas
+
+#### Scenario: Codificacion coherente de la interfaz local
+- **WHEN** se sirven los textos locales de Gabinetes, se reabre o se refresca su panel asincrono
+- **THEN** fuente UTF-8, respuesta HTML declarada y DOM conservan Busqueda/Pagina/cierre con sus caracteres correctos; literales con acento, ene, apostrofe, porcentaje y subrayado no se rechazan por una recodificacion estatica ni se transforman valores de base para corregir etiquetas
 
 ### Requirement: RQ-11 — Plazos, sesion, errores y observabilidad
 

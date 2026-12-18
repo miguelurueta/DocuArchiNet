@@ -395,3 +395,39 @@ assets compatibles para esta mejora. Solo se instalo en IIS LOCAL.
 Zero-date que el proveedor no puede leer/serializar conserva su fallo;
 la proyeccion de UI no transforma Filas ni cambia opciones del conector.
 Pruebas, paquete, tipos observados y limites: informe 21-FechasTipadas.md.
+
+
+UI-APPLIED-CONTEXT-01 / 2026-12-18 (16.10 + validacion estatica local 16.8)
++------------------------------------------------------------------------+
+| Consulta vigente -> QueryState.query -> QueryTable.hooks.render        |
+| -> updateControls: state.criteria.TipoConsulta=Avanzada && ready/empty? |
++-----------------------------------+------------------------------------+
+                 SI                 |                  NO
+  Resumen: Busqueda avanzada +       |  Ayuda general original, capturada
+  Filtros (campo/operador/extremos)  |  al construir QueryTable.
+  Hint general: controles aun no    |  Summary oculto fuera de ready/empty.
+  aplicados; valores generales     |  El resumen General mantiene campo,
+  actuales se conservan.           |  modo y termino de criteria.
+                                    v
++------------------------------------------------------------------------+
+| Cambia el texto del hint? SI -> resizeHandler -> RAF -> resize local    |
+| -> updateControls sin cambio de texto; sin requests ni bucle de resize. |
+| NO -> mantiene layout. Caption/hint se escriben como textContent.       |
++------------------------------------------------------------------------+
+
+Buscar avanzada sigue EventActivaConsultaAvanzadaGabinete ->
+_JSPopupBusquedaGabinete._ConsultaOpcionesGabinete -> table.run(request).
+Igual/Contiene/Rango vienen de Filtros, no del selector general. La funcion
+actual cierra el modal al terminar con YES; no se cambia ese comportamiento.
+Editar/limpiar -> invalidacion previa en Doc135EnsureApp/EventRestore...
+-> sin filas ni summary aplicado. Cancelar/reabrir no consulta. La intro
+del formulario aclara que los filtros se aplican solo al pulsar Buscar.
+Paginacion/page-size usa state.criteria; colapso solo cambia presentacion.
+
+Controller/Service/Repository/DTO/seguridad/HTTP/SQL permanecen sin cambios.
+UTF-8: archivos locales + staging/huellas previas -> IIS HTML charset=utf-8
+y JS application/javascript -> DOM correcto antes/despues de diez deltas
+reales del UpdatePanel y de reabrir. La lectura textual CDP de Chrome puede
+omitir el BOM UTF-8; HTTP directo conserva sus bytes y hash exactos. No se
+recodifican datos ni se cambia configuracion global para esa diferencia.
+Evidencia y limites: informe 22-ContextoAplicadoYCodificacion.md.

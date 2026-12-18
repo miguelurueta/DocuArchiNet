@@ -403,3 +403,6 @@ Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstad
 
 
 2026-12-18 / UI-DATE-PRESENTATION-01: [informe 21](21-FechasTipadas.md) cierra 16.9 al nivel local: 102 UI/contratos, 922 comprobaciones VB y 175 regresiones SII compiladas PASS; sin importacion SII real. Candidato/DLL instalados solo localmente. Tras recuperar login: 35 comprobaciones IIS de fechas DATE (tres zonas/tres tamanos), 10 de exportacion real pagina/filtrada y tres del helper PASS. Ambos XLSX tienen seis filas/31 columnas, cero diferencias normalizadas y cero formulas. DATETIME/TIMESTAMP/invalidos conservan el nivel compilado/componente; 16.1/16.17/16.18 parciales y otros gates pendientes.
+
+
+2026-12-18 / UI-APPLIED-CONTEXT-01: [informe 22](22-ContextoAplicadoYCodificacion.md) completa 16.10 y valida/cierra 16.8 para los textos estaticos del candidato local. 105 regresiones mas una de UTF-8 PASS; 108 comprobaciones IIS PASS con tres operadores avanzados, cinco literales y diez postbacks. Se distinguen borradores, criterio ejecutado y BOM de lectura CDP; HTTP directo coincide exactamente con las fuentes. Sin recodificar BD/configuracion o certificar produccion. 16.17/16.18 y otros gates conservan sus pendientes.

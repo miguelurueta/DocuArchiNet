@@ -56,7 +56,7 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261218-doc135-errors1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261218-doc135-dates1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261218-doc135-context1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261218-doc135-versions1"></script>
     <style type="text/css">
@@ -398,7 +398,7 @@
             <div class="modal-dialog modal-dialog-centered modal-custom-size-75 modal-50w">
                 <div class="modal-content-fullscreen" id="modal_content_load_documento_006">
                     <div class="modal-header" id="modal_header_load_documento_006">
-                         <div><h4 id="doc135_advanced_title">Búsqueda avanzada</h4><p class="doc135-search-intro">Combina filtros para encontrar tus documentos. Usa Entre cuando necesites un rango.</p></div>
+                         <div><h4 id="doc135_advanced_title">Búsqueda avanzada</h4><p class="doc135-search-intro">Estos filtros se aplican solo al pulsar Buscar. Las sugerencias no ejecutan la consulta. Usa Entre cuando necesites un rango.</p></div>
                         <button type="button" class="close" data-dismiss="modal">×</button>
                     </div>
                     <div class="modal-body-fullscreen modal-body" style="max-height: 75vh; overflow-y: auto;">

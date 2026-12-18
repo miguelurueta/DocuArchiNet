@@ -378,3 +378,10 @@ UI-VERSIONS-STATES-01 implementado: ReadVersionPreview es tambien opcional y con
 DATE se muestra dd/MM/yyyy; DATETIME/TIMESTAMP dd/MM/yyyy HH:mm:ss con fraccion no nula conservada. Valor null significa Sin dato; vacio significa Fecha no valida (MySqlDateTime invalido, DateTime.MinValue o valor no representable). Si el proveedor rechaza una zero-date durante Read, continua el error publico existente; esta UI no reconfigura el conector ni rescata filas que no llegaron. El formatter valida calendario/horas con componentes, sin new Date, offsets o heuristica sobre strings ordinarios. Un servidor antiguo sin Fechas conserva su representacion previa; el despliegue completo requiere DTO/servicio/DLL y assets compatibles.
 
 QueryState mantiene Fechas fuera de las filas y las invalida por generacion. Lista/detalle comparten formatDateValue, salida textual y sin modificar datos. El estado antiguo no puede restaurar fechas del contexto anterior. Este anexo define solo la politica de fechas de 16.1; cache/diagnostico y la aceptacion de escala siguen pendientes.
+
+
+## UI-APPLIED-CONTEXT-01: filtro aplicado frente a controles generales (2026-12-18)
+
+16.10 / D-03, D-05; RQ-03, RQ-05. QueryTable.updateControls conserva el resumen derivado de state.criteria y explicita Busqueda avanzada para ese tipo. El hint general existente indica que esos controles no estan aplicados mientras la lista representa una avanzada ready/empty; vuelve a su ayuda original en los otros estados. El intro avanzado explica que los filtros se aplican al pulsar Buscar. No sincroniza ni convierte operadores para hacerlos coincidir con un selector general que mantiene su borrador.
+
+Editar/limpiar ya invalida filas/seleccion/criterio/generacion en Doc135EnsureApp; cerrar/reabrir no consulta ni presenta ese borrador como resultado aplicado. No se agrega un estado o control, ni se cambian DTO, SQL o acciones. El cambio del hint programa resizeHandler de la instancia para conservar el espacio de la lista y evitar alturas antiguas. La codificacion de 16.8 se contrasta con bytes/cabeceras/DOM reales antes de atribuir un defecto al servidor o recodificar datos.
