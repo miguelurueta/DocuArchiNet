@@ -37,3 +37,15 @@ test('la capacidad admite solo los sobres de lectura reales de versiones e indic
  assert.equal(globalThis.bad,undefined);
  for(const method of ['ServiceActualizaIndiceBatchGabinete','ServiceEliminaDocumentoGabinete','ServicePreparaExportacionGabinete','Service_Restaura_version_documento_gabinete','Service_elimina_version_documento'])assert.equal(readActionAllowed(readRequest(method,viewBody),scope,true),false);
 });
+
+test('el arnes permite solo consultas y sugerencias del handler de lectura de la misma aplicacion', () => {
+ const { cabinetReadAllowed } = require('../scripts/run-doc135-consulta-gabinete.cjs');
+ const root='https://localhost/GestionDocumental-Docuarchi.net/webservice/';
+ const call=(suffix,method='POST')=>cabinetReadAllowed({method,url:root+suffix},root);
+ assert.equal(call('GabineteQueryRead.ashx?operation=query'),true);
+ assert.equal(call('GabineteQueryRead.ashx?operation=suggestions'),true);
+ for(const suffix of ['GabineteQueryRead.ashx','GabineteQueryRead.ashx?operation=execute','GabineteQueryRead.ashx?operation=query&operation=suggestions','GabineteQueryRead.ashx?operation=query&extra=1','Other.ashx?operation=query']) assert.equal(call(suffix),false);
+ assert.equal(call('GabineteQueryRead.ashx?operation=query','GET'),false);
+ assert.equal(cabinetReadAllowed({method:'POST',url:'https://other.local/GestionDocumental-Docuarchi.net/webservice/GabineteQueryRead.ashx?operation=query'},root),false);
+ assert.equal(cabinetReadAllowed({method:'POST',url:'https://localhost/Other/webservice/GabineteQueryRead.ashx?operation=query'},root),false);
+});

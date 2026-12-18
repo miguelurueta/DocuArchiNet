@@ -47,7 +47,10 @@ optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
 | ReadMetadata -> Class_DETALLE_GABIENETE.SolicitaEstructuraCamposGabinetePorId|
 | y SolicitaEstructuraCamposConsultaGabineteBootStra. Fallo -> UNAVAILABLE.   |
 | Repository.ReadPhysicalColumns: INFORMATION_SCHEMA.COLUMNS/STATISTICS      |
-| parametrizado por tabla; tipo fisico, longitud, nulabilidad, indice BTREE  |
+| Dos SELECT secuenciales/misma conexion DA, parametrizados por tabla:       |
+| 1) STATISTICS -> HashSet OrdinalIgnoreCase de columnas con indice BTREE.    |
+| 2) COLUMNS -> tipos, longitud, nulabilidad/collations + combinacion local. |
+| Sin EXISTS correlacionado por columna. Plazo de cada comando: 10 s.       |
 | completo SEQ_IN_INDEX=1/SUB_PART NULL, collation y @@collation_connection.  |
 | Solo columnas fisicas/configuradas; Searchable=visible_like_sql=1;         |
 | proyectadas viisble_sql=1, filtros VISIBLE=1/SISTEMA=0/ESTADO=0, ID/DATE1    |

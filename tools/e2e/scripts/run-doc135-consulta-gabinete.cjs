@@ -5,6 +5,13 @@ const crypto = require('node:crypto');
 const root = process.env.DOC135_REPO_ROOT || path.resolve(__dirname, '../../..');
 const readMethods = new Set(['ServiceSolicitaListaGabinetesPermitidos', 'ServiceSolicitaPermisosSessionGabinete', 'ServiceListaInterfaceBusquedaGabinete', 'ServiceConsultaGabinetePaginada', 'ServiceAutoCompleteGabinetePaginado', 'ServiceSolicitaAutoCompleteCampoGabinete']);
 
+function cabinetReadAllowed(request, serviceRoot) {
+    if (request.method !== 'POST') return false;
+    const target = new URL(request.url), root = new URL(serviceRoot);
+    return target.origin === root.origin && target.pathname.toLowerCase() === (root.pathname + 'GabineteQueryRead.ashx').toLowerCase() &&
+        target.searchParams.size === 1 && ['query', 'suggestions'].includes(target.searchParams.get('operation'));
+}
+
 function panelRefresh(request, formPath) {
     if (request.method !== 'POST' || request.pathname.toLowerCase() !== formPath.toLowerCase()) return false;
     const data = new URLSearchParams(request.body || '');
@@ -121,6 +128,7 @@ async function main() {
                 else if (/\/WebServiceGestorDocumental\.asmx\/Service_actualiza_log_sesion_usuario_gestion_documental$/i.test(url.pathname)) allowed = true;
                 else if (/\/radicador\/Handler_(?:lista_tareas_asignadas_workflow(?:_db)?|lista_numero_solicitudes(?:_dbase)?|lista_tramites_wf_asignados(?:_db)?|Lista_compartidos_para_otros_usuarios(?:_db)?|Lista_compartidos_por_revision(?:_db)?)\.ashx$/i.test(url.pathname)) allowed = true;
                 else if (/\/WebServiceDocuarchi\.asmx\/[^/]+$/i.test(url.pathname)) { allowed = readMethods.has(method); if (allowed && method === 'ServiceConsultaGabinetePaginada') result.http.queries++; }
+                else if (cabinetReadAllowed({ method: request.method(), url: request.url() }, new URL('webservice/', base).href)) { allowed = true; if (url.searchParams.get('operation') === 'query') result.http.queries++; }
                 else if (phase === 'cabinet' && panelRefresh({ method: request.method(), pathname: url.pathname, body: request.postData() }, new URL('Docuarchi/WebFormDaPrincipal.aspx', base).pathname)) { allowed = true; result.http.panelPosts++; }
             }
             if (!allowed && readActions && phase === 'cabinet' && cabinetFrame) {
@@ -206,5 +214,5 @@ async function main() {
     } finally { await context?.close().catch(() => {}); await browser.close().catch(() => {}); }
     console.log(JSON.stringify({ status: result.status, code: result.code, checks: result.checks.length, evidence: path.join(output, 'result.json') }));
 }
-module.exports = { panelRefresh, openCabinetFromMenu, readActionAllowed };
+module.exports = { panelRefresh, openCabinetFromMenu, readActionAllowed, cabinetReadAllowed };
 if (require.main === module) main().catch(() => { console.error('DOC135_RUNNER_FAILED'); process.exitCode = 1; });
