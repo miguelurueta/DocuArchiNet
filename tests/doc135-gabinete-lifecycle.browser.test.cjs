@@ -377,7 +377,7 @@ test('Chromium: Versiones real abre por teclado y raton y vuelve a la fila vigen
   await h.page.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').click();
   await h.page.waitForFunction(()=>__versionPending.length===1);
   await h.page.evaluate(()=>{DocuArchiGabineteApp.state.open({id:38,name:'OTRO'});Doc135CloseRelatedViews();__versionPending.shift()();});
-  await h.page.waitForTimeout(100);
+  await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
   assert.equal(await h.page.locator('#modal_version_document').isVisible(),false);
   assert.equal(await h.page.evaluate(()=>__versionReads.length),7,'stale metadata cannot request or render a version list');
   assert.equal(await h.page.evaluate(()=>__versionAlert),false);
@@ -767,5 +767,95 @@ for(const presentation of ['native','listbox'])test('Chromium: diagnostico compl
   const current=await hint.textContent();await h.page.evaluate(()=>__errorPending[0].reject(Object.assign(new Error('Viejo'),{code:'GAB_QUERY_FORBIDDEN'})));await h.page.waitForTimeout(60);assert.equal(await hint.textContent(),current);
   await h.page.evaluate(()=>__disposeErrorSuggestions());assert.equal(await input.getAttribute('aria-describedby'),'doc135_query_hint');assert.equal(await hint.count(),0);
   assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+
+async function versionPanelFixture(framed=false){
+ const h=await responsiveCabinetFixture(true,framed);
+ await h.page.addScriptTag({path:path.join(root,'js/java_general/BootstrapTable.js')});
+ await h.page.addScriptTag({path:path.join(root,'js/versiondocumento/gestion_version_documento.js')});
+ await h.page.evaluate(()=>{
+  window.__versionTest={mode:'empty',calls:[],pending:[],alerts:[]};window.alert_bot=message=>__versionTest.alerts.push(message);
+  $.ajax=(url,options)=>{
+   const record={url,options};__versionTest.calls.push(record);
+   const answer=()=>{
+    if(__versionTest.mode==='timeout')return options.error({status:0},'timeout');
+    if(__versionTest.mode==='network')return options.error({status:500,responseText:'SECRET_BACKEND'},'error');
+    const metadata=url.endsWith('/Service_solicita_estructura_configuracion_gabinete');
+    if(url.endsWith('/Service_solicita_documentos_version'))return options.success({d:[{Error_result:'YES',url_iframe:'about:blank#version-'+JSON.parse(options.data).id_registro_version}]});
+    const rows=__versionTest.mode==='rows'?[{id_registro_version:5,id_version_doc:1,fecha_registro_version:'2026-12-18',ESTADO_ACTIVO_GABINETE:1,IconoAsome:'fa-file-pdf'}]:[];
+    options.success({d:[__versionTest.mode==='error'?{Error_result:'SECRET_BACKEND'}:metadata?{Error_result:'YES',id_gabinete:37}:{Error_result:'YES',ILIST_lista_detalle_version_document:rows,Gabinete:'MERCANTIL'}]});
+   };
+   if(__versionTest.mode==='deferred'||(__versionTest.mode==='previewDeferred'&&url.endsWith('/Service_solicita_documentos_version'))) __versionTest.pending.push(answer);else queueMicrotask(answer);
+   return {abort(){record.aborted=true;options.error({status:0},'abort');}};
+  };
+ });
+ h.openVersions=async()=>{await h.page.locator('#table_consulta_gabinete .doc135-more').first().click();await h.page.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').click();};
+ return h;
+}
+
+test('Chromium: Versiones muestra carga inmediata y cerrar invalida la lectura pendiente',async()=>{
+ const h=await versionPanelFixture();try{
+  await h.page.evaluate(()=>__versionTest.mode='deferred');await h.openVersions();await h.page.waitForFunction(()=>__versionTest.pending.length===1);
+  assert.equal(await h.page.locator('#doc135_versions_status').count(),1,'loading must exist before metadata completes');
+  assert.match(await h.page.locator('#doc135_versions_status').textContent(),/Consultando versiones/);
+  await h.page.waitForTimeout(350);assert.equal(await h.page.locator('#modal_version_document').getAttribute('aria-busy'),'true');
+  await h.page.locator('#modal_version_document [data-dismiss]').first().click();await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
+  assert.equal(await h.page.evaluate(()=>__versionTest.calls[0].aborted),true);
+  await h.page.evaluate(()=>{__versionTest.mode='rows';__versionTest.pending.shift()();});await h.page.waitForTimeout(50);
+  assert.equal(await h.page.evaluate(()=>__versionTest.calls.length),1,'closed metadata cannot start another read');assert.equal(await h.page.locator('#modal_version_document').isVisible(),false);
+  assert.equal(await h.page.locator('#table_consulta_gabinete .doc135-more').first().evaluate(e=>document.activeElement===e),true);
+  assert.deepEqual(await h.page.evaluate(()=>__versionTest.alerts),[]);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: Versiones distingue vacio error timeout y recuperacion en escritorio y movil',async()=>{
+ const h=await versionPanelFixture(true);try{
+  for(const size of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}]){
+   await h.hostPage.setViewportSize(size);await h.page.waitForFunction(mobile=>jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView===mobile,size.width<=680);
+   for(const mode of ['empty','error','network','timeout','rows']){
+    await h.page.evaluate(mode=>__versionTest.mode=mode,mode);await h.openVersions();
+    await h.page.waitForFunction(()=>['empty','error','ready'].includes(document.getElementById('modal_version_document')?.dataset.doc135VersionPhase));
+    const phase=mode==='rows'?'ready':mode==='empty'?'empty':'error';assert.equal(await h.page.locator('#modal_version_document').getAttribute('data-doc135-version-phase'),phase);
+    const text=await h.page.locator('#doc135_versions_status').textContent();assert.doesNotMatch(text,/SECRET|responseText/);
+    assert.match(text,phase==='empty'?/no tiene versiones/:phase==='ready'?/Seleccione una/:/No fue posible consultar/);
+    assert.equal(await h.page.locator('#modal_version_document').getAttribute('aria-busy'),'false');
+    if(phase==='ready'){
+     assert.equal(await h.page.evaluate(()=>jQuery('#tabl_lista_version_documento').bootstrapTable('getData').length),1);
+     assert.equal(await h.page.evaluate(()=>_JSVesrionDocumento.settings.IdImagen),101);
+     const payload=await h.page.evaluate(()=>JSON.parse(__versionTest.calls.at(-1).options.data));assert.deepEqual(payload,{id_imagen:101,id_gabinete:37});
+     await h.page.waitForTimeout(50);
+     const height=await h.page.locator('#content_tabl_lista_version_documento').evaluate(e=>e.clientHeight);assert.ok(height>=120,'version list stays scrollable in short iframe');
+     assert.ok(await h.page.locator('#content_view_version_documento').evaluate(e=>e.clientHeight)>=120,'preview keeps usable height');
+     const artifacts=process.env.DOC135_VERSION_ARTIFACT_DIR;if(artifacts){fs.mkdirSync(artifacts,{recursive:true});await h.page.locator('#modal_verson_dcoument_full_screen').screenshot({path:path.join(artifacts,'ready-'+size.width+'.png')});}
+    }else assert.equal(await h.page.locator('#content_view_version_documento').isVisible(),false);
+    await h.page.waitForTimeout(350);
+    const close=h.page.locator('#modal_version_document [data-dismiss]').first();const bounds=await close.boundingBox();assert.ok(bounds&&bounds.y>=0&&bounds.y+bounds.height<=size.height);
+    await close.focus();await close.press('Escape');await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
+    assert.equal(await h.page.evaluate(()=>document.body.classList.contains('modal-open')),true);assert.equal(await h.page.locator('#table_consulta_gabinete .doc135-more').first().evaluate(e=>document.activeElement===e),true);
+   }
+  }
+  assert.deepEqual(await h.page.evaluate(()=>__versionTest.alerts),[]);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+
+test('Chromium: visor de Versiones usa su callback y descarta una respuesta tras cerrar y reabrir',async()=>{
+ const h=await versionPanelFixture();try{
+  await h.page.evaluate(()=>__versionTest.mode='rows');await h.openVersions();await h.page.waitForFunction(()=>document.getElementById('modal_version_document').dataset.doc135VersionPhase==='ready');await h.page.waitForTimeout(350);
+  await h.page.locator('#tabl_lista_version_documento .active_version_document_view_document').first().click();
+  await h.page.waitForFunction(()=>document.getElementById('Iframe_document_visor_version').getAttribute('src')==='about:blank#version-5');
+  const calls=await h.page.evaluate(()=>__versionTest.calls.length);assert.equal(calls,3);
+  await h.page.evaluate(()=>__versionTest.mode='previewDeferred');await h.page.locator('#tabl_lista_version_documento .active_version_document_view_document').first().click();await h.page.waitForFunction(()=>__versionTest.pending.length===1);
+  await h.page.locator('#modal_version_document [data-dismiss]').first().click();await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
+  await h.page.evaluate(()=>__versionTest.mode='empty');await h.openVersions();await h.page.waitForFunction(()=>document.getElementById('modal_version_document').dataset.doc135VersionPhase==='empty');
+  await h.page.evaluate(()=>__versionTest.pending.shift()());await h.page.waitForTimeout(80);
+  assert.equal(await h.page.locator('#Iframe_document_visor_version').getAttribute('src'),'about:blank');assert.match(await h.page.locator('#doc135_versions_status').textContent(),/no tiene versiones/);
+  // Table events from the existing callbacks update the presentation without a server mutation.
+  await h.page.evaluate(()=>jQuery('#tabl_lista_version_documento').bootstrapTable('insertRow',{index:0,row:{id_registro_version:6,id_version_doc:2,fecha_registro_version:'2026-12-18',ESTADO_ACTIVO_GABINETE:1,IconoAsome:'fa-file'}}));
+  await h.page.waitForFunction(()=>document.getElementById('modal_version_document').dataset.doc135VersionPhase==='ready');
+  await h.page.evaluate(()=>jQuery('#tabl_lista_version_documento').bootstrapTable('remove',{field:'id_registro_version',values:[6]}));await h.page.waitForFunction(()=>document.getElementById('modal_version_document').dataset.doc135VersionPhase==='empty');
+  assert.deepEqual(await h.page.evaluate(()=>__versionTest.alerts),[]);assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });

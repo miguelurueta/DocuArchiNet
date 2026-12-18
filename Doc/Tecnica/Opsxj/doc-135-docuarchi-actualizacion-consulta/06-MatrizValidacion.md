@@ -397,3 +397,6 @@ Regresion local ampliada 2026-12-18: 954 comprobaciones en seis recorridos acept
 
 
 Actualizacion 2026-12-18 / UI-QUERY-ERRORS-01: 16.11 completa en los niveles de [informe 19](19-DiagnosticoPublicoConsulta.md): 88 regresiones mas dos casos adicionales PASS y 18 comprobaciones IIS de lectura. Codigo/mensaje/referencia visibles, sugerencias error frente a vacio, cancelacion y callbacks antiguos cubiertos. Negativos de siete codigos son Chromium controlado; IIS real valida INVALID y recuperacion, con solicitud de campo invalido construida deliberadamente por el conductor. 16.17 parcial; no cierra diagnostico privado, fechas/Versiones, produccion, carga o gates integrales previos.
+
+
+Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstadosLectura.md) cierra 16.15 con 99 regresiones y 40 comprobaciones IIS. Versiones muestra carga/vacio/error y lista/visor; closing/contexto/preview y responsive cubiertos. IIS acredita empty real en tres tamanos, seis lecturas sin respuestas sustituidas. Positivos/errores/timeout siguen identificados como componentes controlados. 16.17/16.18 parciales; regresion autenticada de vecinos 14.16, fechas, observabilidad GAB, escala y produccion permanecen pendientes.

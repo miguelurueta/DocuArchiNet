@@ -53,10 +53,19 @@ function validateProject(root){
  const page=fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8');
  for(const file of productAssets.filter(file=>file.startsWith('js/Docuarchi/'))){
   const references=[...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match=>match[1]);
-  const version=file==='js/Docuarchi/consulta-gabinete-client.js'?'20261218-doc135-errors1':file==='js/Docuarchi/JSOptionConsultaGabinete.js'?'20261216-doc135-8':file==='js/Docuarchi/consulta-gabinete-table.js'?'20261218-doc135-errors1':file==='js/Docuarchi/WebFormDaPrincipal.js'?'20261218-doc135-collapse1':file==='js/Docuarchi/JSIndiceGabinete.js'?'20261217-doc135-5':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261217-doc135-9':'20261218-doc135-errors1';
+  const version=file==='js/Docuarchi/consulta-gabinete-client.js'?'20261218-doc135-errors1':file==='js/Docuarchi/JSOptionConsultaGabinete.js'?'20261216-doc135-8':file==='js/Docuarchi/consulta-gabinete-table.js'?'20261218-doc135-errors1':file==='js/Docuarchi/WebFormDaPrincipal.js'?'20261218-doc135-versions1':file==='js/Docuarchi/JSIndiceGabinete.js'?'20261217-doc135-5':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261217-doc135-9':'20261218-doc135-errors1';
   const expected='../'+file+'?v='+version;
   if(references.filter(reference=>reference===expected).length!==1)throw new Error('DOC135_CACHE_VERSION_INVALID: '+file);
  }
+ let versionConsumers = 0;
+ for (const file of productAssets.filter(file => file.endsWith('.aspx'))) {
+  const markup = fs.readFileSync(path.join(root,file),'utf8');
+  const references = [...markup.matchAll(/<script\b[^>]*\bsrc="([^"]*gestion_version_documento\.js[^"]*)"/gi)].map(match=>match[1]);
+  if (!references.length) continue;
+  if (references.length !== 1 || references[0] !== '../js/versiondocumento/gestion_version_documento.js?v=20261218-doc135-versions1') throw new Error('DOC135_VERSION_COMPONENT_CACHE_INVALID: '+file);
+  versionConsumers++;
+ }
+ if (versionConsumers !== 7) throw new Error('DOC135_VERSION_CONSUMERS_INVALID');
  return {compile:newCompile.length,content:productAssets.length};
 }
 

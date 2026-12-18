@@ -676,3 +676,16 @@ test('respuesta funcional malformada conserva referencia publica y se puede cons
   await state.query({query:async()=>response(3)},criteria());assert.equal(state.phase,'ready');assert.equal(state.rows[0].ID,3);
  }
 });
+
+
+test('Versiones: extension por instancia conserva el recorrido anterior y el visor por defecto',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/versiondocumento/gestion_version_documento.js'),'utf8');
+ const nodes=acorn.parse(source,{ecmaVersion:'latest'}).body.filter(node=>node.type==='ClassDeclaration'&&node.id.name==='JSVesrionDocumento'||node.type==='VariableDeclaration'&&node.declarations.some(d=>d.id.name==='show_version_document_visor'));
+ const calls=[];const scope={$:{extend:(_deep,defaults,options)=>({...defaults,...options})},MODULO_LISTA_VERSION:0,Service_REST_solicita_estructura_configuracion_gabinete:async()=>{calls.push('metadata');return 'YES';},Service_REST_listar_versiones_documentos:async()=>{calls.push('list');return 'YES';},ID_GABINETE_VERSION_DOCUMENTO:37,posicion_update_pogres:()=>calls.push('progress'),progres_hiden:()=>{},Service_REST_solicita_documentos_version:async id=>{calls.push('viewer-'+id);return 'YES';},alert_bot:()=>assert.fail('unexpected legacy error'),_JSVesrionDocumento:{settings:{}}};
+ vm.runInNewContext(nodes.map(n=>source.slice(n.start,n.end)).join('\n')+'\nglobalThis.sut={Component:JSVesrionDocumento,view:show_version_document_visor};',scope);
+ const create=options=>{const component=new scope.sut.Component(options);for(const method of ['_ModalShowJSVesrionDocumento','_ModalShowLoadVersion','_ModalShowDetailVersion'])component[method]=async()=>{calls.push(method);return 'YES';};return component;};
+ await create({Gabinete:'MERCANTIL',IdImagen:101}).LoadJSVesrionDocumento();assert.deepEqual(calls,['_ModalShowJSVesrionDocumento','_ModalShowLoadVersion','_ModalShowDetailVersion','metadata','list']);
+ calls.length=0;let passed;const modern=create({LoadReadPresentation:async(component,current)=>{passed=component;assert.equal(current(),true);calls.push('adapter');return 'YES';}});await modern.LoadJSVesrionDocumento();assert.equal(passed,modern);assert.deepEqual(calls,['_ModalShowJSVesrionDocumento','adapter']);
+ calls.length=0;await scope.sut.view(5);assert.deepEqual(calls,['progress','viewer-5']);
+ scope._JSVesrionDocumento.settings.ReadVersionPreview=async id=>calls.push('scoped-'+id);calls.length=0;await scope.sut.view(6);assert.deepEqual(calls,['scoped-6']);
+});

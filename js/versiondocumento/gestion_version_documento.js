@@ -67,6 +67,8 @@ class JSVesrionDocumento {
             if (result != "YES") {
                 return result;
             }
+            // Optional per-instance presentation. Existing consumers keep the complete legacy path.
+            if (typeof this.settings.LoadReadPresentation === 'function') return await this.settings.LoadReadPresentation(this, isCurrent);
             //----Crea interfaz de adjuntar doumento nueva versión
             result = await this._ModalShowLoadVersion();
             if (!isCurrent()) return 'YES';
@@ -946,6 +948,7 @@ const delete_version_document = async (id_registro_version, elimina_permante, va
 }
 //--------Activa la visusalizacion de version de documentos
 const show_version_document_visor = async (id_registro_version) => {
+    if (typeof _JSVesrionDocumento?.settings.ReadVersionPreview === 'function') return await _JSVesrionDocumento.settings.ReadVersionPreview(id_registro_version);
     try {
         let result = "";
         posicion_update_pogres('progres_bar');

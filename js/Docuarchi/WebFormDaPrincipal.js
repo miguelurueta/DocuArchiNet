@@ -521,24 +521,126 @@ const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
  * ShowListVersionDocumento
  * @param {any} Idmagen
  */
+async function Doc135LoadVersions(component, isCurrent, ticket, app) {
+    const modal = document.getElementById('modal_version_document'), $modal = $(modal);
+    const body = modal.querySelector('#modal_verson_dcoument_full_screen > .modal-body-fullscreen');
+    const toolbar = body.querySelector('#tool_bar_version_document'), layout = body.querySelector('.row-body-fullscreen');
+    const table = modal.querySelector('#tabl_lista_version_documento'), $table = $(table);
+    const viewer = modal.querySelector('#Iframe_document_visor_version');
+    const status = document.createElement('p'); status.id = 'doc135_versions_status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true'); body.prepend(status);
+    const preview = document.createElement('p'); preview.className = 'doc135-version-preview-hint'; preview.textContent = 'Seleccione una versión para visualizarla.'; viewer.parentElement.prepend(preview);
+    modal.classList.add('doc135-versions'); modal.setAttribute('aria-labelledby', 'title_version_documento'); modal.setAttribute('aria-modal', 'true');
+    modal.querySelector('[data-dismiss]').setAttribute('aria-label', 'Cerrar versiones');
+    modal.querySelector('#title_version_documento').textContent = 'Versiones del documento ' + component.settings.IdImagen;
+    modal.querySelector('#h_title_gabinete_image').textContent = component.settings.Gabinete + ' · Documento ' + component.settings.IdImagen;
+    viewer.src = 'about:blank';
+    const phase = (name, count = 0) => {
+        if (!isCurrent()) return;
+        modal.dataset.doc135VersionPhase = name; modal.setAttribute('aria-busy', String(name === 'loading'));
+        toolbar.hidden = name === 'loading' || name === 'error'; layout.hidden = name !== 'ready';
+        status.textContent = name === 'loading' ? 'Consultando versiones…' : name === 'empty' ? 'Este documento no tiene versiones registradas.' : name === 'error' ? 'No fue posible consultar las versiones. Cierre esta ventana y vuelva a intentarlo.' : count + (count === 1 ? ' versión registrada. ' : ' versiones registradas. ') + 'Seleccione una para visualizarla.';
+        status.classList.toggle('text-danger', name === 'error');
+        if (name === 'empty' || name === 'error') { viewer.src = 'about:blank'; preview.hidden = false; }
+        ticket.resize?.();
+    };
+    let resizeFrame = null;
+    ticket.resize = () => {
+        if (!isCurrent() || resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+            resizeFrame = null; if (!isCurrent()) return;
+            const parent = document.getElementById('consulta_gabinete');
+            modal.style.setProperty('--doc135-visible-height', parent.style.getPropertyValue('--doc135-visible-height') || innerHeight + 'px');
+            if ($table.data('bootstrap.table') && modal.dataset.doc135VersionPhase === 'ready') $table.bootstrapTable('resetView', { height: Math.max(120, modal.querySelector('#content_tabl_lista_version_documento').clientHeight) });
+        });
+    };
+    const refresh = () => {
+        if (!isCurrent() || !ticket.loaded || !$table.data('bootstrap.table')) return;
+        const count = $table.bootstrapTable('getData').length; phase(count ? 'ready' : 'empty', count);
+    };
+    $table.on('post-body.bs.table.doc135Versions', refresh);
+    const previewLoaded = () => { if (isCurrent()) preview.hidden = !['', 'about:blank'].includes(viewer.getAttribute('src') || ''); };
+    viewer.addEventListener('load', previewLoaded);
+    $modal.on('hide.bs.modal.doc135Versions', () => ticket.cancel())
+        .on('hidden.bs.modal.doc135Versions', () => { $table.off('.doc135Versions'); $modal.off('.doc135Versions'); viewer.removeEventListener('load', previewLoaded); viewer.src = 'about:blank'; if (resizeFrame) cancelAnimationFrame(resizeFrame); })
+        .on('shown.bs.modal.doc135Versions', () => { if (!isCurrent()) { $modal.modal('hide'); return; } modal.querySelector('[data-dismiss]').focus(); ticket.resize(); })
+        .on('keydown.doc135Versions', event => {
+            if (event.key !== 'Tab') return;
+            const stops = Array.from(modal.querySelectorAll('button,a[href],input,select,textarea,iframe,[tabindex]')).filter(element => element.tabIndex >= 0 && !element.disabled && element.getClientRects().length);
+            const first = stops[0], last = stops[stops.length - 1]; if (!first) return;
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === modal)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+    phase('loading'); $modal.off('shown.bs.modal.doc135Dismiss').modal({ backdrop: false, show: true });
+    const read = (url, data) => new Promise((resolve, reject) => {
+        let xhr;
+        const finish = callback => value => { ticket.requests.delete(xhr); callback(value); };
+        xhr = $.ajax(url, {
+            data: JSON.stringify(data), dataType: 'json', type: 'POST', contentType: 'application/json; charset=utf-8', timeout: 15000,
+            success: finish(payload => {
+                if (!isCurrent()) { resolve(null); return; }
+                const item = payload?.d?.[0];
+                if (!item || item.Error_result !== 'YES') reject(new Error('VERSION_READ_FAILED')); else resolve(item);
+            }),
+            error: finish(() => reject(new Error('VERSION_READ_FAILED')))
+        });
+        if (xhr?.abort) ticket.requests.add(xhr);
+    });
+    let previewSequence = 0;
+    component.settings.ReadVersionPreview = async id => {
+        if (!isCurrent() || !$table.data('bootstrap.table') || !$table.bootstrapTable('getData').some(row => String(row.id_registro_version) === String(id))) return;
+        const sequence = ++previewSequence;
+        viewer.src = 'about:blank'; preview.hidden = false; preview.textContent = 'Cargando versión…';
+        try {
+            const result = await read('../webservice/WebServiceVersionDocumento.asmx/Service_solicita_documentos_version', { id_registro_version: id });
+            if (!isCurrent() || sequence !== previewSequence || !$table.bootstrapTable('getData').some(row => String(row.id_registro_version) === String(id))) return;
+            if (typeof result.url_iframe !== 'string' || !result.url_iframe) throw new Error('VERSION_READ_FAILED');
+            viewer.src = result.url_iframe;
+        } catch (_) { if (isCurrent() && sequence === previewSequence) { preview.textContent = 'No fue posible visualizar esta versión. Seleccione una versión para volver a intentarlo.'; preview.hidden = false; } }
+    };
+    try {
+        for (const method of ['_ModalShowLoadVersion', '_ModalShowDetailVersion']) {
+            if (await component[method]() !== 'YES') throw new Error('VERSION_READ_FAILED');
+            if (!isCurrent()) return 'YES';
+        }
+        const metadata = await read('../webservice/WebServiceDocuarchi.asmx/Service_solicita_estructura_configuracion_gabinete', { gabinete: component.settings.Gabinete });
+        if (!isCurrent()) return 'YES';
+        if (Number(metadata.id_gabinete) !== app.state.cabinet.id) throw new Error('VERSION_READ_FAILED');
+        const result = await read('../webservice/WebServiceVersionDocumento.asmx/Service_lista_versiones_de_documentos', { id_imagen: component.settings.IdImagen, id_gabinete: Number(metadata.id_gabinete) });
+        if (!isCurrent()) return 'YES';
+        if (!Array.isArray(result.ILIST_lista_detalle_version_document)) throw new Error('VERSION_READ_FAILED');
+        ID_GABINETE_VERSION_DOCUMENTO = Number(metadata.id_gabinete);
+        ticket.loaded = true;
+        init_row_constant_table_boostrap_table('tabl_lista_version_documento', result.ILIST_lista_detalle_version_document, 'content_tabl_lista_version_documento', null, null, '', 'single', 'bt-selected', false, false, false, false, ['active_version_document_view_document']);
+        refresh();
+    } catch (_) { if (isCurrent()) phase('error'); }
+    return 'YES';
+}
+
 const EvenActivaVersionadoDocumento = async (Idmagen) => {
     const selected = Doc135CurrentDocument(Idmagen);
     if (!selected) return 'El documento no pertenece a la página vigente.';
     const { app, cabinet, generation, row } = selected;
+    if (app.versionRead?.isCurrent()) return 'YES';
+    app.versionRead?.cancel();
+    const ticket = { closed: false, requests: new Set(), cancel() { this.closed = true; for (const request of this.requests) request.abort(); this.requests.clear(); } };
+    const isCurrent = () => !ticket.closed && app.versionRead === ticket && app.state.cabinet === cabinet && app.state.generation === generation && app.state.phase === 'ready';
+    ticket.isCurrent = isCurrent; app.versionRead = ticket;
     try {
         let Result = "";
         let option =
             ({
                 IdImagen: row.ID, Gabinete: cabinet.name, name_class_element_icono_aspnet: "",
                 DocumentoTilte: "Versiones del documento", OptionRemPlazo: "", ContentError: "error_content_consulta_gabinete",
-                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4, ContextIsCurrent: () => app.state.cabinet === cabinet && app.state.generation === generation && app.state.phase === "ready"
+                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4, ContextIsCurrent: isCurrent,
+                LoadReadPresentation: (component, current) => Doc135LoadVersions(component, current, ticket, app)
             })
         $('#modal_version_document').off('shown.bs.modal.doc135Dismiss');
         Result = await ShowListVersionDocumento(option);
         if (app.state.cabinet !== cabinet || app.state.generation !== generation) return 'YES';
         return typeof Result === 'string' ? Result : 'YES';
     } catch (ex) {
-        return "Inconsistencia funcion EvenActivaVersionadoDocumento " + ex.message;
+        ticket.cancel();
+        return 'No fue posible consultar las versiones. Vuelva a intentarlo.';
     }
 }
 function operateFormattertablebootmig(value, row, index) {
@@ -791,6 +893,7 @@ function Doc135CurrentDocument(id) {
 }
 
 function Doc135CloseRelatedViews() {
+    window.DocuArchiGabineteApp?.versionRead?.cancel();
     // Bootstrap ignores hide while its opening transition is still running.
     $('#doc135_detail,#modal_visor_migracion_documento,#modal_version_document')
         .off('shown.bs.modal.doc135Dismiss')
@@ -826,14 +929,15 @@ function Doc135EnsureApp() {
             }
         } catch (_) { /* A different origin cannot expose its parent geometry. */ }
         height = Math.max(0, Math.floor(height));
-        if (height === lastViewportHeight) return;
+        if (height === lastViewportHeight) { app.versionRead?.resize?.(); return; }
         lastViewportHeight = height;
-        ['consulta_gabinete', 'doc135_detail', 'modal_option_search_gabinete'].forEach(id => {
+        ['consulta_gabinete', 'doc135_detail', 'modal_option_search_gabinete', 'modal_version_document'].forEach(id => {
             const modal = document.getElementById(id);
             modal?.style.setProperty('--doc135-visible-height', height + 'px');
             modal?.classList.toggle('doc135-short-viewport', height < 400);
         });
         if (typeof table.resize === 'function') table.resize();
+        app.versionRead?.resize?.();
     };
     const fitViewport = () => app.fitViewport();
     let viewportListening = false;

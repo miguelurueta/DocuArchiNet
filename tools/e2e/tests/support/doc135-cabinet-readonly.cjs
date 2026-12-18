@@ -184,7 +184,20 @@ async function run(options) {
     check(true, 'DOC135_COLLAPSED_MENU_REOPENED_AUTOMATICALLY');
     result.stage = 'complete'; persist();
 }
-module.exports = { run, openQuery, query, modalFocus, partialPostbacks, isSuggestionRequest };
+async function assertVersionReadState(frame, check) {
+    await frame.waitForFunction(() => ['ready','empty','error'].includes(document.getElementById('modal_version_document')?.dataset.doc135VersionPhase), null, { timeout: 35000 });
+    const presentation = await frame.evaluate(() => {
+        const modal = document.getElementById('modal_version_document'), status = document.getElementById('doc135_versions_status');
+        return {phase:modal.dataset.doc135VersionPhase,busy:modal.getAttribute('aria-busy'),message:status.textContent,role:status.getAttribute('role'),count:jQuery('#tabl_lista_version_documento').bootstrapTable('getData').length};
+    });
+    check(['ready','empty'].includes(presentation.phase), 'DOC135_VERSIONS_READ_COMPLETED_WITHOUT_ERROR');
+    check(presentation.busy === 'false' && presentation.role === 'status' && !!presentation.message, 'DOC135_VERSIONS_READ_STATUS_ACCESSIBLE');
+    check(presentation.phase === (presentation.count ? 'ready' : 'empty'), 'DOC135_VERSIONS_PHASE_MATCHES_REAL_ROWS');
+    if (presentation.phase === 'empty') check(!await frame.locator('#content_view_version_documento').isVisible(), 'DOC135_VERSIONS_EMPTY_HIDES_BLANK_VIEWER');
+    return {phase:presentation.phase,count:presentation.count};
+}
+
+module.exports = { assertVersionReadState, run, openQuery, query, modalFocus, partialPostbacks, isSuggestionRequest };
 
 async function runAdvanced(options) {
     const { frame, result, output, cabinet, check, persist } = options;
@@ -419,6 +432,7 @@ async function runReadActions(options) {
     await frame.locator('#table_consulta_gabinete .doc135-more').first().click();
     await frame.locator('#consulta_gabinete > .doc135-row-menu .active_view_version').click();
     await frame.locator('#modal_version_document.show').waitFor({state:'visible'});
+    result.readAcceptance.versionState=await assertVersionReadState(frame,check);
     check(await frame.evaluate(id=>Number(_JSVesrionDocumento.settings.IdImagen)===Number(id),retained),'DOC135_READ_VERSIONS_CURRENT_DOCUMENT');
     await frame.locator('#modal_version_document').screenshot({path:path.join(output,'versions-masked.png'),mask:masks()});
     await frame.locator('#modal_version_document [data-dismiss]').first().click();
@@ -490,6 +504,7 @@ async function runChildViewAcceptance(options) {
         const version=frame.locator('#consulta_gabinete > .doc135-row-menu .active_view_version');
         if(index===1){await version.focus();await frame.page().keyboard.press('Home');await frame.page().keyboard.press('Enter');}else await version.click();
         await frame.locator('#modal_version_document').waitFor({state:'visible'});
+        await assertVersionReadState(frame,check);
         check(await frame.evaluate(id=>Number(_JSVesrionDocumento.settings.IdImagen)===Number(id),retained),'DOC135_CHILD_VERSIONS_CURRENT_DOCUMENT');
         check(await frame.evaluate(()=>DocuArchiGabineteApp.table.selectedRows().length===0),'DOC135_CHILD_VERSIONS_NO_ACCIDENTAL_SELECTION');
         await closed('modal_version_document',more);

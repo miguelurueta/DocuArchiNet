@@ -282,3 +282,70 @@ Autocomplete conserva aria-describedby previo y lo restaura al disponer.
 Custom conserva el aviso al blur para no mover Buscar/Cerrar; si esperaba
 una respuesta, cancela y limpia Buscando. Sin SQL/ex.Message/Significado.
 Pruebas y limites: informe 19-DiagnosticoPublicoConsulta.md.
+
+
+UI-VERSIONS-STATES-01 / 2026-12-18 (16.15)
++------------------------------------------------------------------------+
+| Cliente: EventExtenOperateEvent(active_view_version,row)                |
+| state.owns(row)? NO -> retorna. SI -> rememberChildFocus                |
+| -> EvenActivaVersionadoDocumento(row.ID) -> Doc135CurrentDocument        |
+| Ticket vigente abierto? SI -> no duplica. NO -> cancela anterior;      |
+| crea ticket por documento/gabinete/generacion + ContextIsCurrent.        |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| ShowListVersionDocumento -> JSVesrionDocumentoBoot -> new                |
+| JSVesrionDocumento.LoadJSVesrionDocumento -> _ModalShowJSVesrionDocumento |
+| LoadReadPresentation opcional? NO -> recorrido compartido anterior.     |
+| SI (solo Gabinetes) -> Doc135LoadVersions: loading visible/aria-busy,    |
+| tabla/visor ocultos, cierre habilitado; crea auxiliares existentes.     |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| read POST JSON, timeout AJAX 15 s, sin reintento automatico             |
+| WebServiceDocuarchi.Service_solicita_estructura_configuracion_gabinete   |
+| {gabinete: cabinet.name} -> Class_system1.                              |
+| Solicita_estructura_configuracion_gabinete -> d[0], Error_result         |
+| Estado YES e id_gabinete coincide con gabinete vigente?                 |
+| NO -> error publico generico dentro del modal. SI -> siguiente lectura. |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| WebServiceVersionDocumento.Service_lista_versiones_de_documentos       |
+| {id_imagen: row.ID,id_gabinete: metadata.id_gabinete}                    |
+| -> Class_ra_ver_version_documento.Solicita_lista_versiones_de_documentos|
+| -> Class_system1.SolicitaNombreGabinetePorId -> respuesta ASMX d[0].     |
+| No se agrega capa Repository ni se atribuye SQL no inspeccionado.       |
+| Backend/EnableSession/controles de acceso y contratos no se modifican.  |
++-----------------------------------+------------------------------------+
+                                    v
+                  +-------------------------------------------+
+                  | Ticket y contexto siguen vigentes?        |
+                  +-------------------------------------------+
+                  NO -> descartar. SI -> Error_result=YES y array?
+                    NO -> error generico; carga liberada.
+                    SI -> ID_GABINETE_VERSION_DOCUMENTO y helper existente
+                          init_row_constant_table_boostrap_table
+                          -> 0 filas: empty compacto, sin visor vacio
+                          -> N filas: ready, lista + visor responsive.
+                          post-body actualiza ready/empty si cambian filas.
+
++------------------------------------------------------------------------+
+| Callback existente active_version_document_view_document              |
+| -> show_version_document_visor: ReadVersionPreview opcional?            |
+| NO -> visor anterior. SI -> ID pertenece a tabla vigente?              |
+| NO -> retorna. SI -> read Service_solicita_documentos_version           |
+| {id_registro_version}; al responder comprueba ticket, secuencia y       |
+| pertenencia otra vez; asigna url_iframe existente o muestra error local.|
++------------------------------------------------------------------------+
+
+Cierre/invalidation -> ticket.cancel -> abort de XHR propios; shown tardio
+oculta modal invalidado. hidden limpia eventos locales/preview/frame RAF;
+mecanismo doc135ChildView restaura foco, scroll y contexto del padre.
+Sin listeners por apertura en window nuevos. El resize compartido previo
+permanece; el adaptador calcula la tabla en RAF despues del resize heredado.
+Errores funcionales ASMX conservan HTTP200/Error_result; HTTP no exitoso,
+parsererror, timeout o error funcional se presentan como fallo de lectura.
+No hay codigos HTTP nuevos ni codigo GAB ficticio para Versiones.
+Extension opcional y estados del resto de modulos conservan sus defaults.
+Evidencia y limites: informe 20-VersionesEstadosLectura.md.

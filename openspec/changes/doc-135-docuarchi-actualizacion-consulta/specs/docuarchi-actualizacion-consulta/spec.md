@@ -189,6 +189,14 @@ El sistema SHALL cumplir D-08: Conservar ID, DBT y ESTADO_FIRMA_DIGITAL; todas l
 - **WHEN** se ocultan columnas o reduce proyeccion
 - **THEN** se conservan los campos necesarios para formato, firma, estado y acciones sin exponer columnas no autorizadas
 
+#### Scenario: Estados de Versiones del documento
+- **WHEN** el usuario abre Versiones desde una fila vigente de Gabinetes
+- **THEN** ve carga inmediata y luego lista/visor, ausencia de versiones o error dentro del mismo modal; puede cerrar con puntero o Escape y recuperar foco/scroll del padre en escritorio y movil
+
+#### Scenario: Cierre con lectura o preview pendientes
+- **WHEN** cierra Versiones o cambia el documento/gabinete/generacion antes de terminar una lectura
+- **THEN** cancela su transporte y descarta respuestas antiguas, sin reabrir el modal ni reemplazar el visor de una apertura posterior; no afirma cancelacion SQL
+
 ### Requirement: RQ-09 — Exportacion con alcance declarado
 
 El sistema SHALL cumplir D-09: Ofrecer pagina actual y resultados filtrados; conservar XLSX y columnas permitidas; exportacion filtrada por servidor en bloques, con permisos y limites explicitos, separada del listado.
