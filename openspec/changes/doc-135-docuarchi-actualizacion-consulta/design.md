@@ -86,6 +86,16 @@ Construir consultas con parametros tipados, identificadores permitidos y DBT <= 
 
 Conservar Contiene como modo general; ofrecer Exacto/Prefijo de texto por campo y criterios numericos/fechas tipados; validar vacios y extremos de rango. La mejora no cambia subcadena a igualdad silenciosamente ni elimina campos consultables autorizados.
 
+#### SQL-PREFIJO-32-01: contrato de optimizacion localizada (2026-12-18)
+
+La medicion autorizada de Docker usa 7.100.000 filas sinteticas, MySQL 5.7.44/MyISAM y los once indices del DDL aportado. Este perfil permite comparar SQL del generador, no certificar produccion, ASMX ni esperas ASP.NET. El tiempo del cliente y la duracion reportada por MySQL se registran por separado; no se resta uno del otro para inventar espera de sesion. EXPLAIN son estimaciones, no filas efectivamente examinadas.
+
+Dentro de D-02/D-03 se permite sustituir exclusivamente General/Prefijo sobre TINYINT/SMALLINT/MEDIUMINT/INT fisicos no ZEROFILL por intervalos decimales equivalentes, uno por longitud, con parametros Int64 y limites signed/unsigned reales. ReadPhysicalColumns incorpora COLUMN_TYPE de INFORMATION_SCHEMA y Resolve lo conserva en el contexto inmutable. El cliente no declara este metadato. El constructor anterior de ocho argumentos de GabineteQueryColumn se conserva; una sobrecarga aditiva recibe el tipo fisico. Metadato ausente/desconocido, ZEROFILL, BIGINT, BIT, tipos no enteros y terminos no ASCII siguen usando el LIKE previo con su escape literal. No se incorporan nuevos modos ni DTO/endpoint.
+
+Para representacion decimal canonica se contemplan cero, negativos incluido el prefijo -, ceros iniciales, longitudes distintas y extremos/desbordamiento. Terminos ASCII imposibles producen un predicado falso, no una validacion nueva ni un filtro universal. DBT<=1 envuelve todas las ramas, con el mismo orden ID, proyeccion, N+1, cursores y permisos. La huella D-04 incluye PhysicalColumnType; los cursores de un corte anterior pueden requerir reiniciar con el error catalogado de recorrido vencido.
+
+Contiene, Exacto, rangos avanzados, autocomplete, SQL de almacenamiento y conexiones activas conservan su comportamiento. Quitar CAST de sugerencias textuales es una alternativa medida, no un arreglo aceptado si aun excede el plazo. No forzar indices por nombre ni ejecutar DDL para incorporar esta optimizacion. Las alternativas para Contiene siguen en 8.4/16.3; cache, sesion y diagnostico del resto de 16.1 mantienen sus decisiones y evidencias pendientes.
+
 ### D-04: Paginacion de servidor por cursor
 
 Endpoint aditivo con 50 filas por defecto, opciones 50/100, maximo 100, orden estable por campo permitido e ID; N+1 y cursores protegidos sin COUNT por pagina. El adaptador de Gabinetes usa siguiente/anterior; otros paginadores mantienen su contrato.

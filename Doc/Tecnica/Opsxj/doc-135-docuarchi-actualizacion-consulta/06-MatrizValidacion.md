@@ -344,3 +344,14 @@ El PASS responsive usa result-final.json/served-proof.json de _build/doc135-fina
 | 14.17..14.18/13.17..13.18 | Aceptacion integral y consolidacion dependientes de consumidores vecinos | ABIERTAS |
 
 El control se recibe en la conversacion; el agente compara los tres valores y no ejecuta SQL ni repite escrituras. index-sql-control.json conserva la evidencia privada. No se suman nuevas pruebas a los contadores anteriores. Los estados historicos de SELECT pendiente quedan actualizados por este corte. Detalle en 05.
+
+## SQL-PREFIJO-32-01: laboratorio de 7,1 millones (2026-12-18)
+
+| Alcance | Resultado de este corte | Estado |
+|---|---|---|
+| 16.4 prefijo entero hasta 32 bits, con formato fisico conocido | Build/783 checks compilados y 240 oraculos MySQL; rangos tipados, DBT, orden y fallback; SQL de clases reales | PASS localizado |
+| Comparacion SQL Docker | 41 ejecuciones; 9913 timeout -> 1,647 ms; 5103 alrededor de 1,1 s; once indices y mismos 7.100.000 registros | Evidencia local, no SLA productivo |
+| Contiene y autocomplete | Agotan el limite SQL 10 s en los casos medidos; quitar CAST no basta | 8.4/16.3 abiertas |
+| 6.3/16.6/16.7 y 8.1/8.3 completas | Sin servidor/version/distribucion productiva homologados, carga concurrente ni recorrido IIS/Session | Pendientes |
+
+Metodo, datos y limites en 11-MedicionSQLDocker.md; no se sustituyen las evidencias anteriores ni las tareas integrales pendientes.

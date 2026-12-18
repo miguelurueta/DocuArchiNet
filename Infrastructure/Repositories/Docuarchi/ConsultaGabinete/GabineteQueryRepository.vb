@@ -28,13 +28,13 @@ Public Class GabineteQueryRepository
     Public Overridable Function ReadPhysicalColumns(table As String) As Dictionary(Of String, GabineteQueryColumn)
         GabineteQueryContext.QuoteIdentifier(table)
         Dim result As New Dictionary(Of String, GabineteQueryColumn)(StringComparer.OrdinalIgnoreCase)
-        Using connection = openConnection(), command As New MySqlCommand("SELECT COLUMN_NAME,DATA_TYPE,IS_NULLABLE,CHARACTER_MAXIMUM_LENGTH FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table", connection)
+        Using connection = openConnection(), command As New MySqlCommand("SELECT COLUMN_NAME,DATA_TYPE,IS_NULLABLE,CHARACTER_MAXIMUM_LENGTH,COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table", connection)
             command.CommandTimeout = 10
             command.Parameters.Add("@table", MySqlDbType.VarChar).Value = table
             Using reader = command.ExecuteReader()
                 While reader.Read()
                     Dim column = reader.GetString(0)
-                    result.Add(column, New GabineteQueryColumn(column, reader.GetString(1), False, reader.GetString(2) = "YES", True, True, If(reader.IsDBNull(3), 0L, Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture))))
+                    result.Add(column, New GabineteQueryColumn(column, reader.GetString(1), False, reader.GetString(2) = "YES", True, True, If(reader.IsDBNull(3), 0L, Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture)), False, If(reader.IsDBNull(4), Nothing, reader.GetString(4))))
                 End While
             End Using
         End Using

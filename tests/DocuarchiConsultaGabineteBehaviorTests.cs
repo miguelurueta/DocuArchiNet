@@ -122,6 +122,65 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         var oldSignature=typeof(P.ClassDaGabinete).GetMethod("SolicitasqlConsultaGabinete");
         Check(oldSignature.GetParameters()[1].ParameterType==typeof(int),"obsolete SQL builder preserves its original public signature");
     }
+    private static void IntegerPrefixPlans() {
+        // Evaluate emitted SQL against an independent canonical-string oracle.
+        // DataTable evaluates the SQL Boolean operators; it does not generate ranges.
+        var definitions=new[]{
+            Tuple.Create("tinyint","tinyint(4)",-128L,127L),Tuple.Create("tinyint","tinyint(3) unsigned",0L,255L),
+            Tuple.Create("smallint","smallint(6)",-32768L,32767L),Tuple.Create("smallint","smallint(5) unsigned",0L,65535L),
+            Tuple.Create("mediumint","mediumint(9)",-8388608L,8388607L),Tuple.Create("mediumint","mediumint(8) unsigned",0L,16777215L),
+            Tuple.Create("int","int(11)",-2147483648L,2147483647L),Tuple.Create("int","int(10) unsigned",0L,4294967295L)
+        };
+        var terms=new[]{"1","12","9913","9999","0","00","01","-","-0","-1","-12","214748364","2147483647","2147483648","429496729","4294967295","4294967296","9999999999999999999999999999"};
+        using(var evaluator=new System.Data.DataTable()) foreach(var definition in definitions) {
+            var column=new P.GabineteQueryColumn("MATRICULA",definition.Item1,true,true,true,true,0,false,definition.Item2);
+            var columns=new[]{new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),column};
+            var context=new P.GabineteQueryContext(7,1,"fixture_prefix",columns,new List<P.class_campos_table_bostra_table>());
+            var values=new List<long>{definition.Item3,definition.Item4,0,1,-1,12,-12,123,1234,9913,99130,99139,991337,991399,991400,9999,99999,100000,2147483647,2147483648,4294967295};
+            var random=new Random(135);
+            for(int i=0;i<64;i++) values.Add(definition.Item3+(long)(random.NextDouble()*(definition.Item4-definition.Item3)));
+            var samples=values.Where(v=>v>=definition.Item3&&v<=definition.Item4).Distinct().OrderBy(v=>v).ToArray();
+            foreach(var term in terms) {
+                var request=General(term);request.ModoTexto="Prefijo";request.CampoTexto="MATRICULA";
+                var plan=new P.GabineteQuerySqlBuilder().Build(request,context);
+                Check(!plan.CommandText.Contains(" LIKE ")&&plan.CommandText.Contains("da.`DBT` <= 1 AND ("),"known integer prefix keeps DBT and uses native ranges "+definition.Item2+"/"+term);
+                var condition=plan.CommandText.Split(new[]{" WHERE "},StringSplitOptions.None)[1].Split(new[]{" ORDER BY "},StringSplitOptions.None)[0].Replace("da.`DBT` <= 1","True");
+                var matched=samples.Where(value=>{
+                    var expression=System.Text.RegularExpressions.Regex.Replace(condition,@"da\.`MATRICULA` (>=|<=|=) (@q\d+)",m=>{
+                        var bound=Convert.ToInt64(plan.Parameters.Single(p=>p.ParameterName==m.Groups[2].Value).Value,CultureInfo.InvariantCulture);
+                        return (m.Groups[1].Value==">="?value>=bound:m.Groups[1].Value=="<="?value<=bound:value==bound)?"True":"False";
+                    });
+                    return Convert.ToBoolean(evaluator.Compute(expression,""),CultureInfo.InvariantCulture);
+                }).ToArray();
+                Check(matched.SequenceEqual(samples.Where(v=>v.ToString(CultureInfo.InvariantCulture).StartsWith(term,StringComparison.Ordinal))),"prefix SQL equals canonical string oracle "+definition.Item2+"/"+term);
+                Check(plan.Parameters.Take(plan.Parameters.Count-1).All(p=>p.MySqlDbType==MySqlDbType.Int64),"prefix bounds are typed Int64 "+definition.Item2);
+            }
+        }
+        foreach(var physical in new[]{"","int(11) unsigned zerofill","int(11) ZEROFILL","unexpected"}) {
+            var columns=new[]{new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),new P.GabineteQueryColumn("MATRICULA","int",true,true,true,true,0,false,physical)};
+            var context=new P.GabineteQueryContext(7,1,"fixture_prefix",columns,new List<P.class_campos_table_bostra_table>());
+            var r=General("0012");r.ModoTexto="Prefijo";r.CampoTexto="MATRICULA";
+            Check(new P.GabineteQuerySqlBuilder().Build(r,context).CommandText.Contains(" LIKE "),"unknown or ZEROFILL metadata retains LIKE "+physical);
+        }
+        var narrow=new[]{new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),new P.GabineteQueryColumn("MATRICULA","int",true,true,true,true,0,false,"int(11)")};
+        var known=new P.GabineteQueryContext(7,1,"fixture_prefix",narrow,new List<P.class_campos_table_bostra_table>());
+        foreach(var term in new[]{"１","١","+1","1%_!","O'BRIEN"}) {
+            var r=General(term);r.ModoTexto="Prefijo";r.CampoTexto="MATRICULA";
+            Check(new P.GabineteQuerySqlBuilder().Build(r,known).CommandText.Contains(" LIKE "),"collation-specific or literal noncanonical terms retain LIKE");
+        }
+        foreach(var mode in new[]{"Contiene","Exacto"}) {
+            var r=General("9913");r.ModoTexto=mode;r.CampoTexto="MATRICULA";
+            var p=new P.GabineteQuerySqlBuilder().Build(r,known);
+            Check(mode=="Contiene"?p.CommandText.Contains(" LIKE ")&&p.Parameters[0].Value.Equals("%9913%"):p.CommandText.Contains(" = ")&&p.Parameters[0].Value.Equals(9913L),"prefix optimization does not change "+mode);
+        }
+        Check(typeof(P.GabineteQueryColumn).GetConstructors().Any(c=>c.GetParameters().Length==8),"original metadata constructor remains binary compatible");
+        var formatted=narrow.Select(c=>c.Name=="MATRICULA"?new P.GabineteQueryColumn("MATRICULA","int",true,true,true,true,0,false,"int(11) unsigned zerofill"):c).ToArray();
+        var changedFormat=new P.GabineteQueryContext(7,1,"fixture_prefix",formatted,new List<P.class_campos_table_bostra_table>());
+        var cursorRequest=General("9913");cursorRequest.ModoTexto="Prefijo";cursorRequest.CampoTexto="MATRICULA";
+        var protector=new P.GabineteQueryCursorProtector();
+        Check(protector.Fingerprint(cursorRequest,known)!=protector.Fingerprint(cursorRequest,changedFormat),"cursor binds physical formatting metadata instead of reusing a different numeric representation");
+    }
+
     private static void IndexPlans() {
         var columns=new[] {
             new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),
@@ -305,7 +364,9 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         public PhysicalMetadata():base(()=>{throw new Exception("Metadata fixture must not open SQL");}){}
         public override Dictionary<string,P.GabineteQueryColumn> ReadPhysicalColumns(string table) {
             Calls++;LastTable=table;
-            return Context().Columns.ToDictionary(c=>c.Name,c=>c,StringComparer.OrdinalIgnoreCase);
+            var columns=Context().Columns.ToDictionary(c=>c.Name,c=>c,StringComparer.OrdinalIgnoreCase);
+            columns["MATRICULA"]=new P.GabineteQueryColumn("MATRICULA","int",true,false,true,true,0,false,"int(11)");
+            return columns;
         }
     }
     private sealed class AuthorizationBoundary : P.GabineteQueryAuthorizationAdapter {
@@ -343,6 +404,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
             http.Session["ID_USUARIO_DOCUARCHI"]=7;http.Session["DA_gruposusu"]=3;
             http.Session["CONSULTA_IMAGEN"]=1;http.Session["ELIMINAR_REGISTRO"]=1;
             var first=auth.Resolve(1,"Read");
+            Check(first.FindColumn("MATRICULA").PhysicalColumnType=="int(11)","authorization preserves trusted physical metadata for prefix optimization");
             Check(first.UserId==7&&first.GabineteId==1&&first.TableName=="fixture_gabinete"&&auth.UserSeen==7&&auth.GroupSeen==3,"production resolution binds identity cabinet and metadata per request");
             Check(first.FindEditableColumn("RAZONSOCIAL").Editable,"metadata enables the same business field as the legacy index form");
             Invalid(()=>first.FindEditableColumn("ID"),"GAB_QUERY_FORBIDDEN");
@@ -678,7 +740,7 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         } finally {HttpContext.Current=null;}
     }
     public static int Main() {
-        try { Queries();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { Queries();IntegerPrefixPlans();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

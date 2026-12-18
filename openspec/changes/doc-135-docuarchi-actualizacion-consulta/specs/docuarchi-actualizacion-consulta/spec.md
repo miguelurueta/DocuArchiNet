@@ -57,6 +57,18 @@ El sistema SHALL cumplir D-03: Conservar Contiene como modo general; ofrecer Exa
 - **WHEN** se selecciona Igual, Contiene textual o Rango numerico/fecha en un campo autorizado
 - **THEN** el servidor aplica el operador elegido mediante parametros, rechaza Contiene sobre tipos no textuales y conserva DBT global; el extremo Hasta solo participa en Rango
 
+#### Scenario: Prefijo entero con metadatos fisicos confiables
+- **WHEN** General/Prefijo selecciona un TINYINT/SMALLINT/MEDIUMINT/INT fisico sin ZEROFILL
+- **THEN** el plan puede usar intervalos numericos parametrizados equivalentes al prefijo decimal canonico por cada longitud, respetando signed/unsigned, cero, negativos, ceros iniciales y limites; DBT global, orden, proyeccion y limite de pagina permanecen iguales
+
+#### Scenario: Representacion no apta para optimizacion por intervalos
+- **WHEN** faltan metadatos fisicos, existe ZEROFILL, el tipo es BIGINT/BIT/no entero o el termino depende de caracteres no ASCII
+- **THEN** se mantiene el predicado LIKE y su escape previo sin cambiar collation ni rechazar un criterio antes valido; Contiene y Exacto no se convierten en Prefijo
+
+#### Scenario: Cursor ante cambio de representacion fisica
+- **WHEN** cambia COLUMN_TYPE del contexto autorizado entre paginas
+- **THEN** la huella de esquema impide reutilizar el cursor de la representacion anterior y comunica el error catalogado para reiniciar el recorrido
+
 ### Requirement: RQ-04 — Paginacion de servidor por cursor
 
 El sistema SHALL cumplir D-04: Endpoint aditivo con 50 filas por defecto, opciones 50/100, maximo 100, orden estable por campo permitido e ID; N+1 y cursores protegidos sin COUNT por pagina.

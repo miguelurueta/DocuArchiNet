@@ -18,7 +18,7 @@ Public NotInheritable Class GabineteQueryCursorProtector
     Private Shared ReadOnly Purpose As String() = {"DocuArchi", "GabineteQueryCursor", "v1"}
 
     Public Function Fingerprint(request As GabineteQueryRequestDto, context As GabineteQueryContext) As String
-        Dim payload = New With {.User = context.UserId, .Gabinete = context.GabineteId, .Table = context.TableName, .Schema = context.Columns.Select(Function(c) New With {c.Name, c.DataType, c.Searchable, c.Nullable, c.Filterable, c.Projected, c.MaximumLength, c.CanSort}).ToArray(), .Tipo = request.TipoConsulta, .Termino = request.Termino, .Modo = request.ModoTexto, .Campo = request.CampoTexto, .Filtros = request.Filtros, .Orden = request.Orden, .Size = request.TamanoPagina}
+        Dim payload = New With {.User = context.UserId, .Gabinete = context.GabineteId, .Table = context.TableName, .Schema = context.Columns.Select(Function(c) New With {c.Name, c.DataType, c.Searchable, c.Nullable, c.Filterable, c.Projected, c.MaximumLength, c.CanSort, c.PhysicalColumnType}).ToArray(), .Tipo = request.TipoConsulta, .Termino = request.Termino, .Modo = request.ModoTexto, .Campo = request.CampoTexto, .Filtros = request.Filtros, .Orden = request.Orden, .Size = request.TamanoPagina}
         Using hash = SHA256.Create()
             Return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(payload))))
         End Using

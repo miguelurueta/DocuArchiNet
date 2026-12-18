@@ -82,7 +82,7 @@ Public Class GabineteQueryAuthorizationAdapter
             ' These two storage criteria are explicitly offered by the legacy advanced form.
             If String.Equals(field, "ID", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(field, "DATE1", StringComparison.OrdinalIgnoreCase) Then filterable = True
             If tableColumn IsNot Nothing OrElse filterable Then
-                Dim column As New GabineteQueryColumn(If(tableColumn IsNot Nothing, tableColumn.field, field), pair.Value.DataType, tableColumn IsNot Nothing AndAlso tableColumn.visible_like_sql = 1, pair.Value.Nullable, filterable, tableColumn IsNot Nothing, pair.Value.MaximumLength, editable)
+                Dim column As New GabineteQueryColumn(If(tableColumn IsNot Nothing, tableColumn.field, field), pair.Value.DataType, tableColumn IsNot Nothing AndAlso tableColumn.visible_like_sql = 1, pair.Value.Nullable, filterable, tableColumn IsNot Nothing, pair.Value.MaximumLength, editable, pair.Value.PhysicalColumnType)
                 If tableColumn IsNot Nothing AndAlso Not column.CanSort Then
                     tableColumn.sortable = "false"
                     tableColumn.data_sortable = False

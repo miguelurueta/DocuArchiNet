@@ -38,3 +38,17 @@ node tools/e2e/labs/doc135-query/lab.cjs stop
 ```
 
 No hay comandos de borrado, prune, reset ni importacion productiva en este lanzador. La evidencia privada `status.json` indica version/motor/filas/tamano/indices y origen de datos; debe mantenerse separada de aceptacion productiva y E2E.
+
+## Comparar SQL de dos builds privados
+
+Conservar las DLL y dependencias de un build anterior y del candidato en .tmp/doc135-query-lab/baseline-bin y candidate-bin. No usar el bin activo como destino de compilacion ni cambiar su configuracion. El capturador compila una fixture C# que invoca las clases productivas y lee metadatos reales del Docker; la fixture define sus propias columnas, no acredita autorizacion de la aplicacion.
+
+```powershell
+.\tools\e2e\labs\doc135-query\capture-plans.ps1 -Role baseline -BinaryDirectory "$PWD\.tmp\doc135-query-lab\baseline-bin"
+.\tools\e2e\labs\doc135-query\capture-plans.ps1 -Role candidate -BinaryDirectory "$PWD\.tmp\doc135-query-lab\candidate-bin"
+node tools/e2e/labs/doc135-query/benchmark.cjs
+```
+
+El runner valida el dataset, ejecuta 240 oraculos SELECT inline (120 por build) y compara doce casos con tres repeticiones exitosas maximas. Tras un fallo de una alternativa deja de repetirla; SQL identico se mide como unchanged. Solo usa SELECT y variables de sesion para query cache/profiling/max_execution_time; no vacia cache del SO, cambia indices o permite conexiones fuera de 127.0.0.1:33135/doc135_lab. Registra medianas/min/max de completados, tiempos reportados por MySQL, planes estimados, contadores Handler y digests, sin convertir timeout en resultado exitoso ni llamar Rows_examined a Handler. El vigilante solo cancela su propia consulta; el limite del motor no garantiza tiempo de pared exacto.
+
+Salida privada: measurement-product.json con hashes de DLL y resultado antes/despues. Credenciales/datos no se imprimen. Los tiempos Node/mysql2 no son los de .NET/ASMX/IIS/Session. Informe del corte inicial: Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/11-MedicionSQLDocker.md.

@@ -1,6 +1,7 @@
 Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
+Imports System.Text.RegularExpressions
 Imports MySql.Data.MySqlClient
 
 Public NotInheritable Class GabineteQueryPlan
@@ -130,6 +131,52 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         Return result
     End Function
 
+    ' Numeric LIKE converts each row to text. Known non-ZEROFILL integer types up to
+    ' 32 bits have a canonical decimal representation, whose prefix is a finite
+    ' union of native ranges. Wider/unknown/formatted types keep their existing LIKE.
+    Private Shared Function IntegerPrefix(plan As GabineteQueryPlan, column As GabineteQueryColumn, name As String, term As String) As String
+        Dim typeName = If(column.DataType = "integer", "int", column.DataType)
+        If Not {"tinyint", "smallint", "mediumint", "int"}.Contains(typeName) Then Return Nothing
+        If Not Regex.IsMatch(column.PhysicalColumnType, "^" & typeName & "(?:\([0-9]+\))?(?: unsigned)?$", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant) Then Return Nothing
+        ' Non-ASCII digits/symbols may have collation-specific behavior: do not normalize them.
+        If Not Regex.IsMatch(term, "^(?:[0-9]+|-[0-9]*)$", RegexOptions.CultureInvariant) Then Return Nothing
+        Dim unsignedType = column.PhysicalColumnType.EndsWith(" unsigned", StringComparison.OrdinalIgnoreCase)
+        Dim minimum As Long, maximum As Long
+        Select Case typeName
+            Case "tinyint" : minimum = -128L : maximum = If(unsignedType, 255L, 127L)
+            Case "smallint" : minimum = -32768L : maximum = If(unsignedType, 65535L, 32767L)
+            Case "mediumint" : minimum = -8388608L : maximum = If(unsignedType, 16777215L, 8388607L)
+            Case Else : minimum = -2147483648L : maximum = If(unsignedType, 4294967295L, 2147483647L)
+        End Select
+        If unsignedType Then minimum = 0
+        Dim negative = term.StartsWith("-", StringComparison.Ordinal)
+        Dim digits = If(negative, term.Substring(1), term)
+        If negative AndAlso minimum = 0 Then Return "1=0"
+        If negative AndAlso digits.Length = 0 Then Return "(" & name & " >= " & AddParameter(plan, minimum, MySqlDbType.Int64) & " AND " & name & " <= " & AddParameter(plan, -1L, MySqlDbType.Int64) & ")"
+        If digits.StartsWith("0", StringComparison.Ordinal) Then
+            If digits.Length <> 1 OrElse negative Then Return "1=0"
+            Return name & " = " & AddParameter(plan, 0L, MySqlDbType.Int64)
+        End If
+        Dim prefix As Long
+        Dim bound = If(negative, -minimum, maximum)
+        If Not Long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, prefix) OrElse prefix <= 0 OrElse prefix > bound Then Return "1=0"
+        Dim ranges As New List(Of String)
+        Dim factor As Long = 1
+        Do While factor <= bound \ prefix
+            Dim lower = prefix * factor
+            Dim upper = Math.Min(bound, (prefix + 1L) * factor - 1L)
+            Dim first = If(negative, -upper, lower)
+            Dim last = If(negative, -lower, upper)
+            If first = last Then
+                ranges.Add(name & " = " & AddParameter(plan, first, MySqlDbType.Int64))
+            Else
+                ranges.Add("(" & name & " >= " & AddParameter(plan, first, MySqlDbType.Int64) & " AND " & name & " <= " & AddParameter(plan, last, MySqlDbType.Int64) & ")")
+            End If
+            factor *= 10L
+        Loop
+        Return "(" & String.Join(" OR ", ranges) & ")"
+    End Function
+
     Private Function Predicates(plan As GabineteQueryPlan, request As GabineteQueryRequestDto, context As GabineteQueryContext) As String
         Dim conditions As New List(Of String)
         If request.TipoConsulta = "General" Then
@@ -139,7 +186,12 @@ Public NotInheritable Class GabineteQuerySqlBuilder
                 If request.ModoTexto = "Exacto" Then
                     conditions.Add(name & " = " & AddParameter(plan, column.ParseValue(request.Termino), DbType(column)))
                 Else
-                    conditions.Add(name & " LIKE " & AddParameter(plan, LiteralPattern(request.Termino, request.ModoTexto), MySqlDbType.VarChar) & " ESCAPE '!' ")
+                    Dim integerRanges = If(request.ModoTexto = "Prefijo", IntegerPrefix(plan, column, name, request.Termino), Nothing)
+                    If integerRanges IsNot Nothing Then
+                        conditions.Add(integerRanges)
+                    Else
+                        conditions.Add(name & " LIKE " & AddParameter(plan, LiteralPattern(request.Termino, request.ModoTexto), MySqlDbType.VarChar) & " ESCAPE '!' ")
+                    End If
                 End If
             Next
             Return "(" & String.Join(" OR ", conditions) & ")"
