@@ -406,3 +406,6 @@ Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstad
 
 
 2026-12-18 / UI-APPLIED-CONTEXT-01: [informe 22](22-ContextoAplicadoYCodificacion.md) completa 16.10 y valida/cierra 16.8 para los textos estaticos del candidato local. 105 regresiones mas una de UTF-8 PASS; 108 comprobaciones IIS PASS con tres operadores avanzados, cinco literales y diez postbacks. Se distinguen borradores, criterio ejecutado y BOM de lectura CDP; HTTP directo coincide exactamente con las fuentes. Sin recodificar BD/configuracion o certificar produccion. 16.17/16.18 y otros gates conservan sus pendientes.
+
+
+2026-12-18 / E2E-CORRECTIONS-01: [informe 23](23-ReutilizacionE2ECorrecciones.md). La batería opt-in de 16.18 incorpora al arnes los tres operadores/borrador, cinco literales, errores públicos reales y recuperación, fechas/Versiones disponibles en tres tamaños, diez postbacks y reapertura. Siete pruebas del runner y 136 comprobaciones IIS PASS (16 consultas/10 deltas, cero errores JS/POST bloqueados). Sin mocks de backend o escrituras documentales. Solo empty de Versiones y cuatro fechas reales; las otras fases conservan nivel de componente. Zoom nativo nuevo y diagnóstico privado/correlación/permisos/cache/concurrencia no ejecutados conservan tareas abiertas. La ejecución usa Chrome/login previamente autorizado, no un CLI nuevo completo.

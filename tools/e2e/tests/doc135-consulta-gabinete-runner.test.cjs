@@ -4,6 +4,27 @@ const assert = require('node:assert/strict');
 const { panelRefresh } = require('../scripts/run-doc135-consulta-gabinete.cjs');
 
 const formPath = '/GestionDocumental-Docuarchi.net/Docuarchi/WebFormDaPrincipal.aspx';
+test('la bateria de correcciones exige el alcance local autorizado antes de iniciar el navegador',()=>{
+ const {validateCorrectionsScope}=require('../scripts/run-doc135-consulta-gabinete.cjs');
+ const scope={enabled:true,readActions:true,base:'https://localhost/GestionDocumental-Docuarchi.net/',user:'yadira.duque-abo',cabinet:'MERCANTIL',moduleName:'WORKFLOW REGISTRO'};
+ assert.doesNotThrow(()=>validateCorrectionsScope(scope));
+ for(const change of [{readActions:false},{base:'https://produccion/GestionDocumental-Docuarchi.net/'},{base:'https://localhost/Otra/'},{user:'otro'},{cabinet:'OTRO'},{moduleName:'DOCUARCHI'}])assert.throws(()=>validateCorrectionsScope({...scope,...change}),{code:'DOC135_CORRECTIONS_SCOPE_REQUIRED'});
+ assert.doesNotThrow(()=>validateCorrectionsScope({enabled:false}));
+});
+
+test('el observador de correcciones espera respuestas reales y excluye datos filas y destinos ajenos',async()=>{
+ const {EventEmitter}=require('node:events'),{observeReads}=require('./support/doc135-cabinet-corrections.cjs');
+ const page=new EventEmitter(),root='https://localhost/GestionDocumental-Docuarchi.net/webservice/';
+ const observer=observeReads(page,root);let release;
+ const response=(url,body,method='POST')=>({request:()=>({method:()=>method,url:()=>url}),url:()=>url,status:()=>200,json:async()=>body});
+ const delayed=response(root+'GabineteQueryRead.ashx?operation=query',null);delayed.json=()=>new Promise(r=>release=r);
+ page.emit('response',delayed);
+ for(const url of [root+'GabineteQueryRead.ashx?operation=execute','https://other.local/GestionDocumental-Docuarchi.net/webservice/GabineteQueryRead.ashx?operation=query',root+'Otro.asmx'])page.emit('response',response(url,{d:{Filas:[{secret:'PRIVATE_ROW'}]}}));
+ release({d:{Estado:'Error',Error:{Codigo:'GAB_QUERY_INVALID',MensajeVisible:'Error público'},Correlacion:'diag-safe',Filas:[{secret:'PRIVATE_ROW'}]}});await observer.flush();
+ assert.equal(observer.events.length,1);assert.equal(observer.events[0].error.Codigo,'GAB_QUERY_INVALID');assert.equal(observer.events[0].reference,'diag-safe');assert.doesNotMatch(JSON.stringify(observer.events),/PRIVATE_ROW|Filas|secret/);
+ const broken=response(root+'GabineteQueryRead.ashx?operation=suggestions',null);broken.json=async()=>{throw Error('PRIVATE_EXCEPTION');};page.emit('response',broken);await observer.flush();assert.equal(observer.events[1].unreadable,true);assert.doesNotMatch(JSON.stringify(observer.events),/PRIVATE_EXCEPTION/);
+ observer.dispose();assert.equal(page.listenerCount('response'),0);page.emit('response',delayed);assert.equal(observer.events.length,2);
+});
 function request(changes = {}) {
     const data = { __ASYNCPOST: 'true', __EVENTTARGET: '', __EVENTARGUMENT: '', ScriptManager1: 'UpdatePaneliframe_consulta_documento', ...changes };
     return { method: 'POST', pathname: formPath, body: new URLSearchParams(data).toString() };

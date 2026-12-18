@@ -93,6 +93,10 @@ async function partialPostbacks(frame, result, check) {
 }
 
 async function run(options) {
+    if (process.env.DOC135_E2E_CORRECTIONS === '1') {
+        if (process.env.DOC135_E2E_READ_ACTIONS !== '1') throw Object.assign(new Error('DOC135_CORRECTIONS_SCOPE_REQUIRED'),{code:'DOC135_CORRECTIONS_SCOPE_REQUIRED'});
+        return require('./doc135-cabinet-corrections.cjs').run(options);
+    }
     if (process.env.DOC135_E2E_RESPONSIVE_ACCEPTANCE === '1') {
         if (process.env.DOC135_E2E_READ_ACTIONS !== '1') throw Object.assign(new Error('DOC135_RESPONSIVE_SCOPE_REQUIRED'),{code:'DOC135_RESPONSIVE_SCOPE_REQUIRED'});
         return runViewportAcceptance(options);

@@ -431,3 +431,31 @@ reales del UpdatePanel y de reabrir. La lectura textual CDP de Chrome puede
 omitir el BOM UTF-8; HTTP directo conserva sus bytes y hash exactos. No se
 recodifican datos ni se cambia configuracion global para esa diferencia.
 Evidencia y limites: informe 22-ContextoAplicadoYCodificacion.md.
+
+
+E2E-CORRECTIONS-01 / 16.18 (2026-12-18, flujo de prueba; producto intacto)
+
+[run-doc135-consulta-gabinete.main]
+  parametros de entorno: DOC135_E2E_CORRECTIONS=1 y READ_ACTIONS=1
+  -> validateCorrectionsScope(base,user,cabinet,moduleName,readActions)
+       LOCAL HTTPS + yadira.duque-abo + MERCANTIL + WORKFLOW REGISTRO?
+       NO -> DOC135_CORRECTIONS_SCOPE_REQUIRED antes de lanzar navegador
+       SI -> login/menu/barrera de POST existentes
+  -> doc135-cabinet-readonly.run(options)
+       flag nuevo? SI -> doc135-cabinet-corrections.run(options)
+                    NO -> modalidades previas sin cambios
+  -> openQuery/query -> UI real -> handler/controller/service/repository
+     existentes -> respuesta real -> estado/tabla reales -> aserciones
+     de operadores, borrador, literales y fases; no fulfill/mocks de red.
+  -> campo de prueba no autorizado en lectura de query/suggestions
+     -> validador real -> HTTP 200/GAB_QUERY_INVALID y Correlacion
+     -> observeReads: misma aplicacion + handler query/suggestions POST
+     -> comparar mensaje/codigo/referencia completos con DOM
+     -> corregir controles -> consulta/sugerencias reales recuperadas.
+  -> assertDatePresentation/assertVersionReadState en tres tamanos
+     -> cierre clic/foco -> drenar resize -> partialPostbacks (10)
+     -> reapertura/etiquetas -> retirar listener/restaurar viewport.
+  -> result.json: codigos y coincidencias; sin terminos/filas/cookies.
+     Versiones empty real no acredita ready/error. Zoom nativo nuevo y
+     diagnostico privado de GAB permanecen NOT_EXECUTED/PENDING.
+Informe 23 contiene ejecucion, evidencia privada y limites.

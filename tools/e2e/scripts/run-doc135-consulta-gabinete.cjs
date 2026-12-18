@@ -84,6 +84,11 @@ function readActionAllowed(request, context, enabled = false) {
     return false;
 }
 
+function validateCorrectionsScope(options) {
+    if (!options.enabled) return;
+    if (!options.readActions || String(options.base).toLowerCase() !== 'https://localhost/gestiondocumental-docuarchi.net/' || options.user.toLowerCase() !== 'yadira.duque-abo' || options.cabinet.toUpperCase() !== 'MERCANTIL' || options.moduleName !== 'WORKFLOW REGISTRO') throw Object.assign(new Error('DOC135_CORRECTIONS_SCOPE_REQUIRED'),{code:'DOC135_CORRECTIONS_SCOPE_REQUIRED'});
+}
+
 async function main() {
     const { chromium } = require(path.join(root, 'tools/e2e/node_modules/@playwright/test'));
     const { LOGIN_SELECTORS, createWorkflowLoginPageSession } = require(path.join(root, 'tools/e2e/tests/support/authenticated-workflow-session.cjs'));
@@ -93,6 +98,7 @@ async function main() {
     const moduleName = process.env.DOC135_E2E_MODULE || 'WORKFLOW REGISTRO';
     const manual = process.argv.includes('--manual-login');
     const readActions = process.env.DOC135_E2E_READ_ACTIONS === '1';
+    validateCorrectionsScope({enabled:process.env.DOC135_E2E_CORRECTIONS === '1',base:base.href,user,cabinet,moduleName,readActions});
     if (readActions && (base.href.toLowerCase() !== 'https://localhost/gestiondocumental-docuarchi.net/' || user.toLowerCase() !== 'yadira.duque-abo' || cabinet.toUpperCase() !== 'MERCANTIL')) throw new Error('DOC135_READ_ACTION_SCOPE_INVALID');
     const output = path.resolve(process.env.DOC135_E2E_OUTPUT || path.join(root, '.tmp/doc135-iis-' + Date.now()));
     fs.mkdirSync(output, { recursive: true });
@@ -214,5 +220,5 @@ async function main() {
     } finally { await context?.close().catch(() => {}); await browser.close().catch(() => {}); }
     console.log(JSON.stringify({ status: result.status, code: result.code, checks: result.checks.length, evidence: path.join(output, 'result.json') }));
 }
-module.exports = { panelRefresh, openCabinetFromMenu, readActionAllowed, cabinetReadAllowed };
+module.exports = { panelRefresh, openCabinetFromMenu, readActionAllowed, cabinetReadAllowed, validateCorrectionsScope };
 if (require.main === module) main().catch(() => { console.error('DOC135_RUNNER_FAILED'); process.exitCode = 1; });
