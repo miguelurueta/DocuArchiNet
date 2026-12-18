@@ -16,7 +16,7 @@ test('Execute y Get comparten resultados v1 consultables', () => {
 
 test('Execute proyecta solamente documentos confirmados para el frontend', () => {
   assert.match(endpoint, /Orchestrator\.Execute\(context, request\)[\s\S]*ProjectExecutionResult\(context, execution\)/);
-  assert.match(reconciliation, /Function ProjectExecutionResult[\s\S]*AuthorizedSnapshot[\s\S]*For Each item In Project\(snapshot\)/);
+  assert.match(reconciliation, /Function ProjectExecutionResult[\s\S]*AuthorizedSnapshot[\s\S]*For Each item In ImportExecutionDiagnostics\.AtStage\("PROJECT_ITEMS", Function\(\) Project\(snapshot\)/);
   assert.match(reconciliation, /ProtectUnconfirmedExecution[\s\S]*DocumentId=Nothing[\s\S]*DocumentName=Nothing[\s\S]*ContentType=Nothing/);
 });
 

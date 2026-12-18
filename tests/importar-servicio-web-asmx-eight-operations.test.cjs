@@ -15,7 +15,7 @@ test('el borde ASMX serializa DTOs concretos y no objetos Task', () => {
 function body(name) {
   const start = src.indexOf(`Public Function ${name}`) >= 0 ? src.indexOf(`Public Function ${name}`) : src.indexOf(`Public Async Function ${name}`);
   assert.notEqual(start, -1, name);
-  const end = src.indexOf('End Function', start);
+  const end = src.indexOf('\n    End Function', start);
   return src.slice(start, end);
 }
 
@@ -27,12 +27,18 @@ test('ASMX publica exactamente las ocho operaciones modernas', () => {
   assert.deepEqual(published.filter((name) => operations.includes(name)).sort(), [...operations].sort());
 });
 
-test('los cinco métodos persistentes validan feature y contexto antes de componer', () => {
+test('los cinco métodos persistentes validan solicitud y contexto antes de componer', () => {
   for (const operation of operations.slice(3)) {
     const source = body(operation);
-    assert.ok(source.indexOf('FeatureEnabled()') < source.indexOf('TryBuildImportContext'), operation);
+    assert.ok(source.indexOf('ValidRequest(request)') < source.indexOf('TryBuildImportContext'), operation);
     assert.ok(source.indexOf('TryBuildImportContext') < source.indexOf('Compose('), operation);
-    assert.match(source, /Catch[\s\S]*IMPORT_UNAVAILABLE/);
+    if (['ExecuteImportIntent','GetImportIntent'].includes(operation)) {
+      assert.match(source, /diagnostic\.Run\(/);
+      assert.match(source, /Function\(ex\)/);
+      assert.match(source, /diagnostic\.Reference/);
+      const diagnostic=fs.readFileSync('Infrastructure/Workflow/ImportarServicioWeb/ImportExecutionDiagnostics.vb','utf8');
+      assert.match(diagnostic, /Catch ex As Exception[\s\S]*Return failure\(ex\)/);
+    } else assert.match(source, /Catch[\s\S]*IMPORT_UNAVAILABLE/);
   }
 });
 

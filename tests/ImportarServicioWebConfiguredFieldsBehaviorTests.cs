@@ -12,7 +12,7 @@ using MySql.Data.MySqlClient;
 using Newtonsoft.Json;
 using P = GestionDocumental_Docuarchi.net;
 
-internal static class ImportarServicioWebConfiguredFieldsBehaviorTests {
+internal static partial class ImportarServicioWebConfiguredFieldsBehaviorTests {
     static int assertions;
     static void Check(bool value,string name){assertions++;if(!value)throw new Exception(name);}
     static P.ContextoImportacionServicio Context(){return new P.ContextoImportacionServicio(1,1,"fixture",220611,1,82,"INTEGRACIONSII",true);}
@@ -165,5 +165,5 @@ internal static class ImportarServicioWebConfiguredFieldsBehaviorTests {
         Check(response.IntentId==intent.Id&&response.VersionToken==intent.VersionToken&&response.Error.ReferenciaTrazabilidad=="ui-fixture"&&!string.IsNullOrEmpty(response.Error.Significado),"pre transition failure retains authorized intention trace and meaning");
         Check(ports.Lookups==2,"failed subject does not query physical repository");
     }
-    public static int Main(){try{MatrixAndSql();Subject();Physical();Errors();Coordinator();Console.WriteLine("DOC135_SII_BEHAVIOR_PASS assertions="+assertions);return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
+    public static int Main(string[] args){try{if(args.Length==2&&args[0]=="diagnostic-child")return DiagnosticChild(args[1]);Diagnostics();MatrixAndSql();Subject();Physical();Errors();Coordinator();Console.WriteLine("DOC135_SII_BEHAVIOR_PASS assertions="+assertions);return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
 }

@@ -16,8 +16,8 @@ Public NotInheritable Class ServicioReconciliacionImportacion
         Dim snapshot = AuthorizedSnapshot(context, If(request Is Nothing,Nothing,request.IntentId), Nothing)
         If snapshot Is Nothing Then response.Error=SafeError() : Return response
         response.IntentId=snapshot.IntentId : response.VersionToken=snapshot.VersionToken
-        For Each item In Project(snapshot) : response.Items.Add(item) : Next
-        For Each effect In ProjectExpedientEffects(snapshot) : response.ExpedientEffects.Add(effect) : Next
+        For Each item In ImportExecutionDiagnostics.AtStage("PROJECT_ITEMS", Function() Project(snapshot)) : response.Items.Add(item) : Next
+        For Each effect In ImportExecutionDiagnostics.AtStage("PROJECT_EFFECTS", Function() ProjectExpedientEffects(snapshot)) : response.ExpedientEffects.Add(effect) : Next
         response.Status=AggregateStatus(response.Items)
         Return response
     End Function
@@ -27,10 +27,10 @@ Public NotInheritable Class ServicioReconciliacionImportacion
         Dim snapshot = AuthorizedSnapshot(context, If(request Is Nothing,Nothing,request.IntentId), request)
         If snapshot Is Nothing Then response.Error=SafeError() : Return response
         response.IntentId=snapshot.IntentId : response.VersionToken=snapshot.VersionToken
-        For Each item In Project(snapshot)
+        For Each item In ImportExecutionDiagnostics.AtStage("PROJECT_ITEMS", Function() Project(snapshot))
             response.Items.Add(item) : If item.Status="Disponible" Then response.ConfirmedDocumentCount+=1
         Next
-        For Each effect In ProjectExpedientEffects(snapshot) : response.ExpedientEffects.Add(effect) : Next
+        For Each effect In ImportExecutionDiagnostics.AtStage("PROJECT_EFFECTS", Function() ProjectExpedientEffects(snapshot)) : response.ExpedientEffects.Add(effect) : Next
         response.Status=AggregateStatus(response.Items)
         Return response
     End Function
@@ -48,12 +48,12 @@ Public NotInheritable Class ServicioReconciliacionImportacion
             .IntentId=snapshot.IntentId,
             .Accepted=True,
             .VersionToken=snapshot.VersionToken}
-        For Each item In Project(snapshot)
+        For Each item In ImportExecutionDiagnostics.AtStage("PROJECT_ITEMS", Function() Project(snapshot))
             PreserveExecutionProjection(context, execution, item)
             PreserveWorkflowExecutionProjection(context, execution, item)
             response.Items.Add(item)
         Next
-        For Each effect In ProjectExpedientEffects(snapshot) : response.ExpedientEffects.Add(effect) : Next
+        For Each effect In ImportExecutionDiagnostics.AtStage("PROJECT_EFFECTS", Function() ProjectExpedientEffects(snapshot)) : response.ExpedientEffects.Add(effect) : Next
         response.Status=AggregateStatus(response.Items)
         Return response
     End Function

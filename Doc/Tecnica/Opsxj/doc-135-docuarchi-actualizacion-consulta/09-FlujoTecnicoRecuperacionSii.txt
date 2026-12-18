@@ -709,3 +709,147 @@ ANEXO: FUENTES COTEJADAS
 
 Cotejo de existencia: 106 metodos/funciones en 41 archivos.
 Este cotejo y la lectura arquitectonica no acreditan la recuperacion [P].
+
+==========================================================================
+ANEXO FINAL IMPLEMENTADO: SII-DIAG-01 / seccion 15 / 2026-12-17
+Este anexo describe el codigo entregado del diagnostico. Los bloques [P]/[D]
+de recuperacion del cuerpo anterior siguen siendo propuesta: no se declaran
+implementados por agregar este diagnostico. Host candidato IIS: pendiente15.10.
+
++------------------------------------------------------------------------+
+| CLIENTE EXISTENTE: ImportarServicioWebApi.create(...).invoke(op,request) |
+| POST WebServiceImportarServicioWebModern.asmx/ExecuteImportIntent o Get. |
+| JSON {request:...}; sesion misma procedencia. DTOs actuales sin campos   |
+| de excepcion interna ni acceso al log. describeError presenta codigo,   |
+| MensajeVisible, Significado y ReferenciaTrazabilidad existentes.          |
++-----------------------------------+------------------------------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| CONTROLLER REAL: WebServiceImportarServicioWebModern (ASMX)              |
+| WebMethod(EnableSession:=True); ScriptMethod JSON.                      |
+| ValidRequest(request): no null, TaskId>0, OperationId/CorrelationId no   |
+| vacios, ProviderId INTEGRACIONSII sin distinguir mayusculas. No valida  |
+| SchemaVersion. NO -> Error INVALID_REQUEST, sin composicion/ejecucion.  |
+| SI -> scope local ImportDiagnosticScope(op,IntentId,TaskId,CorrelationId)|
+| CONTEXT -> TryBuildImportContext: contexto WorkflowPreviewSession...    |
+| .AsegurarContexto; usuario/grupo/login/ruta/conexion de sesion; tarea    |
+| seleccionada coincide con TaskId; tramite confiable desde sesion o      |
+| Classselecciotarea.Solicita_id_tipo_tramite_tarea_workflow. ENLASE exige |
+| seleccion ENLASE y su tarea; no hay nuevo bifurcador por rol.            |
+| NO -> FORBIDDEN; no se altera autenticacion ni se registra excepcion    |
+| por un rechazo normal. SI -> COMPOSE: Compose(session,ProviderId,context)|
++-----------------------------------+------------------------------------+
+                                    |
+                       +------------+-------------+
+                       |                          |
+              ExecuteImportIntent             GetImportIntent
+                       |                          |
+                       v                          v
++----------------------------------+ +-----------------------------------+
+| SERVICE: ImportServiceOrchestrator| | SERVICE: ServicioReconciliacion... |
+| .Execute(context,request)         | | .GetImportIntent(context,request) |
+| etapa EXECUTE. ValidadorContexto, | | etapa SNAPSHOT; AuthorizedSnapshot |
+| contexto original y reserva      | | valida contexto con Validador...  |
+| MySqlImportIntentConcurrencyGuard| | y contexto original del snapshot. |
+| .Adquirir -> ImportIntentLease.   | | Rechazo -> SafeError existente.   |
+| Reglas/pasos/checkpoints actuales| | Sin Create/Execute/Store/reparacion|
+| intactos; ClassAlmacenamiento no  | | ni UPDATE/DELETE de negocio.      |
+| se modifica. Al salir se ejecuta | +----------------+------------------+
+| ImportIntentLease.Dispose:       |                  |
+| SELECT RELEASE_LOCK y Dispose de |                  |
+| conexion. Excepcion -> se conserva|                  |
+| EXECUTE y metodos de esa cadena. |                  |
++----------------+-----------------+                  |
+                 | retorno normal                     |
+                 v                                    |
++----------------------------------+                  |
+| PROJECT_RESULT: Reconciliation   |                  |
+| .ProjectExecutionResult(context, |                  |
+| execution). Si !Accepted o Error |                  |
+| conserva respuesta; si aceptada, |                  |
+| usa AuthorizedSnapshot. Ausencia |                  |
+| -> ProtectUnconfirmedExecution.  |                  |
++----------------+-----------------+                  |
+                 +------------------+-----------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| REPOSITORY: MySqlImportReconciliationRepository.Obtener / ReadSnapshot  |
+| SELECT Workflow parametrizado: intent_id, user_id, task_id, provider_id, |
+| capability; ObtenerItem agrega provider_id/external_key. Sin ampliar    |
+| alcance. WORKFLOW_SNAPSHOT: fallo -> InvalidOperationException           |
+| WORKFLOW_RECONCILIATION_UNAVAILABLE con InnerException original.        |
+| Si hay snapshot -> EnrichFromDocuarchi, por cada IdDocumento:            |
+| DOCUARCHI_RELATION: logdocuarchi por id_tran, Registra, WORKFLOW, gabinete|
+| de la tarea, LIMIT 3. DOCUARCHI_DOCUMENT: gabinete validado, ID, LIMIT 2. |
+| DOCUARCHI_NAME: registro_producion_documental por documento y gabinete  |
+| de tarea, LIMIT 2. Fallo de estas lecturas -> DOCUARCHI_RECONCILIATION_   |
+| UNAVAILABLE, conservando marca especifica e interna. SQL sin cambios.   |
+| RELATED_EFFECTS: LoadExpedientEffects -> workflow_import_related_document|
+| LEFT JOIN workflow_import_document_link_cache, filtro intent/tarea.    |
+| Si lanza, marca RELATED_EFFECTS; no agrega nuevo codigo publico.        |
++-----------------------------------+------------------------------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+| SERVICE: Project(snapshot) / ProjectExpedientEffects(snapshot)          |
+| AtStage PROJECT_ITEMS / PROJECT_EFFECTS. ImportItemResultMapper,        |
+| ApplyExpedientEvidence y AggregateStatus conservan reglas actuales.    |
+| Disponible solo con evidencia requerida; divergencia oculta DocumentId.|
+| AtStage marca y relanza la misma excepcion; no repara ni persiste fase. |
++-----------------------------------+------------------------------------+
+                                    |
+                        +-----------+-----------+
+                        | ¿excepcion propagada? |
+                        +------+----------+-----+
+                             NO          SI
+                              |           |
+                              |           v
+                              | +---------------------------------------+
+                              | | ImportDiagnosticScope.Run Catch(ex)   |
+                              | | ImportExecutionDiagnostics.Serialize: |
+                              | | referencia segura/contexto/etapa/UTC/ |
+                              | | duracion/tipo/HResult/MySqlNumber y    |
+                              | | hasta 8 internas x 8 metodos.          |
+                              | | Mensajes arbitrarios -> DETAIL_REDACTED|
+                              | | Sin SQL, secretos o rutas de fuente.  |
+                              | | Sink privado App_Data/SiiImport...    |
+                              | | TryWrite: mutex50ms/presupuesto100ms   |
+                              | | cooperativo; 16KiB/evento, 1MiB/file,   |
+                              | | 16MiB/32files/14dias. Falla sink?       |
+                              | | Se contiene y conserva error inicial. |
+                              | +--------------------+------------------+
+                              |                      |
+                              |                      v
+                              | +---------------------------------------+
+                              | | Failure delegate del ASMX:            |
+                              | | Execute -> CodigoExcepcion(ex.Message)|
+                              | | Get -> InvalidOperation ?             |
+                              | | SafeReconciliationCode : IMPORT_...   |
+                              | | Crear(codigo,mensaje,scope.Reference). |
+                              | | WF/DA_RECONCILIATION_UNAVAILABLE       |
+                              | | quedan especificos; desconocido ->    |
+                              | | IMPORT_UNAVAILABLE. No se publica ex. |
+                              | | Conserva IntentId/Operation/Correlation|
+                              | | Execute conserva tambien VersionToken.|
+                              | +--------------------+------------------+
+                              |                      |
+                              +-----------+----------+
+                                          |
+                                          v
++------------------------------------------------------------------------+
+| RESPUESTA: serializacion ASMX normal -> HTTP 200, envoltura {d:DTO}.     |
+| Error funcional no se traduce a HTTP500. Un fallo de transporte, host o |
+| serializador fuera de Run no queda capturado por este componente.      |
+| Error.ReferenciaTrazabilidad == evento.Reference. Error no prueba       |
+| rollback ni permiso para repetir; conservar Completada y sus IDs.      |
+| Siguiente paso de soporte: buscar referencia en servidor y consultar   |
+| GetImportIntent autorizado/SELECT independientes, sin reimportar.      |
++------------------------------------------------------------------------+
+
+PRUEBAS Y LIMITES: 174 comprobaciones SII compiladas, 337 gabinete y 553
+regresiones SII. Fallos SQL/IO/proyeccion controlados en componentes reales;
+no se ejecuta MySQL ni se atribuyen a IIS. 15.10 exige el host candidato,
+fixture autorizada, referencia HTTP/evento y controles SELECT independientes.
+No se cierra con la E2E positiva anterior ni se instalan DLL para simularlo.

@@ -50,14 +50,19 @@ Public NotInheritable Class MySqlImportReconciliationRepository
                 snapshot = _executor.ExecuteReader(connection, Nothing, sql, parameters, AddressOf MapSnapshot)
             End Using
         Catch ex As Exception
-            Throw New InvalidOperationException("WORKFLOW_RECONCILIATION_UNAVAILABLE", ex)
+            Throw ImportExecutionDiagnostics.Mark(New InvalidOperationException("WORKFLOW_RECONCILIATION_UNAVAILABLE", ex), "WORKFLOW_SNAPSHOT")
         End Try
         Try
             EnrichFromDocuarchi(contexto, snapshot)
         Catch ex As Exception
-            Throw New InvalidOperationException("DOCUARCHI_RECONCILIATION_UNAVAILABLE", ex)
+            Throw ImportExecutionDiagnostics.Mark(New InvalidOperationException("DOCUARCHI_RECONCILIATION_UNAVAILABLE", ex), "DOCUARCHI_RELATION")
         End Try
-        If snapshot IsNot Nothing Then LoadExpedientEffects(contexto, snapshot)
+        If snapshot IsNot Nothing Then
+            ImportExecutionDiagnostics.AtStage("RELATED_EFFECTS", Function()
+                LoadExpedientEffects(contexto, snapshot)
+                Return True
+            End Function)
+        End If
         Return snapshot
     End Function
 
@@ -109,26 +114,35 @@ Public NotInheritable Class MySqlImportReconciliationRepository
     Private Sub EnrichFromDocuarchi(ByVal contexto As ContextoImportacionServicio, ByVal snapshot As SnapshotReconciliacionImportacion)
         If snapshot Is Nothing Then Return
         Dim moduleContext = New ContextoModulo With {.CodigoModulo="IMPORTAR_SERVICIO_WEB",.IdUsuario=contexto.IdUsuario,.IdGrupo=contexto.IdGrupo,.LoginUsuario=contexto.LoginUsuario}
-        Using connection = _docuarchiConnections.CreateOpenConnection(moduleContext)
-            For Each item In snapshot.Items
-                If Not item.IdDocumento.HasValue Then Continue For
-                Dim relationSql = "SELECT ID_TAREA_WF,GABINETE FROM logdocuarchi WHERE id_tran=@documentId AND desc_op='Registra' AND MODULO_REGISTRO='WORKFLOW' " &
-                    "AND GABINETE=(SELECT scoped.GABINETE FROM logdocuarchi scoped WHERE scoped.id_tran=@documentId AND scoped.desc_op='Registra' " &
-                    "AND scoped.MODULO_REGISTRO='WORKFLOW' AND scoped.ID_TAREA_WF=@taskId LIMIT 1) LIMIT 3"
-                Dim relationParameters As New List(Of IDataParameter) From {P("@documentId", item.IdDocumento.Value), P("@taskId", snapshot.IdTareaOriginal)}
-                Dim relation = _executor.ExecuteReader(connection, Nothing, relationSql, relationParameters, Function(reader) MapStorageRelation(reader, snapshot.IdTareaOriginal))
-                item.CantidadDocumentos = relation.Total
-                item.CantidadRelaciones = relation.SameTask
-                item.CantidadRelacionesOtraTarea = relation.OtherTask
-                item.EvidenciaFisicaConfirmada = relation.SameTask = 1 AndAlso relation.OtherTask = 0 AndAlso
-                    DocumentoFisicoExiste(connection, relation.CabinetName, item.IdDocumento.Value)
-                Dim nameSql = "SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documentId " &
-                    "AND NOMBRE_GABINETE=(SELECT scoped.GABINETE FROM logdocuarchi scoped WHERE scoped.id_tran=@documentId AND scoped.desc_op='Registra' " &
-                    "AND scoped.MODULO_REGISTRO='WORKFLOW' AND scoped.ID_TAREA_WF=@taskId LIMIT 1) LIMIT 2"
-                Dim record = _executor.ExecuteReader(connection, Nothing, nameSql, relationParameters, AddressOf MapProductionRecord)
-                If Not String.IsNullOrWhiteSpace(record.Name) Then item.NombreDocumento = record.Name
-            Next
-        End Using
+        Dim stageValue As String = "DOCUARCHI_RELATION"
+        Try
+            Using connection = _docuarchiConnections.CreateOpenConnection(moduleContext)
+                For Each item In snapshot.Items
+                    If Not item.IdDocumento.HasValue Then Continue For
+                    stageValue = "DOCUARCHI_RELATION"
+                    Dim relationSql = "SELECT ID_TAREA_WF,GABINETE FROM logdocuarchi WHERE id_tran=@documentId AND desc_op='Registra' AND MODULO_REGISTRO='WORKFLOW' " &
+                        "AND GABINETE=(SELECT scoped.GABINETE FROM logdocuarchi scoped WHERE scoped.id_tran=@documentId AND scoped.desc_op='Registra' " &
+                        "AND scoped.MODULO_REGISTRO='WORKFLOW' AND scoped.ID_TAREA_WF=@taskId LIMIT 1) LIMIT 3"
+                    Dim relationParameters As New List(Of IDataParameter) From {P("@documentId", item.IdDocumento.Value), P("@taskId", snapshot.IdTareaOriginal)}
+                    Dim relation = _executor.ExecuteReader(connection, Nothing, relationSql, relationParameters, Function(reader) MapStorageRelation(reader, snapshot.IdTareaOriginal))
+                    item.CantidadDocumentos = relation.Total
+                    item.CantidadRelaciones = relation.SameTask
+                    item.CantidadRelacionesOtraTarea = relation.OtherTask
+                    stageValue = "DOCUARCHI_DOCUMENT"
+                    item.EvidenciaFisicaConfirmada = relation.SameTask = 1 AndAlso relation.OtherTask = 0 AndAlso
+                        DocumentoFisicoExiste(connection, relation.CabinetName, item.IdDocumento.Value)
+                    stageValue = "DOCUARCHI_NAME"
+                    Dim nameSql = "SELECT SEGUNDO_NOMBRE_DOCUMENTO FROM registro_producion_documental WHERE ID_DOCUMENTO_DOCUARCHI_ALMACEN=@documentId " &
+                        "AND NOMBRE_GABINETE=(SELECT scoped.GABINETE FROM logdocuarchi scoped WHERE scoped.id_tran=@documentId AND scoped.desc_op='Registra' " &
+                        "AND scoped.MODULO_REGISTRO='WORKFLOW' AND scoped.ID_TAREA_WF=@taskId LIMIT 1) LIMIT 2"
+                    Dim record = _executor.ExecuteReader(connection, Nothing, nameSql, relationParameters, AddressOf MapProductionRecord)
+                    If Not String.IsNullOrWhiteSpace(record.Name) Then item.NombreDocumento = record.Name
+                Next
+            End Using
+        Catch ex As Exception
+            ImportExecutionDiagnostics.Mark(ex, stageValue)
+            Throw
+        End Try
     End Sub
 
     Private Shared Function MapStorageRelation(ByVal reader As IDataReader, ByVal taskId As Long) As StorageRelation

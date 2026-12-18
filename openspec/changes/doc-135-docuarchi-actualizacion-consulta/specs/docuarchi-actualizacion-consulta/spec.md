@@ -293,3 +293,22 @@ El sistema SHALL cumplir D-16 y entregar/presentar el codigo, mensaje publico co
 #### Scenario: Validacion real posterior a la correccion
 - **WHEN** se ejecuta una nueva E2E autorizada con campos opcionales vacios y con un obligatorio incumplido
 - **THEN** se demuestra respectivamente relacion/almacenamiento sin duplicados y rechazo explicativo visible, conservando separada la reproduccion fallida previa de 220611
+
+### Requirement: SII-DIAG-01 — Diagnostico privado permanente (RQ-11/RQ-16)
+El sistema SHALL conservar la causa tecnica saneada de los fallos ExecuteImportIntent/GetImportIntent en un archivo privado acotado, con la misma referencia publica y etapas del contrato SII-DIAG-01, sin alterar operaciones/documentos ni publicar excepciones internas.
+
+#### Scenario: Excepcion despues de Completada
+- **WHEN** falla la liberacion de una reserva o la proyeccion despues de persistir Completada
+- **THEN** el evento conserva el sitio y la causa permitida; la respuesta usa su codigo seguro/referencia y no se modifica el estado durable ni se repite el writer
+
+#### Scenario: Lectura final y codigo conocido
+- **WHEN** GetImportIntent falla al leer Workflow, Docuarchi, relacionados/cache o proyectar
+- **THEN** se registra la etapa con su cadena de excepciones saneada, se preservan los codigos permitidos de reconciliacion y se realizan cero nuevas importaciones
+
+#### Scenario: Privacidad y destino no disponible
+- **WHEN** una excepcion contiene datos sensibles o no se puede escribir/rotar el log
+- **THEN** no se guardan mensajes arbitrarios/SQL/secretos; el sink no reemplaza el error original, bloquea indefinidamente ni cambia sus efectos o reintentabilidad
+
+#### Scenario: Retencion y concurrencia acotadas
+- **WHEN** varios workers del pool registran errores o se alcanza la fecha/cuota del contrato
+- **THEN** se conservan eventos legibles hasta los limites acordados y solo se rotan/purgan archivos propios, sin modificar logs ajenos, documentos o historial SQL

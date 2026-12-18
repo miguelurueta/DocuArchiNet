@@ -25,6 +25,10 @@ Public NotInheritable Class ImportExecutionErrorCatalog
                 meaning = "Consulte el estado de la intencion antes de intentar otra ejecucion; puede existir una operacion en curso."
             Case "EXPEDIENT_CREATE_REJECTED", "EXPEDIENT_DESTINATION_UNRESOLVED", "EXPEDIENT_IDENTITY_QUERY_UNCERTAIN"
                 meaning = "No se pudo confirmar un expediente de destino valido. Revise la configuracion y la evidencia fisica del expediente usando la referencia de trazabilidad."
+            Case "WORKFLOW_RECONCILIATION_UNAVAILABLE"
+                meaning = "No fue posible consultar el estado de la importacion en Workflow. Solicite revisar el diagnostico del servidor con la referencia; no vuelva a importar documentos ya registrados."
+            Case "DOCUARCHI_RECONCILIATION_UNAVAILABLE"
+                meaning = "No fue posible verificar la evidencia documental en Docuarchi. Solicite revisar el diagnostico del servidor con la referencia; el fallo de consulta no revierte documentos registrados."
             Case "IMPORT_UNAVAILABLE"
                 meaning = "Ocurrio un fallo interno. Entregue la referencia de trazabilidad a soporte para consultar el registro del servidor. Consulte el estado antes de repetir una operacion."
             Case "EXPEDIENT_CONFIGURATION_HEADER_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_IDENTITY_FIELDS_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_SECONDARY_TYPES_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_RADICACION_CONNECTION_FAILED"
@@ -47,6 +51,8 @@ Public NotInheritable Class ImportExecutionErrorCatalog
         ' Solo se publican codigos exactos emitidos por nuestros repositorios.
         Select Case value
             Case "EXPEDIENT_CONFIGURATION_HEADER_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_IDENTITY_FIELDS_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_SECONDARY_TYPES_QUERY_FAILED", "EXPEDIENT_CONFIGURATION_RADICACION_CONNECTION_FAILED", "EXPEDIENT_IDENTITY_CONFIGURATION_INVALID", "EXPEDIENT_IDENTITY_VALUES_MISSING", "EXPEDIENT_CONFIGURATION_CHANGED"
+                Return value
+            Case "WORKFLOW_RECONCILIATION_UNAVAILABLE", "DOCUARCHI_RECONCILIATION_UNAVAILABLE"
                 Return value
             Case Else
                 Return "IMPORT_UNAVAILABLE"

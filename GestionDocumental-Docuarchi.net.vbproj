@@ -11046,6 +11046,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExpedientFieldPolicy.vb" />
+    <Compile Include="Infrastructure\Workflow\ImportarServicioWeb\ImportExecutionDiagnostics.vb" />
     <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExecutionErrorCatalog.vb" />
   </ItemGroup>
 </Project>
