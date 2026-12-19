@@ -54,7 +54,7 @@ function validateProject(root){
  const page=fs.readFileSync(path.join(root,'Docuarchi/WebFormDaPrincipal.aspx'),'utf8');
  for(const file of productAssets.filter(file=>file.startsWith('js/Docuarchi/'))){
   const references=[...page.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match=>match[1]);
-  const version=file==='js/Docuarchi/consulta-gabinete-client.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/JSOptionConsultaGabinete.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/consulta-gabinete-table.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/WebFormDaPrincipal.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/JSIndiceGabinete.js'?'20261217-doc135-5':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261218-doc135-dates1':'20261218-doc135-dates1';
+  const version=file==='js/Docuarchi/consulta-gabinete-client.js'?'20261219-doc135-listbox1':file==='js/Docuarchi/JSOptionConsultaGabinete.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/consulta-gabinete-table.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/WebFormDaPrincipal.js'?'20261219-doc135-listbox1':file==='js/Docuarchi/JSIndiceGabinete.js'?'20261217-doc135-5':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261218-doc135-dates1':'20261218-doc135-dates1';
   const expected='../'+file+'?v='+version;
   if(references.filter(reference=>reference===expected).length!==1)throw new Error('DOC135_CACHE_VERSION_INVALID: '+file);
  }

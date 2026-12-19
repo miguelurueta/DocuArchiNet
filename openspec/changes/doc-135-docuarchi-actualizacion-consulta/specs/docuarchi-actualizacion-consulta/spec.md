@@ -436,3 +436,20 @@ El sistema SHALL conservar la causa tecnica saneada de los fallos ExecuteImportI
 #### Scenario: Retencion y concurrencia acotadas
 - **WHEN** varios workers del pool registran errores o se alcanza la fecha/cuota del contrato
 - **THEN** se conservan eventos legibles hasta los limites acordados y solo se rotan/purgan archivos propios, sin modificar logs ajenos, documentos o historial SQL
+
+
+### Requirement: UI-SUGGEST-CONTROLLED-01 / 16.43
+
+La busqueda general SHALL mostrar solo la lista de sugerencias controlada por Gabinetes, desactivar el historial del campo y sincronizar el aviso desde que cambia el termino. Conserva campo vigente, minimo cuatro, debounce 300 ms, maximo quince y descarte de respuestas antiguas.
+
+#### Scenario: Confirmacion explicita y texto libre
+- WHEN el usuario destaca una sugerencia con flechas y pulsa Enter, o la elige con puntero
+- THEN general ejecuta una sola consulta con el valor elegido.
+- WHEN pulsa Enter sin opcion destacada, incluso con lista visible o sin coincidencias
+- THEN general consulta el texto escrito sin sustituirlo por la primera oferta.
+- WHEN sale con Tab/blur, cierra con Escape o contrae el panel
+- THEN no se selecciona ni ejecuta una consulta por esa salida; reapertura no duplica binders.
+
+#### Scenario: Aviso durante debounce
+- WHEN el termino pasa de menos de cuatro caracteres a un termino valido con campo
+- THEN el aviso cambia inmediatamente a Preparando sugerencias antes de enviar la solicitud; no conserva la instruccion o resultado anterior.

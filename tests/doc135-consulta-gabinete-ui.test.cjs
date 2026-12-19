@@ -734,3 +734,29 @@ test('autocomplete Prefijo exige campo, conserva cliente anterior y cancela solo
   cancelAutocomplete(first);assert.equal(dom.window.document.getElementById('a_doc135_hint').textContent,'');
  }finally{da();db();cancelAutocomplete(first);cancelAutocomplete(second);dom.window.close();}
 });
+
+
+test('autocomplete listbox reemplaza el aviso previo antes del debounce y conserva el minimo',async()=>{
+ const dom=new JSDOM('<input id="term" autocomplete="off">'),input=dom.window.document.getElementById('term'),state=new QueryState();state.open({id:1,name:'A'});
+ let calls=0;const dispose=bindAutocomplete(input,{suggestions:async()=>{calls++;return {Estado:'Empty',Sugerencias:[]};}},state,null,{presentation:'listbox'});
+ const hint=dom.window.document.getElementById('term_doc135_hint'),list=dom.window.document.getElementById('term_doc135_suggestions');
+ try{
+  input.value='501';input.dispatchEvent(new dom.window.Event('input'));assert.match(hint.textContent,/4 caracteres/);await sleep(330);assert.equal(calls,0);assert.equal(list.hidden,true);
+  input.value='5012';input.dispatchEvent(new dom.window.Event('input'));assert.equal(hint.textContent,'Preparando sugerencias…');assert.equal(calls,0);await sleep(330);assert.equal(calls,1);assert.match(hint.textContent,/Sin coincidencias/);
+  input.value='CONTA';input.dispatchEvent(new dom.window.Event('input'));assert.equal(hint.textContent,'Preparando sugerencias…');
+  input.value='';input.dispatchEvent(new dom.window.Event('input'));await sleep(330);assert.equal(calls,1);assert.equal(hint.textContent,'');assert.equal(list.hidden,true);
+ }finally{dispose();assert.equal(input.getAttribute('autocomplete'),'off');dom.window.close();}
+});
+
+test('autocomplete listbox general consume Enter antes del manejador existente y permite texto libre',async()=>{
+ const dom=new JSDOM('<form><input id="term"></form>'),input=dom.window.document.getElementById('term'),state=new QueryState();state.open({id:1,name:'A'});const calls=[];
+ input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();calls.push('manual:'+input.value);}});
+ const dispose=bindAutocomplete(input,{suggestions:async()=>({Estado:'Ready',Sugerencias:['125400','125401']})},state,value=>calls.push('select:'+value),{presentation:'listbox'});
+ const key=value=>input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
+ try{
+  input.value='1254';input.dispatchEvent(new dom.window.Event('input'));await sleep(330);key('ArrowDown');key('ArrowDown');key('Enter');assert.deepEqual(calls,['select:125401']);assert.equal(input.value,'125401');
+  key('Enter');assert.deepEqual(calls,['select:125401','manual:125401']);
+  input.value='501';input.dispatchEvent(new dom.window.Event('input'));key('Enter');assert.deepEqual(calls,['select:125401','manual:125401','manual:501']);
+  input.value='1254';input.dispatchEvent(new dom.window.Event('input'));await sleep(330);key('Enter');assert.equal(calls.at(-1),'manual:1254','visible unhighlighted suggestions must not replace the typed criterion');
+ }finally{dispose();dom.window.close();}
+});

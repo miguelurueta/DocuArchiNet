@@ -250,7 +250,7 @@ const EventSolicitiaFormularioConsulta = async (e) => {
         app.bindGeneralSuggestions = () => {
             app.disposeGeneralSuggestions();
             app.generalSuggestionCleanup = window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2), {
-                mode: 'Prefijo', requireField: true,
+                mode: 'Prefijo', requireField: true, presentation: 'listbox', label: 'el campo elegido',
                 getField: () => suggestionField?.value || null,
                 scopeElements: [suggestionField, suggestionMode]
             });

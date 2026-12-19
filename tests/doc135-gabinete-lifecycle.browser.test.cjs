@@ -927,3 +927,58 @@ test('Chromium: Buscar limpia error timer y respuesta tardia del autocomplete si
   assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+async function controlledGeneralFixture() {
+ const h=await responsiveCabinetFixture(true);
+ try{
+  // Open through the production entry point; only permission/schema and data transports are fixtures.
+  const opened=await h.page.evaluate(async()=>{
+   const select=document.createElement('select');select.id='DropDownList_gabinetes';select.innerHTML='<option value="37">MERCANTIL</option>';document.body.append(select);
+   asmxClient={use(){return this;},async call(){return {error:false};}};
+   window.JSPopupBusquedaGabinete=class{constructor(){this.ArregloEstructuraControles=[{name_campo:'MATRICULA',aleas_campo:'Matrícula'},{name_campo:'RAZONSOCIAL',aleas_campo:'Razón social'}];}async LoadJSPopupBusquedaGabinete(){return 'YES';}};
+   spinner={mostrarProgresBar(){},showOnButton(){},hideOnButton(){},ocultarProgresBar(){}};window.delete_alert_boot=()=>{};window.alert_bot=()=>{};InitEventPage();
+   window.__controlledSuggestions=[];
+   DocuArchiGabineteApp.client.suggestions=(request,signal)=>new Promise(resolve=>__controlledSuggestions.push({request,signal,resolve}));
+   return EventSolicitiaFormularioConsulta();
+  });
+  assert.equal(opened,'YES');await h.page.locator('#doc135_search_field').selectOption('MATRICULA');return h;
+ }catch(error){await h.browser.close();throw error;}
+}
+
+test('Chromium: general controlado respeta campo minimo debounce seleccion y una sola consulta',async()=>{
+ const h=await controlledGeneralFixture();try{
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),panel=h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions'),hint=h.page.locator('#textBox_buequeda_general_gabinete_doc135_hint');
+  assert.equal(await input.getAttribute('autocomplete'),'off');assert.equal(await input.getAttribute('role'),'combobox');assert.equal(await input.getAttribute('list'),null);assert.equal(await h.page.locator('datalist').count(),0);
+  await input.fill('501');await h.page.waitForTimeout(330);assert.equal(await h.page.evaluate(()=>__controlledSuggestions.length),0);assert.equal(await panel.isVisible(),false);assert.match(await hint.textContent(),/4 caracteres/);
+  await input.fill('1254');assert.equal(await hint.textContent(),'Preparando sugerencias…');await h.page.waitForFunction(()=>__controlledSuggestions.length===1);
+  assert.deepEqual(await h.page.evaluate(()=>[__controlledSuggestions[0].request.CampoTexto,__controlledSuggestions[0].request.ModoTexto]),['MATRICULA','Prefijo']);
+  await h.page.locator('#doc135_search_field').selectOption('RAZONSOCIAL');assert.equal(await h.page.evaluate(()=>__controlledSuggestions[0].signal.aborted),true);await input.fill('CONTA');await h.page.waitForFunction(()=>__controlledSuggestions.length===2);
+  await h.page.evaluate(()=>{__controlledSuggestions[1].resolve({Estado:'Ready',Sugerencias:['CONTA UNO','CONTA DOS']});__controlledSuggestions[0].resolve({Estado:'Ready',Sugerencias:['125400']});});
+  await panel.locator('[role=option]').first().waitFor({state:'visible'});assert.deepEqual(await panel.locator('[role=option]').allTextContents(),['CONTA UNO','CONTA DOS']);
+  await input.focus();await input.press('ArrowDown');await input.press('ArrowDown');const before=await h.page.evaluate(()=>__fixtureCalls.length);await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');
+  assert.equal(await input.inputValue(),'CONTA DOS');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).CampoTexto),'RAZONSOCIAL');assert.equal(await panel.isVisible(),false);
+  await input.press('Tab');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);
+  await input.fill('501');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).Termino),'501');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+2);
+  await input.fill('1254');await h.page.waitForFunction(()=>__controlledSuggestions.length===3);await h.page.evaluate(()=>__controlledSuggestions[2].resolve({Estado:'Ready',Sugerencias:['125400']}));await panel.locator('[role=option]').first().waitFor({state:'visible'});
+  await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).Termino),'1254');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+3);
+  await input.fill('SINRESULTADO');await h.page.waitForFunction(()=>__controlledSuggestions.length===4);await h.page.evaluate(()=>__controlledSuggestions[3].resolve({Estado:'Empty',Sugerencias:[]}));await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('Sin coincidencias'));assert.equal(await panel.isVisible(),false);await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).Termino),'SINRESULTADO');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+4);
+  assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+for(const viewport of [{width:1280,height:900},{width:390,height:844}])test('Chromium: general controlado permite puntero Escape Buscar y colapso '+viewport.width,async()=>{
+ const h=await controlledGeneralFixture();try{
+  await h.page.setViewportSize(viewport);
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),panel=h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions'),toggle=h.page.locator('#doc135_toggle_search');
+  const suggest=async()=>{await input.fill('1254');await h.page.waitForFunction(()=>__controlledSuggestions.at(-1)&&!__controlledSuggestions.at(-1).done);await h.page.evaluate(()=>{const p=__controlledSuggestions.at(-1);p.done=true;p.resolve({Estado:'Ready',Sugerencias:['125400','125401']});});await panel.locator('[role=option]').first().waitFor({state:'visible'});};
+  const before=await h.page.evaluate(()=>__fixtureCalls.length);await suggest();
+  assert.equal(await panel.evaluate(el=>{const b=el.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth&&b.height>30;}),true);
+  await panel.locator('[role=option]').last().click();await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);assert.equal(await input.inputValue(),'125401');
+  await suggest();await input.press('Escape');assert.equal(await panel.isVisible(),false);assert.equal(await h.page.locator('#consulta_gabinete').isVisible(),true);assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);
+  await h.page.locator('#BtnsearchgabineteGeneral').click();await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+2);assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).Termino),'1254');
+  await suggest();await toggle.click();assert.equal(await panel.count(),0);assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+2);
+  for(let i=0;i<3;i++){await toggle.click();await toggle.click();}await toggle.click();
+  await input.fill('501');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+3);assert.equal(await input.getAttribute('autocomplete'),'off');assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

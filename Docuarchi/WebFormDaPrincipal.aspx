@@ -55,10 +55,10 @@
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-dates1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261219-doc135-prefix1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261219-doc135-listbox1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261219-doc135-prefix1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261218-doc135-dates1"></script>
-    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261219-doc135-prefix1"></script>
+    <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261219-doc135-listbox1"></script>
     <style type="text/css">
         #modal_option_search_gabinete .modal-dialog { width:calc(100% - 2rem) !important; max-width:1100px !important; height:auto !important; min-height:0 !important; margin:1rem auto; }
         #modal_option_search_gabinete .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; border:1px solid #dbe3ed; border-radius:14px; background:#fff; box-shadow:0 16px 48px #17324d24; }
@@ -114,7 +114,12 @@
         #consulta_gabinete #doc135_search_controls { margin-top:8px; }
         #consulta_gabinete #doc135_search_controls[hidden] { display:none; }
         #consulta_gabinete .doc135-search-collapsed .doc135-criteria { margin-top:8px; padding-top:8px; }
-        #consulta_gabinete .doc135-suggestion-status { display:block; margin-top:5px; font-size:12px; line-height:1.4; color:#465a71; overflow-wrap:anywhere; }
+        #consulta_gabinete .doc135-search-value { position:relative; }
+        #consulta_gabinete .doc135-suggestion-panel { position:absolute; left:0; right:0; z-index:20; overflow:auto; border:1px solid #b9ccdf; border-radius:8px; background:#fff; box-shadow:0 8px 20px #17324d26; }
+        #consulta_gabinete .doc135-suggestion-panel[hidden] { display:none; }
+        #consulta_gabinete .doc135-suggestion-option { padding:9px 12px; font-size:13px; line-height:1.4; color:#1e293b; cursor:pointer; overflow-wrap:anywhere; }
+        #consulta_gabinete .doc135-suggestion-option:hover, #consulta_gabinete .doc135-suggestion-option[aria-selected=true] { color:#174b8b; background:#eaf2fc; }
+        #consulta_gabinete .doc135-suggestion-status { display:block; min-height:17px; margin-top:5px; font-size:12px; line-height:1.4; color:#465a71; overflow-wrap:anywhere; }
         #consulta_gabinete .doc135-suggestion-status[hidden], #modal_option_search_gabinete .doc135-suggestion-status[hidden] { display:none; }
         #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 2rem); max-width:1280px; height:auto; margin:1rem auto; transform:none; transition:none; }
         #modal_version_document.doc135-versions .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; background:white; border:1px solid #dbe3ed; border-radius:12px; overflow:hidden; }
@@ -318,7 +323,7 @@
                             <div class="search-container doc135-query-fields">
                                 <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control" aria-describedby="doc135_query_hint"><option value="">Todos los campos</option></select></div>
                                 <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto" selected="selected">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
-                                <div class="doc135-search-value"><label for="textBox_buequeda_general_gabinete">Valor a buscar</label><input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" maxlength="256" placeholder="Escribe el valor que deseas consultar…" aria-describedby="doc135_query_hint"/></div>
+                                <div class="doc135-search-value"><label for="textBox_buequeda_general_gabinete">Valor a buscar</label><input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" autocomplete="off" maxlength="256" placeholder="Escribe el valor que deseas consultar…" aria-describedby="doc135_query_hint"/></div>
                                 <button type="button" id="BtnsearchgabineteGeneral" class="btn btn-primary"><i aria-hidden="true" class="fas fa-search"></i> Buscar</button>
                             </div>
                             <p id="doc135_query_hint">Para acotar la búsqueda, elige un campo. «Todos los campos» amplía la búsqueda y puede tardar más. Las sugerencias buscan por inicio del campo elegido, desde 4 caracteres. Usa la búsqueda avanzada para combinar campos o consultar rangos.</p>

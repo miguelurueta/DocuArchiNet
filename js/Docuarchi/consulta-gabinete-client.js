@@ -64,6 +64,7 @@
         input.insertAdjacentElement('afterend', list);
         const status = document.createElement('span');
         const description = input.getAttribute('aria-describedby');
+        const autocomplete = input.getAttribute('autocomplete');
         let timer = null, active = null, sequence = 0, activeIndex = -1, selecting = false, waiting = false;
         if (custom) {
             list.className = 'doc135-suggestion-panel'; list.setAttribute('role', 'listbox'); list.hidden = true;
@@ -98,6 +99,7 @@
             if (term.length < 4 || term.length > 256 || !state.cabinet) { hint(term.length && term.length < 4 ? 'Escribe al menos 4 caracteres.' : ''); return; }
             const cabinet = state.cabinet, operation = sequence, field = currentField();
             if (options.requireField && !field) { hint('Selecciona un campo para ver sugerencias por inicio.'); return; }
+            hint('Preparando sugerencias…');
             timer = setTimeout(async () => {
                 if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term || currentField() !== field) return;
                 // Delegated input handlers have now invalidated the draft for this same event.
@@ -148,6 +150,8 @@
             if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); clear(); hint(''); return; }
             if (event.key === 'Tab') { clear(); hint(''); return; }
             if (event.key === 'Enter') {
+                // General search keeps the typed value until an option is explicitly highlighted.
+                if (onSelect && (list.hidden || !list.children.length || activeIndex < 0)) return;
                 event.preventDefault(); event.stopPropagation();
                 if (!list.hidden && list.children.length) choose(list.children[Math.max(0, activeIndex)]);
                 return;
@@ -164,14 +168,15 @@
         const onBlur = () => { const wasWaiting = waiting; clear(); if (wasWaiting) hint(''); };
         input.addEventListener('input', onInput); input.addEventListener('change', onChange);
         scopeElements.forEach(element => element.addEventListener('change', onInput));
-        if (custom) { input.addEventListener('keydown', onKey); input.addEventListener('blur', onBlur); list.addEventListener('pointerdown', onPointer); }
+        if (custom) { input.addEventListener('keydown', onKey, true); input.addEventListener('blur', onBlur); list.addEventListener('pointerdown', onPointer); }
         const dispose = () => {
             clear(); input.removeEventListener('input', onInput); input.removeEventListener('change', onChange);
             scopeElements.forEach(element => element.removeEventListener('change', onInput));
             input.removeAttribute('list'); list.remove(); status.remove();
             if (custom) {
-                input.removeEventListener('keydown', onKey); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer);
-                ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant', 'autocomplete'].forEach(name => input.removeAttribute(name));
+                input.removeEventListener('keydown', onKey, true); input.removeEventListener('blur', onBlur); list.removeEventListener('pointerdown', onPointer);
+                ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant'].forEach(name => input.removeAttribute(name));
+                if (autocomplete == null) input.removeAttribute('autocomplete'); else input.setAttribute('autocomplete', autocomplete);
             }
             if (description == null) input.removeAttribute('aria-describedby'); else input.setAttribute('aria-describedby', description);
             bindings.delete(input);

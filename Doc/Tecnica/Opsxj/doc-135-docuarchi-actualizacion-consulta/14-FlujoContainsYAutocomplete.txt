@@ -703,3 +703,35 @@ archivo fisico ni configuracion remotos; se requiere publicar ASPX limpio
 preservando bytes. Los dos JS publicos revisados siguen anteriores a Prefijo.
 No se publica desde este ensayo ni se modifica Web.config/BD/almacenamiento.
 Informe 30 separa GET publico, fixture IIS, candidato y aceptacion pendiente.
+
+
+UI-SUGGEST-CONTROLLED-01 / 16.43 — 2026-12-19
+Actualiza la presentacion general descrita en cortes anteriores; backend intacto.
+
+[EventSolicitiaFormularioConsulta -> app.bindGeneralSuggestions]
+ -> bindAutocomplete(input, client, state, onSelect, {presentation:listbox,
+    mode:Prefijo, requireField:true, getField, scopeElements})
+ -> combobox local + lista role=listbox, sin datalist ni historial habilitado
+ -> onInput -> clear timer/fetch/opciones -> validar minimo/campo/contexto
+    + invalido -> aviso local; cero solicitud
+    + valido -> Preparando sugerencias -> 300 ms -> Buscando sugerencias
+       -> QueryClient.suggestions -> endpoint/Service/Repository existentes
+       -> comprobar gabinete/generacion/secuencia/campo/termino
+          + antiguo/cancelado -> ignorar
+          + Ready/Empty -> maximo 15 opciones literales / aviso sin coincidencias
+          + Error -> codigo/mensaje/referencia publicos del contrato anterior
+
+[keydown en captura del listbox]
+ -> Flechas: destacar opcion y aria-activedescendant
+ -> Enter general con opcion destacada: consumir -> choose -> input/change
+    -> onSelect -> EventSolicitaConsultaGeneralGabinete -> una consulta
+ -> Enter general sin opcion destacada: dejar al manejador general existente
+    -> consultar texto escrito -> loading cancela listbox/timer/aviso
+ -> Enter avanzada: rellena opcion disponible; no consulta ni hace postback
+ -> Escape: cancelar lista; conservar modal / Tab: cancelar y mover foco
+[pointerdown opcion] -> choose -> mismo recorrido unico de seleccion
+[blur] -> cancelar; sin seleccionar / [Buscar] -> texto escrito
+[contraer/cerrar] -> dispose / [expandir] -> un binder nuevo
+
+HTTP, codigos GAB_QUERY_*, permisos y SQL conservados. Informe 31 diferencia
+observacion productiva y regresion de componente local sin login/backend real.

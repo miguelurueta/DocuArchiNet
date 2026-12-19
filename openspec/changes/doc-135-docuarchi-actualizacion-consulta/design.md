@@ -449,3 +449,10 @@ Precision final de SQL-SUGGEST-PREFIX-01: Prefijo/Exacto requieren CampoTexto ta
 El GET publico del sitio indicado devuelve UTF-8 valido con BÃºsqueda ya contenido en HTML; los dos JS leidos no tienen ese mojibake y conservan hashes/versiones anteriores al prefijo. No es evidencia de la codificacion fisica del ASPX remoto ni de su fileEncoding efectivo. Se evita recodificar datos de BD o modificar configuracion global por conjetura.
 
 El candidato agrega solo BOM EF BB BF y ResponseEncoding=utf-8 a la directiva Page. El BOM identifica la lectura del archivo a ASP.NET incluso si hereda otro fileEncoding; la directiva fija la respuesta de esa pagina. Se conservan caracteres originales, controles, scripts, eventos y cultura. La fixture aislada usa el ASPX completo/code-behind compilado, config propia windows-1252 y Chromium sin JavaScript: compara original, solo cabecera y candidato. No hereda la configuracion productiva, copia credenciales o ejecuta login/SQL. Informe 30 precisa bytes, cabeceras y limites. Publicar el ASPX limpio conservando sus bytes; no comparar el hash del HTML generado con el del archivo fisico.
+
+
+## UI-SUGGEST-CONTROLLED-01 / 16.43 — 2026-12-19
+
+La correccion solicitada tras el video 120243 sustituye el datalist de general por el listbox ya usado en avanzada; actualiza la decision historica de 2026-12-16. El binder conserva su modo nativo por defecto para consumidores anteriores. General usa autocomplete=off en HTML y una lista controlada local, con estados Preparando/Buscando/vacio/error sincronizados y las mismas guardas/minimo/debounce/maximo. Estilos limitados a Gabinetes; sin backend/framework nuevos.
+
+Enter de general selecciona solo una opcion destacada con flechas; sin seleccion consulta el texto escrito aunque haya ofertas. Captura del evento impide ejecutar tambien el manejador general previamente registrado; puntero confirma y Tab/blur no eligen. Avanzada mantiene su semantica de rellenar sin consulta. Cancelacion documental y dispose/reapertura permanecen por instancia. Informe 31 y flujo 14 documentan la evidencia y sus limites.
