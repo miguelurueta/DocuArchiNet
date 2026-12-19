@@ -415,3 +415,6 @@ Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstad
 
 
 2026-12-18 / GAB-DIAG-PIPELINE-01: [informe 25](25-InstrumentacionDiagnosticoGabinetes.md) cierra 16.13 en código candidato. 159 comprobaciones nuevas incluidas en 1151 Gabinetes/229 GAB, 175 SII; 55 HTTP en host privado con ocho fallos correlacionados y dos éxitos; siete SQL con cinco SELECT y cuatro conexiones liberadas. Sin instalar DLL principal o cambiar almacenamiento/SQL/JS/contratos. BUDGET separa plazo interno de SQL enviado; no se declara medir espera Session/transferencia/render. La captura no incluye binding previo ASMX ni garantiza entregar un DTO que no se serializó. 16.14/16.18 y los gates de publicación/escala siguen parciales.
+
+
+2026-12-18 / GAB-DIAG-PROVIDER-01: [informe 26](26-VerificacionProveedorDiagnostico.md) cierra 16.14 al nivel de pruebas nativas/proveedor. 154 comprobaciones/14 casos Query/Suggestions PASS, timeout SQL real, MySQL 1146/1042, lector, wrapper Dispose y adapter con sesión/permisos sintéticos; recuperación, mensajes/referencias y 24 conexiones liberadas. Incluye dos casos de sink que falla. Regresión compilada 1151 Gabinetes/229 GAB y 175 SII, paquete y dos pruebas Node PASS. No se modifica producto ni se instala DLL. No renueva ASMX/Chrome/login real/producción/escala; 3.4/7.2/16.18 conservan sus gates.

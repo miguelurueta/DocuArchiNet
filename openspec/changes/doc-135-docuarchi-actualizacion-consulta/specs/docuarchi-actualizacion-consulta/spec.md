@@ -297,6 +297,14 @@ El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con time
 - **WHEN** el presupuesto vence antes de ejecutar el comando o al comprobar el resultado
 - **THEN** se conserva GAB_QUERY_TIMEOUT y el registro usa BUDGET; el tiempo interno no se presenta como SQL ejecutado, espera previa de Session o tiempo de transferencia/render
 
+#### Scenario: Timeout real del proveedor
+- **WHEN** CommandTimeout vence en un SELECT de la fixture autorizada y el conector devuelve MySqlException con TimeoutException interno
+- **THEN** Query y Suggestions conservan GAB_QUERY_TIMEOUT, mensaje/reintentabilidad y referencia/etapa coincidentes con el evento privado, liberan recursos y permiten otra consulta explicita sin retry automatico
+
+#### Scenario: Error SQL no catalogado y registro indisponible
+- **WHEN** el proveedor devuelve un error no reconocido como timeout o el destino falla durante un timeout real
+- **THEN** el primer caso sigue GAB_QUERY_UNAVAILABLE sin detalles SQL, y el segundo conserva la respuesta original aunque no haya evento; la aceptacion distingue pruebas de proveedor, transporte y navegador
+
 ### Requirement: RQ-12 — Optimizacion demostrada e indices reversibles
 
 El sistema SHALL cumplir D-12: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa.

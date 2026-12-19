@@ -115,3 +115,8 @@ El contrato concreto se fija en design.md, seccion GAB-DIAG-SINK-01: clases/clav
 ## GAB-DIAG-PIPELINE-01: enlace de 16.13 (2026-12-18)
 
 Query/Suggestions y el handler de lectura conectan el destino ya probado; la misma Correlacion viaja al registro y al DTO funcional. Las etapas mas profundas del adapter/repositorio prevalecen sobre las del servicio. La lista privada incorpora BUDGET para un plazo agotado que no demuestra SQL ejecutado. Disposicion anidada conserva excepcion primaria y libera recursos exteriores; fallos solo de cierre usan DISPOSE. Design.md e informe 25 fijan limites de reloj/captura: no observar espera previa por Session, binding ASMX, ni prometer que un DTO que no pudo serializarse entrego referencia. La DLL principal no se instala en este corte; 16.14/16.18 permanecen parciales.
+
+
+## GAB-DIAG-PROVIDER-01: verificacion de 16.14 (2026-12-18)
+
+La verificacion versionada de proveedor de informe 26 cierra 16.14 junto a los 229 casos GAB nativos: timeout real, MySQL no catalogado, lectura y recursos, codigos/referencias y fallos del destino. No redefine catalogo o protocolo; PublicError ya reconoce la cadena MySqlException(0)/TimeoutException. El nivel de identidad/permisos es sintetico y Dispose usa un wrapper controlado despues de cerrar la conexion real. La aceptacion ASMX/Chrome/login real no se transforma en PASS por estos resultados y conserva 3.4/7.2/16.18.

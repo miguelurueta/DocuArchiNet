@@ -559,3 +559,39 @@ v
 
 Constructores anteriores y metodos ASMX/JS intactos. Candidato no instalado
 en IIS principal; informe 25 separa pruebas compiladas, HTTP y Docker.
+
+
+GAB-DIAG-PROVIDER-01 / 16.14 (2026-12-18, recorrido de prueba, no endpoint)
+
++ [verify-diagnostics.ps1: build privado, etiqueta Docker y reader.json]
+| exige 127.0.0.1:33135/doc135_lab; no imprime secretos.
+| compila DiagnosticProviderTests.cs con DLL/MySql.Data del build elegido
+v
++ [Fixture: 14 casos Query/Suggestions + 2 de sink indisponible]
+| identidad/permisos fijos o adapter real con sesion sintetica.
+| repositorio subclass de fixture sustituye solo su plan por SELECT fijo;
+| ningun flag/SQL de fallo entra al producto o a un request de usuario.
+| -> timeout: SLEEP(2), CommandTimeout=1 -> MySqlException(0)
+|     -> TimeoutException interno -> PublicError GAB_QUERY_TIMEOUT
+| -> tabla reservada ausente -> MySQL 1146 -> GAB_QUERY_UNAVAILABLE
+| -> loopback cerrado sin credenciales -> 1042 -> UNAVAILABLE/CONNECTION
+| -> reader con exceso -> INVALID_RESPONSE/READ
+| -> Dispose de wrapper tras cierre real -> UNAVAILABLE/DISPOSE
+| -> Resolve sin permiso -> FORBIDDEN/AUTHORIZE
+| -> catalogos vacios frente a configuracion -> UNAVAILABLE/METADATA
+v
++ [Event: respuesta y JSON GAB en memoria]
+| compara codigo/mensaje/reintentabilidad completos, referencia y etapa;
+| evita valores/SQL/secretos en el evento; cada intento una llamada.
+| recuperacion explicita sobre misma instancia -> Ready sin nuevo error.
+| sink lanza durante timeout real -> mismo TIMEOUT sin exigir archivo.
+v
++ [validate-diagnostics.cjs]
+| matriz completa de ambos recorridos y recursos liberados?
+| NO -> DOC135_PROVIDER_PROOF_INVALID, no aceptar exit 0/PASS vacio
+| SI -> manifiesto privado con hashes y evidencia, sin credenciales.
+
+154 comprobaciones, 24 planes fijos + preflight SELECT, factory 24/24.
+Concurrencia/cuotas/rotacion siguen en regresion nativa de la misma corrida.
+Es proveedor nativo, no ASMX/IIS/Chrome ni permisos/login productivos.
+Informe 26 precisa los limites y los gates de transporte/visual aun abiertos.

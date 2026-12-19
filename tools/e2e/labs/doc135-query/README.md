@@ -100,3 +100,21 @@ El build debe contener el nuevo GabineteQueryReadHandler. El runner admite tambi
 measure-readonly.cjs restaura el permiso de fixture en finally; el proceso IIS propio se detiene al terminar. Ejecutar sin otras pruebas que cambien estas tablas. No usar cuentas, sesiones o registros de negocio; no habilitar endpoints de fixture en la aplicacion. La prueba no acredita SSO real o proveedores de sesion distintos del InProc medido. Los errores/prototipos anteriores se conservan como historia. Informe 16-LecturasSesionReadOnly.md y flujo 14 documentan el codigo final y 8.4 pendiente.
 
 El sitio principal conserva su DLL/configuracion: para usar el frontend nuevo es necesario instalar conjuntamente el binario, ASHX y assets de un paquete compatible. Este runner solo los copia al sitio privado de prueba y no realiza ese despliegue.
+
+
+## Verificar diagnostico y errores reales del proveedor
+
+Con el Docker existente y reader.json autorizado, desde la raiz del repo:
+
+~~~powershell
+node --test tests/doc135-consulta-gabinete.behavior.test.cjs tests/doc135-gab-provider-proof.test.cjs
+.\tools\e2e\labs\doc135-query\verify-diagnostics.ps1
+~~~
+
+El primer comando compila sin red y verifica las regresiones/paquete. El segundo usa por defecto ese build privado; -BinaryDirectory permite otro directorio bajo .tmp del mismo repo. Comprueba etiqueta doc135 y destino de reader.json (127.0.0.1:33135/doc135_lab), compila la fixture junto a las dependencias de ese build y registra hashes/evidencia en .tmp/doc135-query-lab/gab-diagnostic-provider-latest.json. No instala DLL. Las credenciales se leen solo en memoria; no se imprimen ni se pasan como argumentos.
+
+14 casos de Query/Suggestions prueban timeout real con CommandTimeout=1 y SELECT SLEEP(2), tabla inexistente, conexion a loopback cerrado sin credenciales, limite del lector, cierre controlado de recurso, autorizacion/metadatos bajo identidad/permisos sinteticos y recuperacion. Dos casos mas preservan el timeout con logger que lanza. Cada fallo compara codigo, mensaje completo/reintentabilidad, referencia y etapa. El numero 0 de MySQL no se compara como texto de mensaje: se inspecciona su TimeoutException interno. No se inventa un timeout en navegador ni se modifica SQL del producto.
+
+Se envian solo SELECT fijos (24 planes de fixture y un preflight en la corrida documentada); no hay CREATE, GRANT, KILL, cambios de datos o indices. Si existe doc135_gab_missing_fixture, la fixture se detiene sin alterarla. MySql.Data puede ejecutar su propia gestion de timeout; no se declara que terminar la solicitud pruebe cancelar SQL en el servidor. El fallo Dispose es un wrapper que cierra conexion real y luego lanza; no un defecto espontaneo del conector.
+
+validate-diagnostics.cjs exige matriz completa, recuperacion/recursos y diagnostico permitido antes de aceptar PASS. La salida no contiene SQL, criterios, nombres de usuario, conexiones o credenciales. Es prueba nativa de proveedor y del servicio; no es ASMX/IIS/Chrome ni acredita permisos/login reales, distribucion productiva o rendimiento. Detalle: Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/26-VerificacionProveedorDiagnostico.md.
