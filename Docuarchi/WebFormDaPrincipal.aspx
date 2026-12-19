@@ -1,4 +1,4 @@
-<%@ Page Language="vb" AutoEventWireup="false" CodeBehind="WebFormDaPrincipal.aspx.vb" Inherits="GestionDocumental_Docuarchi.net.WebFormDaPrincipal" %>
+﻿<%@ Page Language="vb" ResponseEncoding="utf-8" AutoEventWireup="false" CodeBehind="WebFormDaPrincipal.aspx.vb" Inherits="GestionDocumental_Docuarchi.net.WebFormDaPrincipal" %>
 <%@ Register assembly="AjaxControlToolkit" namespace="AjaxControlToolkit" tagprefix="asp" %>
 <!DOCTYPE html>
 

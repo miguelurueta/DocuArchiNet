@@ -130,3 +130,7 @@ D-05/RQ-05, D-06/RQ-06, D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13 se verifican en los 
 La continuacion explicita del usuario autoriza conectar el prefijo recomendado en informe 28. D-02/RQ-02, D-03/RQ-03, D-05/RQ-05, D-06/RQ-06, D-11/RQ-11 y D-13/RQ-13 sustentan 16.3/16.41: no se rehace IntegerPrefix de 16.4, se reutiliza desde sugerencias con indice cubierto y DBT. Texto explicito proyecta y filtra la columna nativa para conservar acceso/orden del indice; los clientes sin modo conservan Contiene y su compatibilidad. General exige campo para sugerir; la consulta documental mantiene sus tres modos.
 
 El registro de cancelaciones por QueryState limpia exclusivamente el estado de autocomplete al iniciar QueryTable.loading. Informe 29 acredita rojo/verde, 1474 Gabinetes/175 SII compilados, 113 UI, 117 nativos y 216 oraculos/24 muestras reales de proveedor. No se atribuyen pruebas de componente o sintéticas a login/IIS/produccion; 16.1/16.16/16.18 y gates restantes siguen con sus alcances abiertos.
+
+## UI-ENCODING-PUBLISH-01 (2026-12-19)
+
+16.42 complementa la verificacion local previa de 16.8 con un defecto observado por GET en produccion y una reproduccion de lectura ASP.NET heredada. La respuesta remota contiene mojibake con cabecera UTF-8; el mecanismo concreto de origen remoto sigue sin inspeccion fisica/configuracion. Cambio local de BOM/directiva, diez controles IIS privados y 57 pruebas/build/paquete PASS; sin configuracion global o datos alterados. 16.18 y aceptacion de publicacion permanecen pendientes.

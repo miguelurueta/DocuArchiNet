@@ -686,3 +686,20 @@ v
 HTTP/codigos publicos existentes intactos. No se afirma que cancelar fetch
 detenga SQL ya iniciado. Sin modificacion de almacenamiento o nueva E2E
 autenticada en este corte. Informe 29 incluye niveles/medidas/evidencia.
+
+UI-ENCODING-PUBLISH-01 / 16.42 — 2026-12-19
+
+[Archivo fisico WebFormDaPrincipal.aspx: UTF-8 con firma EF BB BF]
+ -> ASP.NET reconoce UTF-8 antes de interpretar etiquetas/atributos
+ -> Page ResponseEncoding=utf-8 fija bytes y charset de esta respuesta
+ -> navegador UTF-8 muestra Busqueda/Pagina/Indice con sus acentos y cierre x
+
+Control IIS aislado con fileEncoding/responseEncoding windows-1252:
+ original sin firma -> BÃºsqueda; solo ResponseEncoding -> BÃºsqueda;
+ candidato firma + directiva -> Búsqueda, Página, Índice y × correctos.
+
+Produccion observada: HTML UTF-8 ya contiene mojibake. No se obtuvieron
+archivo fisico ni configuracion remotos; se requiere publicar ASPX limpio
+preservando bytes. Los dos JS publicos revisados siguen anteriores a Prefijo.
+No se publica desde este ensayo ni se modifica Web.config/BD/almacenamiento.
+Informe 30 separa GET publico, fixture IIS, candidato y aceptacion pendiente.

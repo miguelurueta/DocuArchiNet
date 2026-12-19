@@ -708,6 +708,7 @@ test('los datos de fecha no cambian las filas originales y se invalidan con su c
 
 
 test('textos locales de Gabinetes conservan UTF-8 y caracteres visibles de busqueda pagina y cierre',()=>{
+ const pageBytes=fs.readFileSync(path.join(__dirname,'../Docuarchi/WebFormDaPrincipal.aspx'));assert.equal(pageBytes.subarray(0,3).toString('hex'),'efbbbf');assert.match(pageBytes.toString('utf8'),/ResponseEncoding="utf-8"/);
  for(const file of ['Docuarchi/WebFormDaPrincipal.aspx','Docuarchi/WebFormDaPrincipal.aspx.vb','js/Docuarchi/WebFormDaPrincipal.js','js/Docuarchi/consulta-gabinete-table.js'])assert.doesNotThrow(()=>new TextDecoder('utf-8',{fatal:true}).decode(fs.readFileSync(path.join(__dirname,'..',file))),file);
  const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../Docuarchi/WebFormDaPrincipal.aspx'),'utf8'));
  assert.equal(dom.window.document.getElementById('doc135_advanced_title').textContent,'Búsqueda avanzada');assert.equal(dom.window.document.getElementById('doc135_export_page').textContent,'Página actual');assert.equal(dom.window.document.querySelector('#modal_option_search_gabinete .modal-header [data-dismiss]').textContent.trim(),'×');dom.window.close();

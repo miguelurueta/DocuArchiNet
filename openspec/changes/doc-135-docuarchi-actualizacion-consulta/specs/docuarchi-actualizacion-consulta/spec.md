@@ -261,6 +261,10 @@ El sistema SHALL cumplir D-10: Adaptadores locales y opciones por instancia; pre
 - **WHEN** se sirven los textos locales de Gabinetes, se reabre o se refresca su panel asincrono
 - **THEN** fuente UTF-8, respuesta HTML declarada y DOM conservan Busqueda/Pagina/cierre con sus caracteres correctos; literales con acento, ene, apostrofe, porcentaje y subrayado no se rechazan por una recodificacion estatica ni se transforman valores de base para corregir etiquetas
 
+#### Scenario: Texto estatico bajo otra codificacion heredada
+- **WHEN** ASP.NET interpreta el ASPX de Gabinetes con una configuracion heredada distinta de UTF-8
+- **THEN** la firma UTF-8 del archivo y la respuesta UTF-8 explicita de la pagina conservan acentos y simbolos; se verifica con cabecera/DOM reales sin cambiar datos o configuracion global
+
 ### Requirement: RQ-11 — Plazos, sesion, errores y observabilidad
 
 El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con timeout explicito y resultado publico catalogado; medir esperas, SQL, serializacion y render por separado sin datos sensibles.
