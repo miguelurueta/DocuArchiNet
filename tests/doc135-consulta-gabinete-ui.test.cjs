@@ -713,3 +713,23 @@ test('textos locales de Gabinetes conservan UTF-8 y caracteres visibles de busqu
  assert.equal(dom.window.document.getElementById('doc135_advanced_title').textContent,'Búsqueda avanzada');assert.equal(dom.window.document.getElementById('doc135_export_page').textContent,'Página actual');assert.equal(dom.window.document.querySelector('#modal_option_search_gabinete .modal-header [data-dismiss]').textContent.trim(),'×');dom.window.close();
  const h=tableHarness({query:async()=>response(1)});try{h.state.rows=[{ID:1}];h.state.page=0;h.table.render=()=>{};h.table.hooks.render(h.state,{});assert.match(h.dom.window.document.getElementById('doc135_status').textContent,/Página 1/);}finally{h.table.dispose();h.dom.window.close();}
 });
+
+test('autocomplete Prefijo exige campo, conserva cliente anterior y cancela solo su estado',async()=>{
+ const {cancelAutocomplete}=require('../js/Docuarchi/consulta-gabinete-client');
+ assert.equal(typeof cancelAutocomplete,'function');
+ const dom=new JSDOM('<input id="a"><input id="b">'),a=dom.window.document.getElementById('a'),b=dom.window.document.getElementById('b');
+ const first=new QueryState(),second=new QueryState();first.open({id:1,name:'A'});second.open({id:2,name:'B'});
+ let field=null;const requests=[];const client={suggestions:(request,signal)=>new Promise(resolve=>requests.push({request,signal,resolve}))};
+ const da=bindAutocomplete(a,client,first,null,{mode:'Prefijo',requireField:true,getField:()=>field}),db=bindAutocomplete(b,client,second,null,{field:'RAZONSOCIAL'});
+ try{
+  a.value='NIÑO';a.dispatchEvent(new dom.window.Event('input'));await sleep(330);assert.equal(requests.length,0);assert.match(dom.window.document.getElementById('a_doc135_hint').textContent,/Selecciona un campo/);
+  field='RAZONSOCIAL';a.dispatchEvent(new dom.window.Event('input'));b.value='OTRO';b.dispatchEvent(new dom.window.Event('input'));await sleep(330);
+  assert.equal(requests.length,2);assert.equal(requests[0].request.ModoTexto,'Prefijo');assert.equal(Object.hasOwn(requests[1].request,'ModoTexto'),false);
+  cancelAutocomplete(first);assert.equal(requests[0].signal.aborted,true);assert.equal(requests[1].signal.aborted,false);
+  requests[0].resolve({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'tardia'},Correlacion:'late'});requests[1].resolve({Estado:'Ready',Sugerencias:['OTRO']});await sleep(0);
+  assert.equal(dom.window.document.getElementById('a_doc135_hint').textContent,'');assert.equal(dom.window.document.getElementById('b_doc135_suggestions').children.length,1);
+  a.value='NUEVO';a.dispatchEvent(new dom.window.Event('input'));await sleep(330);assert.equal(requests.length,3);
+  requests[2].resolve({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'nuevo'},Correlacion:'current'});await sleep(0);assert.match(dom.window.document.getElementById('a_doc135_hint').textContent,/current/);
+  cancelAutocomplete(first);assert.equal(dom.window.document.getElementById('a_doc135_hint').textContent,'');
+ }finally{da();db();cancelAutocomplete(first);cancelAutocomplete(second);dom.window.close();}
+});

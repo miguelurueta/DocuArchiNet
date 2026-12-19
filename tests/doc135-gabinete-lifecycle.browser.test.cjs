@@ -125,6 +125,7 @@ async function responsiveCabinetFixture(withTable = false, framed = false, touch
             window.TableAgregaIconoAwesonGabinete=()=> 'fa-file';
             if(withTable)await app.table.run({TipoConsulta:'General',Termino:'0005',ModoTexto:'Contiene',Filtros:[],TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});
             else await app.state.query(app.client,{TipoConsulta:'General',Termino:'0005',TamanoPagina:50,Orden:{Campo:'ID',Direccion:'ASC'}});
+            document.getElementById('doc135_search_mode').value='Contiene'; // This fixture exercises its explicit preloaded contains criterion.
             window.__fixtureDetail=document.createElement('button');__fixtureDetail.type='button';__fixtureDetail.id='fixture-responsive-detail';__fixtureDetail.textContent='Detalle';
             if (!withTable) document.getElementById('doc135_pager').append(__fixtureDetail);
             __fixtureDetail.onclick=event=>DocuArchiGabinete.showDetail(app.state,app.state.rows[0],event.currentTarget);
@@ -636,9 +637,9 @@ test('Chromium: autocomplete nativo aplicado no repite consulta al salir del cam
   await h.page.locator('#doc135_search_field').selectOption('MATRICULA');
   const input=h.page.locator('#textBox_buequeda_general_gabinete');
   const before=await h.page.evaluate(()=>__fixtureCalls.length);
-  await input.fill('00051001');await input.press('Enter');
+  await input.fill('00051001');await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});await input.press('Enter');
   await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready'&&DocuArchiGabineteApp.state.criteria.Termino==='00051001');
-  await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').first().waitFor({state:'attached'});
+  assert.equal(await h.page.locator('#textBox_buequeda_general_gabinete_doc135_suggestions option').count(),0,'starting the document query cancels suggestions');
   assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1);
   await input.press('Tab');
   assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+1,'blur of an already applied suggestion cannot dispatch another query');
@@ -903,5 +904,26 @@ for(const width of [1280,390])test('Chromium: contexto aplicado persiste al pagi
   await h.page.locator('#doc135_toggle_search').click();assert.equal(await snapshot(),applied);assert.equal(await h.page.locator('#doc135_search_mode').inputValue(),'Prefijo');
   await h.page.locator('#textBox_buequeda_general_gabinete').press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.criteria?.TipoConsulta==='General'&&DocuArchiGabineteApp.state.phase==='ready');
   assert.match(await caption.textContent(),/Empieza por/);assert.doesNotMatch(await caption.textContent(),/Búsqueda avanzada/);assert.match(await hint.textContent(),/Para acotar/);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+test('Chromium: Buscar limpia error timer y respuesta tardia del autocomplete sin ocultar error documental',async()=>{
+ const h=await responsiveCabinetFixture(true);try{
+  await h.page.evaluate(()=>{
+   spinner={mostrarProgresBar(){},showOnButton(){},hideOnButton(){},ocultarProgresBar(){}};window.delete_alert_boot=()=>{};window.alert_bot=()=>{};InitEventPage();
+   window.__prefixPending=[];const a=DocuArchiGabineteApp;a.client.suggestions=(request,signal)=>new Promise(resolve=>__prefixPending.push({request,signal,resolve}));
+   a.suggestionCleanups.push(DocuArchiGabinete.bindAutocomplete(document.getElementById('textBox_buequeda_general_gabinete'),a.client,a.state,null,{mode:'Prefijo',requireField:true,getField:()=>document.getElementById('doc135_search_field').value||null}));
+  });
+  await h.page.locator('#doc135_search_field').selectOption('RAZONSOCIAL');await h.page.locator('#doc135_search_mode').selectOption('Contiene');const input=h.page.locator('#textBox_buequeda_general_gabinete'),hint=h.page.locator('#textBox_buequeda_general_gabinete_doc135_hint');
+  await input.fill('FALLO');await h.page.waitForFunction(()=>__prefixPending.length===1);
+  assert.equal(await h.page.evaluate(()=>__prefixPending[0].request.ModoTexto),'Prefijo');
+  await h.page.evaluate(()=>__prefixPending[0].resolve({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'Sugerencias lentas'},Correlacion:'suggest-only'}));await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('suggest-only'));
+  await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await hint.textContent(),'');assert.equal(await h.page.evaluate(()=>__fixtureCalls.at(-1).ModoTexto),'Contiene');
+  await input.fill('TARDIA');await h.page.waitForFunction(()=>__prefixPending.length===2);await h.page.locator('#BtnsearchgabineteGeneral').click();await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');
+  assert.equal(await h.page.evaluate(()=>__prefixPending[1].signal.aborted),true);await h.page.evaluate(()=>__prefixPending[1].resolve({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'Ignorada'},Correlacion:'late'}));await h.page.waitForTimeout(20);assert.equal(await hint.textContent(),'');
+  await input.fill('TIMER');await input.press('Enter');await h.page.waitForTimeout(350);assert.equal(await h.page.evaluate(()=>__prefixPending.length),2);
+  await h.page.evaluate(()=>{DocuArchiGabineteApp.client.query=async()=>({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'Consulta documental lenta'},Correlacion:'document-only'});});
+  await input.fill('DOCUMENTO');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='error');assert.equal(await hint.textContent(),'');assert.match(await h.page.locator('#doc135_status').textContent(),/Consulta documental lenta.*document-only/);
+  assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });

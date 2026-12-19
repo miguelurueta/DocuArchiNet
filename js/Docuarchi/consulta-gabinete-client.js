@@ -52,6 +52,7 @@
         });
     }
     const bindings = new WeakMap();
+    const stateBindings = new WeakMap();
     function bindAutocomplete(input, client, state, onSelect, options = {}) {
         const old = bindings.get(input);
         if (old) old();
@@ -81,6 +82,9 @@
             list.replaceChildren(); activeIndex = -1;
             if (custom) { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
         }
+        const cancel = () => { clear(); hint(''); };
+        if (!stateBindings.has(state)) stateBindings.set(state, new Set());
+        stateBindings.get(state).add(cancel);
         function choose(option) {
             const value = option.value; clear(); input.value = value; hint('Valor seleccionado.');
             selecting = true;
@@ -93,6 +97,7 @@
             clear(); const term = input.value.trim();
             if (term.length < 4 || term.length > 256 || !state.cabinet) { hint(term.length && term.length < 4 ? 'Escribe al menos 4 caracteres.' : ''); return; }
             const cabinet = state.cabinet, operation = sequence, field = currentField();
+            if (options.requireField && !field) { hint('Selecciona un campo para ver sugerencias por inicio.'); return; }
             timer = setTimeout(async () => {
                 if (sequence !== operation || state.cabinet !== cabinet || input.value.trim() !== term || currentField() !== field) return;
                 // Delegated input handlers have now invalidated the draft for this same event.
@@ -100,7 +105,9 @@
                 active = new AbortController(); waiting = true; hint('Buscando sugerencias…');
                 const current = () => sequence === operation && state.cabinet === cabinet && state.generation === generation && input.value.trim() === term && currentField() === field;
                 try {
-                    const response = await client.suggestions({ IdGabinete: cabinet.id, Termino: term, CampoTexto: field }, active.signal);
+                    const request = { IdGabinete: cabinet.id, Termino: term, CampoTexto: field };
+                    if (options.mode) request.ModoTexto = options.mode;
+                    const response = await client.suggestions(request, active.signal);
                     if (!current()) { if (sequence === operation) { clear(); hint(''); } return; }
                     if (!response || !['Ready', 'Empty'].includes(response.Estado) || !Array.isArray(response.Sugerencias)) throw suggestionError(response);
                     const values = [...new Set(response.Sugerencias.map(String))].slice(0, 15);
@@ -168,12 +175,15 @@
             }
             if (description == null) input.removeAttribute('aria-describedby'); else input.setAttribute('aria-describedby', description);
             bindings.delete(input);
+            const cancels = stateBindings.get(state); cancels?.delete(cancel);
+            if (!cancels?.size) stateBindings.delete(state);
         };
         bindings.set(input, dispose);
         return dispose;
     }
+    namespace.cancelAutocomplete = state => { for (const cancel of stateBindings.get(state) || []) cancel(); };
     namespace.formatQueryError = formatQueryError;
     namespace.QueryClient = QueryClient;
     namespace.bindAutocomplete = bindAutocomplete;
-    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryClient, bindAutocomplete, formatQueryError };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { QueryClient, bindAutocomplete, formatQueryError, cancelAutocomplete: namespace.cancelAutocomplete };
 }(typeof window !== 'undefined' ? window : globalThis));

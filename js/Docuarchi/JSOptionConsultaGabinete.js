@@ -187,7 +187,7 @@
             card.appendChild(values); grid.appendChild(card);
             if (this.settings.AsignaValorControl === '1') input.value = control.value_campo || '';
             if (kind !== '0' && !date) {
-                for (const field of upper ? [input, upper] : [input]) app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(field, app.client, app.state, null, { field: control.name_campo, label, presentation: 'listbox' }));
+                for (const field of upper ? [input, upper] : [input]) app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(field, app.client, app.state, null, { field: control.name_campo, mode: 'Prefijo', label, presentation: 'listbox' }));
             }
         }
         return 'YES';
@@ -491,7 +491,7 @@
                 NameControlPadre.appendChild(divtml);
                 const app = window.DocuArchiGabineteApp;
                 if (app && imputhml && imputhml.tagName === 'INPUT') {
-                    app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(imputhml, app.client, app.state, null, { field: control.name_campo }));
+                    app.suggestionCleanups.push(window.DocuArchiGabinete.bindAutocomplete(imputhml, app.client, app.state, null, { field: control.name_campo, mode: 'Prefijo' }));
                 }
             }
 

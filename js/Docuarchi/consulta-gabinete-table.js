@@ -65,6 +65,7 @@
             this.cleanups.push(() => { root.removeEventListener('resize', this.resizeHandler); if (this.resizeFrame) root.cancelAnimationFrame(this.resizeFrame); });
             this.hooks = {
                 loading: () => {
+                    api.cancelAutocomplete?.(this.state);
                     if (this.exportTicket) this.exportTicket.controller.abort();
                     const app = root.DocuArchiGabineteApp;
                     if (app && app.state === this.state && typeof app.clearRelatedViews === 'function') app.clearRelatedViews();

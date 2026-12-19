@@ -315,8 +315,9 @@ Public NotInheritable Class GabineteQuerySqlBuilder
         If Not CanCoverInteger(column) Then Return Nothing
         Dim plan As New GabineteQueryPlan
         Dim name = GabineteQueryContext.QuoteIdentifier(column.Name), table = GabineteQueryContext.QuoteIdentifier(context.TableName)
-        Dim pattern = AddParameter(plan, LiteralPattern(request.Termino.Trim(), "Contiene"), MySqlDbType.VarChar)
-        plan.CommandText = "SELECT DISTINCT CAST(c.candidate_value AS CHAR) AS sugerencia FROM (SELECT DISTINCT (" & name & "+0) AS candidate_value FROM " & table & " WHERE CAST(" & name & " AS CHAR) LIKE " & pattern & " ESCAPE '!') AS c WHERE EXISTS(SELECT 1 FROM " & table & " AS e WHERE e." & name & "=c.candidate_value AND e.`DBT`<=1) ORDER BY sugerencia LIMIT 15"
+        Dim predicate = If(request.ModoTexto = "Prefijo", IntegerPrefix(plan, column, name, request.Termino.Trim()), Nothing)
+        If predicate Is Nothing Then predicate = "CAST(" & name & " AS CHAR) LIKE " & AddParameter(plan, LiteralPattern(request.Termino.Trim(), If(request.ModoTexto = "Prefijo", "Prefijo", "Contiene")), MySqlDbType.VarChar) & " ESCAPE '!'"
+        plan.CommandText = "SELECT DISTINCT CAST(c.candidate_value AS CHAR) AS sugerencia FROM (SELECT DISTINCT (" & name & "+0) AS candidate_value FROM " & table & " WHERE " & predicate & ") AS c WHERE EXISTS(SELECT 1 FROM " & table & " AS e WHERE e." & name & "=c.candidate_value AND e.`DBT`<=1) ORDER BY sugerencia LIMIT 15"
         Return plan
     End Function
 
@@ -354,15 +355,25 @@ Public NotInheritable Class GabineteQuerySqlBuilder
     Public Function BuildSuggestions(request As GabineteQueryRequestDto, context As GabineteQueryContext) As GabineteQueryPlan
         If request Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
         Dim normalized = Normalize(New GabineteQueryRequestDto With {.IdGabinete = request.IdGabinete, .Termino = request.Termino, .TipoConsulta = request.TipoConsulta}, context)
+        Dim mode = If(String.IsNullOrEmpty(request.ModoTexto), "Contiene", request.ModoTexto)
+        If Not {"Contiene", "Prefijo", "Exacto"}.Contains(mode) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+        If mode <> "Contiene" AndAlso String.IsNullOrEmpty(request.CampoTexto) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
         If normalized.TipoConsulta <> "General" OrElse normalized.Termino.Length < 4 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
         Dim plan As New GabineteQueryPlan
         Dim branches As New List(Of String)
         Dim allowedColumns = If(String.IsNullOrEmpty(request.CampoTexto), context.Columns.Where(Function(c) c.Searchable), {context.FindColumn(request.CampoTexto, True)}.AsEnumerable())
         For Each column In allowedColumns
             Dim name = GabineteQueryContext.QuoteIdentifier(column.Name)
-            Dim parameter = AddParameter(plan, LiteralPattern(normalized.Termino, "Contiene"), MySqlDbType.VarChar)
             Dim formatted = If({"date", "datetime", "timestamp"}.Contains(column.DataType), "DATE_FORMAT(" & name & ",'%Y-%m-%d')", "CAST(" & name & " AS CHAR)")
-            branches.Add("(SELECT DISTINCT " & formatted & " AS sugerencia FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " WHERE `DBT` <= 1 AND " & formatted & " LIKE " & parameter & " ESCAPE '!' ORDER BY sugerencia LIMIT 15)")
+            Dim textual = {"char", "varchar", "tinytext", "text", "mediumtext", "longtext", "enum", "set"}.Contains(column.DataType)
+            If textual AndAlso mode <> "Contiene" Then formatted = name
+            Dim predicate = If(mode = "Prefijo", IntegerPrefix(plan, column, name, normalized.Termino), Nothing)
+            If predicate Is Nothing Then
+                Dim target = If(textual AndAlso (mode <> "Contiene" OrElse column.TextOrderMatchesConnection), name, formatted)
+                Dim parameter = AddParameter(plan, LiteralPattern(normalized.Termino, mode), MySqlDbType.VarChar)
+                predicate = target & If(mode = "Exacto", " = ", " LIKE ") & parameter & If(mode = "Exacto", "", " ESCAPE '!'")
+            End If
+            branches.Add("(SELECT DISTINCT " & formatted & " AS sugerencia FROM " & GabineteQueryContext.QuoteIdentifier(context.TableName) & " WHERE `DBT` <= 1 AND " & predicate & " ORDER BY sugerencia LIMIT 15)")
         Next
         plan.CommandText = "SELECT DISTINCT sugerencia FROM (" & String.Join(" UNION ALL ", branches) & ") AS suggestions ORDER BY sugerencia LIMIT 15"
         Return plan

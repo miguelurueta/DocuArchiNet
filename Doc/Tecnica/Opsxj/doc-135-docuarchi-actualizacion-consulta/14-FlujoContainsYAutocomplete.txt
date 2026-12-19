@@ -644,3 +644,45 @@ Solo cambia el valor inicial del selector. SQL, autocomplete y contratos
 servidor conservan sus reglas. Arnes de muestra fija elige MATRICULA si vacio.
 54 pruebas existentes y seis comprobaciones de componente PASS; sin nueva
 aceptacion IIS, instalacion o declaracion de mejora de rendimiento medida.
+
+SQL-SUGGEST-PREFIX-01 / UI-SUGGEST-QUERY-01 — 2026-12-19
+
++ [Interfaz Gabinetes: binder general / avanzada]
+| General sin campo? SI -> aviso local, sin request de sugerencias.
+| Termino 4..256? NO -> no request. SI -> debounce 300 ms.
+| request {IdGabinete, Termino, CampoTexto, ModoTexto:Prefijo}
+| Coincidencia documental sigue Exacto/Prefijo/Contiene independiente.
+v
++ [QueryClient.suggestions -> GabineteQueryRead.ashx?operation=suggestions]
+| DTO/HTTP anteriores, lectura con sesion ReadOnly y autenticacion vigentes.
+| No se agrega endpoint; ASMX anterior sigue llamando el mismo servicio.
+v
++ [GabineteQueryService.Suggestions -> authorization.Resolve]
+| Denegado -> error publico catalogado y diagnostico previo.
+| BuildSuggestions valida modo/termino/columna permitida.
+| Prefijo/Exacto sin campo -> GAB_QUERY_INVALID antes de leer datos.
+v
++ [SQL Builder / Repository]
+| Texto Prefijo -> columna LIKE @literalPrefijo; proyeccion/orden nativos.
+| Texto Exacto -> columna = @literal; sin CAST en predicado.
+| Prefijo numerico con indice/tipo aptos -> IntegerPrefix de 16.4
+|  -> rangos parametrizados -> candidatos cubiertos DISTINCT(col+0)
+|  -> EXISTS DBT<=1 -> representacion ordenada -> LIMIT 15.
+| Tipo/representacion no aptos -> LIKE literal de Prefijo compatible.
+| Sin modo/Contiene -> camino anterior, cubierto o fallback de collation.
+| SQL 10 s/presupuesto existente; no timeout elevado o cache nueva.
+v
++ [Respuesta Ready / Empty / Error -> binder vigente]
+| valida gabinete/generacion/secuencia/campo/termino antes de pintar.
+| Error de sugerencias tiene aviso separado y no habilita reintento solo.
+v
++ [Usuario Buscar / Enter / pagina / orden]
+| QueryState.query -> QueryTable.hooks.loading
+|  -> cancelAutocomplete(estado): cancela timer/fetch, lista y aviso.
+|  -> consulta documental con criterio elegido -> resultado/error propio.
+| Una respuesta tardia de sugerencias no puede repintar el aviso.
+| Dispose de cada binder retira su registro; otros estados no se cancelan.
+
+HTTP/codigos publicos existentes intactos. No se afirma que cancelar fetch
+detenga SQL ya iniciado. Sin modificacion de almacenamiento o nueva E2E
+autenticada en este corte. Informe 29 incluye niveles/medidas/evidencia.

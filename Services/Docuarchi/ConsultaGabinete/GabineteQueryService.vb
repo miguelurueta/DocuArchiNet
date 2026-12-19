@@ -141,7 +141,11 @@ Public Class GabineteQueryService
             Dim columns = If(String.IsNullOrEmpty(request.CampoTexto), context.Columns.Where(Function(c) c.Searchable), {context.FindColumn(request.CampoTexto, True)}.AsEnumerable()).ToList()
             ' Merge parameters use the connection collation. Preserve the original UNION
             ' for the whole scope if any field cannot safely participate in that ordering.
-            If columns.Any(Function(c) Not GabineteQuerySqlBuilder.CanCoverInteger(c) AndAlso Not (GabineteQuerySqlBuilder.CanCoverText(c) AndAlso c.TextOrderMatchesConnection)) Then
+            If Not String.IsNullOrEmpty(request.ModoTexto) AndAlso request.ModoTexto <> "Contiene" Then
+                Dim column = context.FindColumn(request.CampoTexto, True)
+                Dim plan = If(request.ModoTexto = "Prefijo" AndAlso GabineteQuerySqlBuilder.CanCoverInteger(column), builder.BuildNumericSuggestions(request, context, column.Name), original)
+                response.Sugerencias = SuggestionValues(ReadWithinBudget(plan, 15, budgetStarted))
+            ElseIf columns.Any(Function(c) Not GabineteQuerySqlBuilder.CanCoverInteger(c) AndAlso Not (GabineteQuerySqlBuilder.CanCoverText(c) AndAlso c.TextOrderMatchesConnection)) Then
                 response.Sugerencias = SuggestionValues(ReadRows(original, 15))
             Else
                 Dim merged As New List(Of String)

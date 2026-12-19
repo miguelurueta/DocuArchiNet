@@ -911,9 +911,56 @@ internal static class DocuarchiConsultaGabineteBehaviorTests
         }
     }
 
+    private static void PrefixSuggestions() {
+        var b=new P.GabineteQuerySqlBuilder();var context=CoverContext();
+        foreach(var mode in new[]{"Prefijo","Exacto","Contiene"}) {
+            var r=General("NIÑO %_! O'BRIEN");r.CampoTexto="RAZONSOCIAL";r.ModoTexto=mode;
+            var p=b.BuildSuggestions(r,context);
+            var where=p.CommandText.Split(new[]{" WHERE "},StringSplitOptions.None)[1].Split(new[]{" ORDER BY "},StringSplitOptions.None)[0];
+            Check(where.Contains("`RAZONSOCIAL` "+(mode=="Exacto"?"=":"LIKE"))&&!where.Contains("CAST("),"text suggestion mode keeps predicate on column "+mode);
+            Check(!p.CommandText.Contains(r.Termino)&&p.CommandText.Contains("`DBT` <= 1 AND")&&p.CommandText.EndsWith("LIMIT 15"),"suggestion parameters/DBT/limit "+mode);
+            Check(p.Parameters[0].Value.Equals(mode=="Exacto"?r.Termino:mode=="Prefijo"?"NIÑO !%!_!! O'BRIEN%":"%NIÑO !%!_!! O'BRIEN%"),"suggestion literal mode "+mode);
+        }
+        var legacy=General("NEEDLE");legacy.CampoTexto="RAZONSOCIAL";
+        Check(b.BuildSuggestions(legacy,CoverContext(true,false)).CommandText.Contains("AND CAST(`RAZONSOCIAL` AS CHAR) LIKE"),"legacy incompatible collation remains compatible");
+        legacy.ModoTexto="DROP";Invalid(()=>b.BuildSuggestions(legacy,context));
+        legacy.ModoTexto="Prefijo";legacy.CampoTexto="DBT";Invalid(()=>b.BuildSuggestions(legacy,context));
+        foreach(var item in new[]{Tuple.Create("int","int(11)",-2147483648L,2147483647L),Tuple.Create("int","int(10) unsigned",0L,4294967295L),Tuple.Create("smallint","smallint(6)",-32768L,32767L)}) {
+            var columns=new[]{new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),new P.GabineteQueryColumn("MATRICULA",item.Item1,true,true,true,true,0,false,item.Item2)};
+            var ctx=new P.GabineteQueryContext(7,1,"fixture_prefix",columns,new List<P.class_campos_table_bostra_table>());
+            var samples=new[]{item.Item3,item.Item4,-12345L,-1234L,0L,1L,12L,1234L,12340L,12349L,9913L,99130L,991399L,2147483647L,4294967295L}.Where(v=>v>=item.Item3&&v<=item.Item4).Distinct().ToArray();
+            foreach(var term in new[]{"1234","9913","0000","-123","2147483647","4294967295","4294967296","9999999999999999999999"}) {
+                var r=General(term);r.CampoTexto="MATRICULA";r.ModoTexto="Prefijo";var p=b.BuildSuggestions(r,ctx);
+                Check(!p.CommandText.Contains(" LIKE ")&&p.Parameters.All(v=>v.MySqlDbType==MySqlDbType.Int64),"autocomplete reuses integer ranges "+item.Item2+"/"+term);
+                var condition=p.CommandText.Split(new[]{" WHERE "},StringSplitOptions.None)[1].Split(new[]{" ORDER BY "},StringSplitOptions.None)[0].Replace("`DBT` <= 1","True");
+                using(var evaluator=new System.Data.DataTable()) foreach(var value in samples) {
+                    var expression=System.Text.RegularExpressions.Regex.Replace(condition,@"`MATRICULA` (>=|<=|=) (@q\d+)",m=>{
+                        var bound=Convert.ToInt64(p.Parameters.Single(q=>q.ParameterName==m.Groups[2].Value).Value,CultureInfo.InvariantCulture);
+                        return (m.Groups[1].Value==">="?value>=bound:m.Groups[1].Value=="<="?value<=bound:value==bound)?"True":"False";
+                    });
+                    Check(Convert.ToBoolean(evaluator.Compute(expression,""),CultureInfo.InvariantCulture)==value.ToString(CultureInfo.InvariantCulture).StartsWith(term,StringComparison.Ordinal),"autocomplete range parity "+item.Item2+"/"+term+"/"+value);
+                }
+            }
+        }
+        foreach(var raw in new[]{"int(11) unsigned zerofill","bigint(20)",""}) {
+            var ctx=new P.GabineteQueryContext(7,1,"fixture_prefix",new[]{new P.GabineteQueryColumn("ID","int",false),new P.GabineteQueryColumn("DBT","int",false),new P.GabineteQueryColumn("MATRICULA",raw.StartsWith("bigint")?"bigint":"int",true,true,true,true,0,false,raw)},new List<P.class_campos_table_bostra_table>());
+            var r=General("0001");r.CampoTexto="MATRICULA";r.ModoTexto="Prefijo";
+            Check(b.BuildSuggestions(r,ctx).CommandText.Contains("CAST(`MATRICULA` AS CHAR) LIKE"),"unproved numeric representations retain literal prefix "+raw);
+        }
+        foreach(var term in new[]{"１２３４","123%_!"}) {
+            var r=General(term);r.CampoTexto="MATRICULA";r.ModoTexto="Prefijo";var fallback=b.BuildNumericSuggestions(r,context,"MATRICULA");
+            Check(fallback.Parameters.First().Value.Equals(term.Replace("!","!!").Replace("%","!%").Replace("_","!_")+"%"),"noncanonical prefix retains requested mode "+term);
+        }
+        var auth=new CoverAuthorization();var repo=new CoverRepository();var service=new P.GabineteQueryService(auth,repo,()=>0);
+        var request=General("9913");request.CampoTexto="MATRICULA";request.ModoTexto="Prefijo";
+        var response=service.Suggestions(request);
+        Check(response.Estado=="Ready"&&repo.Plans.Count==1&&!repo.Plans[0].CommandText.Contains(" LIKE "),"service prefix uses one range plan instead of covering contains");
+        request.IdGabinete=2;repo.Plans.Clear();Check(service.Suggestions(request).Error.Codigo=="GAB_QUERY_FORBIDDEN"&&repo.Plans.Count==0,"prefix authorization before SQL");
+    }
+
     public static int Main(string[] args) {
         if(GabineteQueryDiagnosticsBehaviorTests.Child(args))return 0;
-        try { assertions+=GabineteQueryDiagnosticsBehaviorTests.Run();Queries();DatePresentation();IntegerPrefixPlans();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
+        try { assertions+=GabineteQueryDiagnosticsBehaviorTests.Run();Queries();DatePresentation();IntegerPrefixPlans();PrefixSuggestions();CoveringQueries();ReadHandlerGuards();IndexPlans();IndexEndpointGuards();Cursors();Services();AuthorizationBoundaries();RepositoryBoundaries();Workbook();ExportJobs();WorkbookParts();ExportBudgets();ExportLastReadCancellation();ExportHandlerGuards();ExportCapacity();Console.WriteLine("DOC135_BEHAVIOR_PASS assertions="+assertions);return 0; }
         catch(Exception ex) { Console.Error.WriteLine(ex);return 1; }
     }
 }

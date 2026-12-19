@@ -124,3 +124,9 @@ La verificacion versionada de proveedor de informe 26 cierra 16.14 junto a los 2
 ## UI-NATIVE-REGRESSIONS-01: evidencia de 16.17 (2026-12-18)
 
 D-05/RQ-05, D-06/RQ-06, D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13 se verifican en los componentes de navegador con zoom nativo real, fixtures existentes y limites del informe 27. 111 regresiones y 117 comprobaciones nativas PASS cierran 16.17. El contraste autentico de UI/red/datos/logs, vecinos y rendimiento conserva 16.18/14.16/14.17 y sus otros gates abiertos; no se suma la evidencia solapada ni se instala un candidato por completar esta regresion.
+
+## SQL-SUGGEST-PREFIX-01 / UI-SUGGEST-QUERY-01 (2026-12-19)
+
+La continuacion explicita del usuario autoriza conectar el prefijo recomendado en informe 28. D-02/RQ-02, D-03/RQ-03, D-05/RQ-05, D-06/RQ-06, D-11/RQ-11 y D-13/RQ-13 sustentan 16.3/16.41: no se rehace IntegerPrefix de 16.4, se reutiliza desde sugerencias con indice cubierto y DBT. Texto explicito proyecta y filtra la columna nativa para conservar acceso/orden del indice; los clientes sin modo conservan Contiene y su compatibilidad. General exige campo para sugerir; la consulta documental mantiene sus tres modos.
+
+El registro de cancelaciones por QueryState limpia exclusivamente el estado de autocomplete al iniciar QueryTable.loading. Informe 29 acredita rojo/verde, 1474 Gabinetes/175 SII compilados, 113 UI, 117 nativos y 216 oraculos/24 muestras reales de proveedor. No se atribuyen pruebas de componente o sintéticas a login/IIS/produccion; 16.1/16.16/16.18 y gates restantes siguen con sus alcances abiertos.

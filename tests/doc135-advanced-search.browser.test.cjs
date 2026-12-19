@@ -73,7 +73,7 @@ test('Chromium: Matrícula y NIT sugieren con teclado/raton sin postback ni busq
   const nit=page.locator('#NITCEDULA_advanced');await nit.fill('9004');await page.locator('#NITCEDULA_advanced_doc135_suggestions [role=option]').first().waitFor({state:'visible'});
   await page.locator('#NITCEDULA_advanced_doc135_suggestions [role=option]').first().click();assert.equal(await nit.inputValue(),'900499171');
   assert.equal(await page.evaluate(()=>window.__queries.length),0);
-  assert.deepEqual(await page.evaluate(()=>window.__requests.map(request=>request.CampoTexto)),['MATRICULA','NITCEDULA']);assert.deepEqual(errors,[]);
+  assert.deepEqual(await page.evaluate(()=>window.__requests.map(request=>request.CampoTexto)),['MATRICULA','NITCEDULA']);assert.equal(await page.evaluate(()=>__requests.every(request=>request.ModoTexto==='Prefijo')),true);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
 

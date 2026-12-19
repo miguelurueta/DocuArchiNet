@@ -165,6 +165,14 @@ El sistema SHALL cumplir D-06: Una suscripcion activa por input, debounce de 300
 - **WHEN** cambia campo o modo con una sugerencia pendiente
 - **THEN** la siguiente peticion usa el CampoTexto vigente y la anterior no repinta ni dispara busqueda; limpiar/reabrir no duplica listeners y Todos conserva alcance explicito
 
+#### Scenario: Sugerencias por inicio con compatibilidad anterior
+- **WHEN** la interfaz de Gabinetes solicita sugerencias con un campo elegido
+- **THEN** envia Prefijo independientemente de Coincidencia documental, aplica rangos numericos equivalentes de 16.4 o predicado textual directo, conserva literales/DBT/permisos/15 valores y no consulta sugerencias generales sin campo; clientes anteriores sin modo conservan Contiene
+
+#### Scenario: Consulta documental sustituye el estado de sugerencias
+- **WHEN** empieza una consulta mientras hay timer, respuesta o aviso anterior de autocomplete
+- **THEN** se invalidan y limpian esas sugerencias sin reintento ni repintado tardio; el resultado/error documental conserva su propio mensaje y referencia
+
 ### Requirement: RQ-07 — Seleccion y acciones seguras
 
 El sistema SHALL cumplir D-07: Seleccion explicita de pagina actual; limpiar al paginar, ordenar, filtrar o cambiar gabinete; validar permiso y pertenencia de cada ID en servidor y prevenir doble envio.
