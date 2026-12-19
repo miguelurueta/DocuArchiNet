@@ -110,3 +110,8 @@ Cierre SQL-READONLY-01 localizado: 16.7 y 16.30..16.35 implementadas/probadas; i
 ## GAB-DIAG-SINK-01: anexo de diagnostico de 16.1/16.12 (2026-12-18)
 
 El contrato concreto se fija en design.md, seccion GAB-DIAG-SINK-01: clases/clave de etapa/directorio/nombres/mutex GAB independientes de SII, evento v1 sin datos de consulta, 16 KiB por evento y cotas/retencion locales. Implementacion y pruebas del destino en informe tecnico 24. Esto completa el destino de 16.12 y su parte del anexo, sin cerrar cache/sesion u otros apartados de 16.1. La captura automatica de la Correlacion de consulta requiere 16.13; su contraste real requiere 16.14/16.18. No basta la existencia del archivo para afirmar instrumentacion activa.
+
+
+## GAB-DIAG-PIPELINE-01: enlace de 16.13 (2026-12-18)
+
+Query/Suggestions y el handler de lectura conectan el destino ya probado; la misma Correlacion viaja al registro y al DTO funcional. Las etapas mas profundas del adapter/repositorio prevalecen sobre las del servicio. La lista privada incorpora BUDGET para un plazo agotado que no demuestra SQL ejecutado. Disposicion anidada conserva excepcion primaria y libera recursos exteriores; fallos solo de cierre usan DISPOSE. Design.md e informe 25 fijan limites de reloj/captura: no observar espera previa por Session, binding ASMX, ni prometer que un DTO que no pudo serializarse entrego referencia. La DLL principal no se instala en este corte; 16.14/16.18 permanecen parciales.

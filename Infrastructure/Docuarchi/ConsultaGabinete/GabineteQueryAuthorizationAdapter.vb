@@ -47,51 +47,58 @@ Public Class GabineteQueryAuthorizationAdapter
     End Sub
 
     Public Overridable Function Resolve(idGabinete As Integer, Optional action As String = "Read") As GabineteQueryContext
-        Dim groupId As Integer
-        Dim userId = ReadIdentity(groupId)
-        If idGabinete <= 0 OrElse Not {"Read", "Export", "Delete", "Update"}.Contains(action) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
-        Dim allowed = ReadAllowedCabinets(userId, groupId)
-        If allowed Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
-        Dim candidates = allowed.Where(Function(c) c IsNot Nothing AndAlso c.IdGabinete = idGabinete).ToList()
-        If candidates.Count = 0 Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
-        If candidates.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
-        Dim table = ReadCabinetName(idGabinete)
-        GabineteQueryContext.QuoteIdentifier(table)
-        Dim permissions = ReadPermissions(table, userId, groupId)
-        Dim permission As Object
-        Select Case action
-            Case "Read" : permission = permissions.CONSULTA_IMAGEN
-            Case "Export" : permission = permissions.EXPORTAR_LISTA_REGISTRO
-            Case "Delete" : permission = permissions.ELIMINAR_REGISTRO
-            Case "Update" : permission = permissions.ACTUALIZA_BATCH_REGISTRO
-            Case Else : Throw New GabineteQueryException("GAB_QUERY_INVALID")
-        End Select
-        If Convert.ToInt32(If(permission, 0), CultureInfo.InvariantCulture) <> 1 Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
-        Dim cabinetStructure() As estructura_gabinete = Nothing
-        Dim tableColumns As List(Of class_campos_table_bostra_table) = Nothing
-        ReadMetadata(idGabinete, cabinetStructure, tableColumns)
-        If cabinetStructure Is Nothing OrElse tableColumns Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
-        Dim physical = repository.ReadPhysicalColumns(table)
-        Dim columns As New List(Of GabineteQueryColumn)
-        For Each pair In physical
-            Dim field = pair.Key
-            Dim tableColumn = tableColumns.FirstOrDefault(Function(c) String.Equals(c.field, field, StringComparison.OrdinalIgnoreCase) AndAlso c.viisble_sql = 1)
-            Dim configured = cabinetStructure.FirstOrDefault(Function(c) String.Equals(c.CAMPO, field, StringComparison.OrdinalIgnoreCase))
-            Dim filterable = configured.VISIBLE = 1 AndAlso configured.SISTEMA = 0 AndAlso configured.ESTADO = 0
-            Dim editable = filterable AndAlso configured.CAMPO_ENABLE_DISABLE = 1 AndAlso configured.CAMPO_RADICADO <> 1 AndAlso Not String.Equals(field, "ENLASE", StringComparison.OrdinalIgnoreCase)
-            ' These two storage criteria are explicitly offered by the legacy advanced form.
-            If String.Equals(field, "ID", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(field, "DATE1", StringComparison.OrdinalIgnoreCase) Then filterable = True
-            If tableColumn IsNot Nothing OrElse filterable Then
-                Dim column As New GabineteQueryColumn(If(tableColumn IsNot Nothing, tableColumn.field, field), pair.Value.DataType, tableColumn IsNot Nothing AndAlso tableColumn.visible_like_sql = 1, pair.Value.Nullable, filterable, tableColumn IsNot Nothing, pair.Value.MaximumLength, editable, pair.Value.PhysicalColumnType, pair.Value.HasFullLeadingIndex, pair.Value.TextOrderMatchesConnection)
-                If tableColumn IsNot Nothing AndAlso Not column.CanSort Then
-                    tableColumn.sortable = "false"
-                    tableColumn.data_sortable = False
+        Dim diagnosticStage = "AUTHORIZE"
+        Try
+            Dim groupId As Integer
+            Dim userId = ReadIdentity(groupId)
+            If idGabinete <= 0 OrElse Not {"Read", "Export", "Delete", "Update"}.Contains(action) Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim allowed = ReadAllowedCabinets(userId, groupId)
+            If allowed Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
+            Dim candidates = allowed.Where(Function(c) c IsNot Nothing AndAlso c.IdGabinete = idGabinete).ToList()
+            If candidates.Count = 0 Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
+            If candidates.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
+            Dim table = ReadCabinetName(idGabinete)
+            GabineteQueryContext.QuoteIdentifier(table)
+            Dim permissions = ReadPermissions(table, userId, groupId)
+            Dim permission As Object
+            Select Case action
+                Case "Read" : permission = permissions.CONSULTA_IMAGEN
+                Case "Export" : permission = permissions.EXPORTAR_LISTA_REGISTRO
+                Case "Delete" : permission = permissions.ELIMINAR_REGISTRO
+                Case "Update" : permission = permissions.ACTUALIZA_BATCH_REGISTRO
+                Case Else : Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            End Select
+            If Convert.ToInt32(If(permission, 0), CultureInfo.InvariantCulture) <> 1 Then Throw New GabineteQueryException("GAB_QUERY_FORBIDDEN")
+            diagnosticStage = "METADATA"
+            Dim cabinetStructure() As estructura_gabinete = Nothing
+            Dim tableColumns As List(Of class_campos_table_bostra_table) = Nothing
+            ReadMetadata(idGabinete, cabinetStructure, tableColumns)
+            If cabinetStructure Is Nothing OrElse tableColumns Is Nothing Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
+            Dim physical = repository.ReadPhysicalColumns(table)
+            Dim columns As New List(Of GabineteQueryColumn)
+            For Each pair In physical
+                Dim field = pair.Key
+                Dim tableColumn = tableColumns.FirstOrDefault(Function(c) String.Equals(c.field, field, StringComparison.OrdinalIgnoreCase) AndAlso c.viisble_sql = 1)
+                Dim configured = cabinetStructure.FirstOrDefault(Function(c) String.Equals(c.CAMPO, field, StringComparison.OrdinalIgnoreCase))
+                Dim filterable = configured.VISIBLE = 1 AndAlso configured.SISTEMA = 0 AndAlso configured.ESTADO = 0
+                Dim editable = filterable AndAlso configured.CAMPO_ENABLE_DISABLE = 1 AndAlso configured.CAMPO_RADICADO <> 1 AndAlso Not String.Equals(field, "ENLASE", StringComparison.OrdinalIgnoreCase)
+                ' These two storage criteria are explicitly offered by the legacy advanced form.
+                If String.Equals(field, "ID", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(field, "DATE1", StringComparison.OrdinalIgnoreCase) Then filterable = True
+                If tableColumn IsNot Nothing OrElse filterable Then
+                    Dim column As New GabineteQueryColumn(If(tableColumn IsNot Nothing, tableColumn.field, field), pair.Value.DataType, tableColumn IsNot Nothing AndAlso tableColumn.visible_like_sql = 1, pair.Value.Nullable, filterable, tableColumn IsNot Nothing, pair.Value.MaximumLength, editable, pair.Value.PhysicalColumnType, pair.Value.HasFullLeadingIndex, pair.Value.TextOrderMatchesConnection)
+                    If tableColumn IsNot Nothing AndAlso Not column.CanSort Then
+                        tableColumn.sortable = "false"
+                        tableColumn.data_sortable = False
+                    End If
+                    columns.Add(column)
                 End If
-                columns.Add(column)
-            End If
-        Next
-        If tableColumns.Where(Function(c) c.viisble_sql = 1).Any(Function(c) Not physical.ContainsKey(c.field)) Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
-        Return New GabineteQueryContext(userId, idGabinete, table, columns.OrderBy(Function(c) c.Name, StringComparer.OrdinalIgnoreCase), tableColumns, Convert.ToInt32(If(permissions.MASTER_ELIMINAR_REGISTRO, 0), CultureInfo.InvariantCulture))
+            Next
+            If tableColumns.Where(Function(c) c.viisble_sql = 1).Any(Function(c) Not physical.ContainsKey(c.field)) Then Throw New GabineteQueryException("GAB_QUERY_UNAVAILABLE")
+            Return New GabineteQueryContext(userId, idGabinete, table, columns.OrderBy(Function(c) c.Name, StringComparer.OrdinalIgnoreCase), tableColumns, Convert.ToInt32(If(permissions.MASTER_ELIMINAR_REGISTRO, 0), CultureInfo.InvariantCulture))
+        Catch ex As Exception
+            GabineteQueryDiagnostics.Mark(ex, diagnosticStage)
+            Throw
+        End Try
     End Function
 
     Public Overridable Function ResolveByName(table As String, action As String) As GabineteQueryContext

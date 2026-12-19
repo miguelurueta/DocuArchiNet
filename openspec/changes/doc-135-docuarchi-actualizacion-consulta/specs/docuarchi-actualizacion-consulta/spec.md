@@ -285,6 +285,18 @@ El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con time
 - **WHEN** el mutex, archivo, limpieza, permisos o serializacion impiden registrar el evento
 - **THEN** TryRecord devuelve False sin sustituir la excepcion ni resultado de negocio, sin cola ilimitada, seguir enlaces o ampliar plazos de SQL; la falta de archivo no prueba ausencia de error
 
+#### Scenario: Referencia privada coincide con el fallo funcional
+- **WHEN** Query, Suggestions o la validacion de entrada del handler capturan una excepcion dentro de su recorrido protegido
+- **THEN** el evento usa la misma Correlacion del DTO y la etapa mas precisa disponible, sin cambiar Codigo/MensajeVisible/HTTP ni filtrar valores al registro; el handler no duplica un error ya contenido por el servicio
+
+#### Scenario: Error primario y cierre de recursos
+- **WHEN** falla una lectura y tambien Dispose, o solo falla Dispose despues de una lectura valida
+- **THEN** se liberan los propietarios exteriores; en el primer caso se conserva la causa/etapa primaria y en el segundo se marca DISPOSE, sin reejecutar operaciones ni ocultar el fallo mediante el logger
+
+#### Scenario: Presupuesto de lectura agotado
+- **WHEN** el presupuesto vence antes de ejecutar el comando o al comprobar el resultado
+- **THEN** se conserva GAB_QUERY_TIMEOUT y el registro usa BUDGET; el tiempo interno no se presenta como SQL ejecutado, espera previa de Session o tiempo de transferencia/render
+
 ### Requirement: RQ-12 — Optimizacion demostrada e indices reversibles
 
 El sistema SHALL cumplir D-12: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa.

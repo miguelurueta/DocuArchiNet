@@ -412,3 +412,6 @@ Actualizacion 2026-12-18 / UI-VERSIONS-STATES-01: [informe 20](20-VersionesEstad
 
 
 2026-12-18 / GAB-DIAG-SINK-01: [informe 24](24-DestinoDiagnosticoGabinetes.md) cierra 16.12 y define su parte del anexo de 16.1. 70 comprobaciones nuevas incluidas en 992 Gabinetes, 175 SII y paquete privado PASS; HTTP bloquea archivo temporal existente con 404.8. No está conectado al recorrido ni instalado: 16.13 continúa pendiente, 16.14 avanza solo en el destino y 16.18 mantiene el contraste de referencia/evento/etapas pendiente. No renueva E2E, escala o producción.
+
+
+2026-12-18 / GAB-DIAG-PIPELINE-01: [informe 25](25-InstrumentacionDiagnosticoGabinetes.md) cierra 16.13 en código candidato. 159 comprobaciones nuevas incluidas en 1151 Gabinetes/229 GAB, 175 SII; 55 HTTP en host privado con ocho fallos correlacionados y dos éxitos; siete SQL con cinco SELECT y cuatro conexiones liberadas. Sin instalar DLL principal o cambiar almacenamiento/SQL/JS/contratos. BUDGET separa plazo interno de SQL enviado; no se declara medir espera Session/transferencia/render. La captura no incluye binding previo ASMX ni garantiza entregar un DTO que no se serializó. 16.14/16.18 y los gates de publicación/escala siguen parciales.

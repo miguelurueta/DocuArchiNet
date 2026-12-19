@@ -94,5 +94,5 @@ internal static class GabineteQueryDiagnosticsBehaviorTests {
             using(var gate=new Mutex(false,"Local\\Doc135GabDiag-"+key)){gate.WaitOne();try{var watch=Stopwatch.StartNew();bool ok=Task.Run(()=>sink.TryWrite("{}")).Result;Check(!ok&&watch.ElapsedMilliseconds<2000,"CONTENDED_MUTEX_BOUNDED");}finally{gate.ReleaseMutex();}}
         } finally {SafeRoot(root);Directory.Delete(root,true);}
     }
-    public static int Run(){Privacy();Files();Console.WriteLine("DOC135_GAB_DIAGNOSTIC_PASS assertions="+checks);return checks;}
+    public static int Run(){Privacy();Files();checks+=GabineteQueryDiagnosticPipelineTests.Run();Console.WriteLine("DOC135_GAB_DIAGNOSTIC_PASS assertions="+checks);return checks;}
 }

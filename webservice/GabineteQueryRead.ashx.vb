@@ -1,4 +1,5 @@
 Imports System.Collections.Generic
+Imports System.Diagnostics
 Imports System.IO
 Imports System.Text
 Imports System.Web
@@ -9,6 +10,7 @@ Imports System.Web.SessionState
 Public NotInheritable Class GabineteQueryReadHandler
     Implements IHttpHandler, IReadOnlySessionState
 
+    Private ReadOnly diagnosticSink As IGabineteQueryDiagnosticSink
     Private ReadOnly service As GabineteQueryService
 
     Public Sub New()
@@ -16,8 +18,13 @@ Public NotInheritable Class GabineteQueryReadHandler
     End Sub
 
     Public Sub New(service As GabineteQueryService)
+        Me.New(service, Nothing)
+    End Sub
+
+    Public Sub New(service As GabineteQueryService, diagnosticSink As IGabineteQueryDiagnosticSink)
         If service Is Nothing Then Throw New ArgumentNullException(NameOf(service))
         Me.service = service
+        Me.diagnosticSink = diagnosticSink
     End Sub
 
     Public ReadOnly Property IsReusable As Boolean Implements IHttpHandler.IsReusable
@@ -61,6 +68,7 @@ Public NotInheritable Class GabineteQueryReadHandler
     End Function
 
     Public Sub ProcessRequest(context As HttpContext) Implements IHttpHandler.ProcessRequest
+        Dim elapsed = Stopwatch.StartNew()
         Dim operation = context.Request.QueryString("operation")
         Dim serializer = GabineteQueryReadHandler.Serializer()
         Dim result As Object
@@ -89,6 +97,7 @@ Public NotInheritable Class GabineteQueryReadHandler
         Catch ex As Exception
             Dim failure = GabineteQueryService.PublicError(ex)
             Dim correlation = Guid.NewGuid().ToString("N")
+            GabineteQueryDiagnostics.TryRecord("ReadRequest", correlation, "REQUEST", elapsed.ElapsedMilliseconds, ex, diagnosticSink)
             If operation = "suggestions" Then
                 result = New GabineteSuggestionsResponseDto With {.Error = failure, .Correlacion = correlation}
             Else
@@ -96,6 +105,14 @@ Public NotInheritable Class GabineteQueryReadHandler
             End If
         End Try
         ' Preserve the ASMX envelope, Microsoft date format and functional error DTOs.
-        context.Response.Write(serializer.Serialize(New With {.d = result}))
+        Dim json As String
+        Try
+            json = serializer.Serialize(New With {.d = result})
+        Catch ex As Exception
+            Dim correlation = If(TypeOf result Is GabineteQueryResponseDto, DirectCast(result, GabineteQueryResponseDto).Correlacion, DirectCast(result, GabineteSuggestionsResponseDto).Correlacion)
+            GabineteQueryDiagnostics.TryRecord("ReadRequest", correlation, "SERIALIZE", elapsed.ElapsedMilliseconds, ex, diagnosticSink)
+            Throw
+        End Try
+        context.Response.Write(json)
     End Sub
 End Class

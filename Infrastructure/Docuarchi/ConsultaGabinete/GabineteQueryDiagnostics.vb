@@ -24,7 +24,7 @@ Public NotInheritable Class GabineteQueryDiagnostics
 
     Public Shared Function Stage(value As String) As String
         Select Case value
-            Case "REQUEST", "AUTHORIZE", "METADATA", "CONNECTION", "COMMAND", "EXECUTE", "READ", "DISPOSE", "BUILD", "CURSOR", "PROJECT", "SERIALIZE"
+            Case "REQUEST", "AUTHORIZE", "METADATA", "CONNECTION", "COMMAND", "EXECUTE", "READ", "DISPOSE", "BUILD", "CURSOR", "PROJECT", "SERIALIZE", "BUDGET"
                 Return value
             Case Else
                 Return "UNKNOWN"
@@ -46,6 +46,29 @@ Public NotInheritable Class GabineteQueryDiagnostics
         Catch ex As Exception
             Mark(ex, stageValue)
             Throw
+        End Try
+    End Function
+
+    ' Nested ownership releases every outer resource and never masks a primary read failure.
+    Public Shared Function WithResource(Of T As {Class, IDisposable}, TResult)(factory As Func(Of T), action As Func(Of T, TResult)) As TResult
+        Dim resource = factory()
+        Dim primary As Exception = Nothing
+        Try
+            Return action(resource)
+        Catch ex As Exception
+            primary = ex
+            Throw
+        Finally
+            If resource IsNot Nothing Then
+                Try
+                    resource.Dispose()
+                Catch ex As Exception
+                    If primary Is Nothing Then
+                        Mark(ex, "DISPOSE")
+                        Throw
+                    End If
+                End Try
+            End If
         End Try
     End Function
 

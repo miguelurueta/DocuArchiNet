@@ -487,3 +487,75 @@ IIS local: archivo temporal real bloqueado HTTP 404.8 por App_Data oculto;
 retirado despues de la comprobacion. No hay endpoint de descarga ni cambio
 de Web.config/DLL instalada. SII usa sus clases/nombres/directorio intactos.
 Informe 24 separa pruebas compiladas, sonda HTTP y captura aun pendiente.
+
+
+GAB-DIAG-PIPELINE-01 / 16.13 (2026-12-18, codigo candidato conectado)
+Este flujo sustituye la limitacion de activacion del corte 16.12 anterior.
+
++ [Cliente: QueryClient.query(request,signal)/suggestions(request,signal)]
+| call -> fetch POST, same-origin, JSON {request}, plazo cliente 15 s
+| ruta readBaseUrl? SI: GabineteQueryRead.ashx?operation=query|suggestions
+|                  NO: WebServiceDocuarchi.asmx/ServiceConsultaGabinetePaginada
+|                      o ServiceAutoCompleteGabinetePaginado
+v
++ [Controller ASMX: WebMethod EnableSession=True, firmas intactas]
+| -> New GabineteQueryService().Query/Suggestions(request)
+| binding/configuracion anterior al metodo: tratamiento ASP.NET existente,
+| no capturado por el catch del servicio. Reloj comienza tras Session.
+|
++ [Controller handler: GabineteQueryReadHandler.ProcessRequest(context)]
+| IReadOnlySessionState, no reusable; mantiene autenticacion/NoStore.
+| verbo != POST -> HTTP 405 + Allow POST; Content-Type no JSON -> 415.
+| operation invalida / ReadRequest >1 MiB / JSON invalido -> error 200.
+| Catch de entrada -> PublicError + GUID una vez -> ReadRequest/REQUEST
+| TryRecord con esa Correlacion -> mismo DTO Error/Correlacion al cliente.
+| request valido -> servicio; error ya contenido no se registra dos veces.
+v
++ [Service: GabineteQueryService.Query/Suggestions]
+| response.Correlacion = GUID una vez; stopwatch por llamada, sin compartir
+| etapa entre solicitudes. Null request -> REQUEST / GAB_QUERY_INVALID.
+| AUTHORIZE -> authorization.Resolve(IdGabinete)
+|   -> identidad, gabinete permitido y permisos existentes
+|   -> desde configuracion de campos: METADATA; marcas profundas prevalecen
+| BUILD -> Normalize/Build* con columnas/operadores/parametros anteriores
+| CURSOR -> Fingerprint/Unprotect/NextCursor cuando corresponda
+| ReadWithinBudget: vencio antes/despues del comando?
+|   SI -> BUDGET / GAB_QUERY_TIMEOUT; no implica SQL ejecutado
+|   NO -> ReadRows(plan,max) -> AtStage(EXECUTE,repository.Read)
+v
++ [Repository: ReadPhysicalColumns(table) / Read(plan,maximumRows)]
+| mismos dos SELECT de catalogos / SQL generado, DBT/parametros/plazos.
+| WithResource -> CONNECTION: factory autorizada de conexion
+|   ReadCommand -> COMMAND: CreateCommand/BindCommand
+|     WithResource -> EXECUTE: command.ExecuteReader()
+|       WithResource -> READ: reader.Read/GetName/GetValue/proyeccion
+| cierre anidado lector -> comando -> conexion:
+|   causa primaria previa? SI: conservar instancia/etapa, cerrar exteriores
+|                         NO y Dispose falla: marcar DISPOSE y propagar
+| BindCommand falla: liberar comando sin sustituir esa causa.
+v
++ [Service: PROJECT -> filas, fechas, sugerencias; Ready o Empty]
+| exito -> respuesta normal; no evento de error.
+| Catch -> TryRecord(Query|Suggestions, response.Correlacion,
+|                   etapa local, elapsed.ElapsedMilliseconds, ex, sink)
+| -> destino GAB privado, categorias/tipos/codigos/metodos acotados
+| -> PublicError existente; Query limpia filas/fechas/columnas/cursor;
+|    Suggestions conserva su contrato Error. Sin SQL ni datos en el log.
+v
++ [Respuesta]
+| ASMX: envoltura/serializacion existente, errores funcionales HTTP 200.
+| handler: serializer.Serialize({d=result}) -> Response.Write(json)
+|   Serialize falla -> TryRecord(ReadRequest, Correlacion del DTO,
+|                               SERIALIZE, tiempo handler, ex) -> Throw
+|   no se afirma que ese DTO/referencia pudo llegar al navegador.
+|   Response.Write/transferencia no queda medida/capturada por este bloque.
+| JS/estado muestran Codigo/MensajeVisible/Correlacion ya cableados;
+| cancelacion local no prueba cancelar SQL; no reintento automatico.
+v
++ [Soporte: App_Data/GabineteQueryDiagnostics/gab-errors-...jsonl]
+  buscar Reference igual a Correlacion publica; Stage identifica frontera,
+  ElapsedMs interno no equivale a SQL ni espera previa de sesion/render.
+  Logger no disponible -> False, no cambia respuesta ni causa original.
+
+Constructores anteriores y metodos ASMX/JS intactos. Candidato no instalado
+en IIS principal; informe 25 separa pruebas compiladas, HTTP y Docker.
