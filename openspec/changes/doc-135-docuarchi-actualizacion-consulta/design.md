@@ -84,7 +84,7 @@ Construir consultas con parametros tipados, identificadores permitidos y DBT <= 
 
 ### D-03: Semantica de busqueda explicita
 
-Conservar Contiene como modo general; ofrecer Exacto/Prefijo de texto por campo y criterios numericos/fechas tipados; validar vacios y extremos de rango. La mejora no cambia subcadena a igualdad silenciosamente ni elimina campos consultables autorizados.
+Conservar Contiene como modo general disponible; por solicitud del usuario, Coincidencia inicia en Exacto (Es igual a). Exacto/Prefijo requieren un campo seleccionado y conservan criterios numericos/fechas tipados; validar vacios y extremos de rango. Cambiar manualmente el modo mantiene su valor durante la misma pagina; no se fuerza al reabrir el modal. La mejora no cambia subcadena a igualdad silenciosamente ni elimina campos consultables autorizados.
 
 #### SQL-PREFIJO-32-01: contrato de optimizacion localizada (2026-12-18)
 

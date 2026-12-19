@@ -317,7 +317,7 @@
                             <div id="doc135_search_controls">
                             <div class="search-container doc135-query-fields">
                                 <div><label for="doc135_search_field">Campo</label><select id="doc135_search_field" class="form-control" aria-describedby="doc135_query_hint"><option value="">Todos los campos</option></select></div>
-                                <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
+                                <div><label for="doc135_search_mode">Coincidencia</label><select id="doc135_search_mode" class="form-control"><option value="Contiene">Contiene</option><option value="Exacto" selected="selected">Es igual a</option><option value="Prefijo">Empieza por</option></select></div>
                                 <div class="doc135-search-value"><label for="textBox_buequeda_general_gabinete">Valor a buscar</label><input class="form-control search-input" id="textBox_buequeda_general_gabinete" type="search" maxlength="256" placeholder="Escribe el valor que deseas consultar…" aria-describedby="doc135_query_hint"/></div>
                                 <button type="button" id="BtnsearchgabineteGeneral" class="btn btn-primary"><i aria-hidden="true" class="fas fa-search"></i> Buscar</button>
                             </div>

@@ -630,3 +630,17 @@ v
 | no instalacion, no declaracion de correlacion privada visual realizada
 
 Comando y fronteras de evidencia: informe 27.
+
+UI-DEFAULT-EXACT-01 / 16.40 — 2026-12-18
+
+[ASPX: Coincidencia inicial = Exacto / Es igual a]
+ -> usuario elige campo + termino -> EventSolicitaConsultaGeneralGabinete
+ -> Exacto/Prefijo sin campo? SI: validacion visible sin consulta
+ -> campo valido: QueryTable.run conserva ModoTexto/CampoTexto elegidos
+ -> cambiar a Contiene/Prefijo sigue disponible; reabrir modal conserva eleccion
+ -> reset nativo del formulario vuelve a Exacto por option selected
+
+Solo cambia el valor inicial del selector. SQL, autocomplete y contratos
+servidor conservan sus reglas. Arnes de muestra fija elige MATRICULA si vacio.
+54 pruebas existentes y seis comprobaciones de componente PASS; sin nueva
+aceptacion IIS, instalacion o declaracion de mejora de rendimiento medida.

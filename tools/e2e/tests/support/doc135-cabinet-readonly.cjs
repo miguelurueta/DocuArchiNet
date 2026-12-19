@@ -29,6 +29,8 @@ async function openQuery(frame, cabinet, check) {
 }
 
 async function query(frame, result, check, expected = 'ready') {
+    // The fixed sample is a matricula; Exacto requires an explicit field.
+    if (!await frame.locator('#doc135_search_field').inputValue()) await frame.locator('#doc135_search_field').selectOption('MATRICULA');
     const before = result.http.queries, posts = result.http.panelPosts;
     await frame.locator('#textBox_buequeda_general_gabinete').fill('510323');
     await frame.locator('#textBox_buequeda_general_gabinete').press('Enter');

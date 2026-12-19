@@ -43,7 +43,7 @@ El sistema SHALL cumplir D-02: Construir consultas con parametros tipados, ident
 
 ### Requirement: RQ-03 — Semantica de busqueda explicita
 
-El sistema SHALL cumplir D-03: Conservar Contiene como modo general; ofrecer Exacto/Prefijo de texto por campo y criterios numericos/fechas tipados; validar vacios y extremos de rango.
+El sistema SHALL cumplir D-03: Iniciar el selector Coincidencia en Exacto (Es igual a), conservar Contiene como modo general disponible y ofrecer Exacto/Prefijo por campo con criterios numericos/fechas tipados; validar vacios y extremos de rango. La eleccion posterior del usuario se conserva al reabrir el modal en la misma pagina.
 
 #### Scenario: Contiene y modos explicitos
 - **WHEN** se usa el modo general Contiene o se elige Exacto/Prefijo para un campo autorizado
