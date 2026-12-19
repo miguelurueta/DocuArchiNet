@@ -23,7 +23,7 @@ async function run(options) {
     const cases = require('./doc135-cabinet-readonly.cjs');
     const page = frame.page(), originalSize = page.viewportSize();
     const observation = observeReads(page,new URL('../webservice/',frame.url()).href);
-    const proof = result.corrections = {version:1,operators:[],literals:[],versions:[],errors:[],dates:null,nativeZoom:'NOT_EXECUTED',privateDiagnostic:'PENDING_16_12_TO_16_14',readOnly:true};
+    const proof = result.corrections = {version:1,operators:[],literals:[],versions:[],errors:[],dates:null,nativeZoom:'NOT_EXECUTED',privateDiagnostic:'NOT_CHECKED_IN_THIS_RUN',readOnly:true};
     const stage = name => {result.stage='corrections-'+name;persist();};
     const labels = async () => {
         check(await frame.evaluate(() => document.characterSet.toUpperCase()==='UTF-8' && document.getElementById('b_opcion_busqueda').textContent.includes('Búsqueda avanzada') && document.getElementById('doc135_export_page').textContent.trim()==='Página actual' && document.querySelector('#modal_option_search_gabinete .modal-header [data-dismiss]').textContent.trim()==='×'), 'DOC135_CORRECTIONS_STATIC_LABELS_UTF8');

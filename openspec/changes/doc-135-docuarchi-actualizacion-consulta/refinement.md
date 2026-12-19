@@ -120,3 +120,7 @@ Query/Suggestions y el handler de lectura conectan el destino ya probado; la mis
 ## GAB-DIAG-PROVIDER-01: verificacion de 16.14 (2026-12-18)
 
 La verificacion versionada de proveedor de informe 26 cierra 16.14 junto a los 229 casos GAB nativos: timeout real, MySQL no catalogado, lectura y recursos, codigos/referencias y fallos del destino. No redefine catalogo o protocolo; PublicError ya reconoce la cadena MySqlException(0)/TimeoutException. El nivel de identidad/permisos es sintetico y Dispose usa un wrapper controlado despues de cerrar la conexion real. La aceptacion ASMX/Chrome/login real no se transforma en PASS por estos resultados y conserva 3.4/7.2/16.18.
+
+## UI-NATIVE-REGRESSIONS-01: evidencia de 16.17 (2026-12-18)
+
+D-05/RQ-05, D-06/RQ-06, D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13 se verifican en los componentes de navegador con zoom nativo real, fixtures existentes y limites del informe 27. 111 regresiones y 117 comprobaciones nativas PASS cierran 16.17. El contraste autentico de UI/red/datos/logs, vecinos y rendimiento conserva 16.18/14.16/14.17 y sus otros gates abiertos; no se suma la evidencia solapada ni se instala un candidato por completar esta regresion.

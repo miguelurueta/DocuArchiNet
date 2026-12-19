@@ -595,3 +595,38 @@ v
 Concurrencia/cuotas/rotacion siguen en regresion nativa de la misma corrida.
 Es proveedor nativo, no ASMX/IIS/Chrome ni permisos/login productivos.
 Informe 26 precisa los limites y los gates de transporte/visual aun abiertos.
+
+UI-NATIVE-REGRESSIONS-01 / 16.17 — 2026-12-18
+
++ [run-doc135-native-regressions.cjs: componente, sin IIS/login]
+| AST -> funciones de fixtures existentes -> JS/CSS de producto
+| query/ajax controlados; sin importar ni escribir documentos
+v
++ [Chrome nuevo / PID propio / titulo aleatorio]
+| helper Windows: PID Chrome + ventana unica + foco?
+| NO -> error DOC135_ZOOM_*; no aceptar evidencia
+| SI -> Ctrl+0, cinco incrementos nativos
+v
++ [CDP Page.getLayoutMetrics]
+| zoom antes=1, despues=2, scale=1, ancho CSS decrece?
+| NO -> DOC135_NATIVE_ZOOM_NOT_VERIFIED
+| SI -> sugerencias vigentes/tardias, rango/DATE, aplicado/borrador
+|    -> error publico completo -> recuperacion explicita
+|    -> fecha tipada/nula conserva raw -> contraer busqueda
+v
++ [Tres tamanos, zoom=2 verificado tras resize]
+| detalle visible y cerrable en iframe
+| Versiones: deferred/empty/error/timeout/rows por tamano
+| cierre -> respuesta tardia ignorada -> foco retorna
+| resize/Versiones no consultan de nuevo; raw conserva su valor
+v
++ [result.json privado + captura sintetica]
+| 117 comprobaciones / 15 casos Versiones PASS; hashes intactos
+| 111 regresiones PASS; diez dirigidas finales son subconjunto
+| errores de fixture -> FAIL, sin sustituir backend real por esta prueba
+v
++ [16.17 completa / 16.18 e integracion IIS siguen pendientes]
+| privateDiagnostic=NOT_CHECKED_IN_THIS_RUN en runner E2E
+| no instalacion, no declaracion de correlacion privada visual realizada
+
+Comando y fronteras de evidencia: informe 27.

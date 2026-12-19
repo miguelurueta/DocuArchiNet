@@ -337,6 +337,10 @@ El sistema SHALL cumplir D-13: Casos negativos con codigo productivo, ASMX/base 
 - **WHEN** no hay autorizacion, ambiente, cuentas, fixtures o volumen requeridos
 - **THEN** los casos correspondientes figuran BLOQUEADO o NO EJECUTADO y no se cierra el cambio como aceptado
 
+#### Scenario: Regresion de componentes con zoom nativo
+- **WHEN** se verifica 16.17 con zoom 200 % en Chrome
+- **THEN** se acredita zoom nativo por CDP con scale=1 y controles alcanzables en escritorio/movil/iframe; las fixtures controladas, fechas originales, errores completos y cierre/foco se identifican como evidencia de componente, sin sustituir la aceptacion IIS o diagnostico privado correlacionado de 16.18
+
 ### Requirement: RQ-14 — Publicacion, reversion y cierre verificables
 
 El sistema SHALL cumplir D-14: Registrar nuevos archivos en el vbproj, compilar/publicar aislado y versionar JS; documentar despliegue y retorno a version previa por capacidad; cerrar solo con evidencia de todos los niveles.
