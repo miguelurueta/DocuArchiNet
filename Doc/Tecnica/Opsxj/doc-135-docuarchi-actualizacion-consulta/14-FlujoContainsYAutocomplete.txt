@@ -735,3 +735,31 @@ Actualiza la presentacion general descrita en cortes anteriores; backend intacto
 
 HTTP, codigos GAB_QUERY_*, permisos y SQL conservados. Informe 31 diferencia
 observacion productiva y regresion de componente local sin login/backend real.
+
+
+UI-QUERY-LAYOUT-01 / 16.44 — 2026-12-19
+
+[CSS local de consulta: grid align-items:start]
+ -> Campo / Coincidencia / Valor / Buscar alineados en escritorio
+ -> <=1000 px: Buscar conserva su fila propia sin margen de etiqueta
+ -> avisos de autocomplete completos, sin modificar binder/seleccion
+
+[QueryState.query -> hooks.render(current,response)]
+ -> QueryTable.render(current): tabla con filas actuales
+ -> message + updateControls: resultado/resumen/seleccion actualizados
+ -> resizeHandler: un requestAnimationFrame pendiente como maximo
+ -> resize -> height(host real) -> Bootstrap Table resetView
+ -> ultima fila/barra de scroll dentro del host, antes del paginador
+
+[ResizeObserver de contenido_table_boot_migracion, si existe]
+ -> cambio de espacio por resumen/seleccion/mensaje -> mismo resizeHandler
+ -> sin consultas, mutaciones ni reconstruccion de criterios/filas
+[Mensaje de estado >96 px]
+ -> scroll propio, texto integro, tabindex=0 -> teclado hasta el final
+[QueryTable.dispose]
+ -> cleanup existente de frame/resize + observer.disconnect + clear
+
+Se mantiene resize posterior a render: el host puede recuperar su medida
+antes del callback del observador y la tabla retener una medida transitoria.
+SQL, endpoints, permisos, codigos HTTP/GAB_QUERY_* y autocomplete intactos.
+Informe 32 distingue reproduccion, candidato y aceptacion productiva pendiente.

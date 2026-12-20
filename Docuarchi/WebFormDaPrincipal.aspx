@@ -56,7 +56,7 @@
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261219-doc135-listbox1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261219-doc135-prefix1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261219-doc135-layout1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261219-doc135-listbox1"></script>
     <style type="text/css">
@@ -139,12 +139,12 @@
         #modal_version_document.doc135-versions #h_title_gabinete_image { font-size:12px; margin:0; overflow-wrap:anywhere; }
         #modal_version_document.doc135-versions [hidden] { display:none !important; }
         @media(max-width:680px) { #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 1rem); margin:.5rem auto; } #modal_version_document.doc135-versions .modal-body-fullscreen > .row-body-fullscreen { grid-template-columns:1fr; grid-template-rows:minmax(130px,40%) minmax(160px,1fr); min-height:310px; } }
-        #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:end; }
+        #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:start; }
         #consulta_gabinete .doc135-query-fields > div { min-width:0; }
         #consulta_gabinete label { color:#465a71; font-size:12px; font-weight:600; margin:0 0 7px; }
         #consulta_gabinete .doc135-query-fields .form-control { min-width:0; width:100%; height:42px; border-radius:7px; border:1px solid #c4d0de; font-size:13px; color:#20334a; }
         #consulta_gabinete .search-input { padding:8px 12px; }
-        #consulta_gabinete #BtnsearchgabineteGeneral { height:42px; padding:8px 18px; }
+        #consulta_gabinete #BtnsearchgabineteGeneral { height:42px; padding:8px 18px; margin-top:25px; }
         #consulta_gabinete #doc135_query_hint { margin:12px 0 0; font-size:12px; color:#617186; line-height:1.5; }
         #consulta_gabinete .doc135-results { display:flex; flex-direction:column; flex:1 0 350px; min-height:350px; min-width:0; border:1px solid #dce4ed; border-radius:12px; background:white; overflow:hidden; }
         #consulta_gabinete .doc135-results-heading { display:flex; flex-shrink:0; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #dce4ed; }
@@ -175,7 +175,7 @@
         #consulta_gabinete .doc135-page-size label { margin:0; font-weight:400; }
         #consulta_gabinete #doc135_page_size { width:74px; height:36px; font-size:12px; }
         #consulta_gabinete .doc135-pager nav { display:flex; gap:6px; }
-        #consulta_gabinete #doc135_status { flex-shrink:0; padding:10px 18px; font-size:12px; line-height:1.5; border-top:1px solid #edf1f6; background:#fafcfe; color:#617186; min-height:38px; }
+        #consulta_gabinete #doc135_status { flex-shrink:0; padding:10px 18px; font-size:12px; line-height:1.5; border-top:1px solid #edf1f6; background:#fafcfe; color:#617186; min-height:38px; max-height:96px; overflow:auto; }
         #consulta_gabinete .doc135-row-menu { z-index:100060; position:fixed !important; transform:none !important; left:var(--doc135-menu-left,auto) !important; top:var(--doc135-menu-top,auto) !important; right:auto !important; bottom:auto !important; }
         #doc135_detail { z-index:100062; background:rgba(21,39,61,.38); color:#20334a; }
         #doc135_detail .modal-dialog { width:calc(100% - 32px); max-width:840px; margin:24px auto; transform:none; transition:none; }
@@ -195,7 +195,7 @@
         #modal_option_search_gabinete { background:rgba(21,39,61,.38) !important; }
         #modal_visor_migracion_documento { z-index:100060; }
         #parent_workflow #div_gabinetes { min-width:190px; max-width:100%; }
-        @media (max-width:1000px) { #consulta_gabinete .doc135-query-fields { grid-template-columns:1fr 1fr; } #consulta_gabinete .doc135-search-value { grid-column:1/-1; } #consulta_gabinete #BtnsearchgabineteGeneral { grid-column:1/-1; } }
+        @media (max-width:1000px) { #consulta_gabinete .doc135-query-fields { grid-template-columns:1fr 1fr; } #consulta_gabinete .doc135-search-value { grid-column:1/-1; } #consulta_gabinete #BtnsearchgabineteGeneral { grid-column:1/-1; margin-top:0; } }
         @media (max-width:680px) {
             #consulta_gabinete .doc135-query-heading { padding:16px 14px; gap:8px; align-items:flex-start; }
             #consulta_gabinete h1 { font-size:23px; }
@@ -348,7 +348,7 @@
                                 <table id="table_consulta_gabinete" data-pagination="false" data-show-export="false" data-show-refresh="false" data-cache="true" data-toggle="table" data-id-field="ID" data-unique-id="ID" data-sortable="true" data-sort-name="ID" data-sort-order="asc" data-click-to-select="true" data-search="false" data-export-excel-file-name="ReporteGabinete" data-locale="es-SP"><thead></thead></table>
                             </div>
                             <div id="doc135_pager" class="doc135-pager"><div class="doc135-page-size"><label for="doc135_page_size">Registros por página</label><select id="doc135_page_size" class="form-control"><option value="50">50</option><option value="100">100</option></select></div><nav aria-label="Páginas de documentos"><button type="button" class="btn btn-light" id="doc135_first">Inicio</button><button type="button" class="btn btn-light" id="doc135_previous">Anterior</button><button type="button" class="btn btn-light" id="doc135_next">Siguiente</button></nav></div>
-                            <div id="doc135_status" role="status" aria-live="polite"></div>
+                            <div id="doc135_status" role="status" aria-live="polite" tabindex="0"></div>
                             <div id="contenido_footer_migracion" class="d-none"><h6 id="state_migracion">Estado</h6></div>
                         </section>
                     </div>

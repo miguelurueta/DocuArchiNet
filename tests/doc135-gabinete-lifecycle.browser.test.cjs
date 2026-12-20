@@ -982,3 +982,53 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}])test('Chr
   await input.fill('501');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');assert.equal(await h.page.evaluate(()=>__fixtureCalls.length),before+3);assert.equal(await input.getAttribute('autocomplete'),'off');assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+
+for(const width of [1900,1280,390])test('Chromium: buscador alineado conserva avisos completos sin mover Buscar al perder foco '+width,async()=>{
+ const h=await controlledGeneralFixture();try{
+  await h.page.setViewportSize({width,height:900});
+  const input=h.page.locator('#textBox_buequeda_general_gabinete'),hint=h.page.locator('#textBox_buequeda_general_gabinete_doc135_hint');
+  const aligned=async()=>{
+   const boxes=await h.page.evaluate(()=>['doc135_search_field','doc135_search_mode','textBox_buequeda_general_gabinete','BtnsearchgabineteGeneral'].map(id=>{const b=document.getElementById(id).getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};}));
+   assert.ok(Math.abs(boxes[0].top-boxes[1].top)<=1,'field and mode align');
+   if(width>1000){assert.ok(Math.abs(boxes[0].top-boxes[2].top)<=1,'search input aligns with selectors');assert.ok(Math.abs(boxes[2].top-boxes[3].top)<=1,'Buscar aligns with input');}
+   else assert.ok(boxes[3].top>=boxes[2].bottom,'responsive Buscar remains on its own row');
+  };
+  await aligned();await input.fill('501');await aligned();assert.match(await hint.textContent(),/4 caracteres/);
+  await input.fill('1254');await aligned();assert.equal(await hint.textContent(),'Preparando sugerencias…');await h.page.waitForFunction(()=>__controlledSuggestions.length===1);await aligned();
+  await h.page.evaluate(()=>__controlledSuggestions[0].resolve({Estado:'Error',Error:{Codigo:'GAB_QUERY_TIMEOUT',MensajeVisible:'Mensaje completo de sugerencias para verificar ajuste de linea y conservar todo el significado. '.repeat(4)},Correlacion:'layout-public-reference'}));
+  await h.page.waitForFunction(()=>document.getElementById('textBox_buequeda_general_gabinete_doc135_hint').textContent.includes('layout-public-reference'));await aligned();
+  const before=await h.page.locator('#BtnsearchgabineteGeneral').boundingBox();await h.page.locator('#BtnsearchgabineteGeneral').focus();const after=await h.page.locator('#BtnsearchgabineteGeneral').boundingBox();assert.ok(Math.abs(before.y-after.y)<=1,'blur must not move Buscar while the pointer is approaching');
+  assert.match(await hint.textContent(),/layout-public-reference/);assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});
+
+for(const viewport of [{width:1900,height:892,framed:false},{width:1280,height:900,framed:true},{width:390,height:844,framed:true}])test('Chromium: seis filas anchas conservan ultima fila y scroll dentro del paginador '+viewport.width,async()=>{
+ const h=await responsiveCabinetFixture(true,viewport.framed);try{
+  await h.hostPage.setViewportSize({width:viewport.width,height:viewport.height});
+  await h.page.evaluate(()=>{
+   const a=DocuArchiGabineteApp;window.__layoutResizes=0;const resize=a.table.resize.bind(a.table);a.table.resize=(...args)=>{__layoutResizes++;return resize(...args);};
+   a.client.query=async request=>{__fixtureCalls.push(request);return {Estado:'Ready',Filas:Array.from({length:6},(_,i)=>Object.fromEntries([['ID',i+1],['DBT',0],...Array.from({length:26},(_,j)=>['COL'+j,'EMPRESA DE EJEMPLO TEXTO LARGO '+i])])),Columnas:[{field:'selected',checkbox:true,visible:true},...Array.from({length:26},(_,j)=>({field:'COL'+j,title:'CAMPO'+j,visible:true,viisble_sql:1,visible_like_sql:1}))],TieneMas:false};};
+  });
+  const input=h.page.locator('#textBox_buequeda_general_gabinete');await input.fill('EJEMPLO');await input.press('Enter');await h.page.waitForFunction(()=>DocuArchiGabineteApp.state.phase==='ready');
+  const fits=async()=>{
+   await h.page.waitForTimeout(100);
+   const m=await h.page.evaluate(()=>{
+    const host=document.getElementById('contenido_table_boot_migracion'),body=document.querySelector('#consulta_gabinete .fixed-table-body'),pager=document.getElementById('doc135_pager');body.scrollTop=body.scrollHeight;body.scrollLeft=body.scrollWidth;
+    const last=body.querySelector('tbody tr:last-child'),box=el=>{const b=el.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};
+    return {rows:DocuArchiGabineteApp.state.rows.length,rendered:body.querySelectorAll('tbody tr[data-index]').length,host:box(host),body:box(body),last:box(last),pager:box(pager),end:body.scrollTop+body.clientHeight>=body.scrollHeight-1};
+   });
+   assert.equal(m.rows,6);assert.equal(m.rendered,6);assert.equal(m.end,true);assert.ok(m.body.bottom<=m.host.bottom+1,'table scroll area must fit its actual host: '+JSON.stringify(m));assert.ok(m.body.bottom<=m.pager.top+1,'scrollbar cannot sit behind pagination');assert.ok(m.last.bottom<=m.host.bottom+1,'last row remains reachable at the scroll limit');
+  };
+  await fits();
+  await h.page.evaluate(()=>DocuArchiGabineteApp.table.$table.bootstrapTable('check',0));await fits();
+  const snapshot=()=>h.page.evaluate(()=>({ids:DocuArchiGabineteApp.state.rows.map(r=>r.ID),generation:DocuArchiGabineteApp.state.generation,criteria:DocuArchiGabineteApp.state.criteria,selected:DocuArchiGabineteApp.table.selectedRows().map(r=>r.ID),calls:__fixtureCalls.length}));const before=await snapshot();
+  await h.page.evaluate(()=>DocuArchiGabineteApp.table.message('Mensaje de resultado largo para verificar redistribucion del alto disponible. '.repeat(12)));await fits();assert.deepEqual(await snapshot(),before);
+  const status=h.page.locator('#doc135_status');assert.equal(await status.textContent(),'Mensaje de resultado largo para verificar redistribucion del alto disponible. '.repeat(12));assert.equal(await status.getAttribute('tabindex'),'0');
+  if(await status.evaluate(el=>el.scrollHeight>el.clientHeight)){await status.focus();await status.press('End');await h.page.waitForFunction(()=>{const s=document.getElementById('doc135_status');return s.scrollTop+s.clientHeight>=s.scrollHeight-1;});}
+  await h.page.evaluate(()=>DocuArchiGabineteApp.table.message('Resultado disponible.'));await fits();
+  const toggle=h.page.locator('#doc135_toggle_search');for(let i=0;i<2;i++){await toggle.click();await fits();assert.deepEqual(await snapshot(),before);await toggle.click();await fits();assert.deepEqual(await snapshot(),before);}
+  await h.page.waitForTimeout(100);const settled=await h.page.evaluate(()=>__layoutResizes);await h.page.waitForTimeout(200);assert.equal(await h.page.evaluate(()=>__layoutResizes),settled,'resize must settle instead of looping on every animation frame');
+  await h.page.evaluate(()=>DocuArchiGabineteApp.table.dispose());const disposed=await h.page.evaluate(()=>__layoutResizes);await h.page.evaluate(()=>{document.getElementById('doc135_status').textContent='Otra altura '.repeat(40);});await h.page.waitForTimeout(100);assert.equal(await h.page.evaluate(()=>__layoutResizes),disposed,'disposing disconnects the size observer');assert.deepEqual(h.errors,[]);
+ }finally{await h.browser.close();}
+});

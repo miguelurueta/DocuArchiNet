@@ -63,6 +63,13 @@
             };
             root.addEventListener('resize', this.resizeHandler);
             this.cleanups.push(() => { root.removeEventListener('resize', this.resizeHandler); if (this.resizeFrame) root.cancelAnimationFrame(this.resizeFrame); });
+            // The host can shrink after criteria, selection or messages change without a window resize.
+            const host = root.document.getElementById('contenido_table_boot_migracion');
+            if (host && typeof root.ResizeObserver === 'function') {
+                const observer = new root.ResizeObserver(() => this.resizeHandler());
+                observer.observe(host);
+                this.cleanups.push(() => observer.disconnect());
+            }
             this.hooks = {
                 loading: () => {
                     api.cancelAutocomplete?.(this.state);
@@ -71,7 +78,7 @@
                     if (app && app.state === this.state && typeof app.clearRelatedViews === 'function') app.clearRelatedViews();
                     this.clear(); this.message('Consultando…'); this.updateControls();
                 },
-                render: (current, response) => { this.render(current); this.message(current.rows.length ? 'Página ' + (current.page + 1) + ': ' + current.rows.length + ' registros. ' + (current.nextCursor ? 'Hay más resultados.' : 'Fin de los resultados.') : 'No se encontraron registros para el criterio indicado.'); this.updateControls(); },
+                render: (current, response) => { this.render(current); this.message(current.rows.length ? 'Página ' + (current.page + 1) + ': ' + current.rows.length + ' registros. ' + (current.nextCursor ? 'Hay más resultados.' : 'Fin de los resultados.') : 'No se encontraron registros para el criterio indicado.'); this.updateControls(); this.resizeHandler(); },
                 error: (message, error) => { this.clear(); this.message(api.formatQueryError(error, message), error.name !== 'AbortError'); this.updateControls(); },
                 finished: () => this.updateControls()
             };
@@ -117,7 +124,7 @@
         mobile() { return root.innerWidth <= 680; }
         height() {
             const host = root.document.getElementById('contenido_table_boot_migracion');
-            return Math.max(120, Math.floor(host?.clientHeight || 200));
+            return Math.max(1, Math.floor(host?.clientHeight || 200));
         }
         resize() {
             this.closeMenus();

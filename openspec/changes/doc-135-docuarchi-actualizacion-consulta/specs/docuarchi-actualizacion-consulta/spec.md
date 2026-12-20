@@ -453,3 +453,16 @@ La busqueda general SHALL mostrar solo la lista de sugerencias controlada por Ga
 #### Scenario: Aviso durante debounce
 - WHEN el termino pasa de menos de cuatro caracteres a un termino valido con campo
 - THEN el aviso cambia inmediatamente a Preparando sugerencias antes de enviar la solicitud; no conserva la instruccion o resultado anterior.
+
+
+### Requirement: UI-QUERY-LAYOUT-01 / 16.44
+
+La presentacion de Gabinetes SHALL mantener los controles generales alineados en escritorio y el diseño responsive existente; el aviso de sugerencias conserva su texto en flujo. La ultima fila y las barras de scroll SHALL permanecer accesibles dentro del host de resultados, antes del paginador, al cambiar resumen/seleccion/mensajes o colapsar la busqueda.
+
+#### Scenario: El contenido cambia el espacio disponible
+- WHEN renderiza una consulta o cambia el tamaño del host de resultados
+- THEN el adaptador agrupa el recálculo mediante el resize existente, sin consultar ni modificar criterio/IDs/seleccion.
+- WHEN el mensaje de estado supera 96 px
+- THEN conserva todo su texto con desplazamiento propio accesible por teclado.
+- WHEN se dispone la instancia
+- THEN se desconecta el observador y se cancela el frame pendiente, sin bucle de recálculo.
