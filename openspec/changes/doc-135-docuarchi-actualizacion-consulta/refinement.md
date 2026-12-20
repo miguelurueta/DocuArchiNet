@@ -134,3 +134,7 @@ El registro de cancelaciones por QueryState limpia exclusivamente el estado de a
 ## UI-ENCODING-PUBLISH-01 (2026-12-19)
 
 16.42 complementa la verificacion local previa de 16.8 con un defecto observado por GET en produccion y una reproduccion de lectura ASP.NET heredada. La respuesta remota contiene mojibake con cabecera UTF-8; el mecanismo concreto de origen remoto sigue sin inspeccion fisica/configuracion. Cambio local de BOM/directiva, diez controles IIS privados y 57 pruebas/build/paquete PASS; sin configuracion global o datos alterados. 16.18 y aceptacion de publicacion permanecen pendientes.
+
+## UI-TIF-HANDLER-01 — 2026-12-20
+
+16.45 vincula D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13 con la ruta del generador de los visores de Gabinetes. El handler registrado en la raiz responde; la URL relativa bajo Docuarchi/ devuelve 404. Se corrige solo HttpHandlerName en tres ASPX y el inventario de entrega, con regresion de resolucion de URL y lectura real local del documento 9790. Informe 33 separa 123 pruebas, compilacion/paquete y captura asistida; no acredita una version historica real, todos los formatos TIF ni despliegue productivo y no reabre la cache retirada del alcance.

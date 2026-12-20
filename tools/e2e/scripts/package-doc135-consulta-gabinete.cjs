@@ -6,6 +6,7 @@ const {execFileSync}=require('node:child_process');
 
 const productAssets=Object.freeze([
  'Docuarchi/WebFormDaPrincipal.aspx',
+ 'Docuarchi/WebFormDaVisorVersionPublico.aspx','Docuarchi/WebFormDaVisorDocuarchi.aspx','Docuarchi/WebFormDaVisorVersion.aspx',
  'js/Docuarchi/WebFormDaPrincipal.js','js/Docuarchi/JSOptionConsultaGabinete.js','js/Docuarchi/JSIndiceGabinete.js',
  ...['state','client','table','detail'].map(name=>'js/Docuarchi/consulta-gabinete-'+name+'.js'),
  'js/versiondocumento/gestion_version_documento.js',

@@ -44,6 +44,9 @@ Inventario previo de archivos exactos; los marcados nuevos son una planificacion
 | Defaul/conect.vb | inspeccionar | Reutilizar apertura DA; no cambiar globalmente firmas, sesion o conexion de otros modulos. |
 | Docuarchi/WebFormDaPrincipal.aspx | modificar | Modo de consulta, navegacion siguiente/anterior, alcance de exportacion, dependencias y versiones. |
 | Docuarchi/WebFormDaPrincipal.aspx.vb | inspeccionar | Arranque y registro de assets; cambiar solo si el wiring lo requiere. |
+| Docuarchi/WebFormDaVisorVersionPublico.aspx | modificar | Referencia relativa al handler ImageDraw en la raiz de aplicacion; conservar visor y contexto existentes. |
+| Docuarchi/WebFormDaVisorDocuarchi.aspx | modificar | Misma correccion localizada del generador para el visor original de Gabinetes. |
+| Docuarchi/WebFormDaVisorVersion.aspx | modificar | Misma correccion de ruta del generador en versiones; no alterar sus reglas de seleccion. |
 | js/Docuarchi/consulta-gabinete-state.js | nuevo | Generacion, contexto, seleccion, cancelacion y cursor/historial. |
 | js/Docuarchi/consulta-gabinete-client.js | nuevo | Transporte ASMX local con contrato aditivo, timeout y correlacion. |
 | js/Docuarchi/consulta-gabinete-table.js | nuevo | Adaptador de tabla, paginador y exportacion por instancia. |
@@ -461,3 +464,7 @@ Enter de general selecciona solo una opcion destacada con flechas; sin seleccion
 ## UI-QUERY-LAYOUT-01 / 16.44 — 2026-12-19
 
 Corregir el recorte visual sin tocar la tabla compartida: hooks.render solicita el resize agrupado despues de mensaje/controles y una instancia ResizeObserver del host cubre cambios de espacio sin resize de ventana; cleanup desconecta. height no fuerza un minimo superior al host. El recálculo posterior al render es obligatorio aunque exista observador, por consultas que ocultan/restablecen el resumen entre frames con medida final idéntica. CSS local alinea columnas por inicio y mantiene Buscar en su fila responsive; el aviso permanece en flujo. Un estado largo ocupa hasta 96 px con scroll propio y foco de teclado, conservando texto/aria-live. Informe 32/flujo 14 describen límites y pruebas; cliente de autocomplete, framework, backend y almacenamiento intactos.
+
+## UI-TIF-HANDLER-01 / 16.45 — ruta del generador de Gabinetes
+
+D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13: los tres controles ImageDraw bajo Docuarchi/ usan HttpHandlerName=../ImageGenerator.axd para resolver el handler existente en la raiz virtual de la aplicacion. No se fija localhost/Gestor ni se cambia el registro global, renderer, seleccion de documento/version, permisos o almacenamiento. Se incluyen los tres ASPX en el candidato; no hay DLL nueva requerida por esta correccion ni cache nueva. Informe 33 documenta la reproduccion 404, nueve combinaciones de URL, 123 regresiones, compilacion/paquete y captura real local de MERCANTIL 9790; las limitaciones y los intentos fallidos se conservan separados de la evidencia positiva.

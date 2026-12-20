@@ -763,3 +763,25 @@ Se mantiene resize posterior a render: el host puede recuperar su medida
 antes del callback del observador y la tabla retener una medida transitoria.
 SQL, endpoints, permisos, codigos HTTP/GAB_QUERY_* y autocomplete intactos.
 Informe 32 distingue reproduccion, candidato y aceptacion productiva pendiente.
+
+UI-TIF-HANDLER-01 / 16.45 — ruta de imagen corregida (2026-12-20)
+
+[Fila vigente / EventActivaVisualizaDocumento]
+ -> ASMX ServiceSolicitaUrlVisorConsulta(Parameter)
+ -> ClassDaGabinete.SolicitaUrlVisorConsulta(IdImagenGabinete, Gabinete, ByRef dto)
+ -> .TIF/.JPG/.BMP: WebFormDaVisorVersionPublico.aspx; Session DA_IMAGEN/DA_GABINETE_CONSULTA
+ -> Page_Load -> Load_visor_tiff_consulta_publica -> matriz de paginas
+ -> Show_visor_tif_version_documento -> ImageDraw noaming / ImageElement.SourceFile
+ -> HttpHandlerName=../ImageGenerator.axd
+ -> /<raiz-virtual>/ImageGenerator.axd?<parametros-existentes>
+ -> handler Neodynamic ya registrado -> image/png -> imagen decodificada
+
+[Siguiente / Anterior]
+ -> controles/postback existentes -> misma rutina del visor -> misma raiz del generador
+
+Antes: generador bajo Docuarchi/ -> HTTP 404 aunque la pagina/contador respondieran 200.
+Despues: imagen real local de MERCANTIL 9790, contador 1/8 -> 2/8 -> 1/8 y 1248x1753.
+Los errores heredados de documento pueden llegar en HTML 200; una imagen vacia no acredita lectura.
+La correccion tambien se aplica a las referencias de WebFormDaVisorDocuarchi.aspx y WebFormDaVisorVersion.aspx.
+Informe 33 delimita pruebas sinteticas, captura asistida, intentos fallidos y produccion/versiones reales pendientes.
+No se alteran SQL, permisos, almacenamiento, bibliotecas o Web.config; no se agrega cache.

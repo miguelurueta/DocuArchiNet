@@ -466,3 +466,19 @@ La presentacion de Gabinetes SHALL mantener los controles generales alineados en
 - THEN conserva todo su texto con desplazamiento propio accesible por teclado.
 - WHEN se dispone la instancia
 - THEN se desconecta el observador y se cancela el frame pendiente, sin bucle de recálculo.
+
+### Requirement: UI-TIF-HANDLER-01 / 16.45
+
+Los visores ImageDraw de Gabinetes SHALL solicitar el generador registrado en la raiz virtual de la aplicacion, conservando sus parametros y el contexto documental existente (D-08/RQ-08, D-10/RQ-10, D-13/RQ-13).
+
+#### Scenario: Imagen solicitada desde un visor bajo Docuarchi
+- **WHEN** WebFormDaVisorVersionPublico.aspx, WebFormDaVisorDocuarchi.aspx o WebFormDaVisorVersion.aspx generan la imagen mediante ImageDraw
+- **THEN** la referencia resuelve a /<raiz-virtual>/ImageGenerator.axd, sin agregar Docuarchi/ ni fijar un nombre de aplicacion, y mantiene los parametros del componente
+
+#### Scenario: Confirmacion de visualizacion real
+- **WHEN** se verifica un documento TIF autorizado despues de corregir la ruta
+- **THEN** la comprobacion exige contador esperado, ausencia de error documental e imagen decodificada con dimensiones naturales positivas; abrir el iframe o recibir HTTP 200 sin ese contenido no acredita exito
+
+#### Scenario: Compatibilidad de la correccion
+- **WHEN** se publica la correccion localizada del generador
+- **THEN** el candidato incluye los tres ASPX y conserva el registro global del handler, DLL instalada durante las pruebas locales, permisos, seleccion de versiones y almacenamiento, sin introducir una cache nueva

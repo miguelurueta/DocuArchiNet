@@ -261,7 +261,7 @@
                      <ContentTemplate>
                           <input id="Hidden_gabinete" type="hidden" value="" runat="server" />
                           <input id="Hidden_imagen" type="hidden" value="0" runat="server"/>
-                         <neoimg:ImageDraw ID="noaming" runat="server" RenderingMethod="HttpHandler" HttpHandlerName="ImageGenerator.axd" Style="position: relative" CssClass="visor">
+                         <neoimg:ImageDraw ID="noaming" runat="server" RenderingMethod="HttpHandler" HttpHandlerName="../ImageGenerator.axd" Style="position: relative" CssClass="visor">
                          </neoimg:ImageDraw>
                          <asp:Label ID="Label_estado" runat="server" Text="" Style="font-family: Arial; font-size: 10px; float: left"></asp:Label>
                      </ContentTemplate>
