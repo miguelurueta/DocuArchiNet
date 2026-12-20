@@ -138,3 +138,7 @@ El registro de cancelaciones por QueryState limpia exclusivamente el estado de a
 ## UI-TIF-HANDLER-01 — 2026-12-20
 
 16.45 vincula D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13 con la ruta del generador de los visores de Gabinetes. El handler registrado en la raiz responde; la URL relativa bajo Docuarchi/ devuelve 404. Se corrige solo HttpHandlerName en tres ASPX y el inventario de entrega, con regresion de resolucion de URL y lectura real local del documento 9790. Informe 33 separa 123 pruebas, compilacion/paquete y captura asistida; no acredita una version historica real, todos los formatos TIF ni despliegue productivo y no reabre la cache retirada del alcance.
+
+## UI-SHELL-TOGGLE-01 — 2026-12-20
+
+16.46 vincula D-10/RQ-10 y D-13/RQ-13 a la solicitud explicita de corregir el area del boton del menu principal. La reproduccion confirma una caja de la marca sobre el control y una superficie de enlace menor que el contenedor. Se corrigen contencion, area de click y teclado mediante el adaptador/CSS propios, sin modificar Scoop o backend. Informe 34 registra los seis casos nuevos dentro de 129 regresiones, compilacion/paquete y limites de la evidencia de componente; no acredita despliegue productivo o E2E autenticada nueva.

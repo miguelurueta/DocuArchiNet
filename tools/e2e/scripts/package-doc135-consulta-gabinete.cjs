@@ -6,6 +6,7 @@ const {execFileSync}=require('node:child_process');
 
 const productAssets=Object.freeze([
  'Docuarchi/WebFormDaPrincipal.aspx',
+ 'Defaul/WebFormInicioDocuarchiGestion.aspx','js/inicio/menu-vertical-responsivo.js','Styles/menu-vertical-responsivo.css',
  'Docuarchi/WebFormDaVisorVersionPublico.aspx','Docuarchi/WebFormDaVisorDocuarchi.aspx','Docuarchi/WebFormDaVisorVersion.aspx',
  'js/Docuarchi/WebFormDaPrincipal.js','js/Docuarchi/JSOptionConsultaGabinete.js','js/Docuarchi/JSIndiceGabinete.js',
  ...['state','client','table','detail'].map(name=>'js/Docuarchi/consulta-gabinete-'+name+'.js'),
@@ -58,6 +59,10 @@ function validateProject(root){
   const version=file==='js/Docuarchi/consulta-gabinete-client.js'?'20261219-doc135-listbox1':file==='js/Docuarchi/JSOptionConsultaGabinete.js'?'20261219-doc135-prefix1':file==='js/Docuarchi/consulta-gabinete-table.js'?'20261219-doc135-layout1':file==='js/Docuarchi/WebFormDaPrincipal.js'?'20261219-doc135-listbox1':file==='js/Docuarchi/JSIndiceGabinete.js'?'20261217-doc135-5':file==='js/Docuarchi/consulta-gabinete-detail.js'?'20261218-doc135-dates1':'20261218-doc135-dates1';
   const expected='../'+file+'?v='+version;
   if(references.filter(reference=>reference===expected).length!==1)throw new Error('DOC135_CACHE_VERSION_INVALID: '+file);
+ }
+ const shell=fs.readFileSync(path.join(root,'Defaul/WebFormInicioDocuarchiGestion.aspx'),'utf8');
+ for(const reference of ['../Styles/menu-vertical-responsivo.css?v=20261220-shell-click1','../js/inicio/menu-vertical-responsivo.js?v=20261220-shell-click1']){
+  if(shell.split('"'+reference+'"').length!==2)throw new Error('DOC135_SHELL_ASSET_VERSION_INVALID');
  }
  let versionConsumers = 0;
  for (const file of productAssets.filter(file => file.endsWith('.aspx'))) {

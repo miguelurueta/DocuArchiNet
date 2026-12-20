@@ -785,3 +785,19 @@ Los errores heredados de documento pueden llegar en HTML 200; una imagen vacia n
 La correccion tambien se aplica a las referencias de WebFormDaVisorDocuarchi.aspx y WebFormDaVisorVersion.aspx.
 Informe 33 delimita pruebas sinteticas, captura asistida, intentos fallidos y produccion/versiones reales pendientes.
 No se alteran SQL, permisos, almacenamiento, bibliotecas o Web.config; no se agrega cache.
+
+UI-SHELL-TOGGLE-01 / 16.46 — area del boton principal (2026-12-20)
+
+[Shell / iniciar] -> sincronizarVista -> establecerEstado(menu, vistaReducida())
+[Click en #scoop .sidebar_toggle: icono/enlace/espacio del contenedor]
+ -> manejarClickMenu -> alternarMenu(evento)
+ -> preventDefault + stopImmediatePropagation -> una alternancia local, no doble Scoop
+ -> clase da-menu-cerrado, margenes y aria actualizados; iframe sin recarga
+[Enter] -> click nativo -> mismo recorrido
+[Espacio sobre el enlace] -> manejarTeclaMenu -> primera: alternar; repeticion: impedir scroll sin alternar
+[Otro control] -> no interceptar por este adaptador; comportamiento propio conservado
+[Resize / load de otro modulo] -> sincronizarVista existente -> 1199 en centro de trabajo oficial, 992 en otros
+
+CSS propio contiene la marca dentro de la cabecera izquierda y extiende el enlace a todo el control.
+Referencias de CSS/JS en Defaul/WebFormInicioDocuarchiGestion.aspx: 20261220-shell-click1.
+Sin nuevos endpoints, DTO, codigos HTTP, SQL, permisos o almacenamiento. Informe 34 delimita evidencia de componente y destino productivo pendiente.

@@ -43,6 +43,9 @@ Inventario previo de archivos exactos; los marcados nuevos son una planificacion
 | Docuarchi/Class_DETALLE_GABIENETE.vb | inspeccionar | Metadatos confiables de columnas, tipos, formatos y campos de acciones. |
 | Defaul/conect.vb | inspeccionar | Reutilizar apertura DA; no cambiar globalmente firmas, sesion o conexion de otros modulos. |
 | Docuarchi/WebFormDaPrincipal.aspx | modificar | Modo de consulta, navegacion siguiente/anterior, alcance de exportacion, dependencias y versiones. |
+| Defaul/WebFormInicioDocuarchiGestion.aspx | modificar | Versionar CSS/JS propios del control del menu lateral solicitado por el usuario en 16.46. |
+| Styles/menu-vertical-responsivo.css | modificar | Contener la marca y hacer coincidir las superficies del control y enlace sin cambiar Scoop. |
+| js/inicio/menu-vertical-responsivo.js | modificar | Activacion local por superficie completa y teclado, conservando estado y breakpoints. |
 | Docuarchi/WebFormDaPrincipal.aspx.vb | inspeccionar | Arranque y registro de assets; cambiar solo si el wiring lo requiere. |
 | Docuarchi/WebFormDaVisorVersionPublico.aspx | modificar | Referencia relativa al handler ImageDraw en la raiz de aplicacion; conservar visor y contexto existentes. |
 | Docuarchi/WebFormDaVisorDocuarchi.aspx | modificar | Misma correccion localizada del generador para el visor original de Gabinetes. |
@@ -468,3 +471,7 @@ Corregir el recorte visual sin tocar la tabla compartida: hooks.render solicita 
 ## UI-TIF-HANDLER-01 / 16.45 — ruta del generador de Gabinetes
 
 D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13: los tres controles ImageDraw bajo Docuarchi/ usan HttpHandlerName=../ImageGenerator.axd para resolver el handler existente en la raiz virtual de la aplicacion. No se fija localhost/Gestor ni se cambia el registro global, renderer, seleccion de documento/version, permisos o almacenamiento. Se incluyen los tres ASPX en el candidato; no hay DLL nueva requerida por esta correccion ni cache nueva. Informe 33 documenta la reproduccion 404, nueve combinaciones de URL, 123 regresiones, compilacion/paquete y captura real local de MERCANTIL 9790; las limitaciones y los intentos fallidos se conservan separados de la evidencia positiva.
+
+## UI-SHELL-TOGGLE-01 / 16.46 — control del menu principal
+
+La peticion explicita del usuario tras el video 2026-12-20 161441 incorpora al alcance D-10/RQ-10 y D-13/RQ-13 una correccion localizada del shell existente. Se contiene la caja absoluta de la marca y se alinea la superficie del enlace con su contenedor. El click en captura se limita a #scoop .sidebar_toggle, conserva stopImmediatePropagation para no ejecutar tambien Scoop y mantiene controles ajenos. Espacio agrega activacion equivalente a Enter, con repeticion descartada y aria actualizada. Breakpoints y documento del iframe permanecen como antes. Solo cambia el adaptador propio de menu, sus estilos y las versiones de sus referencias; el plugin no se modifica. El candidato incorpora esos tres archivos. Informe 34 delimita reproduccion, 129 regresiones, build/paquete y evidencia sintetica frente a produccion pendiente; no se reintroduce la cache retirada.

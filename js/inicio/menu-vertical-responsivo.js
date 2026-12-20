@@ -64,6 +64,8 @@
         for (var i = 0; i < botones.length; i++) {
             botones[i].setAttribute("aria-expanded", cerrado ? "false" : "true");
             botones[i].setAttribute("aria-controls", "nav_menu");
+            botones[i].setAttribute("role", "button");
+            botones[i].setAttribute("aria-label", cerrado ? "Mostrar menú principal" : "Ocultar menú principal");
         }
     }
 
@@ -84,8 +86,20 @@
     }
 
     function manejarClickMenu(evento) {
+        var objetivo = evento.target.closest ? evento.target.closest("#scoop .sidebar_toggle") : null;
+        if (!objetivo) return;
+        alternarMenu(evento);
+    }
+
+    function manejarTeclaMenu(evento) {
+        if (evento.key !== " " && evento.key !== "Spacebar") return;
         var objetivo = evento.target.closest ? evento.target.closest("#scoop .sidebar_toggle a") : null;
         if (!objetivo) return;
+        if (evento.repeat) {
+            evento.preventDefault();
+            evento.stopImmediatePropagation();
+            return;
+        }
         alternarMenu(evento);
     }
 
@@ -103,6 +117,7 @@
 
         window.daAlternarMenuVertical = alternarMenu;
         document.addEventListener("click", manejarClickMenu, true);
+        document.addEventListener("keydown", manejarTeclaMenu, true);
         window.addEventListener("resize", sincronizarVista);
     }
 

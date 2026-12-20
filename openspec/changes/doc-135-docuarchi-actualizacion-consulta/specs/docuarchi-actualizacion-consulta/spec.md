@@ -482,3 +482,19 @@ Los visores ImageDraw de Gabinetes SHALL solicitar el generador registrado en la
 #### Scenario: Compatibilidad de la correccion
 - **WHEN** se publica la correccion localizada del generador
 - **THEN** el candidato incluye los tres ASPX y conserva el registro global del handler, DLL instalada durante las pruebas locales, permisos, seleccion de versiones y almacenamiento, sin introducir una cache nueva
+
+### Requirement: UI-SHELL-TOGGLE-01 / 16.46
+
+El control de colapso del menu principal SHALL responder en toda su superficie visible y conservar una sola alternancia por activacion, sin recargar el documento del iframe (D-10/RQ-10, D-13/RQ-13).
+
+#### Scenario: Centro, bordes e icono del control
+- **WHEN** se pulsa con raton o tactil cualquier punto del rectangulo del control, incluido su icono
+- **THEN** la marca no intercepta la pulsacion, el menu alterna una sola vez y aria-expanded/aria-controls reflejan el estado existente
+
+#### Scenario: Teclado y otros controles
+- **WHEN** se activa el enlace con Enter o Espacio, o se mantiene Espacio pulsado
+- **THEN** la primera activacion alterna una sola vez sin scroll por Espacio; los eventos de otros controles conservan su comportamiento y no cambian el estado local del menu
+
+#### Scenario: Compatibilidad del shell
+- **WHEN** se alterna el menu o se cambia de viewport/modulo
+- **THEN** se conserva el documento del iframe al alternar y siguen vigentes los breakpoints existentes; se publican juntos los assets propios versionados sin cambiar Scoop, backend o permisos
