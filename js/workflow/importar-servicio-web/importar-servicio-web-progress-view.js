@@ -17,7 +17,7 @@
             summary.textContent = "Guardadas: " + snapshot.summary.saved + "; omitidas: " + snapshot.summary.skipped + "; fallidas: " + snapshot.summary.failed + "; no procesadas: " + snapshot.summary.notProcessed + ".";
             status.textContent = snapshot.isTotalSuccess ? "Importación finalizada correctamente." : "Importación finalizada con resultados parciales.";
         }
-        function renderFailure() { show(); panel.setAttribute("data-progress-state", "failure"); clear(results); summary.textContent = ""; status.textContent = "No fue posible confirmar el resultado de la importación."; }
+        function renderFailure(error) { show(); panel.setAttribute("data-progress-state", "failure"); clear(results); summary.textContent = ""; status.setAttribute("role", "alert"); status.setAttribute("aria-live", "assertive"); status.textContent = (root.ImportarServicioWebApi || (typeof require === "function" ? require("./importar-servicio-web-api.js") : null)).describeError(error); }
         function hide() { panel.hidden = true; panel.setAttribute("hidden", "hidden"); }
         return { renderPending: renderPending, renderResult: renderResult, renderFailure: renderFailure, hide: hide };
     }

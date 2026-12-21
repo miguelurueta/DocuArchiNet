@@ -7,7 +7,7 @@ Imports System.Xml
 ' Gateway físico moderno: recibe todo el contexto de autoridad de forma explícita.
 ' La función AutoRegistraExpedienteTramite permanece disponible para consumidores legacy.
 Public NotInheritable Class ModernPhysicalExpedientGateway
-    Implements IPhysicalExpedientGateway
+    Implements IPhysicalExpedientGateway, IConfiguredPhysicalExpedientGateway
 
     Private ReadOnly _identityLookup As IPhysicalExpedientIdentityLookup
 
@@ -29,6 +29,26 @@ Public NotInheritable Class ModernPhysicalExpedientGateway
         Return values
     End Function
 
+    Public Function LocalizarConfigurado(ByVal contexto As ContextoImportacionServicio,
+                                        ByVal configuracion As ConfiguracionExpedienteImportacion) As IList(Of ExpedienteFisicoImportacion) Implements IConfiguredPhysicalExpedientGateway.LocalizarConfigurado
+        ValidateContext(contexto)
+        Dim ids = _identityLookup.Buscar(contexto, configuracion)
+        If ids Is Nothing Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_QUERY_UNCERTAIN")
+        Dim values As New List(Of ExpedienteFisicoImportacion)()
+        If ids.Count > 1 Then
+            ' Conservar la ambiguedad aunque algun indice fisico no pueda leerse.
+            For Each id In ids : values.Add(Nothing) : Next
+            Return values
+        End If
+        For Each id In ids
+            Dim physical = Obtener(contexto, id)
+            ' Solo el predicado SQL completo y el indice XML fisico habilitan esta prueba.
+            If physical IsNot Nothing Then physical.IdentidadConfiguradaVerificada = True
+            values.Add(physical)
+        Next
+        Return values
+    End Function
+
     Public Function Crear(ByVal contexto As ContextoImportacionServicio,
                           ByVal inscripcion As InscripcionImportacion,
                           ByVal configuracion As ConfiguracionExpedienteImportacion,
@@ -38,7 +58,7 @@ Public NotInheritable Class ModernPhysicalExpedientGateway
         If inscripcion Is Nothing OrElse configuracion Is Nothing OrElse identidad Is Nothing OrElse Not identidad.Valida Then Throw New InvalidOperationException("EXPEDIENT_CREATE_INPUT_INVALID")
         Dim legacy As New CIncripcionSII With {.LIBRO_SII = inscripcion.Libro, .REGISTRO_SII = inscripcion.Registro,
             .MATRICULA_SII = identidad.ValorPersistencia, .PROPONENTE_SII = If(String.Equals(identidad.NombreGabinete, "RUP", StringComparison.OrdinalIgnoreCase), identidad.ValorPersistencia, inscripcion.Proponente),
-            .NIT_SII = inscripcion.IdentificacionSujeto, .RSOCIAL_SII = inscripcion.RazonSocial,
+            .NIT_SII = If(inscripcion.IdentificacionSujeto, String.Empty), .RSOCIAL_SII = If(inscripcion.RazonSocial, String.Empty),
             .RADICADO_SII = inscripcion.RadicadoSii, .COD_BARRA_SII = inscripcion.RadicadoSii}
         Dim id As Integer = 0, name As String = Nothing
         Try
@@ -52,8 +72,8 @@ Public NotInheritable Class ModernPhysicalExpedientGateway
                 End If
                 Dim response = New ModernExpedientMutationBridge().RegistrarExpedienteTramiteConContexto(
                     contexto.IdTramite, legacy, contexto.IdTarea, 0, contexto.IdUsuarioGestion,
-                    contexto.IdEmpresaGestion, id, name)
-                Return New ResultadoCreacionExpedienteFisico With {.RespuestaRecibida = True, .Aceptada = String.Equals(response, "YES", StringComparison.OrdinalIgnoreCase), .IdExpediente = If(id > 0, New Nullable(Of Long)(id), Nothing), .Codigo = If(String.Equals(response, "YES", StringComparison.OrdinalIgnoreCase), "EXPEDIENT_CREATED", "EXPEDIENT_CREATE_REJECTED")}
+                    contexto.IdEmpresaGestion, id, name, ImportExpedientFieldPolicy.Campos(configuracion))
+                Return New ResultadoCreacionExpedienteFisico With {.RespuestaRecibida = True, .Aceptada = String.Equals(response, "YES", StringComparison.OrdinalIgnoreCase), .IdExpediente = If(id > 0, New Nullable(Of Long)(id), Nothing), .Codigo = If(String.Equals(response, "YES", StringComparison.OrdinalIgnoreCase), "EXPEDIENT_CREATED", If(response = "EXPEDIENT_CONFIGURATION_CHANGED", response, "EXPEDIENT_CREATE_REJECTED"))}
             End Using
         Catch
             Try

@@ -73,11 +73,11 @@ test("el adaptador moderno materializa la identidad con la funcion legacy preser
   assert.match(modernResolver, /SolicitaDatosAutoRegistro\(configuracion\.IdAutoRegistro/);
   assert.match(modernResolver, /SolicitaDatosFuncionAutoRegistro\(dataFunction, authoritative/);
   assert.match(modernResolver, /\.MATRICULA_SII = inscripcion\.Matricula/);
-  assert.match(modernResolver, /\.NIT_SII = inscripcion\.IdentificacionSujeto/);
-  assert.match(modernResolver, /\.RSOCIAL_SII = inscripcion\.RazonSocial/);
-  assert.match(modernResolver, /configuracion\.CamposIdentidad\(index\)\.Valor =/);
+  assert.match(modernResolver, /\.NIT_SII = If\(inscripcion\.IdentificacionSujeto, String\.Empty\)/);
+  assert.match(modernResolver, /\.RSOCIAL_SII = If\(inscripcion\.RazonSocial, String\.Empty\)/);
+  assert.match(modernResolver, /fields\(index\)\.Valor =/);
   assert.match(modernResolver, /SolicitaDatosGestionCamposAutoRegistro\(/);
-  assert.match(modernResolver, /Case "CODIGO_SERIE_TRD"\s*:\s*fields\(index\)\.valor_campo_expediente = seriesId/);
+  assert.match(modernResolver, /Case "CODIGO_SERIE_TRD"\s*:\s*fields\(index\)\.valor_campo_expediente = ReferenceValue\(seriesId\)/);
   assert.match(modernResolver, /Case "CODIGO_AREA_TRD"/);
   assert.match(modernResolver, /Case "CODIGO_SUB_SERIE_TRD"/);
   assert.match(modernResolver, /Case "ID_FONDO"/);

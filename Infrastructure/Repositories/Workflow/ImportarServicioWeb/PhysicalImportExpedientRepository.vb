@@ -21,7 +21,12 @@ Public NotInheritable Class PhysicalImportExpedientRepository
         Dim identidad = Normalizar(contexto, inscripcion, configuracion)
         If Not identidad.Valida Then Return Result(EstadoEfectoExpedienteImportacion.Fallido, identidad.Codigo, False)
 
-        Dim encontrados = _gateway.Localizar(contexto, identidad.NombreGabinete, identidad.ValorConsulta)
+        Dim invalid = ImportExpedientFieldPolicy.ValidarValores(configuracion)
+        If invalid IsNot Nothing Then Return invalid
+        Dim configuredGateway = TryCast(_gateway, IConfiguredPhysicalExpedientGateway)
+        Dim encontrados = If(configuredGateway Is Nothing,
+            _gateway.Localizar(contexto, identidad.NombreGabinete, identidad.ValorConsulta),
+            configuredGateway.LocalizarConfigurado(contexto, configuracion))
         If encontrados Is Nothing OrElse encontrados.Count = 0 Then
             Return Result(EstadoEfectoExpedienteImportacion.Ausente, "EXPEDIENT_NOT_FOUND", False)
         End If
@@ -47,8 +52,14 @@ Public NotInheritable Class PhysicalImportExpedientRepository
             Return Result(EstadoEfectoExpedienteImportacion.Conflicto, creado.Codigo, False)
         End If
 
+        If creado IsNot Nothing AndAlso String.Equals(creado.Codigo, "EXPEDIENT_CONFIGURATION_CHANGED", StringComparison.Ordinal) Then Return Result(EstadoEfectoExpedienteImportacion.Fallido, creado.Codigo, False)
+
         If creado IsNot Nothing AndAlso creado.IdExpediente.HasValue Then
-            Dim snapshot = _gateway.Obtener(contexto, creado.IdExpediente.Value)
+            If TypeOf _gateway Is IConfiguredPhysicalExpedientGateway Then
+                Dim verifiedConfigured = Buscar(contexto, inscripcion, configuracion)
+                If verifiedConfigured.Estado = EstadoEfectoExpedienteImportacion.Confirmado OrElse verifiedConfigured.Estado = EstadoEfectoExpedienteImportacion.Conflicto Then Return verifiedConfigured
+            End If
+            Dim snapshot = If(TypeOf _gateway Is IConfiguredPhysicalExpedientGateway, Nothing, _gateway.Obtener(contexto, creado.IdExpediente.Value))
             Dim verifiedCreated = VerifySnapshot(snapshot, identidad, configuracion)
             If verifiedCreated.Estado = EstadoEfectoExpedienteImportacion.Confirmado OrElse
                verifiedCreated.Estado = EstadoEfectoExpedienteImportacion.Conflicto Then Return verifiedCreated
@@ -69,6 +80,17 @@ Public NotInheritable Class PhysicalImportExpedientRepository
                               ByVal configuracion As ConfiguracionExpedienteImportacion) As ResultadoEfectoExpedienteImportacion Implements IImportExpedientRepository.Verificar
         If contexto Is Nothing OrElse idExpediente <= 0 OrElse configuracion Is Nothing Then
             Return Result(EstadoEfectoExpedienteImportacion.Fallido, "EXPEDIENT_VERIFY_INVALID", False)
+        End If
+        Dim configuredGateway = TryCast(_gateway, IConfiguredPhysicalExpedientGateway)
+        If configuredGateway IsNot Nothing Then
+            Dim invalid = ImportExpedientFieldPolicy.ValidarValores(configuracion)
+            If invalid IsNot Nothing Then Return invalid
+            Dim matches = configuredGateway.LocalizarConfigurado(contexto, configuracion)
+            If matches Is Nothing OrElse matches.Count = 0 Then Return Result(EstadoEfectoExpedienteImportacion.Ausente, "EXPEDIENT_NOT_FOUND", False)
+            If matches.Count <> 1 Then Return Result(EstadoEfectoExpedienteImportacion.Conflicto, "EXPEDIENT_IDENTITY_CONFLICT", False)
+            If matches(0) Is Nothing Then Return Result(EstadoEfectoExpedienteImportacion.Ausente, "EXPEDIENT_SNAPSHOT_UNAVAILABLE", False)
+            If matches(0).IdExpediente <> idExpediente Then Return Result(EstadoEfectoExpedienteImportacion.Conflicto, "EXPEDIENT_IDENTITY_FIELD_CONFLICT", False)
+            Return VerifyFields(matches(0), configuracion)
         End If
         Dim snapshot = _gateway.Obtener(contexto, idExpediente)
         If snapshot Is Nothing Then Return Result(EstadoEfectoExpedienteImportacion.Ausente, "EXPEDIENT_NOT_FOUND", False)
@@ -93,7 +115,7 @@ Public NotInheritable Class PhysicalImportExpedientRepository
         If Not String.Equals(snapshot.NombreGabinete, identidad.NombreGabinete, StringComparison.OrdinalIgnoreCase) Then
             Return Result(EstadoEfectoExpedienteImportacion.Conflicto, "EXPEDIENT_CABINET_CONFLICT", False)
         End If
-        If Not String.Equals(snapshot.ValorIdentidad, identidad.ValorPersistencia, StringComparison.OrdinalIgnoreCase) Then
+        If Not snapshot.IdentidadConfiguradaVerificada AndAlso Not String.Equals(snapshot.ValorIdentidad, identidad.ValorPersistencia, StringComparison.OrdinalIgnoreCase) Then
             Return Result(EstadoEfectoExpedienteImportacion.Conflicto, "EXPEDIENT_PRIMARY_IDENTITY_CONFLICT", False)
         End If
         Return VerifyFields(snapshot, configuracion)
@@ -104,7 +126,12 @@ Public NotInheritable Class PhysicalImportExpedientRepository
         If Not String.Equals(snapshot.NombreGabinete, configuracion.NombreGabinete, StringComparison.OrdinalIgnoreCase) Then
             Return Result(EstadoEfectoExpedienteImportacion.Conflicto, "EXPEDIENT_CABINET_CONFLICT", False)
         End If
+        Dim invalid = ImportExpedientFieldPolicy.ValidarValores(configuracion)
+        If invalid IsNot Nothing Then Return invalid
+        If snapshot.IdentidadConfiguradaVerificada Then Return Result(EstadoEfectoExpedienteImportacion.Confirmado, "EXPEDIENT_CONFIRMED", False, snapshot.IdExpediente)
         For Each field In configuracion.CamposIdentidad
+            If Not field.Unico Then Continue For
+            If Not field.Obligatorio AndAlso String.IsNullOrWhiteSpace(field.Valor) Then Continue For
             Dim actual As String = Nothing
             If field.Obligatorio AndAlso String.IsNullOrWhiteSpace(field.Valor) Then
                 Return Result(EstadoEfectoExpedienteImportacion.Fallido, IdentityExpectationCode(field.NombreCampo), False)

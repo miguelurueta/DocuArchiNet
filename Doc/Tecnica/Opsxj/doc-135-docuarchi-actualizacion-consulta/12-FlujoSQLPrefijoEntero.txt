@@ -1,0 +1,109 @@
+DOC-135 / SQL-PREFIJO-32-01 / Flujo de consulta y decision SQL
+Corte 2026-12-18. Este archivo refleja las clases implementadas. La prueba Docker
+ejecuta el generador/repositorio de metadatos y SQL; no ejecuta el HTTP/IIS de este
+recorrido ni mide espera por sesion, autenticacion real o render del navegador.
+
++ CLIENTE ---------------------------------------------------------------+
+| EventSolicitaConsultaGeneralGabinete(ValorConsulta, TipoConsulta)         |
+| Archivo: js/Docuarchi/WebFormDaPrincipal.js                               |
+| Lee modo/campo/tamano actuales; exige campo para Exacto/Prefijo.          |
+| QueryTable.run(criteria) -> QueryState.query(client,criteria,hooks).      |
+| QueryClient.query(request,signal) -> call(ServiceConsultaGabinetePaginada)|
+| POST ASMX, same-origin; plazo cliente 15 s; generaciones evitan           |
+| aplicar resultados/callbacks anteriores.                                 |
++-----------------------------+------------------------------------------+
+                              v
++ ADAPTADOR HTTP (ASMX, sin MVC Controller) -------------------------------+
+| webservice/WebServiceDocuarchi.asmx.vb                                    |
+| ServiceConsultaGabinetePaginada(request As GabineteQueryRequestDto)       |
+| WebMethod(EnableSession:=True) -> New GabineteQueryService().Query(...)   |
+| No se desactiva ni cambia globalmente la sesion.                         |
++-----------------------------+------------------------------------------+
+                              v
++ SERVICE: GabineteQueryService.Query(request) ----------------------------+
+| Crea Correlacion; request nulo -> GAB_QUERY_INVALID.                      |
+| authorization.Resolve(IdGabinete, action="Read" por defecto):            |
+| - ReadIdentity: identidad/grupo de Session; si faltan, SESSION_EXPIRED.   |
+| - ReadAllowedCabinets/ReadCabinetName: gabinete permitido y unico;        |
+|   sin acceso -> FORBIDDEN; contexto duplicado/invalido -> UNAVAILABLE.    |
+| - ReadPermissions: precedencia grupo/usuario legacy, exige                |
+|   CONSULTA_IMAGEN=1. No hay un rol hardcoded que evite esta regla.        |
+| - ReadMetadata + repository.ReadPhysicalColumns: columnas configuradas   |
+|   y fisicas; tabla/campos permitidos y QuoteIdentifier.                   |
+| - El contexto inmutable conserva PhysicalColumnType de servidor;         |
+|   el navegador no puede declararlo.                                     |
++-----------------------------+------------------------------------------+
+                              v
++ NORMALIZACION/CURSOR ---------------------------------------------------+
+| GabineteQuerySqlBuilder.Normalize: gabinete coherente; pagina 50/100;     |
+| orden ASC/DESC y campo permitidos; general trim 1..256; modos explicitos. |
+| Avanzada: campos/operadores/tipos permitidos, extremos validos e          |
+| inclusivos por su tipo; se rechazan filtros incompatibles o vacios.      |
+| GabineteQueryCursorProtector.Fingerprint incluye PhysicalColumnType.     |
+| Cursor presente? -> Unprotect(token,huella,UTC). Manipulado/vencido/otro  |
+| contexto -> GAB_QUERY_CURSOR_EXPIRED; se puede reiniciar la consulta.    |
++-----------------------------+------------------------------------------+
+                              v
++ SQL: GabineteQuerySqlBuilder.Build -> Predicates ------------------------+
+| General Exacto? -> igualdad y parametro tipado (sin cambios).            |
+| General Contiene? -> LIKE literal del contrato (sin cambios).            |
+| General Prefijo?                                                        |
+|    Campo TINYINT/SMALLINT/MEDIUMINT/INT fisico confiable, sin ZEROFILL,   |
+|    y termino ASCII decimal apto?                                        |
+|       SI -> IntegerPrefix(plan,column,name,term):                        |
+|         limites signed/unsigned; intervalos por longitud, Int64.         |
+|         Cero -> =0; "-" -> negativos; ceros iniciales imposibles,        |
+|         -0 o fuera de dominio -> 1=0. Ningun nuevo rechazo funcional.    |
+|       NO -> LIKE previo con LiteralPattern(...,"Prefijo")/ESCAPE '!'.   |
+|         BIGINT/BIT/otros tipos, metadato desconocido, ZEROFILL o          |
+|         caracteres no ASCII conservan la representacion anterior.       |
+| Avanzada? -> Igual/Rango/Contiene textual existente (sin cambios).       |
+|                                                                        |
+| Siempre: DBT<=1 AND (predicados), parametros, proyeccion autorizada,      |
+| keyset si hay cursor, orden estable con ID y limite N+1. Sin FORCE INDEX,|
+| nombre MERCANTIL fijo en producto, OFFSET profundo ni COUNT por pagina. |
++-----------------------------+------------------------------------------+
+                              v
++ REPOSITORY -------------------------------------------------------------+
+| GabineteQueryRepository.Read(plan,maxRows=N+1)                            |
+| OpenDAConnection -> conect.Dbase_Conction_Mysql_DA.Returna_Conexion_Mysql |
+| desde contexto de sesion autorizado; Session ausente o tipo DA distinto |
+| de mysql -> SESSION_EXPIRED; apertura fallida -> UNAVAILABLE.            |
+| CreateCommand enlaza parametros y                                      |
+| CommandTimeout=10. Reader.GetValue, maximo 51/101 para estas paginas;     |
+| Using dispone reader/command/connection. No cambia almacenamiento.       |
++-----------------------------+------------------------------------------+
+                              v
++ RESPUESTA --------------------------------------------------------------+
+| Query: TieneMas=filas>N; Take(N); columnas y cursor siguiente si aplica.  |
+| Estado Ready o Empty sin error; la ausencia de filas no es un fallo.     |
+| Catch -> Estado Error, sin filas/cursor, PublicError(ex):                |
+| GAB_QUERY_INVALID / FORBIDDEN / SESSION_EXPIRED / CURSOR_EXPIRED /        |
+| TIMEOUT / UNAVAILABLE; sin ex.Message/SQL publico.                       |
+| ASMX serializa el DTO en d; el metodo no asigna StatusCode HTTP a estos  |
+| errores capturados. Esta prueba no acredita el estado HTTP real de IIS. |
+| Cliente: HTTP401 o redirect -> SESSION_EXPIRED; 403 -> FORBIDDEN;         |
+| otro HTTP no exitoso -> UNAVAILABLE; envoltura/JSON invalido ->           |
+| INVALID_RESPONSE; timeout local -> TIMEOUT, cancelacion -> AbortError.   |
+| QueryState aplica solo la generacion vigente y QueryTable renderiza.    |
++------------------------------------------------------------------------+
+
+CAMINO AUTOCOMPLETE, SIN CAMBIO POR ESTA OPTIMIZACION
+QueryClient.suggestions -> ServiceAutoCompleteGabinetePaginado (sesion true)
+-> GabineteQueryService.Suggestions -> Resolve -> BuildSuggestions -> Read.
+Se mantienen 4 caracteres minimo, CAST/DATE_FORMAT, Contiene, DISTINCT/orden
+y limite 15. Quitar CAST del texto tambien agoto el plazo en la exploracion:
+la mejora de prefijo entero no se presenta como solucion del autocomplete.
+
+LIMITES DE LA EVIDENCIA
+240 oraculos SQL MySQL y 783 comprobaciones compiladas cubren este cambio.
+La medicion usa SQL capturado de las clases compiladas, con una proyeccion y
+columnas consultables de fixture; no representa los metadatos de produccion.
+Los tiempos HTTP, bloqueo de Session y render siguen pendientes de IIS.
+Al incorporar el nuevo metadato a la huella, un cursor previo puede requerir
+reiniciar con CURSOR_EXPIRED. No se instalo la DLL candidata en el sitio activo.
+
+ACTUALIZACION POSTERIOR SQL-CONTAINS-COVER-01 (2026-12-18)
+El bloque anterior de autocomplete describe exclusivamente el corte de prefijo.
+Para el codigo final con planes Contiene y sugerencias por candidatos, consultar
+14-FlujoContainsYAutocomplete.txt y las mediciones/limites del informe 13.

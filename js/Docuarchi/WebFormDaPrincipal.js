@@ -20,15 +20,8 @@ $(window).on("load", function () {
                 elment[i].addEventListener("click", event_click, false);
             }
         }
-       $('#table_consulta_gabinete').exportTableToExcelHybrid({
-           buttonSelector: "#btn_dow_load_gabonete",  // Usar botón en toolbar
-            spinnerSelector: null, // Spinner dentro de toolbar
-            toolbarButton: false,    // Activar el botón en el tolbar de la tabla
-            companyName: "DocuArchi",
-            reportName: "Reporte gabinete",
-            userName: ""
-        });
         asmxClient = new ASMXClient(AsmxServicesConfig);
+        Doc135EnsureApp();
         spinner = new SpinnerManager();
         InitEventPage();
         LoadFormDocuarchi();
@@ -142,9 +135,12 @@ const EventElementClickPromise = async (e) => {
     catch (ex) {
         alert_bot(ex.message, 'warning', "error_content_general_docuarchi");
     } finally {
-        spinner.hideOnButton(IdControl);
-        spinner.ocultarProgresBar();
+        if (!window.DocuArchiGabineteApp || window.DocuArchiGabineteApp.state.phase !== 'loading') {
+            spinner.hideOnButton(IdControl);
+            spinner.ocultarProgresBar();
+        }
         document.getElementById(IdControl).disabled = false;
+        window.DocuArchiGabineteApp?.table.updateControls();
     }
 }
 function event_click(e) {
@@ -225,61 +221,49 @@ const ActivaSolicitaPermisosSessionGabinete = async (IdGabinete, NombreGabinete)
     }
 }
 const EventSolicitiaFormularioConsulta = async (e) => {
+    const app = Doc135EnsureApp();
+    if (app.state.actionInFlight) return 'Espere a que termine la operación en curso.';
+    const select = document.getElementById('DropDownList_gabinetes');
+    const option = select.options[select.selectedIndex];
+    if (!Number(option.value)) return 'Seleccione el gabinete a consultar';
+    app.disposeSuggestions(); app.clearRelatedViews();
+    app.state.open({ id: option.value, name: option.text });
+    const cabinet = app.state.cabinet;
+    app.table.clear(); app.table.message('Ingrese un criterio de búsqueda.'); app.table.updateControls();
+    IdGabineteConsulta = cabinet.id;
+    NombreGabineteConsulta = cabinet.name;
+    const input = document.getElementById('textBox_buequeda_general_gabinete');
+    input.value = '';
+    document.getElementById('gabinet_title').textContent = cabinet.name;
     try {
-        let Result = "";
-        let ElmentOPtion = document.getElementById('DropDownList_gabinetes');
-        let itemEelmentOPtion = ElmentOPtion.options[ElmentOPtion.selectedIndex];
-        if (itemEelmentOPtion.value == 0) {
-            return "Seleccione el gabinete a consultar";
-        }
-        Result = await ActivaSolicitaPermisosSessionGabinete(itemEelmentOPtion.value, itemEelmentOPtion.text);
-        if (Result != "YES") {
-            return Result;
-        }
-        IdGabineteConsulta = itemEelmentOPtion.value;
-        NombreGabineteConsulta = itemEelmentOPtion.text;
-
-        const CDParamenterGabinete = [{
-            IdGabineteConsulta: IdGabineteConsulta,
-            NombreGabineteConsulta: NombreGabineteConsulta,
-            IdmagenGabinete: 0,
-            NameEspaceControl: "",
-            NameControlPadre: "div_consulta_gabinetes_migracion",
-            NameClassControlGroup: "consulta_gabinetes_migracion"
-        }];
-        _JSPopupBusquedaGabinete = new JSPopupBusquedaGabinete(CDParamenterGabinete[0]);
-        Result = await _JSPopupBusquedaGabinete.LoadJSPopupBusquedaGabinete();
-        if (Result !== "YES") { return Result };
-        asmxClient.autoCompleteNative(
-            "Docuarchi",
-            "textBox_buequeda_general_gabinete",
-            "ServiceAutoCompleteConsultaGabinete",
-            {
-                NameDbsAuto: "",
-                NameTableAuto: NombreGabineteConsulta,
-                NameCampoAuto: "",
-                IdTable: IdGabineteConsulta
-            },
-            async (Value, inputEl) => {
-                try {
-                    asmxClient.showSpinner(inputEl); // 🔹 spinner sigue activo durante tu lógica
-                    let Rest = await EventSolicitaConsultaGeneralGabinete(Value, 2);
-                } finally {
-                    asmxClient.removeSpinner(inputEl); // 🔹 se quita solo al terminar
-                }
-            },
-            { minChars: 4, maxResults: 15 }
-        );
-        $('#table_consulta_gabinete').bootstrapTable('destroy');
-        $("#consulta_gabinete").modal("show");
-        document.getElementById("gabinet_title").innerText = itemEelmentOPtion.text;
+        const result = await ActivaSolicitaPermisosSessionGabinete(cabinet.id, cabinet.name);
+        if (app.state.cabinet !== cabinet) return 'YES';
+        if (result !== 'YES') return result;
+        const popup = new JSPopupBusquedaGabinete({ IdGabineteConsulta: cabinet.id, NombreGabineteConsulta: cabinet.name, IdmagenGabinete: 0, NameEspaceControl: '', NameControlPadre: 'div_consulta_gabinetes_migracion', NameClassControlGroup: 'consulta_gabinetes_migracion' });
+        _JSPopupBusquedaGabinete = popup;
+        const loaded = await popup.LoadJSPopupBusquedaGabinete();
+        if (app.state.cabinet !== cabinet) return 'YES';
+        if (loaded !== 'YES') return loaded;
+        app.table.setSearchFields(popup.ArregloEstructuraControles.filter(field => !['ID','DATE1'].includes(field.name_campo)).map(field => ({ name: field.name_campo, title: field.aleas_campo })));
+        const suggestionField = document.getElementById('doc135_search_field');
+        const suggestionMode = document.getElementById('doc135_search_mode');
+        app.bindGeneralSuggestions = () => {
+            app.disposeGeneralSuggestions();
+            app.generalSuggestionCleanup = window.DocuArchiGabinete.bindAutocomplete(input, app.client, app.state, value => EventSolicitaConsultaGeneralGabinete(value, 2), {
+                mode: 'Prefijo', requireField: true, presentation: 'listbox', label: 'el campo elegido',
+                getField: () => suggestionField?.value || null,
+                scopeElements: [suggestionField, suggestionMode]
+            });
+        };
+        app.suggestionCleanups.push(() => app.disposeGeneralSuggestions());
+        app.setSearchCollapsed(false);
+        $('#consulta_gabinete').modal('show');
         AutoZiseConsultaModal();
-        return "YES";
-    } catch (ex) {
-        return "Inconsistencia general funcion EventSolicitiaFormularioConsulta " + ex.message;
+        return 'YES';
+    } catch (_) {
+        return app.state.cabinet === cabinet ? 'No fue posible abrir la consulta. Intente nuevamente.' : 'YES';
     }
-}
-
+};
 
 
 //👍👍👍-----CONSULTA AVANZADA GABINETE 👍👍👍
@@ -315,6 +299,8 @@ const EventRestoreControlOptionConsulta = async (e) => {
         let Result = await _JSPopupBusquedaGabinete._ElementTextClear();
         if (Result != "YES") { return Result };
         Result = await _JSPopupBusquedaGabinete._ElementDangerAlertClearClass();
+        const app = Doc135EnsureApp();
+        if (!app.state.actionInFlight) { app.state.invalidate(); app.state.criteria = null; app.state.phase = 'idle'; app.table.clear(); app.table.message('Ingrese un criterio de búsqueda.'); app.table.updateControls(); }
         return Result;
     } catch (ex) {
         return "Inconsistencia funcion EventRestoreControlOptionConsulta " + ex.message;
@@ -337,37 +323,12 @@ const EventRestoreControlOptionConsulta = async (e) => {
  * @param {any} TipoConsulta
  */
 const EventSolicitaConsultaGeneralGabinete = async (ValorConsulta, TipoConsulta) => {
-    try {
-        const CDParamenterGabinete = [{ ValorConsulta: ValorConsulta, TipoConsulta: TipoConsulta, IdGabinete: IdGabineteConsulta, NombreGabinete: NombreGabineteConsulta, ClassConfigGeneralService: ITEM_GENERAL_CONTROL_ARRAY }];
-        let resp1 = await asmxClient
-            .use("Docuarchi")
-            .call("ServiceConsultaGabinete", { Parameter: CDParamenterGabinete });
-        if (resp1.error) {
-            return resp1.message;
-        }
-        let Data = resp1.data[0];
-        let class_stru_row_Gabinete_Generic = JSON.parse(Data.Obj_ilist_row_generic);
-        init_row_feld_table_boostrap_table("table_consulta_gabinete",
-            Data.Obj_ilist_fileds_generic,
-            class_stru_row_Gabinete_Generic,
-            "contenido_table_boot_migracion",
-            "table-bordered",
-            "table-borderless",
-            "multiple",
-            "bt-selected",    // hex (#e7ebf6) o clase CSS
-            false,
-            false,      //quitar bordes de tr/td
-            false,           // habilitar/deshabilitar table-hover
-            true,        // bordes redondeados en seleccionados
-            ["vis_doc_selecion_rad"], // SOLO estas clases disparan selección
-            true);
-        //AutoZiseConsultaModal();
-        return "YES";
-    } catch (ex) {
-        return "Inconsistencia funcion EventActivaConsultaAvanzadaGabinete " + ex.message;
-    }
-}
-
+    const app = Doc135EnsureApp();
+    const mode = document.getElementById('doc135_search_mode').value;
+    const field = document.getElementById('doc135_search_field').value;
+    if (mode !== 'Contiene' && !field) return 'Seleccione un campo para la búsqueda exacta o por prefijo.';
+    return app.table.run({ TipoConsulta: 'General', Termino: ValorConsulta, ModoTexto: mode, CampoTexto: field || null, Filtros: [], Orden: { Campo: 'ID', Direccion: 'ASC' }, TamanoPagina: Number(document.getElementById('doc135_page_size').value) });
+};
 
 
 //👍👍👍-----VISUALIZA DOCUMENTO GABINETE 👍👍👍
@@ -380,11 +341,15 @@ const EventSolicitaConsultaGeneralGabinete = async (ValorConsulta, TipoConsulta)
  * @param {any} Idmagen
  */
 const EventActivaVisualizaDocumento = async (Idmagen) => {
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
+    const { app, cabinet, generation, row } = selected;
     try {
-        const CDParamenterGabinete = [{ IdGabinete: IdGabineteConsulta, NombreGabinete: NombreGabineteConsulta, IdImagen: Idmagen }];
+        const CDParamenterGabinete = [{ IdGabinete: cabinet.id, NombreGabinete: cabinet.name, IdImagen: row.ID }];
         let resp1 = await asmxClient
             .use("Docuarchi")
             .call("ServiceSolicitaUrlVisorConsulta", { Parameter: CDParamenterGabinete });
+        if (app.state.cabinet !== cabinet || app.state.generation !== generation) return 'YES';
         if (resp1.error) {
             return resp1.message + resp1.status;
         }
@@ -393,8 +358,8 @@ const EventActivaVisualizaDocumento = async (Idmagen) => {
         }
         let Data = resp1.data[0];
         document.getElementById("Iframe_visor_migracion_documento").src = Data.url_iframe;
-        document.getElementById("h_title_gabinete_image_migracion").innerText = "DOCUMENTO  : " + Idmagen + "  GABINETE : " + NombreGabineteConsulta;
-        $("#modal_visor_migracion_documento").modal("show");
+        document.getElementById("h_title_gabinete_image_migracion").innerText = "DOCUMENTO  : " + row.ID + "  GABINETE : " + cabinet.name;
+        $("#modal_visor_migracion_documento").off('shown.bs.modal.doc135Dismiss').modal("show");
         return "YES";
     } catch (ex) {
         return "Inconsistencia funcion EventActivaVisualizaDocumento " + ex.message;
@@ -420,10 +385,12 @@ const EventActivaVisualizaDocumento = async (Idmagen) => {
  * @param {any} Idmagen
  */
 const EventActivaIdiceBatch = async (Idmagen) => {
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
     try {
         let Option = [{
-            IdGabineteConsulta: IdGabineteConsulta , NombreGabineteConsulta: NombreGabineteConsulta,
-            IdmagenGabinete: Idmagen, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
+            IdGabineteConsulta: selected.cabinet.id, NombreGabineteConsulta: selected.cabinet.name,
+            IdmagenGabinete: selected.row.ID, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
             NameModulo: "DOCUARCHI", NameTable: "table_consulta_gabinete", NameAsmxUpdaTeIndice: "ServiceActualizaIndiceBatchGabinete",
             OptionIndice:2
         }];
@@ -456,8 +423,11 @@ const EventActivaMultplexIndexBatch = async () => {
         let SelectionTable = new Array();
         SelectionTable = $('#' + 'table_consulta_gabinete').bootstrapTable('getSelections');
         if (SelectionTable.length == 0) { return  "Debe seleccionar los ítems de la tabla que desea actualizar." }
+        const app = Doc135EnsureApp();
+        if (!SelectionTable.every(row => app.state.owns(row))) return 'La selección no pertenece a la página vigente.';
+        const cabinet = app.state.cabinet;
         let Option = [{
-            IdGabineteConsulta: IdGabineteConsulta, NombreGabineteConsulta: NombreGabineteConsulta,
+            IdGabineteConsulta: cabinet.id, NombreGabineteConsulta: cabinet.name,
             IdmagenGabinete: SelectionTable[0].ID, NameParent: "parent_workflow", NameEspaceControl: "class_indice_batch_gabinete_001",
             NameModulo: "DOCUARCHI", NameTable: "table_consulta_gabinete", NameAsmxUpdaTeIndice: "ServiceActualizaIndiceBatchGabinete"
         }];
@@ -506,35 +476,26 @@ const EventActivaEliminaRegistro = async (Idmagen) => {
  * @param {any} Idmagen
  */
 const EventActivaEliminarMultiplexRegistros = async () => {
+    const app = Doc135EnsureApp();
+    const selected = $('#table_consulta_gabinete').bootstrapTable('getSelections');
+    if (!selected.length) return 'Seleccione los registros de esta página que desea eliminar.';
+    const lease = app.state.startAction(selected);
+    if (!lease) return 'La selección cambió o hay una operación en curso. Consulte nuevamente.';
+    app.table.updateControls();
     try {
-        let SelectionTable = new Array();
-        SelectionTable = $('#' + 'table_consulta_gabinete').bootstrapTable('getSelections');
-        if (SelectionTable.length == 0) { return "Debe seleccionar los ítems de la tabla que desea eliminar." }
-        let Result = await JSPopupConfirmInit({ TitlePopup: "Eliminar registro", MensajepPoput: "Desea eliminar " +SelectionTable.length + " documento selecionados?", NameContenPopup: "parent_workflow" });
-        if (Result.ReSulTPopup == "NOT") { return "YES" };
-        spinner.mostrarProgresBar();
-        const CDParamenterGabinete = [];
-        SelectionTable.forEach(r => {
-            let ParamenterGabinete = [];
-            ParamenterGabinete.push({
-                IdGabinete: IdGabineteConsulta,
-                NombreGabinete: NombreGabineteConsulta,
-                IdImagen: r.ID,
-                NombreModulo: "DOCUARCHI"
-            })
-            CDParamenterGabinete.push(ParamenterGabinete);
-        });
-        let _OPtionProgresBar = ({
-            name_service: "EliminarDocumentoGabinete",
-            OptionItemSelect: CDParamenterGabinete,
-            NameControlPadreProgres: "parent_workflow", NameProceso: "Elminando documentos", ObjectComponente: null
-        });
-        Result = await JSProgresBarBoot(_OPtionProgresBar);
-        return Result;
-    } catch (ex) {
-        return "Inconsistencia EventActivaIdiceBatch " + ex.message;
-    }
-}
+        const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Eliminar registros', MensajepPoput: '¿Desea eliminar ' + lease.ids.length + ' documentos seleccionados de esta página?', NameContenPopup: 'parent_workflow' });
+        if (confirmation.ReSulTPopup !== 'YES' || !app.state.actionCurrent(lease)) return 'YES';
+        const failed = [];
+        for (const id of lease.ids) {
+            if (!app.state.actionCurrent(lease)) break;
+            const result = await ElimnaRegistroDcoumento([{ IdGabinete: lease.cabinet.id, NombreGabinete: lease.cabinet.name, IdImagen: id, NombreModulo: 'DOCUARCHI' }]);
+            if (result !== 'YES') failed.push(id);
+            else app.state.rows = app.state.rows.filter(row => String(row.ID) !== String(id));
+        }
+        return failed.length ? 'No fue posible eliminar los documentos: ' + failed.join(', ') + '. Los demás no se repetirán.' : 'YES';
+    } finally { app.state.finishAction(); app.table.updateControls(); }
+};
+
 const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
     try {
         let resp1 = await asmxClient
@@ -561,95 +522,168 @@ const ElimnaRegistroDcoumento = async (CDParamenterGabinete) => {
  * ShowListVersionDocumento
  * @param {any} Idmagen
  */
+async function Doc135LoadVersions(component, isCurrent, ticket, app) {
+    const modal = document.getElementById('modal_version_document'), $modal = $(modal);
+    const body = modal.querySelector('#modal_verson_dcoument_full_screen > .modal-body-fullscreen');
+    const toolbar = body.querySelector('#tool_bar_version_document'), layout = body.querySelector('.row-body-fullscreen');
+    const table = modal.querySelector('#tabl_lista_version_documento'), $table = $(table);
+    const viewer = modal.querySelector('#Iframe_document_visor_version');
+    const status = document.createElement('p'); status.id = 'doc135_versions_status'; status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite'); status.setAttribute('aria-atomic', 'true'); body.prepend(status);
+    const preview = document.createElement('p'); preview.className = 'doc135-version-preview-hint'; preview.textContent = 'Seleccione una versión para visualizarla.'; viewer.parentElement.prepend(preview);
+    modal.classList.add('doc135-versions'); modal.setAttribute('aria-labelledby', 'title_version_documento'); modal.setAttribute('aria-modal', 'true');
+    modal.querySelector('[data-dismiss]').setAttribute('aria-label', 'Cerrar versiones');
+    modal.querySelector('#title_version_documento').textContent = 'Versiones del documento ' + component.settings.IdImagen;
+    modal.querySelector('#h_title_gabinete_image').textContent = component.settings.Gabinete + ' · Documento ' + component.settings.IdImagen;
+    viewer.src = 'about:blank';
+    const phase = (name, count = 0) => {
+        if (!isCurrent()) return;
+        modal.dataset.doc135VersionPhase = name; modal.setAttribute('aria-busy', String(name === 'loading'));
+        toolbar.hidden = name === 'loading' || name === 'error'; layout.hidden = name !== 'ready';
+        status.textContent = name === 'loading' ? 'Consultando versiones…' : name === 'empty' ? 'Este documento no tiene versiones registradas.' : name === 'error' ? 'No fue posible consultar las versiones. Cierre esta ventana y vuelva a intentarlo.' : count + (count === 1 ? ' versión registrada. ' : ' versiones registradas. ') + 'Seleccione una para visualizarla.';
+        status.classList.toggle('text-danger', name === 'error');
+        if (name === 'empty' || name === 'error') { viewer.src = 'about:blank'; preview.hidden = false; }
+        ticket.resize?.();
+    };
+    let resizeFrame = null;
+    ticket.resize = () => {
+        if (!isCurrent() || resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+            resizeFrame = null; if (!isCurrent()) return;
+            const parent = document.getElementById('consulta_gabinete');
+            modal.style.setProperty('--doc135-visible-height', parent.style.getPropertyValue('--doc135-visible-height') || innerHeight + 'px');
+            if ($table.data('bootstrap.table') && modal.dataset.doc135VersionPhase === 'ready') $table.bootstrapTable('resetView', { height: Math.max(120, modal.querySelector('#content_tabl_lista_version_documento').clientHeight) });
+        });
+    };
+    const refresh = () => {
+        if (!isCurrent() || !ticket.loaded || !$table.data('bootstrap.table')) return;
+        const count = $table.bootstrapTable('getData').length; phase(count ? 'ready' : 'empty', count);
+    };
+    $table.on('post-body.bs.table.doc135Versions', refresh);
+    const previewLoaded = () => { if (isCurrent()) preview.hidden = !['', 'about:blank'].includes(viewer.getAttribute('src') || ''); };
+    viewer.addEventListener('load', previewLoaded);
+    $modal.on('hide.bs.modal.doc135Versions', () => ticket.cancel())
+        .on('hidden.bs.modal.doc135Versions', () => { $table.off('.doc135Versions'); $modal.off('.doc135Versions'); viewer.removeEventListener('load', previewLoaded); viewer.src = 'about:blank'; if (resizeFrame) cancelAnimationFrame(resizeFrame); })
+        .on('shown.bs.modal.doc135Versions', () => { if (!isCurrent()) { $modal.modal('hide'); return; } modal.querySelector('[data-dismiss]').focus(); ticket.resize(); })
+        .on('keydown.doc135Versions', event => {
+            if (event.key !== 'Tab') return;
+            const stops = Array.from(modal.querySelectorAll('button,a[href],input,select,textarea,iframe,[tabindex]')).filter(element => element.tabIndex >= 0 && !element.disabled && element.getClientRects().length);
+            const first = stops[0], last = stops[stops.length - 1]; if (!first) return;
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === modal)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        });
+    phase('loading'); $modal.off('shown.bs.modal.doc135Dismiss').modal({ backdrop: false, show: true });
+    const read = (url, data) => new Promise((resolve, reject) => {
+        let xhr;
+        const finish = callback => value => { ticket.requests.delete(xhr); callback(value); };
+        xhr = $.ajax(url, {
+            data: JSON.stringify(data), dataType: 'json', type: 'POST', contentType: 'application/json; charset=utf-8', timeout: 15000,
+            success: finish(payload => {
+                if (!isCurrent()) { resolve(null); return; }
+                const item = payload?.d?.[0];
+                if (!item || item.Error_result !== 'YES') reject(new Error('VERSION_READ_FAILED')); else resolve(item);
+            }),
+            error: finish(() => reject(new Error('VERSION_READ_FAILED')))
+        });
+        if (xhr?.abort) ticket.requests.add(xhr);
+    });
+    let previewSequence = 0;
+    component.settings.ReadVersionPreview = async id => {
+        if (!isCurrent() || !$table.data('bootstrap.table') || !$table.bootstrapTable('getData').some(row => String(row.id_registro_version) === String(id))) return;
+        const sequence = ++previewSequence;
+        viewer.src = 'about:blank'; preview.hidden = false; preview.textContent = 'Cargando versión…';
+        try {
+            const result = await read('../webservice/WebServiceVersionDocumento.asmx/Service_solicita_documentos_version', { id_registro_version: id });
+            if (!isCurrent() || sequence !== previewSequence || !$table.bootstrapTable('getData').some(row => String(row.id_registro_version) === String(id))) return;
+            if (typeof result.url_iframe !== 'string' || !result.url_iframe) throw new Error('VERSION_READ_FAILED');
+            viewer.src = result.url_iframe;
+        } catch (_) { if (isCurrent() && sequence === previewSequence) { preview.textContent = 'No fue posible visualizar esta versión. Seleccione una versión para volver a intentarlo.'; preview.hidden = false; } }
+    };
+    try {
+        for (const method of ['_ModalShowLoadVersion', '_ModalShowDetailVersion']) {
+            if (await component[method]() !== 'YES') throw new Error('VERSION_READ_FAILED');
+            if (!isCurrent()) return 'YES';
+        }
+        const metadata = await read('../webservice/WebServiceDocuarchi.asmx/Service_solicita_estructura_configuracion_gabinete', { gabinete: component.settings.Gabinete });
+        if (!isCurrent()) return 'YES';
+        if (Number(metadata.id_gabinete) !== app.state.cabinet.id) throw new Error('VERSION_READ_FAILED');
+        const result = await read('../webservice/WebServiceVersionDocumento.asmx/Service_lista_versiones_de_documentos', { id_imagen: component.settings.IdImagen, id_gabinete: Number(metadata.id_gabinete) });
+        if (!isCurrent()) return 'YES';
+        if (!Array.isArray(result.ILIST_lista_detalle_version_document)) throw new Error('VERSION_READ_FAILED');
+        ID_GABINETE_VERSION_DOCUMENTO = Number(metadata.id_gabinete);
+        ticket.loaded = true;
+        init_row_constant_table_boostrap_table('tabl_lista_version_documento', result.ILIST_lista_detalle_version_document, 'content_tabl_lista_version_documento', null, null, '', 'single', 'bt-selected', false, false, false, false, ['active_version_document_view_document']);
+        refresh();
+    } catch (_) { if (isCurrent()) phase('error'); }
+    return 'YES';
+}
+
 const EvenActivaVersionadoDocumento = async (Idmagen) => {
+    const selected = Doc135CurrentDocument(Idmagen);
+    if (!selected) return 'El documento no pertenece a la página vigente.';
+    const { app, cabinet, generation, row } = selected;
+    if (app.versionRead?.isCurrent()) return 'YES';
+    app.versionRead?.cancel();
+    const ticket = { closed: false, requests: new Set(), cancel() { this.closed = true; for (const request of this.requests) request.abort(); this.requests.clear(); } };
+    const isCurrent = () => !ticket.closed && app.versionRead === ticket && app.state.cabinet === cabinet && app.state.generation === generation && app.state.phase === 'ready';
+    ticket.isCurrent = isCurrent; app.versionRead = ticket;
     try {
         let Result = "";
         let option =
             ({
-                IdImagen: Idmagen, Gabinete: NombreGabineteConsulta, name_class_element_icono_aspnet: "",
+                IdImagen: row.ID, Gabinete: cabinet.name, name_class_element_icono_aspnet: "",
                 DocumentoTilte: "Versiones del documento", OptionRemPlazo: "", ContentError: "error_content_consulta_gabinete",
-                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4
+                NameControlParent: "parent_workflow", NameModulo: "DOCUARCHI", TipoModulo:4, ContextIsCurrent: isCurrent,
+                LoadReadPresentation: (component, current) => Doc135LoadVersions(component, current, ticket, app)
             })
+        $('#modal_version_document').off('shown.bs.modal.doc135Dismiss');
         Result = await ShowListVersionDocumento(option);
-        return "YES";
+        if (app.state.cabinet !== cabinet || app.state.generation !== generation) return 'YES';
+        return typeof Result === 'string' ? Result : 'YES';
     } catch (ex) {
-        return "Inconsistencia funcion EvenActivaVersionadoDocumento " + ex.message;
+        ticket.cancel();
+        return 'No fue posible consultar las versiones. Vuelva a intentarlo.';
     }
 }
 function operateFormattertablebootmig(value, row, index) {
-    let icono_font
-    let ident = table_boot_return_objet_jonson(row);
-    if (parseInt(ident.ESTADO_FIRMA_DIGITAL) === 1) {
-        icono_font = "fal fa-file-certificate";
-    } else {
-        icono_font = "fal " + TableAgregaIconoAwesonGabinete(ident.DBT);
-    }
-    return [
-        '<div class="row pl-2">',
-        '<div class="col-8 p-0">',
-        '<a class="active_view_document nav-link pl-5 justify-content-end font-weight-light" style="color: black" href="javascript:void(0)" title="Visualiza documento">  <i style="color: black" class="' + icono_font + '"></i>  </a>',
-        '</div > ',
-        '<div class="col-4 p-0">',
-        '<a class="nav-link  dropdown-toggle justify-content-start" style="color: black" href="#"  data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i style="color: black; display:none" class="fad fa-th-list"></i>  ',
-        '</a>',
-        '<div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink_">',
-        '<a class="active_view_version dropdown-item font-weight-light" href="javascript:void(0)" title="Lista versiones del documento">  <i style="color: #black" class="far fa-folder-open"></i> Versiones del documento </a>',
-        '<a class="active_view_detail_row dropdown-item font-weight-light" href="javascript:void(0)" title="Lista datos de registro de migración">  <i style="color: #black" class="fas fa-list"></i> Registro de migración del documento</a>', ,
-        '<a class="active_indice_documento btn dropdown-item font-weight-light" href="javascript:void(0)" title="Indice del documento">  <i style="color: #black" class="fas fa-info-square"></i> Lista índice del documento </a>',
-        '<a class="elimina_registro_documento dropdown-item font-weight-light" href="javascript:void(0)" title="Eliminar documento">  <i style="color: #black" class="fas fa-download"></i> Eliminar documento </a>',
-        '<a style="color: black" href="#" class="dropdown-item font-weight-light"><i class="far fa-sign-out"></i> Salir del menu</a>',
-        '</div>',
-        '</a>',
-        '</div>',
-        '</div>',
-    ].join('')
+    const ident = table_boot_return_objet_jonson(row);
+    const fileIcon = parseInt(ident.ESTADO_FIRMA_DIGITAL) === 1 ? 'fa-file-certificate' : TableAgregaIconoAwesonGabinete(ident.DBT);
+    // Only application-owned icon tokens enter markup; document values stay in escaped columns.
+    const icon = /^[a-zA-Z0-9_ -]+$/.test(fileIcon) ? fileIcon : 'fa-file';
+    return '<div class="doc135-row-actions">' +
+        '<button type="button" class="active_view_document btn btn-sm" title="Visualiza documento"><i aria-hidden="true" class="fas ' + icon + '"></i> Ver</button>' +
+        '<button type="button" class="active_view_detail_row btn btn-sm" title="Detalle del documento"><i aria-hidden="true" class="fas fa-list"></i> Detalle</button>' +
+        '<div class="dropdown"><button type="button" class="btn btn-sm doc135-more" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Más acciones del documento" title="Más acciones">⋯</button>' +
+        '<div class="dropdown-menu dropdown-menu-right">' +
+        '<button type="button" class="active_view_version dropdown-item"><i aria-hidden="true" class="fas fa-history"></i> Versiones del documento</button>' +
+        '<button type="button" class="active_indice_documento dropdown-item"><i aria-hidden="true" class="fas fa-info-circle"></i> Índice del documento</button>' +
+        '<button type="button" class="elimina_registro_documento dropdown-item text-danger"><i aria-hidden="true" class="fas fa-trash-alt"></i> Eliminar documento</button>' +
+        '</div></div></div>';
 }
 const EventExtenOperateEvent = async (e, value, row, index, ContentError, NameOperate) => {
-    try {
-        let result = "";
-        let ident = table_boot_return_objet_jonson(row);
-        delete_alert_boot();
-        spinner.mostrarProgresBar();   
-        switch (NameOperate) {
-            case "active_view_document":
-                result = await EventActivaVisualizaDocumento(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "active_indice_documento":
+    e.preventDefault();
+    const app = Doc135EnsureApp();
+    if (!app.state.owns(row)) return;
+    const generation = app.state.generation;
+    const childModal = { active_view_document: 'modal_visor_migracion_documento', active_view_version: 'modal_version_document', active_indice_documento: 'modal_actualiza_indice_batch_gabinete_001' }[NameOperate];
+    if (childModal && typeof app.rememberChildFocus === 'function') app.rememberChildFocus(childModal, e.currentTarget);
+    let result = 'YES';
+    if (NameOperate === 'elimina_registro_documento') {
+        const lease = app.state.startAction([row]);
+        if (!lease) return;
+        app.table.updateControls();
+        try {
+            const confirmation = await JSPopupConfirmInit({ TitlePopup: 'Eliminar registro', MensajepPoput: '¿Desea eliminar el documento?', NameContenPopup: 'parent_workflow' });
+            if (confirmation.ReSulTPopup !== 'YES' || !app.state.actionCurrent(lease)) return;
+            result = await ElimnaRegistroDcoumento([{ IdGabinete: lease.cabinet.id, NombreGabinete: lease.cabinet.name, IdImagen: row.ID, NombreModulo: 'DOCUARCHI' }]);
+            if (result === 'YES') app.state.rows = app.state.rows.filter(current => String(current.ID) !== String(row.ID));
+        } finally { app.state.finishAction(); app.table.updateControls(); }
+    } else if (NameOperate === 'active_view_document') result = await EventActivaVisualizaDocumento(row.ID);
+    else if (NameOperate === 'active_indice_documento') result = await EventActivaIdiceBatch(row.ID);
+    else if (NameOperate === 'active_view_version') result = await EvenActivaVersionadoDocumento(row.ID);
+    if (result !== 'YES' && app.state.generation === generation) app.table.message(result, true);
+};
 
-                result = await EventActivaIdiceBatch(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "elimina_registro_documento":
-                spinner.ocultarProgresBar();
-                let Result = await JSPopupConfirmInit({ TitlePopup: "Eliminar registro documento", MensajepPoput: "Desea eliminar el documento?", NameContenPopup: "parent_workflow" });
-                if (Result.ReSulTPopup == "NOT") { return "YES" };
-                spinner.mostrarProgresBar();
-                result = await EventActivaEliminaRegistro(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            case "active_view_version":
-                result = await EvenActivaVersionadoDocumento(ident.ID);
-                if (result !== "YES") {
-                    alert_bot(result, 'warning', ContentError);
-                }
-                break;
-            default:
-                alert_bot("El control (" + IdControl + ") no tiene evento registrado ", 'warning', ContentError);
-        } 
-    }
-    catch (ex) {
-        alert_bot(ex.message, 'warning', "error_content_general_docuarchi");
-    } finally {
-        spinner.ocultarProgresBar(); 
-    }
-}
+
 window.operateEvents  =  {
     'click .elimina_registro_documento': (e, value, row, index) => {
         
@@ -665,10 +699,9 @@ window.operateEvents  =  {
        
 
     }, 'click .active_view_detail_row': (e, value, row, index) => {
-        delete_alert_boot();
-        let ident = table_boot_return_objet_jonson(row);
-        ID_IMAGEN_MIG = ident.ID;
-        Show_detail_registro_migracion(ID_IMAGEN_MIG, GABINETE_MIG);
+        e.preventDefault();
+        const app = Doc135EnsureApp();
+        window.DocuArchiGabinete.showDetail(app.state, row, e.currentTarget);
     }
 }
 function rezize_event() {
@@ -778,38 +811,8 @@ function auto_zise_docuarchi() {
     }
 }
 function AutoZiseConsultaModal() {
-    try {
-        var espacio_iframe = 420;
-        var hidenpadre = 0;
-        var with_frame = 420;
-        if (window.innerHeight) {
-            //navegadores basados en mozilla 
-            espacio_iframe = window.innerHeight;
-            with_frame = window.innerWidth;
-        } else {
-            if (document.body.clientHeight) {
-                //Navegadores basados en IExplorer, es que no tengo innerheight 
-                espacio_iframe = document.body.clientHeight;
-                with_frame = document.body.clientWidth;
-            } else {
-                //otros navegadores y iframe
-                //hidenpadre = $('#Hiddenheigpaginapopup', window.parent.document).val(); 
-
-            }
-        }
-
-        //$('#Contentizquierdo').css("height", ((espacio_iframe - (60 +  document.getElementById("tool_bar_version_document").clientHeight) ) - 1) + "px");
-        //$('#sidebar_').css("height", ((espacio_iframe - (60 + document.getElementById("tool_bar_version_document").clientHeight)) - 1) + "px");
-        //$("#contenido_controles_consulta").css("height", (document.getElementById("Contentizquierdo").clientHeight) - (document.getElementById('contenido_controles_buton_consulta').clientHeight ) + "px");
-        //$("#contenido_consulta_gabinetes_migracion").css("height", (document.getElementById("Contentizquierdo").clientHeight) - (document.getElementById('contenido_controles_buton_consulta').clientHeight) + "px");
-        $('#Contenedorderecho').css("height", ((espacio_iframe - (60 + document.getElementById("tool_bar_version_document").clientHeight)) - 1) + "px");
-        $('#contenido_table_boot_migracion').css("height", (document.getElementById("Contenedorderecho").clientHeight - (document.getElementById("contenido_icon_boton_migra").clientHeight + 5 )) + "px");
-        let heig_table = document.getElementById('contenido_table_boot_migracion').clientHeight - 5;
-        table_reize_heigth("table_consulta_gabinete", heig_table, "", "table-borderless",true);
-
-
-    } catch (ex) { alert("Funcion auto_zise_consulta " + ex.message); }
-
+    const app = window.DocuArchiGabineteApp;
+    if (app && typeof app.table.resize === 'function') app.table.resize();
 }
 function AutoZiseModalOptionConsulta() {
     try {
@@ -881,4 +884,146 @@ function posicion_update_pogres(progres) {
         alert(err.message + " funcion posicion_update_pogres " + err.message);
     }
 
+}
+
+
+function Doc135CurrentDocument(id) {
+    const app = Doc135EnsureApp();
+    const row = app.state.rows.find(current => String(current.ID) === String(id));
+    return app.state.owns(row) ? { app, row, cabinet: app.state.cabinet, generation: app.state.generation } : null;
+}
+
+function Doc135CloseRelatedViews() {
+    window.DocuArchiGabineteApp?.versionRead?.cancel();
+    // Bootstrap ignores hide while its opening transition is still running.
+    $('#doc135_detail,#modal_visor_migracion_documento,#modal_version_document')
+        .off('shown.bs.modal.doc135Dismiss')
+        .one('shown.bs.modal.doc135Dismiss', function () { $(this).modal('hide'); })
+        .modal('hide');
+    const frame = document.getElementById('Iframe_visor_migracion_documento');
+    if (frame) frame.src = 'about:blank';
+}
+
+function Doc135EnsureApp() {
+    if (window.DocuArchiGabineteApp) return window.DocuArchiGabineteApp;
+    const api = window.DocuArchiGabinete;
+    const state = new api.QueryState();
+    const client = new api.QueryClient(AsmxServicesConfig.Docuarchi, undefined, '../webservice/GabineteQueryRead.ashx');
+    const table = new api.QueryTable(state, client);
+    const app = { state, client, table, clearRelatedViews: Doc135CloseRelatedViews, suggestionCleanups: [], disposeSuggestions() { this.suggestionCleanups.forEach(dispose => dispose()); this.suggestionCleanups = []; } };
+    window.DocuArchiGabineteApp = app;
+    const viewportOwners = [];
+    try {
+        let owner = window;
+        for (;;) { viewportOwners.push(owner); if (owner === owner.parent || !owner.frameElement) break; owner = owner.parent; }
+    } catch (_) { /* Cross-origin hosts keep the local viewport fallback. */ }
+    let lastViewportHeight = null;
+    app.fitViewport = () => {
+        let height = window.innerHeight, owner = window, top = 0, scale = 1;
+        try {
+            while (owner !== owner.parent && owner.frameElement) {
+                const frame = owner.frameElement, bounds = frame.getBoundingClientRect();
+                const factor = bounds.height / (frame.offsetHeight || bounds.height) || 1;
+                top = bounds.top + frame.clientTop * factor + top * factor; scale *= factor;
+                owner = owner.parent;
+                height = Math.min(height, ((owner.visualViewport?.height || owner.innerHeight) - top) / scale);
+            }
+        } catch (_) { /* A different origin cannot expose its parent geometry. */ }
+        height = Math.max(0, Math.floor(height));
+        if (height === lastViewportHeight) { app.versionRead?.resize?.(); return; }
+        lastViewportHeight = height;
+        ['consulta_gabinete', 'doc135_detail', 'modal_option_search_gabinete', 'modal_version_document'].forEach(id => {
+            const modal = document.getElementById(id);
+            modal?.style.setProperty('--doc135-visible-height', height + 'px');
+            modal?.classList.toggle('doc135-short-viewport', height < 400);
+        });
+        if (typeof table.resize === 'function') table.resize();
+        app.versionRead?.resize?.();
+    };
+    const fitViewport = () => app.fitViewport();
+    let viewportListening = false;
+    const attachViewport = () => {
+        if (!viewportListening) viewportOwners.forEach(owner => { owner.addEventListener('resize', fitViewport); owner.addEventListener('scroll', fitViewport, true); owner.visualViewport?.addEventListener('resize', fitViewport); });
+        viewportListening = true; app.fitViewport();
+    };
+    app.disposeViewport = () => {
+        viewportOwners.forEach(owner => { owner.removeEventListener('resize', fitViewport); owner.removeEventListener('scroll', fitViewport, true); owner.visualViewport?.removeEventListener('resize', fitViewport); });
+        viewportListening = false;
+    };
+    window.addEventListener('pagehide', () => app.disposeViewport());
+    window.addEventListener('pageshow', attachViewport);
+    attachViewport();
+
+    const childFocus = new Map();
+    app.rememberChildFocus = (id, element) => {
+        if (!element || typeof element.closest !== 'function') return;
+        const menu = element.closest('.doc135-row-menu');
+        const home = menu && Array.from(table.rowMenus).find(([, candidate]) => candidate === menu)?.[0];
+        childFocus.set(id, { cabinet: state.cabinet, generation: state.generation, element: home?.querySelector('.doc135-more') || element });
+    };
+    const childSelector = '#modal_visor_migracion_documento,#modal_version_document,#modal_actualiza_indice_batch_gabinete_001';
+    $(document).off('.doc135ChildView')
+        .on('keydown.doc135ChildView', childSelector, event => { if (event.key === 'Escape') event.stopPropagation(); })
+        .on('hidden.bs.modal.doc135ChildView', childSelector, function (event) {
+            if (event.target !== this) return;
+            const saved = childFocus.get(this.id); childFocus.delete(this.id);
+            const parent = document.getElementById('consulta_gabinete');
+            if (!parent?.classList.contains('show') || Array.from(document.querySelectorAll('.modal.show')).some(element => element !== parent)) return;
+            document.body.classList.add('modal-open');
+            const owner = $(parent).data('bs.modal');
+            if (owner && typeof owner._enforceFocus === 'function') owner._enforceFocus();
+            if (saved && saved.cabinet === state.cabinet && saved.generation === state.generation && state.phase === 'ready') {
+                const target = saved.element;
+                if (target.isConnected && !target.disabled && target.getClientRects().length) target.focus();
+            } else if (!saved && state.phase === 'ready') document.getElementById(document.getElementById('doc135_search_controls').hidden ? 'doc135_toggle_search' : 'textBox_buequeda_general_gabinete').focus();
+        });
+
+    const input = document.getElementById('textBox_buequeda_general_gabinete');
+    const searchControls = document.getElementById('doc135_search_controls');
+    const searchToggle = document.getElementById('doc135_toggle_search');
+    app.disposeGeneralSuggestions = () => {
+        app.generalSuggestionCleanup?.();
+        app.generalSuggestionCleanup = null;
+    };
+    app.setSearchCollapsed = collapsed => {
+        const focusedInside = searchControls.contains(document.activeElement);
+        if (collapsed) app.disposeGeneralSuggestions();
+        searchControls.hidden = collapsed;
+        document.getElementById('tool_bar_version_document').classList.toggle('doc135-search-collapsed', collapsed);
+        searchToggle.setAttribute('aria-expanded', String(!collapsed));
+        searchToggle.setAttribute('aria-label', collapsed ? 'Mostrar búsqueda' : 'Ocultar búsqueda');
+        searchToggle.textContent = collapsed ? 'Mostrar' : 'Ocultar';
+        if (collapsed && focusedInside) searchToggle.focus();
+        if (!collapsed) app.bindGeneralSuggestions?.();
+        table.resizeHandler();
+    };
+    // Dispose before pointer focus leaves the input: native change must not submit a draft.
+    searchToggle.addEventListener('pointerdown', () => { if (!searchControls.hidden) app.disposeGeneralSuggestions(); });
+    searchToggle.addEventListener('click', event => { event.preventDefault(); app.setSearchCollapsed(!searchControls.hidden); });
+    searchControls.addEventListener('focusin', () => { if (!app.generalSuggestionCleanup && !searchControls.hidden) app.bindGeneralSuggestions?.(); });
+    const draftChanged = () => {
+        if (!state.cabinet || state.actionInFlight) return;
+        state.invalidate(); state.criteria = null; state.page = 0; state.history.clear(); state.phase = 'idle'; app.clearRelatedViews(); table.clear(); table.message('El criterio cambió. Realice la búsqueda.'); table.updateControls();
+    };
+    input.addEventListener('input', draftChanged);
+    input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        EventSolicitaConsultaGeneralGabinete(input.value, 2).then(result => { if (result !== 'YES' && state.phase !== 'error') table.message(result, true); });
+    });
+    ['doc135_search_mode','doc135_search_field'].forEach(id => document.getElementById(id).addEventListener('change', draftChanged));
+    $('#modal_option_search_gabinete').off('.doc135')
+        .on('input.doc135 change.doc135', 'input,select,textarea', draftChanged)
+        .on('hidden.bs.modal.doc135', () => {
+            const parent = $('#consulta_gabinete');
+            if (!parent.hasClass('show')) return;
+            document.body.classList.add('modal-open');
+            // Bootstrap 4 removes the document focus trap when the child modal closes.
+            const modal = parent.data('bs.modal');
+            if (modal && typeof modal._enforceFocus === 'function') modal._enforceFocus();
+            document.getElementById('b_opcion_busqueda').focus();
+        });
+    $('#consulta_gabinete').off('hidden.bs.modal.doc135').on('hidden.bs.modal.doc135', () => { app.disposeSuggestions(); app.clearRelatedViews(); state.close(); table.clear(); table.updateControls(); });
+    table.updateControls();
+    return app;
 }

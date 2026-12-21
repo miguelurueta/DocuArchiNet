@@ -13,6 +13,30 @@ Imports Newtonsoft.Json
 <ToolboxItem(False)>
 Public Class WebServiceDocuarchi
     Inherits System.Web.Services.WebService
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceConsultaGabinetePaginada(ByVal request As GabineteQueryRequestDto) As GabineteQueryResponseDto
+        Return New GabineteQueryService().Query(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceAutoCompleteGabinetePaginado(ByVal request As GabineteQueryRequestDto) As GabineteSuggestionsResponseDto
+        Return New GabineteQueryService().Suggestions(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServicePreparaExportacionGabinete(ByVal request As GabineteQueryRequestDto) As GabineteExportResponseDto
+        Return New GabineteExportService().Prepare(request)
+    End Function
+
+    <WebMethod(EnableSession:=True)>
+    <Script.Services.ScriptMethod()>
+    Public Function ServiceEstadoExportacionGabinete(ByVal exportId As String) As GabineteExportResponseDto
+        Return New GabineteExportService().Status(exportId)
+    End Function
     <WebMethod(EnableSession:=True)>
     <Script.Services.ScriptMethod()>
     Public Function ServiceSolicitaPermisosSessionGabinete(ByVal Parameter As List(Of CDParamenterGabinete)) As Object
@@ -1259,6 +1283,8 @@ Public Class WebServiceDocuarchi
         Dim resultList = New List(Of Class_config_general_service)()
         Dim parameter_gestion As Class_config_general_service = New Class_config_general_service()
         Try
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Read")
             Dim Result As String = ""
             Dim ClassDaGabinete As New ClassDaGabinete
             Dim EstructuraGabinete() As estructura_gabinete = Nothing
@@ -1277,7 +1303,7 @@ Public Class WebServiceDocuarchi
                 Return resultList
             End If
         Catch ex As Exception
-            parameter_gestion.error_gestion = ex.Message
+            parameter_gestion.error_gestion = GabineteQueryService.PublicError(ex).MensajeVisible
             resultList.Add(parameter_gestion)
             Return resultList
         End Try
@@ -1521,24 +1547,21 @@ Public Class WebServiceDocuarchi
         Try
             Dim Refclass As New ClassEliminarDocListResult
             Dim Result As String = ""
-            If HttpContext.Current.Session.Item("ELIMINAR_REGISTRO") = 0 Then
-                IlistCDaGabinete.AppError = "El usuario no tiene permisos para eliminar registros del gabinete (" & Parameter(0).NombreGabinete & ")"
-                ListCDaGabinete.Add(IlistCDaGabinete)
-                Return ListCDaGabinete
-            End If
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Delete")
             IlistCDaGabinete.AppError = Refclass.EliminarDocumentosGabinete(Parameter(0).IdImagen,
                                                                                   0,
                                                                                   Parameter(0).NombreGabinete,
                                                                                   1,
                                                                                   1,
-                                                                                  Session.Item("MASTER_ELIMINAR_REGISTRO"),
+                                                                                  queryContext.MasterDelete,
                                                                                   -1,
                                                                                   Parameter(0).NombreModulo)
             IlistCDaGabinete.CDParamenterGabinete = Parameter(0)
             ListCDaGabinete.Add(IlistCDaGabinete)
             Return ListCDaGabinete
         Catch ex As Exception
-            IlistCDaGabinete.AppError = ex.Message
+            IlistCDaGabinete.AppError = GabineteQueryService.PublicError(ex).MensajeVisible
             ListCDaGabinete.Add(IlistCDaGabinete)
             Return ListCDaGabinete
         End Try
@@ -1803,6 +1826,10 @@ Public Class WebServiceDocuarchi
         Dim ListClassConfigGeneralService = New List(Of Class_config_general_service)()
         Dim ItemClassConfigGeneralService As Class_config_general_service = New Class_config_general_service()
         Try
+            If Parameter Is Nothing OrElse Parameter.Count <> 1 Then Throw New GabineteQueryException("GAB_QUERY_INVALID")
+            Dim queryContext = New GabineteQueryService().AuthorizeAction(Parameter(0), "Update")
+            GabineteQueryService.ValidateIndexFields(queryContext, Parameter(0).ClassConfigGeneralService)
+
             Dim StruCamposDocuarchi() As stru_campos_docuarchi = Nothing
             Dim iConta As Integer = 0
             Dim ConfigGeneralService As New List(Of Class_config_general_service)
@@ -1810,14 +1837,15 @@ Public Class WebServiceDocuarchi
             Dim CamposUpdateIndiceBach As New List(Of CDCamposUpdateIndiceBach)
             For i As Integer = 0 To ConfigGeneralService.Count - 1
                 If ConfigGeneralService(i).atrib_chek = 1 Then
+                    Dim indexColumn = queryContext.FindEditableColumn(ConfigGeneralService(i).name_campo)
                     ReDim Preserve StruCamposDocuarchi(iConta)
-                    StruCamposDocuarchi(iConta).nombre_campo = ConfigGeneralService(i).name_campo
+                    StruCamposDocuarchi(iConta).nombre_campo = indexColumn.Name
                     StruCamposDocuarchi(iConta).valor_campo = ConfigGeneralService(i).texto_campo
-                    StruCamposDocuarchi(iConta).tipo_campo = ConfigGeneralService(i).tipo_campo
+                    StruCamposDocuarchi(iConta).tipo_campo = indexColumn.LegacyIndexType
                     Dim ItemCamposUpdateIndiceBach As New CDCamposUpdateIndiceBach
-                    ItemCamposUpdateIndiceBach.NombreCampo = ConfigGeneralService(i).name_campo
+                    ItemCamposUpdateIndiceBach.NombreCampo = indexColumn.Name
                     ItemCamposUpdateIndiceBach.ValorCampo = ConfigGeneralService(i).texto_campo
-                    ItemCamposUpdateIndiceBach.TipoCampo = ConfigGeneralService(i).tipo_campo
+                    ItemCamposUpdateIndiceBach.TipoCampo = indexColumn.LegacyIndexType
                     CamposUpdateIndiceBach.Add(ItemCamposUpdateIndiceBach)
                     iConta += 1
                 End If
@@ -1841,11 +1869,12 @@ Public Class WebServiceDocuarchi
                                                                                                            HttpContext.Current.Session.Item("GA_IDUSUARIOGESTION"),
                                                                                                            "",
                                                                                                            IdTareaWorkflow,
-                                                                                                           radicado)
+                                                                                                           radicado,
+                                                                                                           queryContext)
             ListClassConfigGeneralService.Add(ItemClassConfigGeneralService)
             Return ListClassConfigGeneralService
         Catch ex As Exception
-            ItemClassConfigGeneralService.error_gestion = ex.Message
+            ItemClassConfigGeneralService.error_gestion = GabineteQueryService.PublicError(ex).MensajeVisible
             ListClassConfigGeneralService.Add(ItemClassConfigGeneralService)
             Return ListClassConfigGeneralService
         End Try

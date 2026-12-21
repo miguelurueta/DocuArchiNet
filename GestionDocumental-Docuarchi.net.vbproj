@@ -11025,4 +11025,33 @@
   <Target Name="AfterBuild">
   </Target>
   -->
+  <ItemGroup>
+    <Compile Include="Modelo\Docuarchi\ConsultaGabinete\GabineteQueryDefinition.vb" />
+    <Compile Include="DTOs\Docuarchi\ConsultaGabinete\GabineteQueryDtos.vb" />
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQuerySqlBuilder.vb" />
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryCursorProtector.vb" />
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryDiagnostics.vb" />
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteQueryAuthorizationAdapter.vb" />
+    <Compile Include="Infrastructure\Repositories\Docuarchi\ConsultaGabinete\GabineteQueryRepository.vb" />
+    <Compile Include="Services\Docuarchi\ConsultaGabinete\GabineteQueryService.vb" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Infrastructure\Docuarchi\ConsultaGabinete\GabineteExportWriter.vb" />
+    <Compile Include="Services\Docuarchi\ConsultaGabinete\GabineteExportService.vb" />
+    <Compile Include="webservice\GabineteQueryRead.ashx.vb">
+      <DependentUpon>GabineteQueryRead.ashx</DependentUpon>
+    </Compile>
+    <Compile Include="webservice\GabineteQueryExport.ashx.vb" />
+    <Content Include="webservice\GabineteQueryRead.ashx" />
+    <Content Include="webservice\GabineteQueryExport.ashx" />
+    <Content Include="js\Docuarchi\consulta-gabinete-state.js" />
+    <Content Include="js\Docuarchi\consulta-gabinete-client.js" />
+    <Content Include="js\Docuarchi\consulta-gabinete-table.js" />
+    <Content Include="js\Docuarchi\consulta-gabinete-detail.js" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExpedientFieldPolicy.vb" />
+    <Compile Include="Infrastructure\Workflow\ImportarServicioWeb\ImportExecutionDiagnostics.vb" />
+    <Compile Include="Services\Workflow\ImportarServicioWeb\ImportExecutionErrorCatalog.vb" />
+  </ItemGroup>
 </Project>

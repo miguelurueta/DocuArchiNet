@@ -57,29 +57,38 @@ class JSVesrionDocumento {
     }
     /** Funtion que carga la interfaz de digitalizacion */
     async LoadJSVesrionDocumento() {
+        const isCurrent = typeof this.settings.ContextIsCurrent === 'function' ? this.settings.ContextIsCurrent : () => true;
+        if (!isCurrent()) return 'YES';
         try {
             MODULO_LISTA_VERSION = this.settings.TipoModulo;
             let result;
             result = await this._ModalShowJSVesrionDocumento();
+            if (!isCurrent()) return 'YES';
             if (result != "YES") {
                 return result;
             }
+            // Optional per-instance presentation. Existing consumers keep the complete legacy path.
+            if (typeof this.settings.LoadReadPresentation === 'function') return await this.settings.LoadReadPresentation(this, isCurrent);
             //----Crea interfaz de adjuntar doumento nueva versión
             result = await this._ModalShowLoadVersion();
+            if (!isCurrent()) return 'YES';
             if (result != "YES") {
                 return result;
             }
             //----Crea interfaz detalle de versión
             result = await this._ModalShowDetailVersion();
+            if (!isCurrent()) return 'YES';
             if (result != "YES") {
                 return result;
             }
            
-            result = await Service_REST_solicita_estructura_configuracion_gabinete(this.settings.Gabinete);
+            result = await Service_REST_solicita_estructura_configuracion_gabinete(this.settings.Gabinete, isCurrent);
+            if (!isCurrent()) return 'YES';
             if (result !== "YES") {
                 return result;
             }
-            result = await Service_REST_listar_versiones_documentos(this.settings.IdImagen, ID_GABINETE_VERSION_DOCUMENTO);
+            result = await Service_REST_listar_versiones_documentos(this.settings.IdImagen, ID_GABINETE_VERSION_DOCUMENTO, isCurrent);
+            if (!isCurrent()) return 'YES';
             if (result !== "YES") {
                 return result;
             }
@@ -939,6 +948,7 @@ const delete_version_document = async (id_registro_version, elimina_permante, va
 }
 //--------Activa la visusalizacion de version de documentos
 const show_version_document_visor = async (id_registro_version) => {
+    if (typeof _JSVesrionDocumento?.settings.ReadVersionPreview === 'function') return await _JSVesrionDocumento.settings.ReadVersionPreview(id_registro_version);
     try {
         let result = "";
         posicion_update_pogres('progres_bar');
@@ -1459,10 +1469,12 @@ const Service_REST_Restaura_version_documento_gabinete = async (id_registro_vers
     return result;
 }
 //-------Lista la versiones del documento
-const Service_REST_listar_versiones_documentos = async (id_imagen, id_gabinete) => {
+const Service_REST_listar_versiones_documentos = async (id_imagen, id_gabinete, isCurrent = () => true) => {
     let myPromise = new Promise(function (resolve) {
+        if (!isCurrent()) { resolve('YES'); return; }
         document.getElementById("Iframe_document_visor_version").src = "";
         try {
+            if (!isCurrent()) { resolve('YES'); return; }
             $.ajax('../webservice/WebServiceVersionDocumento.asmx/Service_lista_versiones_de_documentos', {
                 data: "{" + "'id_imagen':'" + id_imagen + "','" + "id_gabinete':'" + id_gabinete + "'}",
                 dataType: 'json',
@@ -1471,6 +1483,7 @@ const Service_REST_listar_versiones_documentos = async (id_imagen, id_gabinete) 
                 processData: false,
                 contentType: "application/json; charset=utf-8",
                 success: function (data) {
+                    if (!isCurrent()) { resolve('YES'); return; }
                     if (data.d[0].Error_result !== "YES") {
                         resolve(data.d[0].Error_result);
 
@@ -1484,6 +1497,7 @@ const Service_REST_listar_versiones_documentos = async (id_imagen, id_gabinete) 
                         resolve("YES");
                     }
                 }, error: function (xception, textStatus, errorThrown) {
+                    if (!isCurrent()) { resolve('YES'); return; }
 
                     if (xception.status === 0) {
                         resolve("Not connect: Verify Network.");
@@ -1524,10 +1538,11 @@ const Service_REST_listar_versiones_documentos = async (id_imagen, id_gabinete) 
     let result = await myPromise;
     return result;
 }
-const Service_REST_solicita_estructura_configuracion_gabinete = async (gabinete) => {
+const Service_REST_solicita_estructura_configuracion_gabinete = async (gabinete, isCurrent = () => true) => {
     let myPromise = new Promise(function (resolve) {
 
         try {
+            if (!isCurrent()) { resolve('YES'); return; }
             $.ajax('../webservice/WebServiceDocuarchi.asmx/Service_solicita_estructura_configuracion_gabinete', {
                 data: "{" + "'gabinete':'" + gabinete + "'}",
                 dataType: 'json',
@@ -1536,6 +1551,7 @@ const Service_REST_solicita_estructura_configuracion_gabinete = async (gabinete)
                 processData: false,
                 contentType: "application/json; charset=utf-8",
                 success: function (data) {
+                    if (!isCurrent()) { resolve('YES'); return; }
                     if (data.d[0].Error_result !== "YES") {
                         resolve(data.d[0].Error_result);
 
@@ -1544,6 +1560,7 @@ const Service_REST_solicita_estructura_configuracion_gabinete = async (gabinete)
                         resolve("YES");
                     }
                 }, error: function (xception, textStatus, errorThrown) {
+                    if (!isCurrent()) { resolve('YES'); return; }
 
                     if (xception.status === 0) {
                         resolve("Not connect: Verify Network.");

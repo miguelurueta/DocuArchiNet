@@ -25,15 +25,18 @@ Public NotInheritable Class ImportExpedientCoordinator
            intencion.Inscripciones.Count = 0 Then Return EmptyPlan(intencion, "EXPEDIENT_PLAN_INPUT_INVALID")
         Dim configuration = _configurations.Obtener(contexto)
         If configuration Is Nothing Then Return EmptyPlan(intencion, "EXPEDIENT_CONFIGURATION_UNAVAILABLE")
+        Dim scopedConfigurations As New System.Collections.Generic.List(Of ConfiguracionExpedienteImportacion)()
         Dim subjectOrdinal As Integer = 0
         For Each inscription In intencion.Inscripciones
             subjectOrdinal += 1
             inscription.Orden = subjectOrdinal
             inscription.NombreGabinete = configuration.NombreGabinete
             inscription.RadicadoSii = If(intencion.ContextoOriginal Is Nothing, String.Empty, intencion.ContextoOriginal.Radicado)
-            Dim subject = _subjects.Resolver(contexto, inscription, configuration)
+            Dim scopedConfiguration = ImportExpedientFieldPolicy.Copiar(configuration)
+            scopedConfigurations.Add(scopedConfiguration)
+            Dim subject = _subjects.Resolver(contexto, inscription, scopedConfiguration)
             If subject Is Nothing OrElse subject.Estado <> EstadoEfectoExpedienteImportacion.Confirmado Then
-                Return EmptyPlan(intencion, If(subject Is Nothing, "SII_SUBJECT_UNAVAILABLE", subject.Codigo))
+                Return EmptyPlan(intencion, If(subject Is Nothing, "SII_SUBJECT_UNAVAILABLE", subject.Codigo), If(subject Is Nothing, Nothing, subject.MensajeVisible), subject IsNot Nothing AndAlso subject.Reintentable)
             End If
         Next
         If configuration.Modo = ModoExpedienteImportacion.SinExpediente Then
@@ -55,8 +58,8 @@ Public NotInheritable Class ImportExpedientCoordinator
             ordinal += 1
             inscription.Orden = ordinal
             inscription.RolExpediente = Role(configuration, ordinal)
-            Dim resolved = ResolveOne(contexto, inscription, configuration)
-            If resolved Is Nothing OrElse resolved.Estado <> EstadoEfectoExpedienteImportacion.Confirmado OrElse Not resolved.IdExpediente.HasValue Then Return EmptyPlan(intencion, If(resolved Is Nothing, "EXPEDIENT_DESTINATION_UNRESOLVED", resolved.Codigo))
+            Dim resolved = ResolveOne(contexto, inscription, scopedConfigurations(ordinal - 1))
+            If resolved Is Nothing OrElse resolved.Estado <> EstadoEfectoExpedienteImportacion.Confirmado OrElse Not resolved.IdExpediente.HasValue Then Return EmptyPlan(intencion, If(resolved Is Nothing, "EXPEDIENT_DESTINATION_UNRESOLVED", resolved.Codigo), If(resolved Is Nothing, Nothing, resolved.MensajeVisible), resolved IsNot Nothing AndAlso resolved.Reintentable)
             inscription.IdExpediente = resolved.IdExpediente
             inscription.EstadoExpediente = EstadoEfectoExpedienteImportacion.Confirmado
 
@@ -98,11 +101,11 @@ Public NotInheritable Class ImportExpedientCoordinator
         Return If(ordinal = 1, RolExpedienteImportacion.Primario, RolExpedienteImportacion.Secundario)
     End Function
 
-    Private Shared Function EmptyPlan(ByVal intent As IntencionImportacionServicio, ByVal code As String) As PlanExpedienteImportacion
+    Private Shared Function EmptyPlan(ByVal intent As IntencionImportacionServicio, ByVal code As String, Optional ByVal message As String = Nothing, Optional ByVal retryable As Boolean = False) As PlanExpedienteImportacion
         Return New PlanExpedienteImportacion With {
             .IntentId = If(intent Is Nothing, Nothing, intent.Id),
             .Estado = EstadoEfectoExpedienteImportacion.Fallido,
-            .Codigo = If(code, "EXPEDIENT_DESTINATION_UNRESOLVED")
+            .Codigo = If(code, "EXPEDIENT_DESTINATION_UNRESOLVED"), .MensajeVisible = message, .Reintentable = retryable
         }
     End Function
 End Class

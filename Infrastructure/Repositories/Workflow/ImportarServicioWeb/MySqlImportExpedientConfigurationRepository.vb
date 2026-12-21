@@ -47,8 +47,8 @@ Public NotInheritable Class MySqlImportExpedientConfigurationRepository
         Try
             Using connection = _radicacionConnections.CreateOpenConnection(ModuleContext(contexto))
             Const fieldsSql As String =
-                "SELECT campo_expediente,estado_obligatorio FROM ra_auto_campo_unico_expediente " &
-                "WHERE ra_auto_registro_expediente_id_auto_registro=@autoRegistrationId AND estado_unico=1 " &
+                "SELECT campo_expediente,estado_obligatorio,estado_unico FROM ra_auto_campo_unico_expediente " &
+                "WHERE ra_auto_registro_expediente_id_auto_registro=@autoRegistrationId " &
                 "ORDER BY campo_expediente"
             Dim fields As IList(Of CampoIdentidadExpedienteImportacion)
             Try
@@ -58,6 +58,8 @@ Public NotInheritable Class MySqlImportExpedientConfigurationRepository
                 Throw New InvalidOperationException("EXPEDIENT_CONFIGURATION_IDENTITY_FIELDS_QUERY_FAILED")
             End Try
             If fields.Count = 0 Then Return Nothing
+            If Not ImportExpedientFieldPolicy.ValidarMetadatos(fields) Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
+            If header.CreateEnabled AndAlso ImportExpedientFieldPolicy.Unicos(fields).Count = 0 Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
             For Each field In fields
                 If Not SafeIdentifier(field.NombreCampo) Then Return Nothing
             Next
@@ -81,7 +83,8 @@ Public NotInheritable Class MySqlImportExpedientConfigurationRepository
                 .ExpedienteObligatorio = header.CreateEnabled,
                 .Modo = If(header.CreateEnabled, ModoExpedienteImportacion.GestionarExpediente, ModoExpedienteImportacion.SinExpediente),
                 .MultiplesExpedientes = header.MultipleEnabled,
-                .CamposIdentidad = fields,
+                .CamposConfigurados = fields,
+                .CamposIdentidad = ImportExpedientFieldPolicy.Unicos(fields),
                 .TipologiasSecundarias = secondaryTypes
             }
             End Using
@@ -108,8 +111,12 @@ Public NotInheritable Class MySqlImportExpedientConfigurationRepository
     Private Shared Function MapIdentityFields(ByVal reader As IDataReader) As IList(Of CampoIdentidadExpedienteImportacion)
         Dim values As New List(Of CampoIdentidadExpedienteImportacion)()
         While reader.Read()
+            If Convert.IsDBNull(reader("estado_obligatorio")) OrElse Convert.IsDBNull(reader("estado_unico")) OrElse
+               (SafeInteger(reader("estado_obligatorio")) <> 0 AndAlso SafeInteger(reader("estado_obligatorio")) <> 1) OrElse
+               (SafeInteger(reader("estado_unico")) <> 0 AndAlso SafeInteger(reader("estado_unico")) <> 1) Then Throw New InvalidOperationException("EXPEDIENT_CONFIGURATION_FIELD_FLAGS_INVALID")
             values.Add(New CampoIdentidadExpedienteImportacion With {
                 .NombreCampo = Convert.ToString(reader("campo_expediente")),
+                .Unico = SafeInteger(reader("estado_unico")) = 1,
                 .Obligatorio = SafeInteger(reader("estado_obligatorio")) = 1
             })
         End While

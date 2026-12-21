@@ -152,31 +152,45 @@ Public Class WebServiceImportarServicioWebModern
     <WebMethod(EnableSession:=True)>
     <System.Web.Script.Services.ScriptMethod(ResponseFormat:=System.Web.Script.Services.ResponseFormat.Json)>
     Public Function ExecuteImportIntent(ByVal request As ExecuteImportIntentRequestDto) As ExecuteImportIntentResponseDto
-        If Not ValidRequest(request) Then Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("INVALID_REQUEST")}
-        Try
-            Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
-            Dim composition = Compose(session, request.ProviderId, context)
-            Dim execution = composition.Orchestrator.Execute(context, request)
-            Return composition.Reconciliation.ProjectExecutionResult(context, execution)
-        Catch ex As Exception
-            Return New ExecuteImportIntentResponseDto With {.Error = ErrorDto("IMPORT_UNAVAILABLE", SafeExecutionDiagnostic(ex.Message))}
-        End Try
+        If Not ValidRequest(request) Then Return ExecutionFailure(request, "INVALID_REQUEST")
+        Dim diagnostic As New ImportDiagnosticScope("ExecuteImportIntent", request.IntentId, request.TaskId, request.CorrelationId)
+        Return diagnostic.Run(
+            Function()
+                Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
+                If Not TryBuildImportContext(request, context, session) Then Return ExecutionFailure(request, "FORBIDDEN")
+                diagnostic.CurrentStage = "COMPOSE"
+                Dim composition = Compose(session, request.ProviderId, context)
+                diagnostic.CurrentStage = "EXECUTE"
+                Dim execution = composition.Orchestrator.Execute(context, request)
+                diagnostic.CurrentStage = "PROJECT_RESULT"
+                Return composition.Reconciliation.ProjectExecutionResult(context, execution)
+            End Function,
+            Function(ex)
+                Dim failure = ImportExecutionErrorCatalog.Crear(ImportExecutionErrorCatalog.CodigoExcepcion(ex.Message), "No fue posible completar la ejecucion de importacion.", diagnostic.Reference)
+                Return New ExecuteImportIntentResponseDto With {.IntentId = request.IntentId, .VersionToken = request.VersionToken,
+                    .OperationId = request.OperationId, .CorrelationId = request.CorrelationId, .Error = failure}
+            End Function)
     End Function
 
     <WebMethod(EnableSession:=True)>
     <System.Web.Script.Services.ScriptMethod(ResponseFormat:=System.Web.Script.Services.ResponseFormat.Json)>
     Public Function GetImportIntent(ByVal request As GetImportIntentRequestDto) As GetImportIntentResponseDto
         If Not ValidRequest(request) Then Return New GetImportIntentResponseDto With {.Error = ErrorDto("INVALID_REQUEST")}
-        Try
-            Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return New GetImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
-            Return Compose(session, request.ProviderId, context).Reconciliation.GetImportIntent(context, request)
-        Catch ex As InvalidOperationException
-            Return New GetImportIntentResponseDto With {.Error = ErrorDto(SafeReconciliationCode(ex.Message))}
-        Catch
-            Return New GetImportIntentResponseDto With {.Error = ErrorDto("IMPORT_UNAVAILABLE")}
-        End Try
+        Dim diagnostic As New ImportDiagnosticScope("GetImportIntent", request.IntentId, request.TaskId, request.CorrelationId)
+        Return diagnostic.Run(
+            Function()
+                Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
+                If Not TryBuildImportContext(request, context, session) Then Return New GetImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
+                diagnostic.CurrentStage = "COMPOSE"
+                Dim composition = Compose(session, request.ProviderId, context)
+                diagnostic.CurrentStage = "SNAPSHOT"
+                Return composition.Reconciliation.GetImportIntent(context, request)
+            End Function,
+            Function(ex)
+                Dim code = If(TypeOf ex Is InvalidOperationException, SafeReconciliationCode(ex.Message), "IMPORT_UNAVAILABLE")
+                Return New GetImportIntentResponseDto With {.IntentId = request.IntentId, .OperationId = request.OperationId,
+                    .CorrelationId = request.CorrelationId, .Error = ImportExecutionErrorCatalog.Crear(code, "No fue posible consultar la intencion.", diagnostic.Reference)}
+            End Function)
     End Function
 
     <WebMethod(EnableSession:=True)>
@@ -436,6 +450,13 @@ Public Class WebServiceImportarServicioWebModern
         If Integer.TryParse(ConfigurationManager.AppSettings("ImportarServicioWebPreviewTtlMinutes"), minutes) AndAlso
            minutes > 0 AndAlso minutes <= 30 Then Return TimeSpan.FromMinutes(minutes)
         Return TimeSpan.FromMinutes(5)
+    End Function
+
+    Private Shared Function ExecutionFailure(ByVal request As ExecuteImportIntentRequestDto, ByVal code As String) As ExecuteImportIntentResponseDto
+        Return New ExecuteImportIntentResponseDto With {.IntentId = If(request Is Nothing, Nothing, request.IntentId),
+            .VersionToken = If(request Is Nothing, Nothing, request.VersionToken),
+            .OperationId = If(request Is Nothing, Nothing, request.OperationId), .CorrelationId = If(request Is Nothing, Nothing, request.CorrelationId),
+            .Error = ImportExecutionErrorCatalog.Crear(code, "No fue posible iniciar la ejecucion de importacion.", If(request Is Nothing, Nothing, request.CorrelationId))}
     End Function
 
     Private Shared Function ErrorDto(ByVal code As String, Optional ByVal diagnostic As String = Nothing) As ErrorImportacionServicioDto

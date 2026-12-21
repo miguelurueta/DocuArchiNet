@@ -1,5 +1,6 @@
 Imports System
 Imports System.Data
+Imports System.Collections.Generic
 Imports System.IO
 Imports System.Xml
 Imports MySql.Data.MySqlClient
@@ -13,7 +14,8 @@ Public NotInheritable Class ModernExpedientMutationBridge
                                            ByVal IdUsuarioGestion As Integer,
                                            ByVal IdEmpresaGestion As Integer,
                                            ByRef IdExpediente As Integer,
-                                           ByRef NombreExpediente As String) As String
+                                           ByRef NombreExpediente As String,
+                                           Optional ByVal configuredFields As IList(Of CampoIdentidadExpedienteImportacion) = Nothing) As String
         '-----------------------------------------------------------------------------------------------
         'Funcion : Auto registra expeidente con al opción de registrarlo a un nivel
         '-----------------------------------------------------------------------------------------------
@@ -254,6 +256,22 @@ Public NotInheritable Class ModernExpedientMutationBridge
                         stru_campos_expediente(i).valor_campo_expediente = date1al
                 End Select
             Next
+            If configuredFields IsNot Nothing Then
+                If configuredFields.Count <> stru_campos_expediente.Length Then Return "EXPEDIENT_CONFIGURATION_CHANGED"
+                Dim configuredByName As New Dictionary(Of String, CampoIdentidadExpedienteImportacion)(StringComparer.OrdinalIgnoreCase)
+                For Each field In configuredFields
+                    If field Is Nothing OrElse configuredByName.ContainsKey(field.NombreCampo) Then Return "EXPEDIENT_CONFIGURATION_CHANGED"
+                    configuredByName.Add(field.NombreCampo, field)
+                Next
+                For index As Integer = 0 To stru_campos_expediente.Length - 1
+                    Dim expected As CampoIdentidadExpedienteImportacion = Nothing
+                    If Not configuredByName.TryGetValue(stru_campos_expediente(index).campo_expediente, expected) OrElse
+                       stru_campos_expediente(index).estado_obligatorio <> If(expected.Obligatorio, 1, 0) OrElse
+                       stru_campos_expediente(index).estado_unico <> If(expected.Unico, 1, 0) Then Return "EXPEDIENT_CONFIGURATION_CHANGED"
+                    stru_campos_expediente(index).valor_campo_expediente = If(expected.Valor, String.Empty).Trim()
+                    If String.Equals(expected.NombreCampo, "FECHA_CREACION", StringComparison.OrdinalIgnoreCase) AndAlso Not String.IsNullOrWhiteSpace(expected.Valor) Then date1al = expected.Valor
+                Next
+            End If
             Dim codigo_unico As String = ""
             Dim fecha_creacion As String = ""
             Dim tema_expediente As String = ""

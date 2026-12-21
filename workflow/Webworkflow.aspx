@@ -73,7 +73,7 @@
      <script src="../js/java_general/gestion_meta_dato.js" type="text/javascript"></script>
      <script src="../js/workflow/Webworkflow.js?v=20260927-doc83fix2" type="text/javascript"></script>
      <script src="../js/sesion/js_sesion_gestor.js" type="text/javascript"></script>
-     <script src="../js/versiondocumento/gestion_version_documento.js" type="text/javascript"></script>
+     <script src="../js/versiondocumento/gestion_version_documento.js?v=20261218-doc135-versions1" type="text/javascript"></script>
      <script src="../js/java_general/JS_firma_digital.js" type="text/javascript"></script>
      <script src="../js/java_general/general_control_java.js" type="text/javascript"></script>
      <script src="../js/java_general/ubicacion_code_java.js" type="text/javascript"></script>  

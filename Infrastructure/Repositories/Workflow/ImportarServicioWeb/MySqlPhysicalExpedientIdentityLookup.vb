@@ -23,9 +23,10 @@ Public NotInheritable Class MySqlPhysicalExpedientIdentityLookup
 
     Public Function Adquirir(ByVal contexto As ContextoImportacionServicio,
                              ByVal configuracion As ConfiguracionExpedienteImportacion) As IDisposable Implements IPhysicalExpedientIdentityLookup.Adquirir
+        ImportExpedientFieldPolicy.Criterios(configuracion)
         Dim connection = _connections.CreateOpenConnection(ModuleContext(contexto))
         Try
-            Dim lockName = BuildLockName(configuracion)
+            Dim lockName = BuildLockName(configuracion, connection.Database)
             Dim acquired = _executor.ExecuteScalar(connection, Nothing, "SELECT GET_LOCK(@lockName,5)",
                 New List(Of IDataParameter) From {New MySqlParameter("@lockName", lockName)})
             If acquired Is Nothing OrElse Convert.IsDBNull(acquired) OrElse Convert.ToInt32(acquired) <> 1 Then
@@ -41,23 +42,16 @@ Public NotInheritable Class MySqlPhysicalExpedientIdentityLookup
 
     Public Function Buscar(ByVal contexto As ContextoImportacionServicio,
                            ByVal configuracion As ConfiguracionExpedienteImportacion) As IList(Of Long) Implements IPhysicalExpedientIdentityLookup.Buscar
-        If contexto Is Nothing OrElse configuracion Is Nothing OrElse configuracion.CamposIdentidad Is Nothing OrElse configuracion.CamposIdentidad.Count = 0 Then
-            Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
-        End If
-
-        Dim sql As New StringBuilder("SELECT ID_EXPEDIENTE FROM expediente_archivo WHERE ")
-        Dim parameters As New List(Of IDataParameter)()
-        For index As Integer = 0 To configuracion.CamposIdentidad.Count - 1
-            Dim field = configuracion.CamposIdentidad(index)
-            Dim name = If(field.NombreCampo, String.Empty).Trim()
-            If Not SafeIdentifier.IsMatch(name) Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_FIELD_INVALID")
-            If String.IsNullOrWhiteSpace(field.Valor) Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_VALUE_UNRESOLVED")
-            If index > 0 Then sql.Append(" AND ")
-            sql.Append("`").Append(name).Append("`=@identity").Append(index)
+        If contexto Is Nothing OrElse configuracion Is Nothing OrElse String.IsNullOrWhiteSpace(configuracion.NombreGabinete) Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
+        Dim fields = ImportExpedientFieldPolicy.Criterios(configuracion)
+        Dim sql As New StringBuilder("SELECT ID_EXPEDIENTE FROM expediente_archivo WHERE GABINETE_PRODUCION=@cabinet")
+        Dim parameters As New List(Of IDataParameter) From {New MySqlParameter("@cabinet", configuracion.NombreGabinete.Trim())}
+        For index As Integer = 0 To fields.Count - 1
+            Dim field = fields(index)
+            sql.Append(" AND ").Append(ChrW(96)).Append(field.NombreCampo).Append(ChrW(96)).Append("=@identity").Append(index)
             parameters.Add(New MySqlParameter("@identity" & index, field.Valor.Trim()))
         Next
         sql.Append(" ORDER BY ID_EXPEDIENTE LIMIT 2")
-
         Using connection = _connections.CreateOpenConnection(ModuleContext(contexto))
             Return _executor.ExecuteReader(connection, Nothing, sql.ToString(), parameters, AddressOf MapIds)
         End Using
@@ -85,14 +79,12 @@ Public NotInheritable Class MySqlPhysicalExpedientIdentityLookup
         Return values
     End Function
 
-    Private Shared Function BuildLockName(ByVal configuration As ConfiguracionExpedienteImportacion) As String
-        If configuration Is Nothing OrElse configuration.CamposIdentidad Is Nothing OrElse configuration.CamposIdentidad.Count = 0 Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
-        Dim raw As New StringBuilder(If(configuration.NombreGabinete, String.Empty).Trim().ToUpperInvariant())
-        For Each field In configuration.CamposIdentidad
-            raw.Append("|").Append(If(field.NombreCampo, String.Empty).Trim().ToUpperInvariant()).Append("=").Append(If(field.Valor, String.Empty).Trim())
-        Next
+    Private Shared Function BuildLockName(ByVal configuration As ConfiguracionExpedienteImportacion, ByVal database As String) As String
+        If configuration Is Nothing OrElse String.IsNullOrWhiteSpace(configuration.NombreGabinete) Then Throw New InvalidOperationException("EXPEDIENT_IDENTITY_CONFIGURATION_INVALID")
+        ' La creacion comparte exclusion ante criterios parciales o collation equivalente.
+        Dim raw = If(database, String.Empty).Trim().ToUpperInvariant() & "|" & configuration.NombreGabinete.Trim().ToUpperInvariant()
         Using sha = SHA256.Create()
-            Dim hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(raw.ToString()))).Replace("-", String.Empty)
+            Dim hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(raw))).Replace("-", String.Empty)
             Return "DOC67_EXP_" & hash.Substring(0, 48)
         End Using
     End Function

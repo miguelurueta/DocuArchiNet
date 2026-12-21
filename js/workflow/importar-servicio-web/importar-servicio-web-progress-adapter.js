@@ -74,7 +74,7 @@
 
     function adapt(response) {
         var items;
-        if (!response || response.Error || !Array.isArray(response.Items)) { throw new Error(response && response.Error ? text(response.Error.Codigo) : "IMPORT_EXECUTION_RESPONSE_INVALID"); }
+        if (!response || response.Error || !Array.isArray(response.Items)) { throw (root.ImportarServicioWebApi || (typeof require === "function" ? require("./importar-servicio-web-api.js") : null)).errorFromResponse(response, "IMPORT_EXECUTION_RESPONSE_INVALID"); }
         items = response.Items.map(mapItem);
         return { intentId: text(response.IntentId), phase: text(response.Status), status: text(response.Status), versionToken: text(response.VersionToken), items: items, summary: summarize(items), isComplete: true, isTotalSuccess: items.length > 0 && items.every(function (item) { return item.visibleState === "Importada"; }) };
     }

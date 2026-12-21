@@ -1,0 +1,803 @@
+SQL-READONLY-01 — FLUJO DEL CODIGO FINAL (2026-12-18)
+Lecturas Gabinetes; complementa el corte historico de prefijo del archivo 12.
+No representa importacion SII, edicion, eliminacion o exportacion como caminos
+optimizados. ClassAlmacenamiento y helpers compartidos no participan del cambio.
+
++--------------------------------------------------------------------------+
+| CLIENTE: WebFormDaPrincipal.js / DocuArchiGabinete.QueryClient              |
+| EventSolicitiaFormularioConsulta configura bindAutocomplete(input,client,  |
+| state,onSelect,{getField,scopeElements}). Campo/modo vigente, no al abrir.  |
+| input: trim, 4..256 caracteres, gabinete elegido; debounce 300 ms.          |
+| Cambio campo/modo -> clear, AbortController, secuencia nueva; dispose      |
+| retira listeners. Cambio gabinete/generacion/respuesta antigua no repinta. |
+| General CampoTexto vacio = Todos; avanzada mantiene su campo estatico.     |
+| Doc135EnsureApp crea QueryClient(baseASMX,undefined,urlReadOnly).           |
+| query/suggestions -> POST GabineteQueryRead.ashx?operation=query o         |
+| suggestions; {request:DTO}. Sin URL ReadOnly: ASMX de compatibilidad.      |
+| prepareExport/exportStatus conservan ASMX; no fallback por error.         |
+| same-origin, deadline cliente 15 s; no concatenacion de SQL en cliente.    |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| FACHADA: GabineteQueryReadHandler : IHttpHandler, IReadOnlySessionState    |
+| IsReusable=False. ASP.NET solicita sesion ReadOnly antes de ejecutar.     |
+| Dos lecturas se solapan; un escritor exclusivo activo puede hacer esperar.|
+| ProcessRequest: no POST ->405/Allow POST; media no JSON ->415.             |
+| Solo operation=query/suggestions; otra ->GAB_QUERY_INVALID HTTP200.       |
+| ReadRequest: max1MiB, UTF8 estricto, JavaScriptSerializer.Deserialize y    |
+| ConvertToType; JSON/envelope invalidos ->GAB_QUERY_INVALID HTTP200.        |
+| operation=query -> GabineteQueryService.Query(request); suggestions ->   |
+| Suggestions(request). DTO conserva IdGabinete, TipoConsulta, Termino,     |
+| CampoTexto, ModoTexto, Filtros, Orden, TamanoPagina y Cursor.              |
+| No permite mutacion/exportacion ni flags de permiso/indice del cliente.  |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| SERVICE / SEGURIDAD: GabineteQueryAuthorizationAdapter.Resolve(id,"Read") |
+| ReadIdentity: Session.ID_USUARIO_DOCUARCHI > 0 y DA_gruposusu valido.        |
+| Falta/invalidos -> GAB_QUERY_SESSION_EXPIRED. Id <=0 -> INVALID.            |
+| ClassDaGabinete.SolicitaListaGabinetesPermitidos(grupo,usuario):             |
+| sin gabinete -> FORBIDDEN; duplicado/fallo -> UNAVAILABLE.                 |
+| Class_system1.SolicitaNombreGabinetePorId + QuoteIdentifier.               |
+| SolicitaPermisosGeneralesGabinete: precedencia de grupo/fallback usuario   |
+| existente. CONSULTA_IMAGEN debe ser 1; en otro caso FORBIDDEN.              |
+| No bifurcacion nueva por nombre de rol/usuario; no permisos cacheados.      |
+| ReadMetadata -> Class_DETALLE_GABIENETE.SolicitaEstructuraCamposGabinetePorId|
+| y SolicitaEstructuraCamposConsultaGabineteBootStra. Fallo -> UNAVAILABLE.   |
+| Repository.ReadPhysicalColumns: INFORMATION_SCHEMA.COLUMNS/STATISTICS      |
+| Dos SELECT secuenciales/misma conexion DA, parametrizados por tabla:       |
+| 1) STATISTICS -> HashSet OrdinalIgnoreCase de columnas con indice BTREE.    |
+| 2) COLUMNS -> tipos, longitud, nulabilidad/collations + combinacion local. |
+| Sin EXISTS correlacionado por columna. Plazo de cada comando: 10 s.       |
+| completo SEQ_IN_INDEX=1/SUB_PART NULL, collation y @@collation_connection.  |
+| Solo columnas fisicas/configuradas; Searchable=visible_like_sql=1;         |
+| proyectadas viisble_sql=1, filtros VISIBLE=1/SISTEMA=0/ESTADO=0, ID/DATE1    |
+| ofrecen filtros existentes. Columna visible ausente -> UNAVAILABLE.       |
++-------------------------------------+------------------------------------+
+                                      |
+                         +------------+------------+
+                         | QUERY o SUGGESTIONS ?    |
+                         +----+---------------+----+
+                              |               |
+                     QUERY    v               v    SUGGESTIONS
++-----------------------------------------+ +--------------------------------+
+| Normalize(request,context)               | | BuildSuggestions valida antes |
+| Gabinete coincide, pagina 50/100; orden   | | de cualquier probe: General,   |
+| autorizado ASC/DESC; <=64 filtros unicos. | | termino 4..256, CampoTexto      |
+| General: termino 1..256, Contiene/Prefijo/ | | autorizado Searchable o Todos. |
+| Exacto; campo autorizado si es especifico.| | Mantiene Contiene, CAST/        |
+| Avanzada: Igual/Rango/Contiene segun tipo, | | DATE_FORMAT, DBT<=1, DISTINCT,  |
+| limites 256, rangos validos, algun filtro.| | ORDER BY y LIMIT15 originales. |
+| Invalido -> GAB_QUERY_INVALID.            | +---------------+----------------+
+| Fingerprint -> cursor Unprotect: firma,  |                 |
+| identidad/gabinete/criterio, vigencia     |                 v
+| 15 min. Incompatible -> CURSOR_EXPIRED.   | +--------------------------------+
++-------------------+---------------------+ | TODOS los campos del alcance  |
+                    |                       | aptos para candidatos/merge?  |
+                    v                       | Entero <=32 bits sin ZEROFILL, |
++-----------------------------------------+ | indice completo; o CHAR/VARCHAR|
+| BuildContainsScan apto?                  | | <=256 con indice completo y    |
+| ID ASC, ID entero conocido <=32 bits     | | collation igual a conexion.    |
+| indexado; General/Contiene o Avanzada     | +--------+---------------+-------+
+| con un unico Contiene textual. 1..8       |    NO    |               | SI
+| campos; todos entero apto o CHAR/VARCHAR  |          v               v
+| <=256 con indice completo.               | +---------------+ +------------------+
++------------------+----------------------+ | Read original | | Por campo:       |
+          NO       |             SI         | UNION global. | | entero ->        |
+          v        |              v         | No merge con  | | BuildNumeric-    |
++---------------------+ +------------------+ | otra collation| | Suggestions:     |
+| Build original +    | | BuildContains-   | +-------+-------+ | DISTINCT(valor+0)|
+| Repository.Read.    | | Window +         |         |         | CAST LIKE, EXISTS|
+| Otros modos/ordenes,| | ReadWithinBudget |         |         | DBT<=1; orden15. |
+| indices/tipos usan  | | ID <= MIN(ID     |         |         |                  |
+| ruta previa. No hay| | restante)+8191;  |         |         | Texto ->          |
+| cambio a Prefijo.  | | conserva DBT,    |         |         | ReadTextSuggestions|
++----------+----------+ | LIKE, cursor y   |         |         | Candidates de32, |
+           |            | limite N+1.     |         |         | GROUP/HAVING COUNT|
+           |            +--------+---------+         |         | valor > cursor.  |
+           |                     |                   |         | Eligibility: IN  |
+           |            +--------v---------+         |         | tipado, DBT/LIKE, |
+           |            | mas de N filas? |         |         | orden15. Falta15 |
+           |            +----+--------+----+         |         | y hay otra pagina?|
+           |                 | SI     | NO           |         | SI -> continuar. |
+           |                 |        v              |         | NO -> revalidar15|
+           |                 | +------------------+  |         | juntos. Nunca    |
+           |                 | | DESCARTAR ventana |  |         | exponer candidatos|
+           |                 | | parcial; ejecutar|  |         | sin verificar.   |
+           |                 | | scan completo en |  |         |                  |
+           |                 | | UNA sentencia.   |  |         | Entre campos:    |
+           |                 | | DISTINCT valor   |  |         | BuildSuggestion- |
+           |                 | | indexado +0/CONCAT| |         | Merge en servidor|
+           |                 | | -> STRAIGHT_JOIN |  |         | DISTINCT/ORDER15,|
+           |                 | | por valor, DBT y |  |         | <=30 parametros. |
+           |                 | | LIKE/cursor otra |  |         +---------+--------+
+           |                 | | vez. Cada rama   |  |                   |
+           |                 | | top N+1 IDs;     |  |                   |
+           |                 | | UNION deduplica, |  |                   |
+           |                 | | join por ID y    |  |                   |
+           |                 | | filtro original. |  |                   |
+           |                 | +--------+---------+  |                   |
+           +-----------------+----------+            |                   |
+                             |                       +---------+---------+
+                             v                                 v
++-----------------------------------------+ +--------------------------------+
+| Query: TieneMas = filas > N; Take(N).     | | Suggestions: <=15 elegibles,    |
+| NextCursor(ultima fila,orden,huella)      | | Estado Ready o Empty.          |
+| si TieneMas; Columnas autorizadas.       | | Datos vivos entre lecturas; no  |
+| Estado Ready o Empty.                    | | snapshot transaccional nuevo.  |
++--------------------+--------------------+ +----------------+---------------+
+                     |                                       |
+                     +-------------------+-------------------+
+                                         v
++--------------------------------------------------------------------------+
+| REPOSITORY comun: Read(plan,maxRows) / CreateCommand / BindCommand         |
+| OpenDAConnection: sesion DA_TYPE_DBMS_MODULO=mysql + conexion DA existente. |
+| SQL parametrizado, identificadores del allowlist/QuoteIdentifier.          |
+| CommandTimeout=10 anterior; ReadWithinBudget lo ajusta al resto (ceil1..10)|
+| de 10 s monotono desde entrada al Service para recorridos optimizados.     |
+| Comprueba presupuesto antes/despues. No cancela instantaneamente Open/SQL. |
+| Read max1..5000, detecta exceso; conexiones/comandos/readers con Using.     |
+| No cache persistente, escrituras, reintentos, Session=False o Task.Run.    |
++-------------------------------------+------------------------------------+
+                                      |
+                                      v
++--------------------------------------------------------------------------+
+| ERROR / RESPUESTA: GabineteQueryService.PublicError(ex)                    |
+| GabineteQueryException conserva catalogo; TimeoutException anidada hasta8 |
+| o MySQL3024/-2 -> GAB_QUERY_TIMEOUT. Otros -> GAB_QUERY_UNAVAILABLE.         |
+| No interpretar todo MySQL0 como timeout ni publicar ex.Message/SQL.       |
+| Query Error limpia filas/columnas/cursor/TieneMas. Suggestions Error no    |
+| publica valores parciales, conservados solo en variables internas.        |
+| DTO tiene Correlacion GUID; Error Codigo/MensajeVisible/EsReintentable.     |
+| Handler serializa d con JavaScriptSerializer, fechas Microsoft y limites   |
+| MaxJsonLength/RecursionLimit configurados. Funcionales siguen HTTP200,     |
+| incluidos FORBIDDEN/SESSION_EXPIRED/TIMEOUT; 405/415 solo protocolo.        |
+| no-store y redirect Forms Auth suprimido. No hay ex.Message/SQL publico.  |
+| QueryClient: HTTP401/redirect -> SESSION_EXPIRED, 403 -> FORBIDDEN, otro    |
+| HTTP fallido -> UNAVAILABLE; JSON/d invalido -> INVALID_RESPONSE; deadline |
+| cliente -> TIMEOUT; cancelacion -> AbortError. La respuesta funcional      |
+| Error puede llegar por HTTP exitoso. Front acepta solo generacion vigente.|
+| Autocomplete ante error deja escribir y muestra aviso, no candidatos.     |
++--------------------------------------------------------------------------+
+
+
+ESTADO Y LIMITES (informe 16)
+852 checks backend, 46 UI y 51 comprobaciones IIS sinteticas (22 casos,
+cinco pares). Autocomplete concurrente ~13,01 s ASMX ->~1,97 s ReadOnly.
+La ruta usa los mismos Resolve y helpers reales sin escrituras de Session;
+no se clona/reemplaza sesion ni se cachean permisos. Precedencia/fallback,
+revocacion, dos gabinetes/identidades, fechas y cursor conservados.
+8.4 Todos/Contiene sigue abierta; no hay indice de subcadenas o ventana
+adaptativa nueva. SQL y presupuesto conservan sus decisiones anteriores.
+ASMX permanece para compatibilidad y mutaciones/exportacion, sin cambios.
+Publicar DLL/ASHX/pagina/scripts como conjunto compatible; no se instalo la
+DLL en el sitio principal. No es E2E con SSO o cuentas reales de produccion.
+
+
+UI-NATIVE-BLUR-01 / UI-DETAIL-POSITION-01 (codigo final, 2026-12-18)
++------------------------------------------------------------------------+
+| bindAutocomplete.onChange: solo datalist nativo, callback y opcion igual |
+| al valor actual. Personalizado/sin callback/sin opcion -> sin accion.   |
++----------------------------------+-------------------------------------+
+                                   v
+           +-------------------------------------------------+
+           | Estado loading/ready/empty + criterio General + |
+           | Termino===input.value + CampoTexto=getField()?   |
+           +------------------+------------------------------+
+                      SI      |          NO
+              clear lista;    |   clear lista; onSelect(value)
+              sin reconsulta  |   -> EventSolicitaConsultaGeneralGabinete
+                                   -> QueryTable.run -> flujo previo.
+Enter/Buscar explicitos conservan su consulta; borrador distinto invalida
+el estado por el listener existente. No se agrega reintento automatico.
+
++------------------------------------------------------------------------+
+| DocuArchiGabinete.showDetail(state,row,trigger): state.owns(row)?         |
+| NO -> retorna. SI -> texto de columnas visibles; modal sin backdrop.    |
+| CSS de WebFormDaPrincipal: #doc135_detail .modal-dialog con transform:   |
+| none y transition:none; evita desplazar el cierre por el fade heredado. |
+| shown: verifica fila vigente y enfoca cierre; hidden: restaura foco y   |
+| bloqueo de scroll del padre cuando fila/elemento siguen vigentes.       |
+| No cambia API HTTP, autorizacion, tabla compartida ni almacenamiento.    |
++------------------------------------------------------------------------+
+La fixture de recuperacion HTTP y el observador de sugerencias prueban la
+ruta ASHX actual. Codigos HTTP/funcionales y reglas del servicio anteriores
+se conservan. Matriz y limites del recorrido asistido: informe 17.
+
+UI-SEARCH-COLLAPSE-01 / 2026-12-18
++------------------------------------------------------------------------+
+| Apertura de gabinete -> EventSolicitiaFormularioConsulta                |
+| bindGeneralSuggestions -> setSearchCollapsed(false): controles visibles |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| #doc135_toggle_search: pointerdown con panel visible?                   |
+| SI -> disposeGeneralSuggestions antes de blur/change; NO -> continuar.  |
+| click -> setSearchCollapsed(!searchControls.hidden)                     |
++-----------------------------------+------------------------------------+
+                                    v
+                       +-------------------------+
+                       | Contraer controles?     |
+                       +-----------+-------------+
+                         SI        |        NO
+           limpiar sugerencias;    |    bindGeneralSuggestions:
+           ocultar wrapper;        |    dispose previo + un binding;
+           foco dentro? -> boton   |    mostrar controles
+                                    v
++------------------------------------------------------------------------+
+| hidden/clase local + aria-expanded/aria-label + texto Mostrar/Ocultar   |
+| -> table.resizeHandler() existente. Criterio aplicado fuera del wrapper.|
+| Conserva valores, filas, seleccion y generacion; sin solicitud HTTP.    |
+| No cancela consulta documental en curso. focusin restaura binding si un |
+| pointerdown fue cancelado. Fallback de foco de modal usa boton cuando   |
+| los controles estan ocultos. No cambia Service/Repository/codigos HTTP. |
++------------------------------------------------------------------------+
+Evidencia dirigida y limites: informe 18-PanelBusquedaColapsable.md.
+
+
+UI-QUERY-ERRORS-01 / 2026-12-18 (16.11, proyeccion del contrato existente)
++------------------------------------------------------------------------+
+| Cliente: QueryTable.run -> QueryState.query -> QueryClient.query        |
+| Autocomplete: bindAutocomplete.onInput (300 ms) -> client.suggestions    |
+| QueryClient.call: POST same-origin, deadline cliente 15 s, sin retry.    |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| GabineteQueryReadHandler.ProcessRequest (IReadOnlySessionState)         |
+| -> GabineteQueryService.Query / Suggestions -> Resolve + builder       |
+| -> GabineteQueryRepository.Read cuando supera validacion/autorizacion. |
+| Excepcion funcional -> PublicError -> Error publico + Correlacion.     |
+| HTTP 200 + envoltura d; no cambia controlador/servicio/repositorio.     |
++-----------------------------------+------------------------------------+
+                                    v
+                       +------------------------------+
+                       | Respuesta vigente en cliente?|
+                       +------------------------------+
+                         NO -> descartar. SI:
+                  +-----------------+------------------+
+                  |                                    |
+           QueryState.query                    bindAutocomplete
+           Error publico valido?               Ready/Empty + array?
+           SI -> Error con code/ref            SI -> opciones o Sin coincidencias
+           NO/envelope invalido ->             NO -> suggestionError:
+           GAB_QUERY_INVALID_RESPONSE          Error publico o INVALID_RESPONSE
+                  |                                    |
+           QueryTable.hooks.error              AbortError local? -> limpiar aviso
+           -> clear filas/seleccion            otro fallo sin codigo GAB?
+           -> formatQueryError                 -> UNAVAILABLE generico
+           -> message(textContent)             -> formatQueryError + puedes escribir
+           -> updateControls                   -> status.textContent / aria-live
+           finally vigente libera carga        sin bloquear input ni reintentar
+                  +-----------------+------------------+
+                                    v
+           Codigo + MensajeVisible + Referencia segura disponible.
+           Siguiente consulta explicita reemplaza el estado; sin recarga.
+
+HTTP externo: QueryClient.call conserva 401/redirect -> SESSION_EXPIRED,
+403 -> FORBIDDEN, otro no-OK/red -> UNAVAILABLE, JSON/envelope invalido ->
+INVALID_RESPONSE, deadline propio -> TIMEOUT. No se agregan codigos HTTP.
+Autocomplete conserva aria-describedby previo y lo restaura al disponer.
+Custom conserva el aviso al blur para no mover Buscar/Cerrar; si esperaba
+una respuesta, cancela y limpia Buscando. Sin SQL/ex.Message/Significado.
+Pruebas y limites: informe 19-DiagnosticoPublicoConsulta.md.
+
+
+UI-VERSIONS-STATES-01 / 2026-12-18 (16.15)
++------------------------------------------------------------------------+
+| Cliente: EventExtenOperateEvent(active_view_version,row)                |
+| state.owns(row)? NO -> retorna. SI -> rememberChildFocus                |
+| -> EvenActivaVersionadoDocumento(row.ID) -> Doc135CurrentDocument        |
+| Ticket vigente abierto? SI -> no duplica. NO -> cancela anterior;      |
+| crea ticket por documento/gabinete/generacion + ContextIsCurrent.        |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| ShowListVersionDocumento -> JSVesrionDocumentoBoot -> new                |
+| JSVesrionDocumento.LoadJSVesrionDocumento -> _ModalShowJSVesrionDocumento |
+| LoadReadPresentation opcional? NO -> recorrido compartido anterior.     |
+| SI (solo Gabinetes) -> Doc135LoadVersions: loading visible/aria-busy,    |
+| tabla/visor ocultos, cierre habilitado; crea auxiliares existentes.     |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| read POST JSON, timeout AJAX 15 s, sin reintento automatico             |
+| WebServiceDocuarchi.Service_solicita_estructura_configuracion_gabinete   |
+| {gabinete: cabinet.name} -> Class_system1.                              |
+| Solicita_estructura_configuracion_gabinete -> d[0], Error_result         |
+| Estado YES e id_gabinete coincide con gabinete vigente?                 |
+| NO -> error publico generico dentro del modal. SI -> siguiente lectura. |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| WebServiceVersionDocumento.Service_lista_versiones_de_documentos       |
+| {id_imagen: row.ID,id_gabinete: metadata.id_gabinete}                    |
+| -> Class_ra_ver_version_documento.Solicita_lista_versiones_de_documentos|
+| -> Class_system1.SolicitaNombreGabinetePorId -> respuesta ASMX d[0].     |
+| No se agrega capa Repository ni se atribuye SQL no inspeccionado.       |
+| Backend/EnableSession/controles de acceso y contratos no se modifican.  |
++-----------------------------------+------------------------------------+
+                                    v
+                  +-------------------------------------------+
+                  | Ticket y contexto siguen vigentes?        |
+                  +-------------------------------------------+
+                  NO -> descartar. SI -> Error_result=YES y array?
+                    NO -> error generico; carga liberada.
+                    SI -> ID_GABINETE_VERSION_DOCUMENTO y helper existente
+                          init_row_constant_table_boostrap_table
+                          -> 0 filas: empty compacto, sin visor vacio
+                          -> N filas: ready, lista + visor responsive.
+                          post-body actualiza ready/empty si cambian filas.
+
++------------------------------------------------------------------------+
+| Callback existente active_version_document_view_document              |
+| -> show_version_document_visor: ReadVersionPreview opcional?            |
+| NO -> visor anterior. SI -> ID pertenece a tabla vigente?              |
+| NO -> retorna. SI -> read Service_solicita_documentos_version           |
+| {id_registro_version}; al responder comprueba ticket, secuencia y       |
+| pertenencia otra vez; asigna url_iframe existente o muestra error local.|
++------------------------------------------------------------------------+
+
+Cierre/invalidation -> ticket.cancel -> abort de XHR propios; shown tardio
+oculta modal invalidado. hidden limpia eventos locales/preview/frame RAF;
+mecanismo doc135ChildView restaura foco, scroll y contexto del padre.
+Sin listeners por apertura en window nuevos. El resize compartido previo
+permanece; el adaptador calcula la tabla en RAF despues del resize heredado.
+Errores funcionales ASMX conservan HTTP200/Error_result; HTTP no exitoso,
+parsererror, timeout o error funcional se presentan como fallo de lectura.
+No hay codigos HTTP nuevos ni codigo GAB ficticio para Versiones.
+Extension opcional y estados del resto de modulos conservan sus defaults.
+Evidencia y limites: informe 20-VersionesEstadosLectura.md.
+
+
+UI-DATE-PRESENTATION-01 / 2026-12-18 (16.9 completado en los niveles locales documentados)
++------------------------------------------------------------------------+
+| Cliente: QueryClient.query -> GabineteQueryReadHandler.ProcessRequest   |
+| o ServiceConsultaGabinetePaginada (contratos de lectura existentes)      |
+| -> GabineteQueryService.Query -> authorization.Resolve                 |
+| -> builder.Normalize/Build/cursor -> GabineteQueryRepository.Read       |
+| SQL/parametros/DBT/permisos/metadatos/cursor originales se conservan.    |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| Service.Query conserva Filas originales y llama DatePresentation       |
+| Column.Projected && DataType IN date/datetime/timestamp?                |
+| NO -> sin descriptor. SI -> fila contiene campo e ID? NO -> omitir.     |
+| SI -> DateTime o MySqlDateTime valido: ISO con calendario retornado,     |
+| sin ToUniversalTime. null/DBNull -> Valor null; invalido/MinValue/otro   |
+| tipo no representable -> Valor vacio. Campo usa nombre publico de       |
+| TableColumns; diccionario Fechas[ID][campo]={Tipo,Valor}.                |
+| Error -> limpiar Filas/Fechas/columnas/cursor y PublicError existente.   |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| GabineteQueryResponseDto: Fechas aditivo; Filas conserva DateTime y      |
+| serializacion ASMX /Date(...)/ anterior. HTTP/codigos no se amplian.     |
+| QueryState.query: contexto/generacion vigentes? NO -> descartar.         |
+| SI -> rows originales clonadas como antes + dates separado; invalidate |
+| y error limpian dates junto con filas. No se agrega un campo a la fila. |
++-----------------------------------+------------------------------------+
+                                    v
++------------------------------------------------------------------------+
+| QueryTable.render: columna con descriptor temporal?                     |
+| SI -> formatter local formatDateValue; NO -> representacion anterior.  |
+| showDetail: descriptor por ID/campo? SI -> el mismo formatDateValue;     |
+| NO -> texto previo. Valida componentes/calendario sin new Date.         |
+| date -> dd/MM/yyyy; datetime/timestamp -> fecha + HH:mm:ss[.fraccion].   |
+| null -> Sin dato; invalido -> Fecha no valida; salida de texto segura. |
++-----------------------------------+------------------------------------+
+                                    v
+Edicion, orden y exportPage leen Filas originales. Exportacion filtrada
+conserva ReadAll/Writer anteriores; Fechas no entra en sus columnas.
+Servidor antiguo sin Fechas conserva la vista anterior; instalar DLL y
+assets compatibles para esta mejora. Solo se instalo en IIS LOCAL.
+Zero-date que el proveedor no puede leer/serializar conserva su fallo;
+la proyeccion de UI no transforma Filas ni cambia opciones del conector.
+Pruebas, paquete, tipos observados y limites: informe 21-FechasTipadas.md.
+
+
+UI-APPLIED-CONTEXT-01 / 2026-12-18 (16.10 + validacion estatica local 16.8)
++------------------------------------------------------------------------+
+| Consulta vigente -> QueryState.query -> QueryTable.hooks.render        |
+| -> updateControls: state.criteria.TipoConsulta=Avanzada && ready/empty? |
++-----------------------------------+------------------------------------+
+                 SI                 |                  NO
+  Resumen: Busqueda avanzada +       |  Ayuda general original, capturada
+  Filtros (campo/operador/extremos)  |  al construir QueryTable.
+  Hint general: controles aun no    |  Summary oculto fuera de ready/empty.
+  aplicados; valores generales     |  El resumen General mantiene campo,
+  actuales se conservan.           |  modo y termino de criteria.
+                                    v
++------------------------------------------------------------------------+
+| Cambia el texto del hint? SI -> resizeHandler -> RAF -> resize local    |
+| -> updateControls sin cambio de texto; sin requests ni bucle de resize. |
+| NO -> mantiene layout. Caption/hint se escriben como textContent.       |
++------------------------------------------------------------------------+
+
+Buscar avanzada sigue EventActivaConsultaAvanzadaGabinete ->
+_JSPopupBusquedaGabinete._ConsultaOpcionesGabinete -> table.run(request).
+Igual/Contiene/Rango vienen de Filtros, no del selector general. La funcion
+actual cierra el modal al terminar con YES; no se cambia ese comportamiento.
+Editar/limpiar -> invalidacion previa en Doc135EnsureApp/EventRestore...
+-> sin filas ni summary aplicado. Cancelar/reabrir no consulta. La intro
+del formulario aclara que los filtros se aplican solo al pulsar Buscar.
+Paginacion/page-size usa state.criteria; colapso solo cambia presentacion.
+
+Controller/Service/Repository/DTO/seguridad/HTTP/SQL permanecen sin cambios.
+UTF-8: archivos locales + staging/huellas previas -> IIS HTML charset=utf-8
+y JS application/javascript -> DOM correcto antes/despues de diez deltas
+reales del UpdatePanel y de reabrir. La lectura textual CDP de Chrome puede
+omitir el BOM UTF-8; HTTP directo conserva sus bytes y hash exactos. No se
+recodifican datos ni se cambia configuracion global para esa diferencia.
+Evidencia y limites: informe 22-ContextoAplicadoYCodificacion.md.
+
+
+E2E-CORRECTIONS-01 / 16.18 (2026-12-18, flujo de prueba; producto intacto)
+
+[run-doc135-consulta-gabinete.main]
+  parametros de entorno: DOC135_E2E_CORRECTIONS=1 y READ_ACTIONS=1
+  -> validateCorrectionsScope(base,user,cabinet,moduleName,readActions)
+       LOCAL HTTPS + yadira.duque-abo + MERCANTIL + WORKFLOW REGISTRO?
+       NO -> DOC135_CORRECTIONS_SCOPE_REQUIRED antes de lanzar navegador
+       SI -> login/menu/barrera de POST existentes
+  -> doc135-cabinet-readonly.run(options)
+       flag nuevo? SI -> doc135-cabinet-corrections.run(options)
+                    NO -> modalidades previas sin cambios
+  -> openQuery/query -> UI real -> handler/controller/service/repository
+     existentes -> respuesta real -> estado/tabla reales -> aserciones
+     de operadores, borrador, literales y fases; no fulfill/mocks de red.
+  -> campo de prueba no autorizado en lectura de query/suggestions
+     -> validador real -> HTTP 200/GAB_QUERY_INVALID y Correlacion
+     -> observeReads: misma aplicacion + handler query/suggestions POST
+     -> comparar mensaje/codigo/referencia completos con DOM
+     -> corregir controles -> consulta/sugerencias reales recuperadas.
+  -> assertDatePresentation/assertVersionReadState en tres tamanos
+     -> cierre clic/foco -> drenar resize -> partialPostbacks (10)
+     -> reapertura/etiquetas -> retirar listener/restaurar viewport.
+  -> result.json: codigos y coincidencias; sin terminos/filas/cookies.
+     Versiones empty real no acredita ready/error. Zoom nativo nuevo y
+     diagnostico privado de GAB permanecen NOT_EXECUTED/PENDING.
+Informe 23 contiene ejecucion, evidencia privada y limites.
+
+
+GAB-DIAG-SINK-01 / 16.12 (2026-12-18, destino preparado, aun no conectado)
+
+[Query/Suggestions/handler actuales]
+  -> mantienen sus respuestas y comportamiento; NO llaman aun al sink GAB.
+     La conexion de etapas/referencia sigue pendiente en 16.13.
+
+[API preparada: GabineteQueryDiagnostics.TryRecord]
+  entradas de servidor: operation, reference, stage, elapsedMs, exception
+  -> Serialize: lista permitida de contexto + categorias/tipos/codigos/metodos
+     sin SQL/criterios/mensajes arbitrarios; cadena 8, metodos 8, 16 KiB
+  -> IGabineteQueryDiagnosticSink.TryWrite(json)
+     -> GabineteQueryDiagnosticFileSink: raiz fisica host, nunca request
+     -> mutex Local\Doc135GabDiag + hash ruta canonica (50 ms)
+        no adquirido / presupuesto cooperativo 100 ms vencido? -> False
+     -> App_Data/GabineteQueryDiagnostics: sin UNC/reparse points
+     -> retencion 14 dias / cota 16 MiB y 32 archivos propios
+     -> segmento fecha/PID/GUID, maximo 1 MiB, LF completo
+     -> append o crear nuevo: gab-errors-YYYYMMDD-pPID-GUID.jsonl
+        exito -> True; fallo de cualquier frontera -> False
+  -> TryRecord contiene tambien fallos de serializacion/destino: no reemplaza
+     la causa ni el resultado original, ni reintenta la operacion de negocio.
+
+IIS local: archivo temporal real bloqueado HTTP 404.8 por App_Data oculto;
+retirado despues de la comprobacion. No hay endpoint de descarga ni cambio
+de Web.config/DLL instalada. SII usa sus clases/nombres/directorio intactos.
+Informe 24 separa pruebas compiladas, sonda HTTP y captura aun pendiente.
+
+
+GAB-DIAG-PIPELINE-01 / 16.13 (2026-12-18, codigo candidato conectado)
+Este flujo sustituye la limitacion de activacion del corte 16.12 anterior.
+
++ [Cliente: QueryClient.query(request,signal)/suggestions(request,signal)]
+| call -> fetch POST, same-origin, JSON {request}, plazo cliente 15 s
+| ruta readBaseUrl? SI: GabineteQueryRead.ashx?operation=query|suggestions
+|                  NO: WebServiceDocuarchi.asmx/ServiceConsultaGabinetePaginada
+|                      o ServiceAutoCompleteGabinetePaginado
+v
++ [Controller ASMX: WebMethod EnableSession=True, firmas intactas]
+| -> New GabineteQueryService().Query/Suggestions(request)
+| binding/configuracion anterior al metodo: tratamiento ASP.NET existente,
+| no capturado por el catch del servicio. Reloj comienza tras Session.
+|
++ [Controller handler: GabineteQueryReadHandler.ProcessRequest(context)]
+| IReadOnlySessionState, no reusable; mantiene autenticacion/NoStore.
+| verbo != POST -> HTTP 405 + Allow POST; Content-Type no JSON -> 415.
+| operation invalida / ReadRequest >1 MiB / JSON invalido -> error 200.
+| Catch de entrada -> PublicError + GUID una vez -> ReadRequest/REQUEST
+| TryRecord con esa Correlacion -> mismo DTO Error/Correlacion al cliente.
+| request valido -> servicio; error ya contenido no se registra dos veces.
+v
++ [Service: GabineteQueryService.Query/Suggestions]
+| response.Correlacion = GUID una vez; stopwatch por llamada, sin compartir
+| etapa entre solicitudes. Null request -> REQUEST / GAB_QUERY_INVALID.
+| AUTHORIZE -> authorization.Resolve(IdGabinete)
+|   -> identidad, gabinete permitido y permisos existentes
+|   -> desde configuracion de campos: METADATA; marcas profundas prevalecen
+| BUILD -> Normalize/Build* con columnas/operadores/parametros anteriores
+| CURSOR -> Fingerprint/Unprotect/NextCursor cuando corresponda
+| ReadWithinBudget: vencio antes/despues del comando?
+|   SI -> BUDGET / GAB_QUERY_TIMEOUT; no implica SQL ejecutado
+|   NO -> ReadRows(plan,max) -> AtStage(EXECUTE,repository.Read)
+v
++ [Repository: ReadPhysicalColumns(table) / Read(plan,maximumRows)]
+| mismos dos SELECT de catalogos / SQL generado, DBT/parametros/plazos.
+| WithResource -> CONNECTION: factory autorizada de conexion
+|   ReadCommand -> COMMAND: CreateCommand/BindCommand
+|     WithResource -> EXECUTE: command.ExecuteReader()
+|       WithResource -> READ: reader.Read/GetName/GetValue/proyeccion
+| cierre anidado lector -> comando -> conexion:
+|   causa primaria previa? SI: conservar instancia/etapa, cerrar exteriores
+|                         NO y Dispose falla: marcar DISPOSE y propagar
+| BindCommand falla: liberar comando sin sustituir esa causa.
+v
++ [Service: PROJECT -> filas, fechas, sugerencias; Ready o Empty]
+| exito -> respuesta normal; no evento de error.
+| Catch -> TryRecord(Query|Suggestions, response.Correlacion,
+|                   etapa local, elapsed.ElapsedMilliseconds, ex, sink)
+| -> destino GAB privado, categorias/tipos/codigos/metodos acotados
+| -> PublicError existente; Query limpia filas/fechas/columnas/cursor;
+|    Suggestions conserva su contrato Error. Sin SQL ni datos en el log.
+v
++ [Respuesta]
+| ASMX: envoltura/serializacion existente, errores funcionales HTTP 200.
+| handler: serializer.Serialize({d=result}) -> Response.Write(json)
+|   Serialize falla -> TryRecord(ReadRequest, Correlacion del DTO,
+|                               SERIALIZE, tiempo handler, ex) -> Throw
+|   no se afirma que ese DTO/referencia pudo llegar al navegador.
+|   Response.Write/transferencia no queda medida/capturada por este bloque.
+| JS/estado muestran Codigo/MensajeVisible/Correlacion ya cableados;
+| cancelacion local no prueba cancelar SQL; no reintento automatico.
+v
++ [Soporte: App_Data/GabineteQueryDiagnostics/gab-errors-...jsonl]
+  buscar Reference igual a Correlacion publica; Stage identifica frontera,
+  ElapsedMs interno no equivale a SQL ni espera previa de sesion/render.
+  Logger no disponible -> False, no cambia respuesta ni causa original.
+
+Constructores anteriores y metodos ASMX/JS intactos. Candidato no instalado
+en IIS principal; informe 25 separa pruebas compiladas, HTTP y Docker.
+
+
+GAB-DIAG-PROVIDER-01 / 16.14 (2026-12-18, recorrido de prueba, no endpoint)
+
++ [verify-diagnostics.ps1: build privado, etiqueta Docker y reader.json]
+| exige 127.0.0.1:33135/doc135_lab; no imprime secretos.
+| compila DiagnosticProviderTests.cs con DLL/MySql.Data del build elegido
+v
++ [Fixture: 14 casos Query/Suggestions + 2 de sink indisponible]
+| identidad/permisos fijos o adapter real con sesion sintetica.
+| repositorio subclass de fixture sustituye solo su plan por SELECT fijo;
+| ningun flag/SQL de fallo entra al producto o a un request de usuario.
+| -> timeout: SLEEP(2), CommandTimeout=1 -> MySqlException(0)
+|     -> TimeoutException interno -> PublicError GAB_QUERY_TIMEOUT
+| -> tabla reservada ausente -> MySQL 1146 -> GAB_QUERY_UNAVAILABLE
+| -> loopback cerrado sin credenciales -> 1042 -> UNAVAILABLE/CONNECTION
+| -> reader con exceso -> INVALID_RESPONSE/READ
+| -> Dispose de wrapper tras cierre real -> UNAVAILABLE/DISPOSE
+| -> Resolve sin permiso -> FORBIDDEN/AUTHORIZE
+| -> catalogos vacios frente a configuracion -> UNAVAILABLE/METADATA
+v
++ [Event: respuesta y JSON GAB en memoria]
+| compara codigo/mensaje/reintentabilidad completos, referencia y etapa;
+| evita valores/SQL/secretos en el evento; cada intento una llamada.
+| recuperacion explicita sobre misma instancia -> Ready sin nuevo error.
+| sink lanza durante timeout real -> mismo TIMEOUT sin exigir archivo.
+v
++ [validate-diagnostics.cjs]
+| matriz completa de ambos recorridos y recursos liberados?
+| NO -> DOC135_PROVIDER_PROOF_INVALID, no aceptar exit 0/PASS vacio
+| SI -> manifiesto privado con hashes y evidencia, sin credenciales.
+
+154 comprobaciones, 24 planes fijos + preflight SELECT, factory 24/24.
+Concurrencia/cuotas/rotacion siguen en regresion nativa de la misma corrida.
+Es proveedor nativo, no ASMX/IIS/Chrome ni permisos/login productivos.
+Informe 26 precisa los limites y los gates de transporte/visual aun abiertos.
+
+UI-NATIVE-REGRESSIONS-01 / 16.17 — 2026-12-18
+
++ [run-doc135-native-regressions.cjs: componente, sin IIS/login]
+| AST -> funciones de fixtures existentes -> JS/CSS de producto
+| query/ajax controlados; sin importar ni escribir documentos
+v
++ [Chrome nuevo / PID propio / titulo aleatorio]
+| helper Windows: PID Chrome + ventana unica + foco?
+| NO -> error DOC135_ZOOM_*; no aceptar evidencia
+| SI -> Ctrl+0, cinco incrementos nativos
+v
++ [CDP Page.getLayoutMetrics]
+| zoom antes=1, despues=2, scale=1, ancho CSS decrece?
+| NO -> DOC135_NATIVE_ZOOM_NOT_VERIFIED
+| SI -> sugerencias vigentes/tardias, rango/DATE, aplicado/borrador
+|    -> error publico completo -> recuperacion explicita
+|    -> fecha tipada/nula conserva raw -> contraer busqueda
+v
++ [Tres tamanos, zoom=2 verificado tras resize]
+| detalle visible y cerrable en iframe
+| Versiones: deferred/empty/error/timeout/rows por tamano
+| cierre -> respuesta tardia ignorada -> foco retorna
+| resize/Versiones no consultan de nuevo; raw conserva su valor
+v
++ [result.json privado + captura sintetica]
+| 117 comprobaciones / 15 casos Versiones PASS; hashes intactos
+| 111 regresiones PASS; diez dirigidas finales son subconjunto
+| errores de fixture -> FAIL, sin sustituir backend real por esta prueba
+v
++ [16.17 completa / 16.18 e integracion IIS siguen pendientes]
+| privateDiagnostic=NOT_CHECKED_IN_THIS_RUN en runner E2E
+| no instalacion, no declaracion de correlacion privada visual realizada
+
+Comando y fronteras de evidencia: informe 27.
+
+UI-DEFAULT-EXACT-01 / 16.40 — 2026-12-18
+
+[ASPX: Coincidencia inicial = Exacto / Es igual a]
+ -> usuario elige campo + termino -> EventSolicitaConsultaGeneralGabinete
+ -> Exacto/Prefijo sin campo? SI: validacion visible sin consulta
+ -> campo valido: QueryTable.run conserva ModoTexto/CampoTexto elegidos
+ -> cambiar a Contiene/Prefijo sigue disponible; reabrir modal conserva eleccion
+ -> reset nativo del formulario vuelve a Exacto por option selected
+
+Solo cambia el valor inicial del selector. SQL, autocomplete y contratos
+servidor conservan sus reglas. Arnes de muestra fija elige MATRICULA si vacio.
+54 pruebas existentes y seis comprobaciones de componente PASS; sin nueva
+aceptacion IIS, instalacion o declaracion de mejora de rendimiento medida.
+
+SQL-SUGGEST-PREFIX-01 / UI-SUGGEST-QUERY-01 — 2026-12-19
+
++ [Interfaz Gabinetes: binder general / avanzada]
+| General sin campo? SI -> aviso local, sin request de sugerencias.
+| Termino 4..256? NO -> no request. SI -> debounce 300 ms.
+| request {IdGabinete, Termino, CampoTexto, ModoTexto:Prefijo}
+| Coincidencia documental sigue Exacto/Prefijo/Contiene independiente.
+v
++ [QueryClient.suggestions -> GabineteQueryRead.ashx?operation=suggestions]
+| DTO/HTTP anteriores, lectura con sesion ReadOnly y autenticacion vigentes.
+| No se agrega endpoint; ASMX anterior sigue llamando el mismo servicio.
+v
++ [GabineteQueryService.Suggestions -> authorization.Resolve]
+| Denegado -> error publico catalogado y diagnostico previo.
+| BuildSuggestions valida modo/termino/columna permitida.
+| Prefijo/Exacto sin campo -> GAB_QUERY_INVALID antes de leer datos.
+v
++ [SQL Builder / Repository]
+| Texto Prefijo -> columna LIKE @literalPrefijo; proyeccion/orden nativos.
+| Texto Exacto -> columna = @literal; sin CAST en predicado.
+| Prefijo numerico con indice/tipo aptos -> IntegerPrefix de 16.4
+|  -> rangos parametrizados -> candidatos cubiertos DISTINCT(col+0)
+|  -> EXISTS DBT<=1 -> representacion ordenada -> LIMIT 15.
+| Tipo/representacion no aptos -> LIKE literal de Prefijo compatible.
+| Sin modo/Contiene -> camino anterior, cubierto o fallback de collation.
+| SQL 10 s/presupuesto existente; no timeout elevado o cache nueva.
+v
++ [Respuesta Ready / Empty / Error -> binder vigente]
+| valida gabinete/generacion/secuencia/campo/termino antes de pintar.
+| Error de sugerencias tiene aviso separado y no habilita reintento solo.
+v
++ [Usuario Buscar / Enter / pagina / orden]
+| QueryState.query -> QueryTable.hooks.loading
+|  -> cancelAutocomplete(estado): cancela timer/fetch, lista y aviso.
+|  -> consulta documental con criterio elegido -> resultado/error propio.
+| Una respuesta tardia de sugerencias no puede repintar el aviso.
+| Dispose de cada binder retira su registro; otros estados no se cancelan.
+
+HTTP/codigos publicos existentes intactos. No se afirma que cancelar fetch
+detenga SQL ya iniciado. Sin modificacion de almacenamiento o nueva E2E
+autenticada en este corte. Informe 29 incluye niveles/medidas/evidencia.
+
+UI-ENCODING-PUBLISH-01 / 16.42 — 2026-12-19
+
+[Archivo fisico WebFormDaPrincipal.aspx: UTF-8 con firma EF BB BF]
+ -> ASP.NET reconoce UTF-8 antes de interpretar etiquetas/atributos
+ -> Page ResponseEncoding=utf-8 fija bytes y charset de esta respuesta
+ -> navegador UTF-8 muestra Busqueda/Pagina/Indice con sus acentos y cierre x
+
+Control IIS aislado con fileEncoding/responseEncoding windows-1252:
+ original sin firma -> BÃºsqueda; solo ResponseEncoding -> BÃºsqueda;
+ candidato firma + directiva -> Búsqueda, Página, Índice y × correctos.
+
+Produccion observada: HTML UTF-8 ya contiene mojibake. No se obtuvieron
+archivo fisico ni configuracion remotos; se requiere publicar ASPX limpio
+preservando bytes. Los dos JS publicos revisados siguen anteriores a Prefijo.
+No se publica desde este ensayo ni se modifica Web.config/BD/almacenamiento.
+Informe 30 separa GET publico, fixture IIS, candidato y aceptacion pendiente.
+
+
+UI-SUGGEST-CONTROLLED-01 / 16.43 — 2026-12-19
+Actualiza la presentacion general descrita en cortes anteriores; backend intacto.
+
+[EventSolicitiaFormularioConsulta -> app.bindGeneralSuggestions]
+ -> bindAutocomplete(input, client, state, onSelect, {presentation:listbox,
+    mode:Prefijo, requireField:true, getField, scopeElements})
+ -> combobox local + lista role=listbox, sin datalist ni historial habilitado
+ -> onInput -> clear timer/fetch/opciones -> validar minimo/campo/contexto
+    + invalido -> aviso local; cero solicitud
+    + valido -> Preparando sugerencias -> 300 ms -> Buscando sugerencias
+       -> QueryClient.suggestions -> endpoint/Service/Repository existentes
+       -> comprobar gabinete/generacion/secuencia/campo/termino
+          + antiguo/cancelado -> ignorar
+          + Ready/Empty -> maximo 15 opciones literales / aviso sin coincidencias
+          + Error -> codigo/mensaje/referencia publicos del contrato anterior
+
+[keydown en captura del listbox]
+ -> Flechas: destacar opcion y aria-activedescendant
+ -> Enter general con opcion destacada: consumir -> choose -> input/change
+    -> onSelect -> EventSolicitaConsultaGeneralGabinete -> una consulta
+ -> Enter general sin opcion destacada: dejar al manejador general existente
+    -> consultar texto escrito -> loading cancela listbox/timer/aviso
+ -> Enter avanzada: rellena opcion disponible; no consulta ni hace postback
+ -> Escape: cancelar lista; conservar modal / Tab: cancelar y mover foco
+[pointerdown opcion] -> choose -> mismo recorrido unico de seleccion
+[blur] -> cancelar; sin seleccionar / [Buscar] -> texto escrito
+[contraer/cerrar] -> dispose / [expandir] -> un binder nuevo
+
+HTTP, codigos GAB_QUERY_*, permisos y SQL conservados. Informe 31 diferencia
+observacion productiva y regresion de componente local sin login/backend real.
+
+
+UI-QUERY-LAYOUT-01 / 16.44 — 2026-12-19
+
+[CSS local de consulta: grid align-items:start]
+ -> Campo / Coincidencia / Valor / Buscar alineados en escritorio
+ -> <=1000 px: Buscar conserva su fila propia sin margen de etiqueta
+ -> avisos de autocomplete completos, sin modificar binder/seleccion
+
+[QueryState.query -> hooks.render(current,response)]
+ -> QueryTable.render(current): tabla con filas actuales
+ -> message + updateControls: resultado/resumen/seleccion actualizados
+ -> resizeHandler: un requestAnimationFrame pendiente como maximo
+ -> resize -> height(host real) -> Bootstrap Table resetView
+ -> ultima fila/barra de scroll dentro del host, antes del paginador
+
+[ResizeObserver de contenido_table_boot_migracion, si existe]
+ -> cambio de espacio por resumen/seleccion/mensaje -> mismo resizeHandler
+ -> sin consultas, mutaciones ni reconstruccion de criterios/filas
+[Mensaje de estado >96 px]
+ -> scroll propio, texto integro, tabindex=0 -> teclado hasta el final
+[QueryTable.dispose]
+ -> cleanup existente de frame/resize + observer.disconnect + clear
+
+Se mantiene resize posterior a render: el host puede recuperar su medida
+antes del callback del observador y la tabla retener una medida transitoria.
+SQL, endpoints, permisos, codigos HTTP/GAB_QUERY_* y autocomplete intactos.
+Informe 32 distingue reproduccion, candidato y aceptacion productiva pendiente.
+
+UI-TIF-HANDLER-01 / 16.45 — ruta de imagen corregida (2026-12-20)
+
+[Fila vigente / EventActivaVisualizaDocumento]
+ -> ASMX ServiceSolicitaUrlVisorConsulta(Parameter)
+ -> ClassDaGabinete.SolicitaUrlVisorConsulta(IdImagenGabinete, Gabinete, ByRef dto)
+ -> .TIF/.JPG/.BMP: WebFormDaVisorVersionPublico.aspx; Session DA_IMAGEN/DA_GABINETE_CONSULTA
+ -> Page_Load -> Load_visor_tiff_consulta_publica -> matriz de paginas
+ -> Show_visor_tif_version_documento -> ImageDraw noaming / ImageElement.SourceFile
+ -> HttpHandlerName=../ImageGenerator.axd
+ -> /<raiz-virtual>/ImageGenerator.axd?<parametros-existentes>
+ -> handler Neodynamic ya registrado -> image/png -> imagen decodificada
+
+[Siguiente / Anterior]
+ -> controles/postback existentes -> misma rutina del visor -> misma raiz del generador
+
+Antes: generador bajo Docuarchi/ -> HTTP 404 aunque la pagina/contador respondieran 200.
+Despues: imagen real local de MERCANTIL 9790, contador 1/8 -> 2/8 -> 1/8 y 1248x1753.
+Los errores heredados de documento pueden llegar en HTML 200; una imagen vacia no acredita lectura.
+La correccion tambien se aplica a las referencias de WebFormDaVisorDocuarchi.aspx y WebFormDaVisorVersion.aspx.
+Informe 33 delimita pruebas sinteticas, captura asistida, intentos fallidos y produccion/versiones reales pendientes.
+No se alteran SQL, permisos, almacenamiento, bibliotecas o Web.config; no se agrega cache.
+
+UI-SHELL-TOGGLE-01 / 16.46 — area del boton principal (2026-12-20)
+
+[Shell / iniciar] -> sincronizarVista -> establecerEstado(menu, vistaReducida())
+[Click en #scoop .sidebar_toggle: icono/enlace/espacio del contenedor]
+ -> manejarClickMenu -> alternarMenu(evento)
+ -> preventDefault + stopImmediatePropagation -> una alternancia local, no doble Scoop
+ -> clase da-menu-cerrado, margenes y aria actualizados; iframe sin recarga
+[Enter] -> click nativo -> mismo recorrido
+[Espacio sobre el enlace] -> manejarTeclaMenu -> primera: alternar; repeticion: impedir scroll sin alternar
+[Otro control] -> no interceptar por este adaptador; comportamiento propio conservado
+[Resize / load de otro modulo] -> sincronizarVista existente -> 1199 en centro de trabajo oficial, 992 en otros
+
+CSS propio contiene la marca dentro de la cabecera izquierda y extiende el enlace a todo el control.
+Referencias de CSS/JS en Defaul/WebFormInicioDocuarchiGestion.aspx: 20261220-shell-click1.
+Sin nuevos endpoints, DTO, codigos HTTP, SQL, permisos o almacenamiento. Informe 34 delimita evidencia de componente y destino productivo pendiente.

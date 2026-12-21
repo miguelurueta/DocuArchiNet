@@ -14,7 +14,7 @@
 	<link href="../menu_scoope/assets/css/flag-icon.min.css" rel="stylesheet"/>
 	<link href="../menu_scoope/assets/css/fakeLoader.css" rel="stylesheet"/>	
     <link href="../menu_scoope/assets/css/scoop-vertical.css" rel="stylesheet"/>
-    <link href="../Styles/menu-vertical-responsivo.css?v=20260811-loader1" rel="stylesheet" />
+    <link href="../Styles/menu-vertical-responsivo.css?v=20261220-shell-click1" rel="stylesheet" />
     <script src="../js/ui/jquery-3.4.1.min.js"></script>  
   <script src="../js/ui/jquery-ui-1.8.22.custom.js" type="text/javascript"></script>
   <script src="../js/ui/jquery.ui.core.js" type="text/javascript"></script>
@@ -26,7 +26,7 @@
     <script src="../bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
     <link href="../Styles/bootra-person.css" rel="stylesheet" />
     <script src="../menu_scoope/assets/js/scoop.min.js"></script>
-    <script src="../js/inicio/menu-vertical-responsivo.js?v=20260813-workbench-shell47"></script>
+    <script src="../js/inicio/menu-vertical-responsivo.js?v=20261220-shell-click1"></script>
 	<script src="../menu_scoope/assets/js/lib/sparkline.min.js"></script>
 	<script src="../menu_scoope/assets/js/lib/jquery.mCustomScrollbar.concat.min.js"></script> 
 	<script src="../menu_scoope/assets/js/lib/jquery.mousewheel.min.js"></script>    

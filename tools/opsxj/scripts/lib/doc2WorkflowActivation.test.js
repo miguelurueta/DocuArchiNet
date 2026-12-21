@@ -68,7 +68,8 @@ describe("DOC-2 workflow visual activation", () => {
       readAppFile("js/inicio/menu-vertical-responsivo.js"),
     ]);
 
-    expect(shellPage).toContain("menu-vertical-responsivo.js?v=20260813-workbench-shell47");
+    expect(shellPage).toContain("menu-vertical-responsivo.js?v=20261220-shell-click1");
+    expect(shellPage).toContain("menu-vertical-responsivo.css?v=20261220-shell-click1");
     [
       "puntoCierreCentroTrabajo = 1199",
       "workflowCentroTrabajoModernShellViewport",

@@ -7,7 +7,7 @@
         function preflight(context, items) {
             prepared = null;
             return Promise.resolve(api.preflightImport(Object.assign({}, context || {}, { Items: items || [] }))).then(function (response) {
-                if (!response || response.Error || response.Executable !== true || !text(response.ContextFingerprint) || !Array.isArray(response.Requirements) || !Array.isArray(response.EffectPlans)) { throw new Error(response && response.Error ? text(response.Error.Codigo) : "PREFLIGHT_NOT_EXECUTABLE"); }
+                if (!response || response.Error || response.Executable !== true || !text(response.ContextFingerprint) || !Array.isArray(response.Requirements) || !Array.isArray(response.EffectPlans)) { throw (root.ImportarServicioWebApi || (typeof require === "function" ? require("./importar-servicio-web-api.js") : null)).errorFromResponse(response, "PREFLIGHT_NOT_EXECUTABLE"); }
                 prepared = { context: Object.assign({}, context || {}), items: (items || []).slice(0), response: response };
                 return response;
             });
@@ -17,7 +17,7 @@
             if (!prepared) { return Promise.reject(new Error("PREFLIGHT_REQUIRED")); }
             var request = Object.assign({}, prepared.context, extra || {}, { Items: prepared.items, Requirements: prepared.response.Requirements, ContextFingerprint: prepared.response.ContextFingerprint });
             pending = Promise.resolve(api.createImportIntent(request)).then(function (response) {
-                if (!response || response.Error) { var code = response && response.Error ? text(response.Error.Codigo) : "INTENT_RESPONSE_INVALID"; if (code === "PREFLIGHT_STALE") { prepared = null; } throw new Error(code); }
+                if (!response || response.Error) { var code = response && response.Error ? text(response.Error.Codigo) : "INTENT_RESPONSE_INVALID"; if (code === "PREFLIGHT_STALE") { prepared = null; } throw (root.ImportarServicioWebApi || (typeof require === "function" ? require("./importar-servicio-web-api.js") : null)).errorFromResponse(response, code); }
                 return response;
             }).finally(function () { pending = null; });
             return pending;

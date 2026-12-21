@@ -7,7 +7,8 @@ const cache = fs.readFileSync("Infrastructure/Repositories/Workflow/ImportarServ
 
 test("el sujeto reutiliza la función legacy conservada y falla cerrado", () => {
   assert.match(subject, /SolicitaEstructuraExpedienteSII/);
-  assert.match(subject, /SII_SUBJECT_INCOMPLETE/);
+  assert.match(subject, /Return ImportExpedientFieldPolicy\.ValidarValores\(configuracion\)/);
+  assert.match(subject, /EXPEDIENT_IDENTITY_MATERIALIZATION_FAILED/);
 });
 
 test("la caché legacy se verifica por lectura y detecta conflictos", () => {

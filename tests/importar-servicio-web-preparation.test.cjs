@@ -75,7 +75,8 @@ test('UI integra preparación explícita, acciones persistentes y restauración 
   assert.doesNotMatch(ui,/Button_actualiza_trevie_seleccion|PageRequestManager|refreshDocumentListPartial/);
   assert.match(ui,/function updateSelectionState\(control\)/);
   assert.match(ui,/publicErrorCode\(error\)/);
-  assert.match(ui,/No fue posible validar la preparación \(/);
+  assert.match(ui,/No fue posible validar la preparación\. /);
+  assert.match(ui,/ImportarServicioWebApi\.describeError\(error\)/);
   assert.match(ui,/data-import-select-all/);
   assert.match(ui,/selectAll\.indeterminate/);
   assert.match(ui,/data-import-select="true"\]:not\(\[disabled\]\)/);

@@ -53,6 +53,9 @@ Public NotInheritable Class ImportServiceOrchestrator
         If Not persistedContextValidation.Valido Then Return ErrorExecute(response, persistedContextValidation.Codigo, persistedContextValidation.MensajeVisible)
         If Not String.Equals(If(intent.ContextoOriginal.Capability, String.Empty).Trim(), If(request.Capability, String.Empty).Trim(), StringComparison.OrdinalIgnoreCase) Then Return ErrorExecute(response, "PERSISTED_CONTEXT_MISMATCH", "La intención no corresponde a la capacidad autorizada.")
         If Not String.Equals(intent.VersionToken, request.VersionToken, StringComparison.Ordinal) Then Return ErrorExecute(response, "VERSION_CONFLICT", "La intención cambió; consulte su estado.")
+        response.IntentId = intent.Id
+        response.Status = intent.Fase.ToString()
+        response.VersionToken = intent.VersionToken
         If AllItemsCompleted(intent) Then
             response.IntentId = intent.Id
             response.Accepted = True
@@ -68,7 +71,7 @@ Public NotInheritable Class ImportServiceOrchestrator
             expedientPlan = _expedientCoordinator.Resolver(contexto, intent)
             If expedientPlan Is Nothing OrElse expedientPlan.Estado <> EstadoEfectoExpedienteImportacion.Confirmado Then
                 Dim code = If(expedientPlan Is Nothing OrElse String.IsNullOrWhiteSpace(expedientPlan.Codigo), "EXPEDIENT_DESTINATION_UNRESOLVED", expedientPlan.Codigo)
-                Return ErrorExecute(response, code, "No fue posible resolver el expediente de todos los documentos.")
+                Return ErrorExecute(response, code, If(expedientPlan Is Nothing OrElse String.IsNullOrWhiteSpace(expedientPlan.MensajeVisible), "No fue posible resolver el expediente de todos los documentos.", expedientPlan.MensajeVisible), expedientPlan IsNot Nothing AndAlso expedientPlan.Reintentable)
             End If
             If Not _repository.PersistirPlanExpedientes(contexto, intent, expedientPlan) Then
                 Return ErrorExecute(response, "EXPEDIENT_PLAN_NOT_PERSISTED", "No fue posible conservar el plan de expedientes.")
@@ -257,8 +260,10 @@ Public NotInheritable Class ImportServiceOrchestrator
             .DocumentName = value.NombreDocumento, .TaskId = value.IdTarea,
             .SignatureStatus = value.EstadoFirma, .IconClass = value.ClaseIcono}
     End Function
-    Private Shared Function ErrorExecute(ByVal r As ExecuteImportIntentResponseDto, ByVal code As String, ByVal message As String) As ExecuteImportIntentResponseDto
-        r.Error = New ErrorImportacionServicioDto With {.Codigo = code, .MensajeVisible = message} : Return r
+    Private Shared Function ErrorExecute(ByVal r As ExecuteImportIntentResponseDto, ByVal code As String, ByVal message As String, Optional ByVal retryable As Boolean = False) As ExecuteImportIntentResponseDto
+        r.Accepted = False
+        r.Error = ImportExecutionErrorCatalog.Crear(code, message, r.CorrelationId, retryable)
+        Return r
     End Function
     Private Shared Function ErrorGet(ByVal r As GetImportIntentResponseDto, ByVal code As String) As GetImportIntentResponseDto
         r.Error = New ErrorImportacionServicioDto With {.Codigo = code, .MensajeVisible = "No fue posible consultar la intención."} : Return r
