@@ -6,8 +6,6 @@
   "requiredEvidence": [
     "unit",
     "build",
-    "e2e",
-    "manual_qa",
     "documentation"
   ],
   "documentation": [
@@ -165,5 +163,38 @@
     "name": "legacy-webforms-vb",
     "version": 1,
     "description": "ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual."
-  }
+  },
+  "scopeAcceptance": {
+    "date": "2026-12-21",
+    "acceptedBy": "user",
+    "response": "continua",
+    "proposal": "Cerrar el alcance probado y trasladar siete verificaciones a seguimiento, dejando explicito que no estan ejecutadas.",
+    "mode": "verified_scope_local_closure",
+    "record": "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/38-CierreDoc135.md",
+    "deferredVerificationRecord": "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/37-VerificacionesFueraDelCierre.md",
+    "deferredSiiRecord": "Doc/Tecnica/Opsxj/doc-135-docuarchi-actualizacion-consulta/36-RecuperacionSiiAplazada.md",
+    "deferredTaskIds": [
+      "7.3",
+      "7.4",
+      "9.2",
+      "9.3",
+      "14.16",
+      "14.17",
+      "16.18"
+    ],
+    "deployed": false,
+    "jiraClosed": false
+  },
+  "deferredEvidence": [
+    {
+      "type": "e2e",
+      "status": "deferred",
+      "reason": "La verificacion integral se conserva sin ejecutar en el seguimiento 37 por decision explicita de alcance; no registrar PASS de esta evidencia."
+    },
+    {
+      "type": "manual_qa",
+      "status": "deferred",
+      "reason": "La verificacion integral se conserva sin ejecutar en el seguimiento 37 por decision explicita de alcance; no registrar PASS de esta evidencia."
+    }
+  ]
 }

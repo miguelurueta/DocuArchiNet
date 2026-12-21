@@ -1,5 +1,7 @@
 # DOC-135 — Impacto UI
 
+> Estado vigente 2026-12-21: cierre local del alcance probado aceptado por el usuario; [38-CierreDoc135.md](38-CierreDoc135.md). Las siete verificaciones integrales no ejecutadas se conservan en [37](37-VerificacionesFueraDelCierre.md) y la recuperacion SII aplazada en [36](36-RecuperacionSiiAplazada.md). Los cortes historicos no acreditan una nueva E2E integral, piloto/retorno productivo o despliegue.
+
 - Ticket: DOC-135
 - Cambio OpenSpec: doc-135-docuarchi-actualizacion-consulta
 - Clasificacion: cross_cutting (Transversal)

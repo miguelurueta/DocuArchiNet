@@ -475,3 +475,10 @@ D-08/RQ-08, D-10/RQ-10 y D-13/RQ-13: los tres controles ImageDraw bajo Docuarchi
 ## UI-SHELL-TOGGLE-01 / 16.46 — control del menu principal
 
 La peticion explicita del usuario tras el video 2026-12-20 161441 incorpora al alcance D-10/RQ-10 y D-13/RQ-13 una correccion localizada del shell existente. Se contiene la caja absoluta de la marca y se alinea la superficie del enlace con su contenedor. El click en captura se limita a #scoop .sidebar_toggle, conserva stopImmediatePropagation para no ejecutar tambien Scoop y mantiene controles ajenos. Espacio agrega activacion equivalente a Enter, con repeticion descartada y aria actualizada. Breakpoints y documento del iframe permanecen como antes. Solo cambia el adaptador propio de menu, sus estilos y las versiones de sus referencias; el plugin no se modifica. El candidato incorpora esos tres archivos. Informe 34 delimita reproduccion, 129 regresiones, build/paquete y evidencia sintetica frente a produccion pendiente; no se reintroduce la cache retirada.
+
+
+## Decision final de alcance aceptada — 2026-12-21
+
+El usuario acepta continuar con el cierre del alcance probado despues de que se le propusiera trasladar siete verificaciones no ejecutadas a seguimiento. D-12/RQ-12 conserva las optimizaciones y mediciones historicas, sin nueva certificacion de escala: el rendimiento se acepto por uso productivo. Para D-13/RQ-13 y D-14/RQ-14, la entrega actual se cierra localmente con la evidencia efectivamente obtenida y limitaciones explicitas; no se declara aceptacion integral autenticada ni piloto/retorno productivo.
+
+Los criterios integrales no ejecutados se conservan con sus IDs/textos en el informe 37, fuera de las condiciones de cierre actuales; la recuperacion SII futura en el informe 36. El manifiesto de gobierno mantiene el impacto cross_cutting, exige unit/build/documentation y registra e2e/manual_qa integrales como deferred, nunca PASS ficticio. Los informes 35/38 contienen pruebas, alcance y decision del usuario. No se cambian contratos de producto, reglas de consulta, permisos, almacenamiento o configuracion por esta decision.

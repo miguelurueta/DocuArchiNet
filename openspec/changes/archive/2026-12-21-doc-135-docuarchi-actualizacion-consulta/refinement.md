@@ -146,3 +146,10 @@ El registro de cancelaciones por QueryState limpia exclusivamente el estado de a
 ## UI-SHELL-TOGGLE-01 — 2026-12-20
 
 16.46 vincula D-10/RQ-10 y D-13/RQ-13 a la solicitud explicita de corregir el area del boton del menu principal. La reproduccion confirma una caja de la marca sobre el control y una superficie de enlace menor que el contenedor. Se corrigen contencion, area de click y teclado mediante el adaptador/CSS propios, sin modificar Scoop o backend. Informe 34 registra los seis casos nuevos dentro de 129 regresiones, compilacion/paquete y limites de la evidencia de componente; no acredita despliegue productivo o E2E autenticada nueva.
+
+
+## Decision final de alcance aceptada — 2026-12-21
+
+El usuario acepta continuar con el cierre del alcance probado despues de que se le propusiera trasladar siete verificaciones no ejecutadas a seguimiento. D-12/RQ-12 conserva las optimizaciones y mediciones historicas, sin nueva certificacion de escala: el rendimiento se acepto por uso productivo. Para D-13/RQ-13 y D-14/RQ-14, la entrega actual se cierra localmente con la evidencia efectivamente obtenida y limitaciones explicitas; no se declara aceptacion integral autenticada ni piloto/retorno productivo.
+
+Los criterios integrales no ejecutados se conservan con sus IDs/textos en el informe 37, fuera de las condiciones de cierre actuales; la recuperacion SII futura en el informe 36. El manifiesto de gobierno mantiene el impacto cross_cutting, exige unit/build/documentation y registra e2e/manual_qa integrales como deferred, nunca PASS ficticio. Los informes 35/38 contienen pruebas, alcance y decision del usuario. No se cambian contratos de producto, reglas de consulta, permisos, almacenamiento o configuracion por esta decision.

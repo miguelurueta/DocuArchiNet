@@ -1,6 +1,6 @@
 # DOC-135 — Cierre del alcance actual
 
-Fecha 2026-12-21. Estado: precierre tecnico; quedan siete tareas de aceptacion/piloto/consolidacion, sin atribuir una aprobacion integral al laboratorio. Base revisada: 473cbde6. El codigo de producto no cambia en este corte; se agregan unicamente fixtures de prueba y documentacion.
+Fecha 2026-12-21. Estado actualizado: cierre local del alcance probado aceptado por el usuario; las siete verificaciones integrales se conservan fuera de este cierre en el informe 37. No se atribuye una aprobacion integral al laboratorio. Base revisada: 473cbde6. El codigo de producto no cambia en este corte; se agregan unicamente fixtures de prueba y documentacion.
 
 ## Alcance vigente
 
@@ -53,8 +53,13 @@ Las pruebas de componentes usan markup/scripts reales y transporte declarado, si
 | Aplicacion LOCAL MERCANTIL | Evidencias previas de yadira/villavicencio, documentos y tareas autorizados por el usuario; edicion 5001..5003, eliminacion/exportacion y TIF 9790 conservan sus limites. No repetir efectos ya consumidos. |
 | Consumidores vecinos / Versiones positivas | Fixtures/credenciales/estado de negocio suficientes aun no acreditados para todos los casos: NO EJECUTADO donde corresponda. No inferir ausencia de permiso por falta de corrida. |
 
-## Aceptacion que sigue abierta
+## Verificaciones trasladadas a seguimiento por decision del usuario
 
 7.3/7.4: completar la matriz E01..E16 y sus casos faltantes; 16.18: recorrido autenticado de correcciones con diagnostico privado y estados faltantes; 14.16: recorridos vecinos realmente afectados; 14.17: aceptacion visual integrada final; 9.2: piloto/retorno del conjunto compatible; 9.3: cierre formal/evidencias sobre SHA final. Este informe distingue pruebas hechas de pruebas no ejecutadas y no constituye aprobacion de estas siete tareas.
 
 No archivar, publicar o cerrar Jira por tener un reporte de laboratorio PASS. Completar los insumos/casos pendientes o registrar una decision explicita de alcance/aceptacion del usuario sobre esta matriz antes del cierre. Se conserva la instalacion SII actual.
+
+
+## Decision posterior del usuario — 2026-12-21
+
+El usuario responde «continua» a cerrar el alcance probado y trasladar las siete verificaciones a seguimiento sin declararlas ejecutadas. El precierre historico de las secciones anteriores queda resuelto por esa decision de alcance; criterios originales en [37](37-VerificacionesFueraDelCierre.md) y cierre final en [38](38-CierreDoc135.md). No se convierten las pruebas faltantes en PASS.

@@ -319,7 +319,7 @@ El sistema SHALL cumplir D-11: Conservar autenticacion/sesion; comandos con time
 
 ### Requirement: RQ-12 — Optimizacion demostrada e indices reversibles
 
-El sistema SHALL cumplir D-12: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa.
+El sistema SHALL conservar las optimizaciones y evidencias de D-12. Para la entrega actual el usuario acepta el rendimiento observado en produccion y retira nuevas mediciones/indices del alcance; esto no constituye certificacion instrumentada de escala o SLA. Los siguientes escenarios se mantienen como criterios de futuras evaluaciones de escala, sin condicionar este cierre acotado.
 
 #### Scenario: Escala representativa
 - **WHEN** se evalua el candidato en el ambiente autorizado con 4,5 millones de registros y distribucion/concurrencia acordadas
@@ -347,7 +347,7 @@ El sistema SHALL cumplir D-13: Casos negativos con codigo productivo, ASMX/base 
 
 #### Scenario: Insumos ausentes
 - **WHEN** no hay autorizacion, ambiente, cuentas, fixtures o volumen requeridos
-- **THEN** los casos correspondientes figuran BLOQUEADO o NO EJECUTADO y no se cierra el cambio como aceptado
+- **THEN** los casos correspondientes figuran BLOQUEADO o NO EJECUTADO y no se declara su aprobacion; un cierre de alcance acotado solo procede con decision explicita del usuario, evidencia disponible y traslado trazable de esos criterios a seguimiento
 
 #### Scenario: Regresion de componentes con zoom nativo
 - **WHEN** se verifica 16.17 con zoom 200 % en Chrome
@@ -355,7 +355,7 @@ El sistema SHALL cumplir D-13: Casos negativos con codigo productivo, ASMX/base 
 
 ### Requirement: RQ-14 — Publicacion, reversion y cierre verificables
 
-El sistema SHALL cumplir D-14: Registrar nuevos archivos en el vbproj, compilar/publicar aislado y versionar JS; documentar despliegue y retorno a version previa por capacidad; cerrar solo con evidencia de todos los niveles.
+El sistema SHALL cumplir D-14 dentro del alcance de cierre aprobado: registrar fuentes/assets, compilar y empaquetar aislado, y versionar JS. La entrega actual se cierra localmente con unit/build/documentation y la evidencia disponible; la E2E/QA integral y piloto/retorno no ejecutados se conservan en seguimiento por decision explicita del usuario, sin declararlos aprobados ni desplegar por inferencia.
 
 #### Scenario: Paquete candidato
 - **WHEN** se compila y prepara la publicacion
@@ -367,7 +367,7 @@ El sistema SHALL cumplir D-14: Registrar nuevos archivos en el vbproj, compilar/
 
 #### Scenario: Cierre
 - **WHEN** se solicita finalizar DOC-135
-- **THEN** documentacion, trazabilidad, compilacion, regresion, integracion, E2E y carga corresponden a la version candidata sin bloqueos omitidos
+- **THEN** documentacion, trazabilidad, compilacion y evidencia aplicable corresponden a la entrega; las E2E/QA integrales y piloto/retorno no ejecutados se distinguen y trasladan al seguimiento 37 con aceptacion explicita del usuario, rendimiento al alcance aceptado y recuperacion SII al seguimiento 36, sin afirmar aprobacion integral o despliegue
 
 
 ### Requirement: RQ-15 — Criterios genericos de relacion de expediente
@@ -498,3 +498,12 @@ El control de colapso del menu principal SHALL responder en toda su superficie v
 #### Scenario: Compatibilidad del shell
 - **WHEN** se alterna el menu o se cambia de viewport/modulo
 - **THEN** se conserva el documento del iframe al alternar y siguen vigentes los breakpoints existentes; se publican juntos los assets propios versionados sin cambiar Scoop, backend o permisos
+
+
+### Requirement: DOC135-CLOSURE-SCOPE-01 — Cierre del alcance probado
+
+La entrega actual SHALL registrar el cierre local del alcance probado aceptado por el usuario el 2026-12-21, conservando las verificaciones no ejecutadas en seguimiento y sin marcar su ejecucion como aprobada.
+
+#### Scenario: Seguimiento verificable sin aprobacion ficticia
+- **WHEN** el usuario acepta cerrar el alcance probado y aplazar las verificaciones integrales restantes
+- **THEN** el checklist activo contiene solo trabajo acreditado, los informes 36/37 conservan 38 tareas SII y siete verificaciones, y el informe 38 declara evidencia efectiva, limites, ausencia de nuevo despliegue y de cierre de Jira
