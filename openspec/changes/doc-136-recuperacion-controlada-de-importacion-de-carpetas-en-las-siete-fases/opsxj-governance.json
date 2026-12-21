@@ -5,14 +5,20 @@
   "impact": "cross_cutting",
   "requiredEvidence": [
     "unit",
-    "manual_qa"
+    "build",
+    "e2e",
+    "manual_qa",
+    "documentation"
   ],
   "documentation": [
     "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/01-ResumenTecnico.md",
     "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/02-ImpactoUI.md",
     "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/03-ServiciosYReglas.md",
     "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/04-ContratosIntegracion.md",
-    "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/05-PruebasEvidencia.md"
+    "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/05-PruebasEvidencia.md",
+    "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/06-MatrizRecuperacion.md",
+    "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/07-FlujoTecnico.txt",
+    "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/08-DespliegueRollback.md"
   ],
   "documentationContract": [
     {
@@ -107,6 +113,60 @@
         "open_checklist",
         "template_instruction"
       ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/06-MatrizRecuperacion.md",
+      "requiredSections": [
+        "## Estado de la matriz",
+        "## Evidencia y dependencias"
+      ],
+      "minimumContentLength": 180,
+      "identity": {
+        "issueKey": "DOC-136",
+        "changeName": "doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/07-FlujoTecnico.txt",
+      "requiredSections": [],
+      "minimumContentLength": 180,
+      "identity": {
+        "issueKey": "DOC-136",
+        "changeName": "doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
+    },
+    {
+      "path": "Doc/Tecnica/Opsxj/doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/08-DespliegueRollback.md",
+      "requiredSections": [
+        "## Condiciones de actualización",
+        "## Reversión sin pérdida de evidencia"
+      ],
+      "minimumContentLength": 180,
+      "identity": {
+        "issueKey": "DOC-136",
+        "changeName": "doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases",
+        "impact": "cross_cutting"
+      },
+      "closureRestrictions": [
+        "tbd",
+        "template_comment",
+        "open_checklist",
+        "template_instruction"
+      ]
     }
   ],
   "refinement": {
@@ -116,5 +176,10 @@
     "state": "approved",
     "taskOriginFormat": "Origen: D-XX, RQ-XX",
     "enforcement": "Cada decision debe llegar a design, spec y tasks; no se admiten reglas de framework ajeno al perfil tecnologico."
+  },
+  "technologyProfile": {
+    "name": "legacy-webforms-vb",
+    "version": 1,
+    "description": "ASP.NET Web Forms, code-behind VB.NET/C# y JavaScript gradual."
   }
 }

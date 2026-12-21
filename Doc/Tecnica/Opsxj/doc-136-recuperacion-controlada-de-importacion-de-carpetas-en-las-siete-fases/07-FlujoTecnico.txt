@@ -1,0 +1,61 @@
+DOC-136 — Flujo técnico de recuperación
+
+- Ticket: DOC-136
+- Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
+- Clasificacion: cross_cutting
+
+ESTADO: diseño para implementar. NO representa producto final.
+Los métodos existentes se indican como ACTUAL; los propuestos como DOC-136.
+
+[Cliente ACTUAL: ImportacionCarpetas.accionesRecurso / bloqueoFlujo]
+  | distingue preparación, confirmación, recepción, creación, valores, guardado y cierre
+  v
+[Consulta de capacidad: endpoint ASMX con sesión y CSRF]
+  | RECEPCION DOC-136: ConsultarRecuperacionRecepcion
+  | CONFIRMACION ACTUAL + ampliación: ConsultarConfirmacionLote
+  | CREACION ACTUAL: ConsultarLote / ConsultarRecursosLote
+  | VALORES DOC-136: capacidad de reevaluación
+  | GUARDADO ACTUAL + ampliación: ConsultarRecuperacionDocumentoV2
+  | CIERRE ACTUAL: ConsultarResultadoCierreLote
+  v
+[Servicio: reautorizar usuario, empresa, destino y recurso]
+  | permisos/contexto inválidos → respuesta de denegación; sin evidencia ajena
+  v
+[Repositorio: lectura de estado y revisiones; staging: evidencia física]
+  | no hay prueba suficiente → diagnóstico + resolución asistida; no repetir
+  | escritor activo → conservar bloqueo + consultar
+  | prueba positiva → ofrecer verificar resultado existente
+  | prueba negativa admisible -> ofrecer cierre sin efectos; no enviar
+  v
+[Cliente: consentimiento explícito para UNA acción]
+  v
+[Endpoint DOC-136: RecuperarRecepcion / ReevaluarValoresArchivo]
+[Endpoints ACTUALES: AvanzarLote, ReconciliarRecurso, RecuperarDocumentoV2, VerificarCerrarLote]
+  v
+[Servicio: volver a validar autoridad y capacidad; nunca confiar en la vista previa]
+  v
+[Recepción DOC-136: guardia física -> reclamar lectura fresca en BD]
+  | token/revisión/protocolo inválidos → conflicto; sin escritura
+  | histórico sin protocolo → resolución asistida
+  | completo verificado → ACTUAL ConfirmarRecepcion
+  | parcial/ausente sin efectos acreditados -> DOC-136 cierre auditado
+  v
+[Repositorio: transacción corta + comparación de revisiones + auditoría por clave]
+  | clave repetida → devolver resultado histórico
+  | fallo/rollback -> conservar estado previo y permitir consulta posterior
+  | commit → RespuestaPerfilImportacion + referencias públicas
+  v
+[Cliente: consultar estado posterior]
+  | respuesta perdida → consultar resultado por la misma referencia; no replay automático
+  | recepción confirmada → solicitar creación / índices / guardado según sus requisitos
+  | cierre sin efectos → reseleccionar y enviar solo mediante otra acción explícita
+  | retorno documental confirmado → conservar IDs; no volver al escritor
+  | cierre del lote confirmado → COMPLETADO
+
+Errores HTTP existentes preservados: 200 éxito; 400 solicitud inválida; 401 sesión;
+403 autoridad/CSRF; 409 revisión/operación/resultado incierto; 413 límite;
+415 formato; 422 rechazo; 429 recepción ocupada; 503 capacidad; 500 interno.
+Los nuevos códigos y su mapeo se contrastarán con el código final.
+
+Este archivo se actualizará al terminar la implementación con clases, métodos,
+parámetros y decisiones exactos; no debe presentarse como evidencia de ejecución.

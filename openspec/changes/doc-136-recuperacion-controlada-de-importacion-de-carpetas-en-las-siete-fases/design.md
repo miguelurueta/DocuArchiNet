@@ -1,235 +1,156 @@
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16 -->
 ## Context
 
-DOC-136: Recuperación controlada de importación de carpetas en las siete fases
+DOC-136 — Recuperación controlada de importación de carpetas en las siete fases.
 
-## Jira Details
+Estado: diseño revisado para implementación; producto todavía sin modificar. Perfil tecnológico: legacy-webforms-vb. Impacto: cross_cutting. Fuente funcional íntegra: specs/recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/jira-context.md. El prompt de Jira corresponde a este DOC, no ordena crear otra incidencia.
 
-> Una recepción incierta puede dejar la importación de carpetas sin una salida desde la interfaz. Implementar recuperación controlada en las siete fases, conservando resultados confirmados y evitando duplicados.
-> Esta incidencia es el DOC nuevo de seguimiento solicitado en el prompt. Al ejecutarlo, utilizar esta misma incidencia: no crear otra para el mismo alcance ni reabrir DOC-135. El alcance corresponde a importación de carpetas de Gestión Documental, separado de las tareas aplazadas de importación SII.
-> Caso de referencia: lote 85, archivo 14972, intento 27374; recepción INCIERTO y efecto NO_INICIADO. Diagnóstico CAPACIDAD_NO_DISPONIBLE / ORIGINAL_COMPROBACION_FALLIDA. No se encontró el temporal. No modificar sus registros como parte de las pruebas ni deducir ausencia de efectos por falta de archivo.
-> Antecedente de auditoría: revisión estática de las siete fases; 87 pruebas existentes con respuestas simuladas y siete comprobaciones puntuales de decisiones de estado satisfactorias. No constituyen E2E real ni aceptación de la implementación futura.
-> Restricción principal: ClassAlmacenamiento.vb permanece intacta. Mantener contratos, autorización, aislamiento, concurrencia y evidencia; ningún reintento automático de resultados inciertos.
-> Documento fuente: Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/prompt-recuperacion-integral-importacion-carpetas-20261221.md. Commit local de referencia: 85ed7694; pendiente de publicar al remoto.
-> Prompt completo de implementación
-> # Prompt de implementación: recuperación integral de importación de carpetas
-> 
-> Actúa como arquitecto senior y desarrollador especialista en ASP.NET Web Forms,
-> VB.NET, JavaScript y MySQL.
-> 
-> Implementa la recuperación controlada de la importación de carpetas de Gestión
-> Documental. El objetivo es permitir continuar después de fallos sin duplicar
-> expedientes ni documentos, conservando los resultados ya confirmados.
-> 
-> ## Contexto
-> 
-> El repositorio contiene mecanismos de recuperación parciales. Debes comprobar
-> las rutas reales de cliente, endpoint, servicio, repositorio y respuesta antes
-> de modificar cada una.
-> 
-> Caso identificado:
-> 
-> - Lote: 85.
-> - Archivo: 14972.
-> - Intento: 27374.
-> - Recepción: INCIERTO.
-> - Efecto documental: NO_INICIADO.
-> - Diagnóstico: CAPACIDAD_NO_DISPONIBLE / ORIGINAL_COMPROBACION_FALLIDA.
-> - No se encontró el temporal en la ubicación esperada.
-> 
-> La ausencia del temporal NO demuestra por sí sola que sea seguro repetir.
-> Actualmente tampoco se conserva suficiente detalle de la excepción original.
-> 
-> ## Seguimiento
-> 
-> Crea un DOC nuevo siguiendo el proceso del repositorio. DOC-135 está cerrado:
-> no lo reabras ni mezcles esta recuperación con sus tareas aplazadas de SII.
-> 
-> Antes de implementar, registra:
-> 
-> - Diagnóstico de cada fase y estado.
-> - Capacidades existentes que se reutilizarán.
-> - Tareas pequeñas con criterios de aceptación.
-> - Contratos, cambios necesarios y pruebas por tarea.
-> - Casos que conservarán el bloqueo por evidencia insuficiente.
-> 
-> Distingue expresamente:
-> 
-> 1. Consultar un resultado.
-> 2. Verificar y confirmar una operación existente.
-> 3. Retomar una operación que no inició efectos.
-> 4. Cerrar un intento sin efectos y autorizar un nuevo intento.
-> 5. Continuar otros archivos manteniendo pendiente el problemático.
-> 
-> ## Alcance por fase
-> 
-> ### 1. Preparación
-> 
-> Revisa PreparacionSegmentadaImportacion y
-> ServicioPreparacionSegmentadaImportacion.
-> 
-> Determina qué puede recuperarse después de una respuesta perdida, pausa,
-> recarga o cierre del navegador. Reutiliza metadatos persistidos y deja claro
-> cuándo hace falta reseleccionar originales o preparar otra revisión.
-> 
-> No reconstruyas una autorización de ejecución a partir de datos del navegador.
-> 
-> ### 2. Confirmación del lote
-> 
-> Reutiliza ConfirmarPlan y ConsultarConfirmacionLote.
-> 
-> Conserva la recuperación cuando el lote existe.
-> Resuelve el caso confirmada=false sin dejar al usuario consultando
-> indefinidamente ni habilitar una confirmación concurrente insegura.
-> 
-> Toda repetición debe respetar la identidad de la operación y las garantías
-> de idempotencia del repositorio.
-> 
-> ### 3. Recepción del PDF — prioridad inicial
-> 
-> Revisa y reutiliza ServicioRecepcionImportacion.ReconciliarRecepcion.
-> 
-> Conecta una acción explícita desde la interfaz para:
-> 
-> - Temporal completo y verificable.
-> - Recepción ya confirmada con respuesta perdida.
-> - Temporal parcial.
-> - Temporal ausente.
-> - Intento todavía ejecutándose.
-> - Recepción rechazada por una causa conocida.
-> 
-> Confirma únicamente con evidencia válida.
-> Permite cerrar y reenviar solamente cuando se acredite que no existe
-> ejecución activa ni efectos incompatibles.
-> 
-> No deduzcas ausencia de efectos por antigüedad, timeout o falta de archivo.
-> Distingue la fase de recepción del efecto documental al habilitar acciones.
-> 
-> ### 4. Creación del expediente
-> 
-> Reutiliza RetomarCreacion y ReconciliarIntento.
-> 
-> Distingue reserva sin inicio, creación confirmada, resultado incierto con
-> identificadores y resultado incierto sin evidencia suficiente.
-> 
-> No repitas una creación ya iniciada para intentar descubrir su resultado.
-> Cuando no pueda resolverse automáticamente, proporciona diagnóstico y una
-> ruta de resolución explícita.
-> 
-> ### 5. Preparación de datos e índices
-> 
-> Revisa MaterializarArchivo, FijarValoresArchivo y las correcciones existentes.
-> 
-> Resuelve la falta de continuidad cuando la materialización queda RECHAZADO.
-> La corrección debe conservar el expediente y el PDF confirmado, respetar
-> las reglas del perfil y permitir revalidar antes del almacenamiento.
-> 
-> No habilites campos que el contrato actual no permita corregir.
-> Conserva los valores ya fijados ante respuestas perdidas.
-> 
-> ### 6. Almacenamiento documental
-> 
-> Reutiliza las capacidades existentes:
-> 
-> - CerrarReservaSinInicio.
-> - RecuperarDocumentoV2.
-> - ConsultarRecuperacionDocumentoV2.
-> - Reconciliación documental.
-> - Revisión y restauración de metadatos.
-> 
-> Distingue reserva sin inicio, PREPARADO, AUTORIZADO sin retorno,
-> RETORNO_OBSERVADO y resultado confirmado.
-> 
-> Revisa las diferencias entre capacidades del servidor y acciones visibles.
-> No utilices el cierre de PREPARADO para tratar un documento ya almacenado.
-> No invoques de nuevo el almacenamiento cuando el resultado siga incierto.
-> 
-> ### 7. Consolidación y cierre
-> 
-> Reutiliza VerificarCerrarLote y ConsultarResultadoCierreLote.
-> 
-> Recupera respuestas perdidas mediante la auditoría existente.
-> Conserva límites y validaciones de integridad.
-> No cierres como completado un lote con archivos pendientes o no confirmados.
-> Informa qué recurso impide cerrar y qué acción puede realizar el usuario.
-> 
-> ## Diagnóstico
-> 
-> Conserva la excepción original en el canal técnico privado disponible,
-> incluyendo punto de fallo y referencia de operación.
-> 
-> Diferencia creación de directorio, apertura del temporal, escritura,
-> validación, renombrado y confirmación en base de datos.
-> 
-> Muestra al usuario código, significado, referencias y siguiente acción.
-> No expongas credenciales, conexiones, rutas privadas ni excepciones técnicas
-> sin filtrar. No afirmes que existe un archivo de log si no está configurado.
-> 
-> ## Restricciones
-> 
-> - No modificar workflow/ClassAlmacenamiento.vb.
-> - No modificar Web.config, conexiones globales ni controles compartidos.
-> - No cambiar de framework.
-> - No borrar registros para desbloquear.
-> - No crear tablas de respaldo.
-> - No reiniciar estados de forma indiscriminada.
-> - No habilitar reintentos automáticos de operaciones inciertas.
-> - Mantener aislamiento por usuario, empresa, destino, lote y recurso.
-> - Reautorizar permisos y comprobar revisiones, concurrencia y evidencia
->   inmediatamente antes de cualquier modificación.
-> - No alterar registros del caso real como parte de las pruebas.
-> 
-> ## Validación y entrega
-> 
-> Reutiliza primero las pruebas existentes. Agrega pruebas significativas para
-> los estados faltantes, incluyendo:
-> 
-> - Éxito, rechazo conocido y respuesta perdida.
-> - Fallo antes y después de persistir.
-> - Archivo completo, parcial y ausente.
-> - Ejecución concurrente y doble clic.
-> - Recarga, cierre y sesión vencida.
-> - Cambios de permisos o revisión.
-> - Conservación de documentos ya confirmados.
-> - Ausencia de duplicados.
-> 
-> Las E2E reales requieren ambiente y cuenta expresamente autorizados.
-> Distingue pruebas simuladas, integración y E2E real; no presentes unas como otras.
-> 
-> Entrega:
-> 
-> 1. DOC y matriz de cobertura por fase y estado.
-> 2. Implementación acotada.
-> 3. Evidencia de pruebas y limitaciones pendientes.
-> 4. Flujo técnico final en texto con cajas, flechas y decisiones:
->    Cliente → Endpoint → Service → Repository → Respuesta.
-> 5. Clases, métodos, parámetros, tablas, estados y errores reales.
-> 
-> El esquema final debe reflejar lo implementado, no una propuesta.
-> No declares recuperación completa ni ausencia de regresiones sin evidencia.
+El lote 85/archivo 14972/intento 27374 es evidencia histórica de recepción incierta, no un fixture modificable. La inspección local encontró recepción INCIERTO, efecto NO_INICIADO, bytes_recibidos y staging_ref vacíos y ausencia de la carpeta temporal. Los permisos actuales de IIS y el espacio actual no prueban las condiciones del 15 de diciembre.
 
 ## Goals / Non-Goals
 
-**Goals**
-- Refinar alcance tecnico usando el contexto completo de Jira.
-- Definir decisiones arquitectonicas, riesgos y plan de migracion.
-
-**Non-Goals**
-- Cambios fuera del alcance descrito por el ticket.
+Recuperar resultados ya confirmados, ofrecer acciones verificables por fase y conservar una resolución asistida cuando falte evidencia. No se promete que toda incertidumbre pueda resolverse automáticamente. No se modifica almacenamiento definitivo, configuración global ni importación SII.
 
 ## Decisions
 
-1. Las decisiones funcionales y tecnicas se completan durante `opsxj:refine`; no se inyectan politicas de otro perfil tecnologico.
+### D-01 — Frontera y compatibilidad
 
+El cambio se limita a importación de carpetas de Gestión Documental, con ASP.NET Web Forms, VB.NET, ASMX/ASHX y JavaScript existente. ClassAlmacenamiento.vb, Web.config, conexiones globales, controles compartidos, SII y DOC-135 quedan fuera de edición.
+
+Evidencia del comportamiento actual: `generic_control/ImportacionCarpetasUpload.ashx.vb:ProcessRequest; WebService/WebServiceImportacionCarpetas.asmx.vb:EjecutarEntradaOperativaNucleo`. Resultado exigido: RQ-01.
+
+### D-02 — Preparación y recuperación de selección
+
+Conservar la continuación segmentada en la misma ventana y la consulta de preparación persistida. Después de recargar, comunicar cuándo se necesita una nueva revisión y reseleccionar originales; no fingir reanudación del inventario local perdido. Una preparación sellada con lote lleva al lote existente.
+
+Evidencia del comportamiento actual: `js/gestion/ImportacionCarpetas/PreparacionSegmentadaImportacion.js:crear; js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:consultar-preparacion; Services/ProduccionDocumental/ImportacionCarpetas/ServicioPreparacionSegmentadaImportacion.vb:Consultar`. Resultado exigido: RQ-02.
+
+### D-03 — Confirmación sobre el mismo plan
+
+La consulta positiva recupera el lote. Para una respuesta negativa se obtendrá una decisión consistente bajo la misma serialización por plan que ConfirmarPlan: reintentar el mismo plan revisable con revisión/huella verificadas, preparar una nueva revisión si está vencido sin lote, o mantener diagnóstico si no hay prueba suficiente. confirmada=false aislado no autoriza un reinicio. No crear un segundo lote.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb:Confirmar; Services/ProduccionDocumental/ImportacionCarpetas/ServicioConsultaImportacion.vb:ConsultarConfirmacion; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb:ConfirmarPlan`. Resultado exigido: RQ-03.
+
+### D-04 — Clasificación y exclusión de recepción
+
+Separar estado de recepción y efecto documental. Clasificar completo verificable, parcial, ausente, escritor activo, rechazo conocido y evidencia insuficiente. Una comprobación negativa exige exclusión física y validación fresca de intento/token/revisiones; nunca depende de edad o timeout. El nuevo receptor comprobará la vigencia de su reclamación dentro de la exclusión y antes de escribir. No esperar una exclusión física reteniendo una transacción de base de datos.
+
+Evidencia del comportamiento actual: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb:Recibir,BloquearLote; Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb:Recibir; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb:ReservarIntento`. Resultado exigido: RQ-04.
+
+### D-05 — Confirmación de recepción comprobada
+
+Conectar la verificación de recepción a un endpoint específico reutilizando las validaciones de ReconciliarRecepcion y ConfirmarRecepcion. El servidor obtiene la identidad del intento, sin pedir token privado al navegador. Confirmar un completo exige contenido, bytes, formato y pertenencia; un commit previo con respuesta perdida devuelve el resultado existente.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb:ReconciliarRecepcion; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb:ConfirmarRecepcion; js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:accionesRecurso`. Resultado exigido: RQ-05.
+
+### D-06 — Cierre de recepción sin efectos y reenvío separado
+
+Cerrar solo una recepción acreditada sin completo confirmado, sin invocación documental y sin escritor capaz de continuar. La exclusión y el control de reclamación de D-04 deben mantenerse hasta el commit del cierre. Persistir auditoría y resultado idempotente, finalizar el intento anterior y liberar su referencia. Conservar parciales como evidencia y no reenviar por cerrar. La interfaz permite reselección de un rechazo conocido elegible, sin convertir el tipo de rechazo en permiso universal. Los históricos sin prueba del protocolo permanecen asistidos.
+
+Evidencia del comportamiento actual: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb:RegistrarFalloRecepcion,ValidarReservaRecepcion; js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:validarReseleccion,enviar; js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js:recibir`. Resultado exigido: RQ-06.
+
+### D-07 — Creación con evidencia suficiente
+
+Reutilizar RetomarCreacion exclusivamente para una reserva sin inicio acreditado y ReconciliarIntento para una creación incierta con identidad verificable. Conservar el expediente confirmado. Si no quedaron IDs suficientes o la invocación sigue indeterminada, mostrar la causa y las referencias para resolución asistida; no crear otro expediente ni buscar por nombre para declarar equivalencia.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Reanudacion.vb:RetomarCreacion; Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Reconciliacion.vb:PuedeReconciliar; Infrastructure/ProduccionDocumental/ImportacionCarpetas/AdaptadorExpedienteImportacion.vb:Crear`. Resultado exigido: RQ-07.
+
+### D-08 — Reevaluación de índices rechazados
+
+Agregar una reevaluación explícita para el rechazo conocido VALORES_INCOMPATIBLES, con recepción confirmada, expediente vigente, sin valores efectivos fijados y sin historia de inicio documental. Resolver las reglas del snapshot fuera de la transacción; persistir éxito o nuevo rechazo mediante comparación de revisiones y auditoría idempotente. El éxito fija valores y deja NO_INICIADO; no almacena. No habilitar edición genérica de campos ni cambiar el perfil confirmado.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.Valores.vb:MaterializarArchivo; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Valores.vb:PersistirValoresArchivo; Modelo/ProduccionDocumental/ImportacionCarpetas/CorreccionNombreImportacion.vb:MotivoBloqueo`. Resultado exigido: RQ-08.
+
+### D-09 — Recuperación documental por fase V2
+
+Reutilizar las capacidades actuales y distinguir reserva sin inicio, PREPARADO, AUTORIZADO sin retorno, RETORNO_OBSERVADO e INCIERTO con identidad. Ampliar la consulta de capacidades y el cliente para confirmar un retorno observado cuando lo acredita RecuperarDocumentoV2; no pasar ese resultado por la rama de cierre PREPARADO. AUTORIZADO sin retorno conserva diagnóstico y bloqueo. La restauración de metadatos mantiene su alcance actual y no reemplaza un PDF.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionV2.vb:RecuperarDocumentoV2; Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.RecuperacionPreparado.vb:ConsultarRecuperacionDocumentoV2; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionV2.vb:ClasificarRecuperacionV2`. Resultado exigido: RQ-09.
+
+### D-10 — Cierre integral y respuesta perdida
+
+Conservar VerificarCerrarLote y ConsultarResultadoCierreLote, sus límites y auditoría. El cierre se ofrece solo cuando no hay intentos activos y los documentos son verificables. Una respuesta perdida se consulta por la misma clave; si no existe cierre confirmado, se refresca antes de otra decisión. No convertir recursos pendientes en completados para cerrar.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioCierreLoteImportacion.vb:VerificarCerrar,ConsultarResultado; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.CierreLote.vb:VerificarCerrarLote; js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:consultar-resultado-cierre-lote`. Resultado exigido: RQ-10.
+
+### D-11 — Diagnóstico técnico original y mensaje público
+
+Conservar la excepción original en la cadena interna y registrar tipo, HResult/código nativo permitido, punto de fallo y correlación en un canal privado del módulo. Distinguir directorio, apertura, escritura, validación, renombrado y checkpoint. El canal no depende de que exista un listener de Trace y su fallo no cambia el negocio. La UI recibe código, significado y referencia, sin rutas privadas, SQL ni credenciales. La evidencia pública histórica no se reescribe.
+
+Evidencia del comportamiento actual: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb:Recibir,NoDisponible; Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb:DiagnosticoOperacionImportacion.RegistrarTecnico; Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Persistencia.vb:Captura`. Resultado exigido: RQ-11.
+
+### D-12 — Acciones y consentimiento en la interfaz
+
+Las acciones se calculan con el estado de la fase, las capacidades devueltas y revisiones actuales, no con una lista global de botones. Consultar, verificar, cerrar, reenviar y continuar son decisiones diferentes. Bloquear doble envío mientras se espera respuesta; después de recargar se consultan referencias, nunca una cola ejecutable. Mantener accesibilidad, foco y diseño responsive del modal existente.
+
+Evidencia del comportamiento actual: `js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:accionesRecurso,bloqueoFlujo,consultar; js/gestion/ImportacionCarpetas/ImportacionCarpetasVista.js:diagnosticoBloqueo; js/gestion/ImportacionCarpetas/ImportacionCarpetasApi.js:crear`. Resultado exigido: RQ-12.
+
+### D-13 — Continuidad independiente sin ocultar fallos
+
+Reutilizar ConsultarContinuidadSegura y ContinuarPendientesSeguros únicamente en los estados ya acreditados por el servidor. Continuar otros recursos conserva sin resolver el recurso afectado y respeta la exclusión de escritores. Una recepción incierta no se declara recuperada porque otros documentos avanzan. Reanudar una pausa no procesa por sí mismo una cola.
+
+Evidencia del comportamiento actual: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioContinuidadSeguraImportacion.vb:Consultar,Continuar; Services/ProduccionDocumental/ImportacionCarpetas/CoordinadorImportacionCarpetas.ReanudacionLote.vb:ReanudarLote; js/gestion/ImportacionCarpetas/ImportacionCarpetas.js:crearCoordinacion`. Resultado exigido: RQ-13.
+
+### D-14 — Pruebas por estado y nivel de evidencia
+
+Separar pruebas unitarias, integración con almacenamiento/SQL aislados, navegador simulado y E2E autenticada. Probar cortes antes/después de escribir/commit, concurrencia, respuesta perdida, recarga y denegaciones. Las 87 pruebas simuladas y siete comprobaciones anteriores son línea base, no aceptación de código nuevo. E2E real solo con ambiente y cuenta autorizados; el cierre exige evidencia real, no un PASS ficticio.
+
+Evidencia del comportamiento actual: `tests/doc111-importacion-carpetas-client.test.cjs; tests/doc120-preparacion-segmentada.test.cjs; tests/doc120-retomar-creacion.test.cjs; tests/doc120-recuperacion-interfaz.test.cjs; tests/doc133-recuperacion-browser.test.cjs; tests/doc133-cierre-lote-browser.test.cjs`. Resultado exigido: RQ-14.
+
+### D-15 — Despliegue, documentación y reversión
+
+Publicar cliente, endpoints y receptor con control de reclamación como un conjunto compatible. El drenaje de solicitudes antiguas y la identificación del protocolo son condiciones de recuperación negativa, no un timeout implícito. No ejecutar despliegue sin autorización. Actualizar el flujo final desde el código y documentar rollback que preserve intentos/evidencia; si el runtime anterior no comprende nuevas transiciones, no usarlo para procesarlas.
+
+Evidencia del comportamiento actual: `GestionDocumental-Docuarchi.net.vbproj; Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb:Recibir; Doc/Actualizacion/ProduccionDcoumental/ImportacionCarpetas/Validacion/prompt-recuperacion-integral-importacion-carpetas-20261221.md`. Resultado exigido: RQ-15.
+
+### D-16 — Persistencia acotada y auditoría idempotente
+
+Reutilizar ra_integracion_plan, lote, raiz, archivo, intento, evento y diagnostico. Las recuperaciones escriben mediante repositorio, parámetros y transacciones cortas; comparan contexto, intento/token y revisiones. Un resultado ya persistido se devuelve por clave y recurso; una clave reutilizada con otra decisión se rechaza. No se requiere DDL ni tablas de respaldo en este diseño; no usar funciones JSON o sintaxis de versiones nuevas de MySQL.
+
+Evidencia del comportamiento actual: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.vb:Operar,ConfirmarRecepcion,RegistrarFalloRecepcion; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.RecuperacionPreparado.vb; Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.Diagnostico.vb`. Resultado exigido: RQ-16.
+
+## Contratos y límites
+
+Los contratos de esta sección son propuestos para DOC-136; no existen todavía salvo los métodos identificados como actuales. Se conserva RespuestaPerfilImportacion y su mapeo HTTP.
+
+- Consulta de recepción propuesta: ConsultarRecuperacionRecepcion, con loteId, archivoId e intentoId opcional; obtiene contexto/intento en servidor. Devuelve revisiones observadas, clasificación, acciones elegibles y motivo. No recibe tokens privados ni rutas.
+- Recuperación propuesta: RecuperarRecepcion con loteId, archivoId, intentoId, revisionLoteEsperada, revisionArchivoEsperada, claveOperacion y acción explícita VERIFICAR o CERRAR_SIN_EFECTOS. Reautoriza y reclasifica bajo exclusión; una capacidad consultada no es una autorización persistente.
+- Resultado propuesto: ConsultarResultadoRecuperacionRecepcion con loteId, archivoId y claveOperacion. Permite resolver un commit sin respuesta y nunca vuelve al escritor.
+- Ampliación aditiva propuesta de ConsultaConfirmacionImportacionResultado: acción disponible y motivo; revisión/huella del plan solo cuando el servidor permite reintentar el mismo plan. Clientes anteriores continúan leyendo los campos actuales.
+- Reevaluación propuesta: ReevaluarValoresArchivo con loteId, archivoId, revisiones esperadas y claveOperacion. Conserva el snapshot; no convierte otros rechazos ni amplía campos editables.
+- Consulta V2 actual: agregar capacidad de confirmación de retorno además de cierreDisponible; RecuperarDocumentoV2 conserva los resultados discriminados cierreSinInvocacion/documentoConfirmado.
+
+Las operaciones mutadoras devuelven referencias y estados, nunca datos de conexión ni mensajes técnicos sin filtrar. Se preservan los códigos HTTP existentes; cualquier código nuevo debe incluir catálogo, significado público, mapeo HTTP y prueba.
+
+## Orden de exclusión de recepción
+
+1. Resolver autoridad y referencia del intento sin retener una transacción mientras se espera un lock físico.
+2. Adquirir la guardia física del lote/archivo con rutas canónicas y sin enlaces. Todos los nuevos receptores usan la misma guardia.
+3. Con la guardia retenida, releer la reclamación en una transacción corta y validar intento activo, token interno, revisión y protocolo. El receptor esperando una reclamación cerrada no puede comenzar su escritura.
+4. Verificar completo/parcial/ausencia bajo la guardia. Para confirmación positiva se exige contenido íntegro; para cierre negativo se exige además la prueba del protocolo cooperante y ausencia de inicio documental.
+5. Persistir confirmación o cierre con auditoría y comparación de revisiones; soltar la guardia después de confirmar o revertir. Una petición repetida recupera el resultado por clave.
+6. No aplicar cierre negativo a intentos anteriores sin evidencia compatible. El despliegue debe drenar receptores antiguos; un lapso de tiempo no sustituye esa prueba.
+
+## Persistencia y compatibilidad
+
+Se reutilizan tablas ra_integracion_plan, ra_integracion_lote, ra_integracion_raiz, ra_integracion_archivo, ra_integracion_intento, ra_integracion_evento y ra_integracion_diagnostico. Los hitos versionados y resultados de recuperación se registran en la auditoría existente; no se añade DDL ni un campo ficticio lote_id a ra_integracion_archivo, cuya pertenencia se resuelve por raíz. No hay funciones JSON SQL ni sintaxis ajena al MySQL instalado. Los lectores actuales no deben reinterpretar evidencia documental como evidencia de recepción.
 
 ## Risks / Trade-offs
 
-- El refinamiento debe identificar compatibilidad, riesgos y limites del modulo afectado antes de iniciar cambios.
+- Los intentos históricos pueden quedar en resolución asistida; no se falsea su recuperabilidad.
+- Una nueva revisión de preparación no representa continuación del inventario local perdido.
+- El proveedor de índices puede seguir devolviendo datos inválidos; una reevaluación vuelve a rechazar sin efectos documentales.
+- Un bloqueo físico, falta de permiso o fallo de diagnóstico debe producir una explicación, no una liberación implícita.
+- El estado AUTORIZADO sin retorno del almacenamiento mantiene incertidumbre; este DOC no modifica el escritor para deducir resultados.
 
 ## Migration Plan
 
-1. Completar y aprobar `refinement.md` antes de marcar tareas de implementacion.
-2. Sincronizar cada decision con design, spec y tasks mediante `opsxj:refine --sync`.
+Integrar por grupos de tasks.md; primero contratos/diagnóstico y recepción, luego las otras fases. El paquete debe contener servidor y cliente compatibles. El caso real solo se consulta; la aceptación usa fixtures aislados y E2E autorizada. Rollback conserva filas, auditoría y archivos; nunca borra un intento para permitir reejecución.
 
-## Open Questions
+## Decisiones operativas
 
-- TBD
+No hay una decisión funcional abierta que requiera inventar un comportamiento. La cuenta y el ambiente de E2E real de DOC-136 aún no están autorizados; esa dependencia impide ejecutar esa prueba y cerrar el DOC, no completar su planificación. No se ha autorizado despliegue ni modificación del lote histórico.
+
+## Archivos de verificación propuestos
+
+Los nombres siguientes son entregables futuros del plan, no archivos existentes ni evidencia ejecutada: tools/e2e/labs/doc136-importacion/verify-contratos.ps1, verify-diagnostico.ps1, verify-recepcion.ps1, verify-confirmacion.ps1, verify-indices.ps1, verify-documento.ps1 y verify-matriz.ps1; tests/doc136-recuperacion.browser.test.cjs y tests/doc136-indices.browser.test.cjs; tools/e2e/scripts/package-doc136-recuperacion.cjs y run-doc136-recuperacion.cjs. Se reutiliza la infraestructura de compilación/pruebas y los fixtures del repositorio; no se agrega un framework global ni se conectan las pruebas aisladas a las cuentas reales.

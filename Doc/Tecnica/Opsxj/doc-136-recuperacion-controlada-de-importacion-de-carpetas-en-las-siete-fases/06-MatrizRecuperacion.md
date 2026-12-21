@@ -1,0 +1,38 @@
+# DOC-136 — Matriz de recuperación
+
+- Ticket: DOC-136
+- Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
+- Clasificacion: cross_cutting
+
+## Estado de la matriz
+
+Diseño aprobado para implementar; no acredita código nuevo ejecutado. La evidencia anterior comprende 87 pruebas simuladas y siete comprobaciones locales de decisiones de UI.
+
+| Fase y estado | Capacidad actual | Cambio acordado | Restricción que se conserva | Origen |
+| --- | --- | --- | --- | --- |
+| Preparación en la misma ventana | Pausa y continuación segmentada | Mensajes y pruebas por estado | Consultar no confirma ni envía | D-02, RQ-02 |
+| Preparación después de recarga | Consulta referencia; selección perdida | Explicar nueva revisión o acceso al lote existente | No reconstruir consentimiento local | D-02, RQ-02 |
+| Confirmación positiva sin respuesta | ConsultarConfirmacionLote | Conservar recuperación idempotente | No duplicar lote | D-03, RQ-03 |
+| Confirmación negativa persistente | Solo volver a consultar | Decisión serializada y acción explícita sobre el mismo plan | false no prueba ausencia de solicitud concurrente | D-03, RQ-03 |
+| Recepción PENDIENTE | Reseleccionar y enviar | Conservar flujo y metadatos | Solo con permiso y reclamación vigente | D-04, RQ-04 |
+| Recepción INCIERTO con completo | Servicio no conectado | Verificar y confirmar el mismo intento | Verificar formato, contenido y pertenencia | D-05, RQ-05 |
+| Recepción parcial o ausente | Sin salida de cierre | Cierre solo con exclusión y protocolo acreditados | Históricos insuficientes siguen asistidos | D-06, RQ-06 |
+| Recepción rechazada conocida | Repo permite, UI no reselecciona | Capacidad elegible y envío posterior separado | No aceptar cualquier rechazo | D-06, RQ-06 |
+| Recepción con escritor activo | Bloqueo | Explicación y consulta | Nunca liberar por timeout | D-04, RQ-04 |
+| Creación RESERVADO sin inicio | RetomarCreacion | Reutilizar y explicar elegibilidad | Misma reserva y originales comprobados | D-07, RQ-07 |
+| Creación INCIERTO con IDs | ReconciliarIntento | Mantener verificación explícita | No reinvocar creador | D-07, RQ-07 |
+| Creación sin IDs suficientes | Conserva bloqueo | Resolución asistida con referencias | No inferir por nombre ni ausencia | D-07, RQ-07 |
+| Índices ya fijados | Devuelve persistido | Conservar comportamiento | No reconsultar proveedor | D-08, RQ-08 |
+| Índices VALORES_INCOMPATIBLES | Rechazo sin continuidad | Reevaluar snapshot y guardar resultado auditado | Sin inicio documental; no almacenar | D-08, RQ-08 |
+| Almacenamiento reservado sin inicio | CerrarReservaSinInicio | Reutilizar | Guardar después exige otra decisión | D-09, RQ-09 |
+| Almacenamiento PREPARADO | Cierre sin invocación | Conservar validación específica | No confirma documento | D-09, RQ-09 |
+| Almacenamiento AUTORIZADO sin retorno | Mantiene bloqueo | Hacer explícita resolución asistida | No repetir escritor | D-09, RQ-09 |
+| Almacenamiento RETORNO_OBSERVADO | Servidor V2; UI orientada al cierre | Ofrecer confirmar retorno conocido | Mismos documento/inventario | D-09, RQ-09 |
+| Metadatos de documento incierto | Revisión/restauración limitada | Conservar y verificar regresión | No sustituir PDF | D-09, RQ-09 |
+| Continuar otros recursos | Capacidad condicionada | Conservar pendientes y mensaje | No equivale a recuperar excluidos | D-13, RQ-13 |
+| Cierre confirmado sin respuesta | Consulta auditoría por clave | Conservar y probar | No repetir verificación | D-10, RQ-10 |
+| Cierre con pendientes/límites | No cierra | Explicar recurso y siguiente paso | No falsear COMPLETADO | D-10, RQ-10 |
+
+## Evidencia y dependencias
+
+La matriz final reemplazará la columna de cambio acordado por métodos implementados, IDs de pruebas y resultados. E2E real y despliegue requieren autorización específica y no se han ejecutado. El caso histórico no se usa para escribir datos de prueba.
