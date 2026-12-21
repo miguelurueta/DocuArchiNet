@@ -34,6 +34,8 @@ El autocomplete decide DA/RA a partir de parametros y usa nombre de tabla del cl
 | D-12 | Optimizacion demostrada e indices reversibles: Medir planes reales y 4,5 millones de filas representativas antes de aceptar escala; proponer DDL por consulta/selectividad y version comprobadas, separado de producto y con reversa. | Doc/Diagnostico/DocuArchi/Prompt/diagnostico.md; Defaul/conect.vb; metadatos locales mercantil | D-12 | RQ-12 | Origen: D-12, RQ-12 |
 | D-13 | Regresion, integracion y E2E reales: Casos negativos con codigo productivo, ASMX/base de prueba reales y recorridos de navegador; fixtures aisladas, autorizacion por ambiente/cuenta y controles SELECT por intervalo. | tests/bootstrap-table-global-contract.test.cjs; tools/e2e/package.json; AGENTS.md; informes de diagnostico | D-13 | RQ-13 | Origen: D-13, RQ-13 |
 | D-14 | Publicacion, reversion y cierre verificables: Registrar nuevos archivos en el vbproj, compilar/publicar aislado y versionar JS; documentar despliegue y retorno a version previa por capacidad; cerrar solo con evidencia de todos los niveles. | GestionDocumental-Docuarchi.net.vbproj; Docuarchi/WebFormDaPrincipal.aspx; tools/opsxj/scripts/lib/refinementService.js | D-14 | RQ-14 | Origen: D-14, RQ-14 |
+| D-15 | Criterios genericos de relacion de expediente por unico/obligatorio configurados, sin excepcion fija para NIT. | ImportExpedientCoordinator; ModernSiiExpedientSubjectResolver; informe 08 | D-15 | RQ-15 | Origen: D-15, RQ-15 |
+| D-16 | Error publico completo de importacion con significado seguro y referencia de trazabilidad. | ImportExecutionErrorCatalog; ImportarServicioWebApi; ProgressView; informe 08 | D-16 | RQ-16 | Origen: D-16, RQ-16 |
 
 ## Requisitos verificables
 
@@ -53,6 +55,8 @@ El autocomplete decide DA/RA a partir de parametros y usa nombre de tabla del cl
 | RQ-12 | Optimizacion demostrada e indices reversibles | Las consultas cumplen presupuestos numericos fijados antes de la carga; fallos o falta de insumos bloquean aceptacion. | MySQL local 5.1/InnoDB no acredita version de produccion; no recomendar FULLTEXT ni indices por conjetura. |
 | RQ-13 | Regresion, integracion y E2E reales | Matriz completa con evidencia por SHA y sin convertir casos no ejecutados en aprobados. | Las cuatro pruebas globales y reproducciones simuladas no acreditan aceptacion funcional ni rendimiento. |
 | RQ-14 | Publicacion, reversion y cierre verificables | Paquete completo, contratos compatibles y puertas tecnicas/aceptacion verificadas sobre la version entregada. | Sin upgrade global, sin activar por listas de usuarios y sin cambios de otros tickets. |
+| RQ-15 | Criterios configurables de relacion de expediente | Cuatro combinaciones de unico/obligatorio, valores ausentes y ambiguedad segun spec RQ-15 e informe 08. | Conservar identidad documental y consumidores legacy. |
+| RQ-16 | Error publico completo y explicativo | Codigo/mensaje/significado/referencia en el error global de ejecucion conforme a spec RQ-16 e informe 08. | No publicar excepciones crudas; no implica recuperacion automatica. |
 
 ## Dependencias operativas de aceptacion
 

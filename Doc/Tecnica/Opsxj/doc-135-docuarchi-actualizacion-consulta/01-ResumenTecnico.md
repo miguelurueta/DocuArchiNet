@@ -32,3 +32,8 @@ La segunda continuacion corrige la indexacion: captura seleccion inmutable antes
 Se prepara un paquete local de actualizacion mediante tools/e2e/scripts/package-doc135-consulta-gabinete.cjs: diez entradas Compile y 17 Content comprobadas una sola vez; DLL/dependencias y assets con hashes, sin configuracion local, pruebas o evidencia privada en el payload. Requiere una instalacion compatible existente; no es un sitio completo ni acredita despliegue. Puntero privado .tmp/doc135-implementation/latest-candidate.json.
 
 Integracion ASMX/MySQL, E01..E16, rendimiento a 4,5 millones y piloto siguen pendientes. B-01..B-03 conservan su alcance; no se ejecutaron HTTP, SQL, DDL, login ni despliegue. HEAD base local: c5362ff962a03a81c5f179204ab1d21547aceb3f; el arbol de trabajo incluye cambios sin commit y no se presenta como SHA final.
+
+
+## Conciliacion del alcance y verificacion funcional — 2026-12-21
+
+Estado vigente y evidencia nueva en [35-CierreAlcanceActual.md](35-CierreAlcanceActual.md): 1599 comprobaciones/23 casos IIS-ASMX-ASHX-MySQL sinteticos, 125 pruebas UI y siete del arnes PASS. Ocho tareas tecnicas completadas; siete de aceptacion/piloto/cierre siguen abiertas. Rendimiento aceptado y fuera de alcance; recuperacion SII trasladada integra al seguimiento aplazado [36](36-RecuperacionSiiAplazada.md). Los cortes historicos anteriores no representan nuevas corridas o despliegues. No se modifica la aplicacion instalada ni se atribuye una E2E autenticada integral al laboratorio.

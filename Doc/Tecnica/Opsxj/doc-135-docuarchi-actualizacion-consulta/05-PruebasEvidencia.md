@@ -443,3 +443,8 @@ Build privado/852 comprobaciones y 46 JS/UI PASS; IIS propio con helpers/Resolve
 
 
 Regresion local ampliada 2026-12-18: 954 comprobaciones en seis recorridos aceptados, ambas exportaciones (6 x 31, cero diferencias) y 106 regresiones de codigo/Chromium. Se descubren y corrigen doble consulta por change nativo y traslacion del detalle; intentos fallidos y limites se conservan en [17-RegresionIntegralConsultaLocal.md](17-RegresionIntegralConsultaLocal.md). No acredita aceptacion integral/productiva ni mutaciones reales de documentos.
+
+
+## Conciliacion del alcance y verificacion funcional — 2026-12-21
+
+Estado vigente y evidencia nueva en [35-CierreAlcanceActual.md](35-CierreAlcanceActual.md): 1599 comprobaciones/23 casos IIS-ASMX-ASHX-MySQL sinteticos, 125 pruebas UI y siete del arnes PASS. Ocho tareas tecnicas completadas; siete de aceptacion/piloto/cierre siguen abiertas. Rendimiento aceptado y fuera de alcance; recuperacion SII trasladada integra al seguimiento aplazado [36](36-RecuperacionSiiAplazada.md). Los cortes historicos anteriores no representan nuevas corridas o despliegues. No se modifica la aplicacion instalada ni se atribuye una E2E autenticada integral al laboratorio.
