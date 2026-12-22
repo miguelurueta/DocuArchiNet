@@ -1,0 +1,4 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {compileBehaviorHarness}=require('./doc110-perfil-importacion-behavior.test.cjs');
+test('DOC136: capacidades V2 separan cierre, retorno observado y resultado confirmado sin escritor',()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'doc136-v2-'));try{const {exe}=compileBehaviorHarness(dir);const output=execFileSync(exe,['--doc136-v2-decisions-only'],{encoding:'utf8',timeout:120000});assert.match(output,/DOC136 V2 native cases: 8/);console.log(output.trim());}finally{assert.ok(path.dirname(dir)===path.resolve(os.tmpdir())&&path.basename(dir).startsWith('doc136-v2-'));fs.rmSync(dir,{recursive:true,force:true});}});

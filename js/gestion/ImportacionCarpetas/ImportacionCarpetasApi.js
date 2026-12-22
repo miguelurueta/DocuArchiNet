@@ -459,9 +459,13 @@
         if (!d || d.loteId!==r.loteId || d.intentoId!==r.intentoId) {throw invalid();}
         if (consulta) {
             var fields=["loteId","raizId","archivoId","intentoId","revisionLote","revisionArchivo","faseObservada","creacionConfirmada","cierreDisponible","motivo"], motives=["PREPARADO_CANDIDATO","INTENTO_CERRADO","EVIDENCIA_INSUFICIENTE","INVOCACION_AUTORIZADA_SIN_RETORNO","OPERACION_ACTIVA","REVISION_DESACTUALIZADA","CAPACIDAD_NO_DISPONIBLE"];
+            var extended=Object.prototype.hasOwnProperty.call(d,'capacidadVersion')||Object.prototype.hasOwnProperty.call(d,'confirmacionDisponible');
+            if(extended){fields=fields.concat(['capacidadVersion','confirmacionDisponible']);motives=motives.concat(['RETORNO_CANDIDATO','DOCUMENTO_YA_CONFIRMADO']);if(d.capacidadVersion!==1||typeof d.confirmacionDisponible!=='boolean'){throw invalid();}}
             if(!camposRecuperacion(d,fields)||!idRecuperacion(d.raizId)||!idRecuperacion(d.archivoId)||!revisionRecuperacion(d.revisionLote)||!revisionRecuperacion(d.revisionArchivo)||typeof d.creacionConfirmada!=="boolean"||typeof d.cierreDisponible!=="boolean"||motives.indexOf(d.motivo)===-1||["PREPARADO","AUTORIZADO","RETORNO_OBSERVADO","RESULTADO","DESCONOCIDA"].indexOf(d.faseObservada)===-1){throw invalid();}
             if(d.cierreDisponible && (d.faseObservada!=="PREPARADO"||!d.creacionConfirmada||d.motivo!=="PREPARADO_CANDIDATO"||d.revisionLote!==r.revisionLoteEsperada||d.revisionArchivo!==r.revisionArchivoEsperada)){throw invalid();}
             if(!d.cierreDisponible&&d.motivo==="PREPARADO_CANDIDATO"||d.motivo==="INTENTO_CERRADO"&&d.faseObservada!=="RESULTADO"||d.motivo==="INVOCACION_AUTORIZADA_SIN_RETORNO"&&d.faseObservada!=="AUTORIZADO"){throw invalid();}
+            if(d.confirmacionDisponible===true&&(d.cierreDisponible||!d.creacionConfirmada||d.faseObservada!=='RETORNO_OBSERVADO'||d.motivo!=='RETORNO_CANDIDATO'||d.revisionLote!==r.revisionLoteEsperada||d.revisionArchivo!==r.revisionArchivoEsperada)){throw invalid();}
+            if(d.motivo==='RETORNO_CANDIDATO'&&d.confirmacionDisponible!==true||d.motivo==='DOCUMENTO_YA_CONFIRMADO'&&(d.faseObservada!=='RESULTADO'||d.cierreDisponible||d.confirmacionDisponible)){throw invalid();}
             if(d.revisionLote<r.revisionLoteEsperada||d.revisionArchivo<r.revisionArchivoEsperada){throw invalid();}
         } else {
             var resultFields=["loteId","intentoId","fase","estado","codigo","resuelta","repeticion","cierreSinInvocacion","documentoConfirmado","expedienteId","relacionNivelId","gabineteId","documentoId","inventarioId"], positive=d.estado==="CONFIRMADO"&&d.codigo==="DOCUMENTO_CONFIRMADO", negative=d.estado==="RECHAZADO"&&d.codigo==="EJECUCION_CERRADA_SIN_INVOCACION";

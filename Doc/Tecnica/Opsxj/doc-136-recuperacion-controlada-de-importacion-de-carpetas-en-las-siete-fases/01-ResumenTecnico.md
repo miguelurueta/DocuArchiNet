@@ -25,3 +25,7 @@ Seguimiento actual: 27 de 60 tareas acreditadas. Se agregaron 7.1, 7.2, 7.4 y 7.
 Seguimiento actual: 35 de 60 tareas acreditadas. Se ejecutaron 15 casos de integración SQL de recepción/confirmación en un contenedor MySQL 5.7 propio, con esquema del módulo vacío y datos sintéticos. Quedan acreditadas 3.4, 3.5, 4.4, 5.2, 5.7, 7.3 y 7.6. El candidato de 12.2 contiene siete archivos de servidor/cliente con manifiesto de hashes y diez entradas Compile verificadas.
 
 El sitio local fue encontrado con una DLL que ya contiene los endpoints nuevos y las propiedades de protocolo; el agente no la reemplazó. Se comprobó el script servido y el POST anónimo de consulta respondió HTTP 401/SESION_REQUERIDA. Está disponible para revisión manual autenticada por el usuario. Esto no es aceptación final ni E2E: 12.3 sigue abierta, por instrucción de probar manualmente antes. Las fases 8–11 siguen abiertas.
+
+## Avance vigente de importaciones nuevas — 2026-12-22
+
+Bloques 1–11 implementados o conservados y verificados al nivel descrito en 05-PruebasEvidencia.md. En este último avance se exponen las capacidades V2 y la confirmación explícita del retorno conocido; cierre y continuidad mantienen su lógica previa. No se cambia ClassAlmacenamiento.vb, configuración global ni el caso histórico. La implementación local no equivale a instalación ni aceptación manual. 12.1 (matriz SQL integral) y 12.3 (E2E autenticada posterior a la revisión manual) continúan pendientes. Las tareas históricas 5.8–5.21 están aplazadas por decisión del usuario.

@@ -45,3 +45,11 @@ El binario y los scripts principal/vista versionados para confirmación deben pu
 Se generó el candidato de recepción/confirmación con manifiesto verificable. No se ejecutó un despliegue por parte del agente: la DLL del sitio local se encontró ya actualizada y se preservó. La consulta de disponibilidad fue anónima y no alteró datos. No se detuvo ni reinició DefaultAppPool, que está compartido con otras aplicaciones. El monitor de solicitudes de IIS no está instalado; no se usa una espera arbitraria para afirmar drenaje ni se hace una instalación por ese mecanismo.
 
 El usuario puede revisar la interfaz con su sesión local. Esta disponibilidad no habilita cierres negativos históricos sin protocolo ni implica aceptación de las fases 8–11. La E2E de 12.3 queda para después de la prueba manual. El candidato no incluye configuración, SQL de instalación productiva, datos, credenciales, controles compartidos ni ClassAlmacenamiento.vb.
+
+## Candidato ampliado de creación, índices y V2 — 2026-12-22
+
+La compilación aislada doc136-build-retorno incorpora los bloques 8–10 y preserva cierre/continuidad del bloque 11. Los tres activos JavaScript de ImportacionCarpetas están versionados en WebFormProducionDocumental.aspx como doc136-retorno-20261222-1. Publicar binario y activos del mismo candidato; un contrato anterior de consulta V2 no habilita confirmación positiva nueva.
+
+El avance actual no sustituye bin/GestionDocumental-Docuarchi.net.dll, no reinicia IIS ni modifica Web.config o ClassAlmacenamiento.vb. No hay DDL nuevo de producción. El paquete anterior de recepción/confirmación no contiene estas ampliaciones. La revisión manual de las acciones nuevas y E2E posterior se conservan como pasos separados; no usar el lote histórico para acreditar recuperación nueva.
+
+Ante reversión, conservar referencias DOC136_DOCUMENTO_, DOC136_VALORES_, DOC136_RECEPCION_ y auditoría. Si el servidor retirado no puede consultar una recuperación, conservar el caso para diagnóstico; no borrar filas ni repetir almacenamiento. Este procedimiento documentado no acredita todavía el ensayo de actualización/reversión 12.6 ni la matriz SQL 12.1.

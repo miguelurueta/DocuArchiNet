@@ -97,3 +97,19 @@ La consulta no crea ni comprueba físicamente el expediente. La acción posterio
 | Otro rechazo, valores ya fijados o historia ALMACENAR | Diagnóstico | Sin reevaluación |
 
 Éxito no almacena documentos. Las reglas del plan, la recepción y el expediente se conservan. La evidencia SQL corresponde al laboratorio integral MySQL 5.7; no se declara E2E autenticada.
+
+## V2, cierre y continuidad — estado vigente de tareas 10–11
+
+| Evidencia/estado | Acción vigente | Límite y prueba |
+|---|---|---|
+| PREPARADO acreditado | Consultar y solicitar cierre sin invocación | Revalida guardia; no confirma documento. Nativo y navegador sintético. |
+| AUTORIZADO sin retorno | Consulta y diagnóstico | No habilita cierre ni confirmación. Nativo y navegador sintético. |
+| RETORNO_OBSERVADO clasificado, creación acreditada | Confirmar documento observado | Revalida original/relaciones con recuperación existente; no vuelve a escribir PDF. Nativo con dobles + UI. |
+| Commit de recuperación positivo sin respuesta | Consultar el mismo intento | Resultado auditado DOCUMENTO_YA_CONFIRMADO; sin replay. Commit representado con doble, no SQL real. |
+| Cierre sin invocación auditado | Consultar INTENTO_CERRADO | Se distingue del documento confirmado. Nativo/UI. |
+| Relaciones o metadatos divergentes | Revisión/restauración existente elegible | No reemplaza PDF. Regresión sintética de restauración. |
+| Lote con documentos pendientes o límite de cierre | Mantener estado e identificar recurso/límite | 10000 archivos, 128 raíces y 300 segundos existentes. Nativo/UI; SQL integral pendiente. |
+| Commit de cierre sin respuesta | ConsultarResultadoCierreLote con la misma clave | Consulta la auditoría antes de otra decisión; sin repetir cierre. Nativo/UI. |
+| Continuar otros recursos elegibles | Levantar pausa con observación y exclusiones actuales | Excluido conserva estado, IDs e intento. Observación vencida/escritor vivo impiden avanzar. Nativo/NTFS/UI. |
+
+La matriz SQL 12.1 sigue parcial: 15 casos reales de recepción/confirmación y 6 de índices en MySQL 5.7, conservados en sus laboratorios separados. Los casos V2/cierre/continuidad anteriores tienen servicio real, staging/NTFS cuando corresponde y dobles de SQL; no se elevan a prueba SQL. La E2E autenticada 12.3 y la aceptación manual de estas acciones están pendientes.

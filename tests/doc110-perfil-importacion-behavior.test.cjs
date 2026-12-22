@@ -234,6 +234,7 @@ End Namespace\n`);
       'tests/ImportacionCarpetasConfirmacionDecisionBehaviorTests.cs',
       'tests/ImportacionCarpetasConsultaCreacionBehaviorTests.cs',
       'tests/ImportacionCarpetasReevaluacionValoresTests.cs',
+      'tests/ImportacionCarpetasRetornoConsultaDoc136Tests.cs',
       'tests/ImportacionCarpetasSqlDoc136Tests.cs',
       'tests/ImportacionCarpetasSqlValoresDoc136Tests.cs',
       'tests/ImportacionCarpetasRecuperacionRecepcionBehaviorTests.cs',

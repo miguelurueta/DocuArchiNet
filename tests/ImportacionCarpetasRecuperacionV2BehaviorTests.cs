@@ -21,7 +21,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public NombreListadoPorts Caption;
         public bool Allowed=true,Physical=true,LostResponse,FailConsolidation;public int Reads,Guards,Checks,AbsenceReads,Saves,Writes,Consolidations,FailAt;public Action BeforeSave,AfterRead;public object LastGuard;readonly object sync=new object();
         public int ExpectedWriterCalls;
-        public bool Prepared;
+        public bool Prepared,CreationProof;
         public void EnablePrepared(){
             Prepared=true;
             typeof(CoordinadorImportacionCarpetas).GetField("_recuperacionDocumentoV2",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(Service,Port);
@@ -61,7 +61,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             if(!s.Journal.Columns.Contains("evento_id")){s.Journal.Columns.Add("evento_id",typeof(string));s.Journal.Columns.Add("ocurrido_utc",typeof(DateTime));}
             for(int n=0;n<s.Journal.Rows.Count;n++){s.Journal.Rows[n]["evento_id"]=(n+1).ToString(CultureInfo.InvariantCulture);s.Journal.Rows[n]["ocurrido_utc"]=new DateTime(2026,11,9,1,0,n,DateTimeKind.Utc);}
             foreach(var p in new Dictionary<string,object>{{"Lote",s.Lot},{"Raiz",s.Root},{"Archivo",s.File},{"Intento",s.Attempt},{"Evidencia",s.Evidence},{"Diario",s.Journal}})Set(op,p.Key,p.Value);
-            var view=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaRecuperacionDocumentoV2Importacion",true),true);Set(view,"Operacion",op);Set(view,"Plan",ReceiptClone(Plan));if(Prepared)Set(view,"CreacionVerificada",true);return view;
+            var view=Activator.CreateInstance(typeof(PerfilImportacionJson).Assembly.GetType("VistaRecuperacionDocumentoV2Importacion",true),true);Set(view,"Operacion",op);Set(view,"Plan",ReceiptClone(Plan));if(Prepared||CreationProof)Set(view,"CreacionVerificada",true);return view;
         }
         public void Authorize(){if(!Allowed)throw new PerfilImportacionException("ACCESO_DENEGADO","synthetic");}
         DataTable Query(string origin,string sql,object[] parameters){

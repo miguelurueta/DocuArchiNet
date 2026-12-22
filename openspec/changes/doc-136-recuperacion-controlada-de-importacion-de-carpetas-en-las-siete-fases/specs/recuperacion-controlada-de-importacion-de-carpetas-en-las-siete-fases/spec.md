@@ -124,6 +124,14 @@ El sistema SHALL cumplir la decisión D-09: Reutilizar las capacidades actuales 
 - **WHEN** solo consta AUTORIZADO sin retorno fiable
 - **THEN** no ofrece cierre sin invocación ni un nuevo guardado
 
+#### Scenario: RQ-09 Consulta del resultado positivo tras respuesta perdida
+- **WHEN** la recuperación confirmó el documento pero el cliente perdió el acuse o la lectura posterior
+- **THEN** conserva referencias del mismo intento y consulta su auditoría sin volver a ejecutar el guardado
+
+#### Scenario: RQ-09 Compatibilidad del resultado discriminado
+- **WHEN** el resultado de recuperación contiene documento e inventario confirmados
+- **THEN** el cliente lo representa como documento aunque hubiera solicitado cerrar una reserva y no exige el resultado negativo de PREPARADO
+
 ### Requirement: RQ-10 Cierre recuperable sin cambiar resultados anteriores
 El sistema SHALL cumplir la decisión D-10: Conservar VerificarCerrarLote y ConsultarResultadoCierreLote, sus límites y auditoría. El cierre se ofrece solo cuando no hay intentos activos y los documentos son verificables. Una respuesta perdida se consulta por la misma clave; si no existe cierre confirmado, se refresca antes de otra decisión. No convertir recursos pendientes en completados para cerrar.
 

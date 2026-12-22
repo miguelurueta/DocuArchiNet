@@ -138,6 +138,8 @@ End Class
 
 'Elegibilidad indicativa. No transporta un claim, rutas ni pruebas internas.
 Public Class ConsultaRecuperacionDocumentoImportacionResultado
+    Public Property capacidadVersion As UInteger = 1UI
+    Public Property confirmacionDisponible As Boolean
     Public Property loteId As String
     Public Property raizId As String
     Public Property archivoId As String

@@ -41,3 +41,9 @@ Revisar creación consulta el intento activo de la carpeta. El panel identifica 
 ## Reevaluación de índices rechazada implementada
 
 Revisar índices rechazados consulta una capacidad ligada a lote, archivo y revisiones. Reevaluar índices sin almacenar requiere confirmación explícita y no incluye edición manual. Los mensajes proceden de un catálogo local cerrado. Ante respuesta perdida se conserva una referencia separada de la recuperación de recepción y se ofrece Consultar resultado de reevaluación; recarga y consulta no vuelven al proveedor. El éxito actualiza el estado para que Almacenar archivo sea otra decisión. Un nuevo rechazo conserva recepción y expediente. Panel y teclado comprobados a 390 y 1280 píxeles. Clientes con servidor sin reevaluacionValoresVersion no emiten operaciones nuevas.
+
+## Acciones V2 y cierre — tareas 10–11
+
+Ver acciones permite revisar el intento y, con capacidad vigente, elegir Cerrar intento sin guardado para PREPARADO o Confirmar documento observado para RETORNO_OBSERVADO. AUTORIZADO sin retorno conserva diagnóstico y bloqueo. La confirmación requiere consentimiento propio; un documento devuelto al solicitar cierre se muestra como documento confirmado con sus IDs. No hay otro modal, framework o control compartido.
+
+Una respuesta perdida conserva una referencia pública del intento y ofrece Consultar resultado documental. Recargar el componente restaura esa referencia, nunca una orden ejecutable. Un resultado todavía no confirmado mantiene el bloqueo local. Si falla la lectura tras un acuse positivo, la referencia sigue disponible. El cierre del lote y continuar otros recursos conservan botones, confirmación, límites y resultado por clave existentes.

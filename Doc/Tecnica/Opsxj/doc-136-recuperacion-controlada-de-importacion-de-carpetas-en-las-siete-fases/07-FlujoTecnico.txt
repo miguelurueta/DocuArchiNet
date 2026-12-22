@@ -409,3 +409,96 @@ REEVALUACIÓN IMPLEMENTADA — TAREAS 9.1–9.6
   -> [Almacenar archivo sigue siendo una decisión separada con validación existente]
 
 Esta ampliación no declara implementados los bloques 10–11 ni históricos aplazados.
+
+ALMACENAMIENTO V2 IMPLEMENTADO — TAREAS 10.1–10.5
++---------------------------------------------------------------------+
+| CLIENTE ImportacionCarpetas.js: action("consultar-cierre-preparado")   |
+| loteId, intentoId y revisiones de lote/archivo de la página           |
++---------------------------------------------------------------------+
+  -> [ASMX WebServiceImportacionCarpetas.ConsultarRecuperacionDocumentoV2]
+     EjecutarEntradaOperativa: sesión, POST, CSRF, autoridad del recurso
+  -> [CoordinadorImportacionCarpetas.ConsultarRecuperacionDocumentoV2]
+     ValidarSolicitudRecuperacionV2 -> identidad -> ObtenerContextoLote
+     -> destino -> ValidarVistaRecuperacionV2 -> ReautorizarFase
+  -> [puerto.Leer -> Repository.CargarRecuperacionDocumentoV2]
+     CargarVistaReconciliacion + CargarPersistenciaDocumentoV2
+     conserva orden de locks; creación actual acreditada
+  -> <¿LeerHistorialPreparado o LeerHistorialRecuperacionV2 confirma resultado?>
+     SI: RESULTADO / INTENTO_CERRADO o DOCUMENTO_YA_CONFIRMADO
+         no requiere repetir verificadores ni guardado
+     NO: comparar revisiones activas -> <fase de evidencia>
+       PREPARADO -> ClasificarPreparado -> cierreDisponible=true
+       RETORNO_OBSERVADO -> ClasificarRecuperacionV2 + CreacionVerificada
+         -> confirmacionDisponible=true / RETORNO_CANDIDATO
+       AUTORIZADO -> INVOCACION_AUTORIZADA_SIN_RETORNO / ambas falsas
+       insuficiente -> EVIDENCIA_INSUFICIENTE / ambas falsas
+  -> [HTTP 200: capacidadVersion=1, referencias, revisiones y motivos]
+     Es una consulta; no abre guardia física ni confirma persistencia nueva.
+  -> [Cliente ImportacionCarpetasApi.respuestaRecuperacion]
+     validar contrato, recurso y capacidades mutuamente excluyentes
+     -> accionesRecurso -> confirmación explícita del usuario
+     positivo: conservar DOC136_DOCUMENTO_ por ámbito
+       {loteId,archivoId,intentoId,revisionLote,revisionArchivo}
+       si no puede conservarlas -> no enviar mutación
+  -> [ASMX RecuperarDocumentoV2 -> Coordinador.RecuperarDocumento]
+  -> [Coordinador.RecuperarDocumentoV2 EXISTENTE]
+     reautorizar -> historial antes de revisión -> clasificar
+     PREPARADO con puerto.Preparado -> CerrarPreparado
+     retorno -> guardia original vigente -> comprobar relaciones/documento
+     -> puerto.Guardar -> Repository.GuardarRecuperacionDocumentoV2
+       guardia.ConservarDurante -> recargar -> autorizar -> clasificación actual
+       -> PersistirRecuperacionDocumentoV2 + ConsolidarEnTransaccion
+       -> commit o rollback del control existente
+  -> <¿DocumentoConfirmado o cierreSinInvocacion?>
+     documento: representar los mismos documentoId/inventarioId
+     cierre: no declarar archivo almacenado; continuidad por otra decisión
+     sin respuesta/lectura fallida: conservar referencias, bloquear repetición
+       -> ConsultarRecuperacionDocumentoV2 del mismo intento, solo lectura
+       -> confirmado: limpiar referencia; desconocido: conservar y diagnosticar
+
+CIERRE Y CONTINUIDAD CONSERVADOS — TAREAS 11.1–11.5
+[Cliente: action("verificar-cerrar-lote")]
+  -> consentimiento + conservar loteId/claveOperacion de cierre
+  -> [ASMX VerificarCerrarLote -> ServicioCierreLoteImportacion.VerificarCerrar]
+     contexto actual por identidad/ámbito/destino; revisión válida
+  -> [Repository.VerificarCerrarLote]
+     historial por misma clave antes de verificar; reautoriza
+     GuardiaRutaCierreLoteImportacion + lote/recursos bloqueados
+     requiere PENDIENTE_VERIFICACION, sin pausa, 1..10000 archivos, <=128 raíces
+     archivo no confirmado/activo -> cerrado=false / ARCHIVO_NO_CONFIRMADO
+     EvaluarIntegridadCierre -> comprobar creación y documento/índices/PDF
+     tiempo >=300 segundos -> cerrado=false / CIERRE_TIEMPO_AGOTADO
+     otro impedimento -> código y referencia del recurso; no marca completado
+     todo acreditado -> PersistirCierreLoteVerificado: CAS + evento, misma TX
+  -> [HTTP 200: CierreLoteImportacionResultado, cerrado y cantidades]
+     pérdida de respuesta -> ConsultarResultadoCierreLote con MISMA clave
+       -> Servicio.ConsultarResultado -> Repository.ConsultarResultadoCierreLote
+       -> auditoría o ausencia de cierre; refrescar sin repetir operación
+
+[Cliente: revisar-continuidad -> consentimiento separado]
+  -> [ASMX ConsultarContinuidadSegura -> ServicioContinuidadSeguraImportacion.Consultar]
+     contexto, revisión, página, recurso y exclusiones actuales
+     devuelve observación protegida con vigencia máxima de cinco minutos
+  -> [ASMX ContinuarPendientesSeguros -> Servicio.Continuar]
+     historial por clave -> validar observación, caducidad, contexto y huella
+     -> Leer -> ExclusionesContinuidadSeguraImportacion.ConservarDurante
+     escritor vivo/observación vencida/evidencia cambiante -> rechazo sin levantar pausa
+     -> Repository.GuardarContinuidadSegura -> PersistirContinuidadSegura
+       CAS de pausa/revisión + evento; conserva recursos excluidos y documentos
+  -> [HTTP 200: pausa levantada; lote puede seguir PENDIENTE_VERIFICACION]
+     sin respuesta -> ConsultarResultadoContinuidad con MISMA clave
+     almacenar otro archivo requiere AvanzarLote explícito y capacidad actual
+
+SALIDAS HTTP COMUNES (WebServiceImportacionCarpetas.EstadoHttp)
+  200: éxito y consultas/decisiones negativas tipadas con ok=true
+  401: SESION_REQUERIDA
+  403: ACCESO_DENEGADO / SOLICITUD_NO_VERIFICADA
+  409: CONFLICTO_REVISION / RESULTADO_INCIERTO / OPERACION_EN_CURSO / CONTENIDO_DISTINTO
+  413: LIMITE_EXCEDIDO; 415: FORMATO_NO_SOPORTADO
+  422: ARCHIVO_RECHAZADO / ARCHIVO_NO_DISPONIBLE; 429: RECEPCION_OCUPADA
+  503: CAPACIDAD_NO_DISPONIBLE / ESQUEMA_FUENTES_INCOMPLETO / CONTROL_FOCAL_NO_CONFIGURADO
+  500: ERROR_INTERNO; resto de rechazos no mapeados: 400
+
+Estado final de este añadido: bloques 10–11 verificados localmente; matriz SQL
+integral y E2E autenticada pendientes. Históricos 5.8–5.21 aplazados. No se modifica
+la función compartida de almacenamiento ni se instala la DLL activa.

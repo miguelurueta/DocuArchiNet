@@ -1,6 +1,7 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc136-v2-decisions-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136V2Decisions();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
         if(args.Length==1&&args[0]=="--doc136-isolated-sql-values")return ImportacionCarpetasBehaviorTests.RunDoc136SqlFromStdin(true);
         if(args.Length==1&&args[0]=="--doc136-values-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136ValuesReevaluation();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
         if(args.Length==1&&args[0]=="--doc136-creation-query-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136CreationQuery();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
@@ -123,6 +124,7 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunDoc136ConfirmationDecisions();
             ImportacionCarpetasBehaviorTests.RunDoc136CreationQuery();
             ImportacionCarpetasBehaviorTests.RunDoc136ValuesReevaluation();
+            ImportacionCarpetasBehaviorTests.RunDoc136V2Decisions();
             ImportacionCarpetasBehaviorTests.RunNombreListadoCaracterizacion();
             ImportacionCarpetasBehaviorTests.RunNombreListadoContrato();
             ImportacionCarpetasBehaviorTests.RunNombreListadoPerfil();

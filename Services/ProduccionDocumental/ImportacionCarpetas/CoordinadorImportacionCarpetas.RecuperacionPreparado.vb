@@ -21,17 +21,34 @@ Public Partial Class CoordinadorImportacionCarpetas
             salida.faseObservada = "RESULTADO" : salida.motivo = "INTENTO_CERRADO"
             Return salida
         End If
-        If o.Lote.Revision <> solicitud.revisionLoteEsperada OrElse o.Archivo.Revision <> solicitud.revisionArchivoEsperada Then Throw NoPermitida()
-        If puerto.Preparado Is Nothing Then
-            salida.motivo = "CAPACIDAD_NO_DISPONIBLE"
+        Dim confirmado = MySqlImportacionCarpetasRepository.LeerHistorialRecuperacionV2(vista)
+        If confirmado IsNot Nothing Then
+            salida.faseObservada = "RESULTADO"
+            If confirmado.Estado = "CONFIRMADO" AndAlso confirmado.Codigo = "DOCUMENTO_CONFIRMADO" AndAlso ValidadorPerfilImportacion.ReferenciaValida(confirmado.DocumentoId) AndAlso ValidadorPerfilImportacion.ReferenciaValida(confirmado.InventarioId) Then
+                salida.motivo = "DOCUMENTO_YA_CONFIRMADO"
+            ElseIf confirmado.Estado = "RECHAZADO" AndAlso confirmado.Codigo = "EJECUCION_CERRADA_SIN_INVOCACION" AndAlso confirmado.DocumentoId Is Nothing AndAlso confirmado.InventarioId Is Nothing Then
+                salida.motivo = "INTENTO_CERRADO"
+            Else
+                Throw NoPermitida()
+            End If
             Return salida
         End If
+        If o.Lote.Revision <> solicitud.revisionLoteEsperada OrElse o.Archivo.Revision <> solicitud.revisionArchivoEsperada Then Throw NoPermitida()
         Try
             Dim documento = DocumentosAlmacenamientoV2Importacion.Leer(o.Evidencia)
             salida.faseObservada = documento.Fase
             If documento.Fase = "AUTORIZADO" Then
                 salida.motivo = "INVOCACION_AUTORIZADA_SIN_RETORNO"
+            ElseIf documento.Fase = "RETORNO_OBSERVADO" Then
+                MySqlImportacionCarpetasRepository.ClasificarRecuperacionV2(vista)
+                If vista.CreacionVerificada Then
+                    salida.confirmacionDisponible = True : salida.motivo = "RETORNO_CANDIDATO"
+                End If
             ElseIf documento.Fase = "PREPARADO" Then
+                If puerto.Preparado Is Nothing Then
+                    salida.motivo = "CAPACIDAD_NO_DISPONIBLE"
+                    Return salida
+                End If
                 MySqlImportacionCarpetasRepository.ClasificarPreparado(vista)
                 salida.cierreDisponible = True : salida.motivo = "PREPARADO_CANDIDATO"
             End If
