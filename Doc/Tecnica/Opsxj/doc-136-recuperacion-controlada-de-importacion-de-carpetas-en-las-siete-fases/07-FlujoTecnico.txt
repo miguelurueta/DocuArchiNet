@@ -303,3 +303,31 @@ PREPARACIÓN Y CONFIRMACIÓN IMPLEMENTADAS — 2026-12-22
 
 No se ejecutaron los SELECT con bloqueo ni la carrera de confirmadores en MySQL.
 La evidencia disponible de este bloque es nativa y de Chrome con respuestas sintéticas.
+
+VALIDACIÓN PARA REVISIÓN MANUAL — 2026-12-22
+
+[Candidato de recepción/confirmación]
+  | Compilación Framework aislada → siete archivos → manifiesto SHA-256
+  | diez entradas Compile presentes una vez → comprobación de paquete
+  v
+[Laboratorio MySQL 5.7 propio]
+  | 15 casos de transacciones/guardia/concurrencia aprobados
+  | conexión privada por stdin; marcador de contenedor/base comprobado
+  | ningún endpoint autenticado de la aplicación es llamado
+  v
+[Sitio local observado]
+  | DLL activa contiene consulta, recuperación y consulta de resultado
+  | script servido contiene Revisar recepción
+  | POST anónimo de sólo consulta → HTTP 401 / SESION_REQUERIDA
+  | DLL activa conservada tal como se encontró; no hay reinicio del pool compartido
+  v
+[Usuario: revisión manual con su sesión]
+  | Ctrl+F5 → Consultar lote → Ver acciones → Revisar recepción
+  | completo compatible → verificar sin reenviar
+  | cierre acreditado → cerrar sin efectos → otra decisión para reseleccionar/enviar
+  | lote 85 / archivo 14972, histórico sin protocolo → resolución asistida
+  v
+[E2E autenticada posterior]
+  | sigue abierta; no se ejecuta antes de la revisión manual del usuario
+
+Las fases 8–11 mantienen las decisiones propuestas, aún no implementadas.

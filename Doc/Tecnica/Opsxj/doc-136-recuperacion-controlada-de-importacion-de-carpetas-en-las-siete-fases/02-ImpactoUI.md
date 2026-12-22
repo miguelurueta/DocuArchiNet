@@ -25,3 +25,7 @@ Una recuperación sin confirmar muestra una consulta propia incluso si el recurs
 La consulta de preparación indica si esta ventana conserva el inventario local. Si hay un plan referenciado, incluso con preparación vencida, consulta su confirmación antes de proponer otra revisión. Un lote existente se abre en consulta; no inicia su coordinación ni transfiere originales por asociación automática.
 
 El panel de confirmación ofrece consultar, confirmar la misma revisión o seleccionar originales para otra revisión según la decisión del servidor. Reintentar exige confirmación del usuario y no encadena recepción, creación ni almacenamiento. Una respuesta perdida conserva el plan y vuelve a consulta. Un servidor anterior sin decisiónVersion nunca concede la salida negativa.
+
+## Recorrido manual disponible
+
+Actualizar la aplicación local con Ctrl+F5, consultar el lote y elegir Ver acciones → Revisar recepción en el archivo. El servidor ofrece verificar el completo, cerrar el intento o resolución asistida según su evidencia. Reenviar requiere una capacidad posterior y seleccionar el mismo original; nunca se encadena al cierre. En el caso histórico lote 85/archivo 14972 corresponde resolución asistida, no desbloqueo por ausencia del temporal.

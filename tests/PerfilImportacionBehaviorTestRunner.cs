@@ -1,6 +1,7 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==1&&args[0]=="--doc136-isolated-sql")return ImportacionCarpetasBehaviorTests.RunDoc136SqlFromStdin();
         if(args.Length==1&&args[0]=="--doc136-confirmation-decision-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136ConfirmationDecisions();return 0;}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
         if(args.Length==1&&args[0]=="--doc133-text-matrix-guards"){
             try{ImportacionCarpetasBehaviorTests.RunDoc133TextMatrixGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_TEXT_GUARDS_FAILED");return 1;}

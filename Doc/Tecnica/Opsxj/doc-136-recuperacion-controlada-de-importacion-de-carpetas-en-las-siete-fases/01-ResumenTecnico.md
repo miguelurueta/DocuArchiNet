@@ -19,3 +19,9 @@ La recuperación de recepción está integrada en la interfaz existente, con 23 
 ## Preparación y confirmación — 2026-12-22
 
 Seguimiento actual: 27 de 60 tareas acreditadas. Se agregaron 7.1, 7.2, 7.4 y 7.5: continuidad local distinguida de inventario perdido, recuperación del lote por plan, decisión de reintentar el mismo plan y nueva revisión sólo cuando el servidor acredita vencimiento sin lote. El SQL de consulta ya serializa por plan, pero 7.3 y 7.6 siguen abiertos hasta ejecutar su comportamiento concurrente contra MySQL aislado. Las fases 8–11, la validación SQL de recepción y la E2E autorizada continúan abiertas.
+
+## Candidato para revisión manual — 2026-12-22
+
+Seguimiento actual: 35 de 60 tareas acreditadas. Se ejecutaron 15 casos de integración SQL de recepción/confirmación en un contenedor MySQL 5.7 propio, con esquema del módulo vacío y datos sintéticos. Quedan acreditadas 3.4, 3.5, 4.4, 5.2, 5.7, 7.3 y 7.6. El candidato de 12.2 contiene siete archivos de servidor/cliente con manifiesto de hashes y diez entradas Compile verificadas.
+
+El sitio local fue encontrado con una DLL que ya contiene los endpoints nuevos y las propiedades de protocolo; el agente no la reemplazó. Se comprobó el script servido y el POST anónimo de consulta respondió HTTP 401/SESION_REQUERIDA. Está disponible para revisión manual autenticada por el usuario. Esto no es aceptación final ni E2E: 12.3 sigue abierta, por instrucción de probar manualmente antes. Las fases 8–11 siguen abiertas.

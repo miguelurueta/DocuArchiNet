@@ -39,3 +39,9 @@ No se acredita todavía preparación para producción: faltan SQL aislado, E2E a
 ## Contrato de confirmación
 
 El binario y los scripts principal/vista versionados para confirmación deben publicarse juntos al aprobar el paquete completo. La respuesta es aditiva para clientes anteriores. El nuevo cliente exige decisionVersion=1 y una acción coherente antes de ofrecer una salida negativa; una versión anterior sólo conserva consulta/diagnóstico. No hay cambios de esquema ni índices. Todavía no se publicó ningún recurso ni se modificó la DLL activa.
+
+## Estado de la revisión manual
+
+Se generó el candidato de recepción/confirmación con manifiesto verificable. No se ejecutó un despliegue por parte del agente: la DLL del sitio local se encontró ya actualizada y se preservó. La consulta de disponibilidad fue anónima y no alteró datos. No se detuvo ni reinició DefaultAppPool, que está compartido con otras aplicaciones. El monitor de solicitudes de IIS no está instalado; no se usa una espera arbitraria para afirmar drenaje ni se hace una instalación por ese mecanismo.
+
+El usuario puede revisar la interfaz con su sesión local. Esta disponibilidad no habilita cierres negativos históricos sin protocolo ni implica aceptación de las fases 8–11. La E2E de 12.3 queda para después de la prueba manual. El candidato no incluye configuración, SQL de instalación productiva, datos, credenciales, controles compartidos ni ClassAlmacenamiento.vb.

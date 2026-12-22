@@ -35,3 +35,7 @@ La persistencia del navegador contiene exactamente loteId, archivoId y claveOper
 ConsultaConfirmacionImportacionResultado mantiene planId/confirmada/loteId/nivelRef y agrega decisionVersion=1, accionDisponible, motivoCodigo, revisionEsperada nullable y planHashEsperado. Acciones/motivos: CONSULTAR_LOTE/LOTE_CONFIRMADO; DIAGNOSTICO/CONFIRMACION_NO_CONCLUYENTE; REINTENTAR_CONFIRMACION/MISMO_PLAN_REVISABLE; PREPARAR_REVISION/PLAN_VENCIDO_SIN_LOTE. Sólo REINTENTAR_CONFIRMACION lleva revisión y huella para el comando existente.
 
 ImportacionCarpetas.normalizarDecisionConfirmacion acepta la respuesta positiva del servidor anterior y trata su respuesta negativa como diagnóstico. No convierte confirmada=false aislado en autorización para confirmar ni preparar otro plan. Las referencias persistidas siguen conteniendo sólo los IDs ya soportados; los comandos no se restauran desde almacenamiento del navegador.
+
+## Frontera disponible para prueba manual
+
+La DLL activa local contiene ConsultarRecuperacionRecepcion, RecuperarRecepcion, ConsultarResultadoRecuperacionRecepcion y ConsultarConfirmacionLote. Conserva recuperacionRecepcionVersion y decisionVersion en sus DTOs. El POST sin cookies ni credenciales a la consulta de recepción con IDs sintéticos obtiene HTTP 401 y SESION_REQUERIDA. No se llamó al método mutante del sitio ni se inició sesión automáticamente.

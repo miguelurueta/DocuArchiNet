@@ -59,3 +59,19 @@ La matriz final reemplazará la columna de cambio acordado por métodos implemen
 | Plan revisable vigente sin lote bajo exclusión | Ofrecer Confirmar la misma revisión | Proyección nativa; SQL concurrente aún abierto |
 | Plan vencido sin lote bajo exclusión | Nueva selección por decisión explícita | Proyección nativa; SQL concurrente aún abierto |
 | Lectura negativa anterior o no serializada | Diagnóstico; sin repetir ni preparar | Contrato y navegador |
+
+## Integración SQL de recepción y confirmación
+
+| Caso | Evidencia real del laboratorio |
+|---|---|
+| Dos confirmadores y consulta durante commit | Un lote; consulta espera y devuelve el lote confirmado |
+| Cierre y auditoría | Una transacción; un parcial conservado |
+| Fallo de auditoría antes de commit | Cierre completo revertido |
+| Completo y respuesta de verificación perdida | Mismo PDF, recepción y clave; una auditoría |
+| Ausencia con protocolo / histórico sin protocolo | Cierre acreditado / resolución asistida |
+| Escritor activo y reclamación tardía | Sin cierre concurrente ni escritura con reclamación cerrada |
+| Recuperaciones solapadas | Una auditoría; resultado histórico consultable |
+| Nuevo envío y rechazo conocido | Reenvío explícito; otro intento, sin repetir el anterior |
+| Plan vencido | Otra revisión como decisión; ningún lote creado por confirmación vencida |
+
+La E2E autenticada permanece sin ejecutar hasta después de la revisión manual solicitada.
