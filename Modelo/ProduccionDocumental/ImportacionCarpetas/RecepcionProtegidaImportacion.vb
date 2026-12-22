@@ -53,7 +53,7 @@ End Interface
 
 Public NotInheritable Class ProtocoloRecepcionProtegidaImportacion
     Public Const PrefijoEjecutor As String = "WEB_R1_"
-    Public Const AccionInicio As String = "RECEPCION_ESCRITOR_V1"
+    Public Const CodigoInicio As String = "RECEPCION_ESCRITOR_V1"
     Private Sub New()
     End Sub
     Public Shared Function EsCompatible(intento As IntentoImportacionCarpetas) As Boolean

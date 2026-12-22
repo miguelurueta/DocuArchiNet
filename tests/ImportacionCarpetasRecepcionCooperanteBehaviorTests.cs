@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 public static partial class ImportacionCarpetasBehaviorTests {
     // Ejercita coordinación/guards reales con control en memoria; no ejecuta SQL.
-    sealed class Doc136CooperativeRepository : IRecepcionArchivosImportacionRepository,IReclamacionRecepcionProtegidaRepository {
+    sealed partial class Doc136CooperativeRepository : IRecepcionArchivosImportacionRepository,IReclamacionRecepcionProtegidaRepository {
         public readonly ReceiptRepository Base;public int Claims;public Action AtClaim,AtConfirmation;
         public Doc136CooperativeRepository(ReceiptRepository value){Base=value;}
         public ContextoImportacionCarpetas ObtenerContextoLote(ContextoImportacionCarpetas c,string lot){return Base.ObtenerContextoLote(c,lot);}

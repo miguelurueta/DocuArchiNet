@@ -9,7 +9,7 @@ Imports System.Text.RegularExpressions
 
 'Confirmacion del plan propio. La recepcion de bytes se incorpora mediante
 'staging/handler en sus tareas; esta clase no invoca efectos documentales.
-Public Class ServicioRecepcionImportacion
+Public Partial Class ServicioRecepcionImportacion
     Private ReadOnly _identidad As Func(Of ContextoImportacionCarpetas)
     Private ReadOnly _referencia As Func(Of ContextoImportacionCarpetas, String, ContextoImportacionCarpetas)
     Private ReadOnly _destino As Func(Of String, ContextoImportacionCarpetas)

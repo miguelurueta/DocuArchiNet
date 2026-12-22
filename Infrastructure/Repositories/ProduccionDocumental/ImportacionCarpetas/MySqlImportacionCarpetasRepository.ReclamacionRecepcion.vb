@@ -18,8 +18,8 @@ Public Partial Class MySqlImportacionCarpetasRepository
                    Dim intento = CargarIntentoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, Nothing)
                    ValidarReclamacionRecepcionProtegida(lote, archivo, intento, intentoId, token, revisionArchivo)
                    Dim instante = Ahora()
-                   RegistrarEventoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, ProtocoloRecepcionProtegidaImportacion.AccionInicio,
-                       New ResultadoEfectoImportacion With {.Estado = "EN_CURSO", .Codigo = ProtocoloRecepcionProtegidaImportacion.AccionInicio, .Mensaje = "Escritor de recepción acreditado bajo exclusión física."}, instante)
+                   RegistrarEventoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, ProtocoloRecepcionProtegidaImportacion.CodigoInicio,
+                       New ResultadoEfectoImportacion With {.Estado = "EN_CURSO", .Codigo = ProtocoloRecepcionProtegidaImportacion.CodigoInicio, .Mensaje = "Escritor de recepción acreditado bajo exclusión física."}, instante)
                    ActualizarRevisionRecepcion(conexion, tx, loteId, instante)
                    Return True
                End Function)

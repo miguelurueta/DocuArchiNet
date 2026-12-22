@@ -116,3 +116,24 @@ Los nuevos códigos y su mapeo se contrastarán con el código final.
 
 Este archivo se actualizará al terminar la implementación con clases, métodos,
 parámetros y decisiones exactos; no debe presentarse como evidencia de ejecución.
+
+CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR (aún sin endpoint nuevo)
+
+[ConsultarResultadoRecuperacionRecepcionSolicitud: loteId, archivoId, claveOperacion]
+  v
+[ServicioRecepcionImportacion.ConsultarResultadoRecuperacionRecepcion]
+  | ValidarConsultaResultado → ResolverRecursoRecuperacion
+  | identidad/empresa → contexto del lote → destino actual/nivel/sello/ruta
+  | autorización del recurso → archivo perteneciente al contexto
+  | rechazo de identidad/permisos: ACCESO_DENEGADO; cambio de destino: CONFLICTO_REVISION
+  v
+[IResultadoRecuperacionRecepcionRepository / MySqlImportacionCarpetasRepository]
+  | BuscarLote y CargarArchivoRecepcion sin escritura ni guardia física
+  | SELECT ra_integracion_evento: lote, archivo, actor, acción y clave literal; LIMIT 2
+  | 0 filas → SIN_RESULTADO_CONFIRMADO; no permite repetir automáticamente
+  | 2 filas o auditoría incompatible → CONFLICTO_REVISION
+  | 1 fila → validar contexto/snapshot/IDs/revisiones/resultado; REGISTRADO
+  v
+[DTO público del resultado histórico; el estado documental actual no se modifica]
+
+La frontera HTTP de esta consulta continúa pendiente; no se presenta como endpoint ya disponible.

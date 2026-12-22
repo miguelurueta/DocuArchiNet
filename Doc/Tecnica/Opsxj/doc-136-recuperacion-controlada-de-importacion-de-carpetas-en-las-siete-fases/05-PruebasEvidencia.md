@@ -46,3 +46,13 @@ Los casos físicos verifican ausencia sin crear staging, exclusión ocupada, par
 El servicio real y el validador de reclamación del repositorio se ejercitan con persistencia en memoria: se comprueban protocolo, token/recurso/revisión, inicio documental, detención y respuesta perdida. En la carrera, la solicitud se suspende antes de abrir staging; otra guardia observa ausencia y el fixture invalida el intento; al continuar, se rechaza sin leer el flujo ni escribir PDF. Esa invalidación es simulada: el cierre de recuperación no está implementado ni se presenta como probado.
 
 3.4 sigue abierta para acreditar el hito y protocolo contra MySQL aislado. 3.5 sigue abierta para la carrera y ausencia de interbloqueo con las transacciones SQL reales; la carrera nativa ya pasó. No se ejecutó SQL ni una E2E real en este bloque. No se modificaron lote 85/archivo 14972/intento 27374 ni se habilitó un botón de recuperación.
+
+## Contratos y lectura de resultados — 2026-12-21
+
+Tareas acreditadas: 1.2 y 1.3. El verificador con -IncludeRegression termina con 20 pruebas Node aprobadas y cero fallos/omisiones; incluye 66 casos nativos nuevos (14 diagnóstico, 14 exclusión, 12 recepción cooperante y 26 contratos/lectura/autorización). El proyecto completo compila con salida aislada, código 0. Evidencia local excluida: doc136-contracts-final-tests.log y doc136-build-recovery-contracts/build.log. Los seis hashes protegidos conservan su valor.
+
+Se prueban serialización cerrada, campos privados rechazados, IDs/revisiones/acciones inválidos, clave reutilizada con otra solicitud, repetición del resultado histórico, auditoría inconsistente o duplicada y escape literal de subrayados en la clave. La lectura se prueba con un DataTable sintético; no se ejecutó la sentencia contra MySQL.
+
+El servicio de consulta verifica usuario, empresa, nivel, sello/ruta y autorización del recurso antes de leer resultados. Diez casos adicionales acreditan esos rechazos, sesión ausente y datos del puerto fuera de contexto. Una consulta autorizada no abre staging ni cambia control, y puede leer historia cuando el documento actual ya está confirmado. La tarea 1.4 permanece abierta hasta cubrir los demás puertos y su frontera HTTP.
+
+No hay todavía un escritor de recuperación ni endpoints nuevos habilitados. Los resultados de cierre usados en las pruebas son auditorías sintéticas; no representan un cierre implementado o ejecutado. Continúan pendientes la integración SQL y la E2E real autorizada.

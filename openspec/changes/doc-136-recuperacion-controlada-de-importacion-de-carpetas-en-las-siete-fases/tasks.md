@@ -6,8 +6,8 @@ Plan de implementación. Las casillas marcadas tienen evidencia en 05-PruebasEvi
 ## 1. Compatibilidad y contratos base
 
 - [x] 1.1 [S] Capturar hashes y rutas de las superficies protegidas. Área/archivos: `workflow/ClassAlmacenamiento.vb; Web.config; controles compartidos`. Origen: D-01, RQ-01. Verificación: un manifiesto de línea base permite comparar exactamente esas superficies.
-- [ ] 1.2 [M] Definir DTOs tipados de decisión y resultado de recuperación de recepción. Área/archivos: `DTOs/ProduccionDocumental/ImportacionCarpetas/; Modelo/ProduccionDocumental/ImportacionCarpetas/`. Origen: D-16, RQ-16. Verificación: serialización compatible y rechazo de IDs, revisiones o acciones inválidas.
-- [ ] 1.3 [M] Agregar la lectura idempotente de resultados de recuperación por clave y recurso. Área/archivos: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository*.vb`. Origen: D-16, RQ-16. Verificación: misma clave y solicitud devuelve el resultado; otra solicitud produce conflicto.
+- [x] 1.2 [M] Definir DTOs tipados de decisión y resultado de recuperación de recepción. Área/archivos: `DTOs/ProduccionDocumental/ImportacionCarpetas/; Modelo/ProduccionDocumental/ImportacionCarpetas/`. Origen: D-16, RQ-16. Verificación: serialización compatible y rechazo de IDs, revisiones o acciones inválidas.
+- [x] 1.3 [M] Agregar la lectura idempotente de resultados de recuperación por clave y recurso. Área/archivos: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository*.vb`. Origen: D-16, RQ-16. Verificación: misma clave y solicitud devuelve el resultado; otra solicitud produce conflicto.
 - [ ] 1.4 [S] Verificar rechazo de contexto ajeno en los nuevos puertos de recuperación. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasContextAdapter.vb; tools/e2e/labs/doc136-importacion/verify-contratos.ps1`. Origen: D-01, RQ-01. Verificación: usuario, empresa y destino ajenos no acceden ni modifican evidencia.
 
 ## 2. Diagnóstico del fallo original

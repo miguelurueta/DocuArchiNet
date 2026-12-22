@@ -29,3 +29,7 @@ La comprobación ocurre dentro de la guardia, después de capacidad y antes de a
 ConsultarTemporalRecepcion no crea carpetas ni recepcion.lock, y no modifica control. Devuelve AUSENTE, PARCIAL, COMPLETO_VERIFICADO, AMBIGUO, OCUPADO o NO_COMPROBADO. OCUPADO significa que la exclusión está tomada; una observación no permite inferir por sí sola quién la retiene ni conceder un reintento. Un completo exige tamaño, hash y estructura PDF válidos. Las pruebas devuelven copias y excluyen StagingRef de su serialización. Una decisión futura deberá repetir la comprobación conservando la guardia; la consulta no es una autorización de cierre.
 
 El replay de una recepción incierta verifica el completo y el contenido reenviado sin escribirlo. Su confirmación conserva la guardia. La ruta ya RECIBIDO verifica y devuelve lo existente sin una nueva reserva. Se mantienen los estados y códigos de rechazo/incertidumbre del receptor anterior. El punto nuevo RECEPCION_RECLAMACION permite ubicar un rechazo de la comprobación vigente.
+
+## Precisión de auditoría del escritor
+
+El helper existente RegistrarEventoRecepcion conserva accion=RECEPCION. El hito del escritor cooperante se distingue en codigo=RECEPCION_ESCRITOR_V1 y en el prefijo WEB_R1_ del ejecutor. La constante se llama CodigoInicio para reflejar la columna real. El nuevo lector de resultados de recuperación usa otra acción: RECUPERACION_RECEPCION; no confunde ese resultado con el hito del escritor.
