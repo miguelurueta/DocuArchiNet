@@ -10,4 +10,4 @@ Recuperar la importación de carpetas mediante decisiones verificables en sus si
 
 ## Alcance y compatibilidad
 
-Impacto cross_cutting, perfil legacy-webforms-vb. Se reutilizan ASMX/ASHX, DTOs, servicios y tablas del módulo. La prioridad es recepción y diagnóstico. ClassAlmacenamiento.vb, Web.config, conexiones globales, controles compartidos, SII y DOC-135 no cambian. No se necesita DDL. Diseño trazado por D-01 a D-16 y RQ-01 a RQ-16. Estado: planificación, sin implementación funcional ni despliegue.
+Impacto cross_cutting, perfil legacy-webforms-vb. Se reutilizan ASMX/ASHX, DTOs, servicios y tablas del módulo. La prioridad es recepción y diagnóstico. ClassAlmacenamiento.vb, Web.config, conexiones globales, controles compartidos, SII y DOC-135 no cambian. No se necesita DDL. Diseño trazado por D-01 a D-16 y RQ-01 a RQ-16. Estado: diagnóstico de recepción implementado y verificado localmente (tareas 1.1 y 2.1–2.4). Las recuperaciones de las siete fases siguen en implementación. Sin despliegue.

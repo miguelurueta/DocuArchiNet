@@ -159,4 +159,8 @@ Public Class PerfilImportacionException
         MyBase.New(mensaje)
         Me.Codigo = codigo
     End Sub
+    Public Sub New(codigo As String, mensaje As String, causa As Exception)
+        MyBase.New(mensaje, causa)
+        Me.Codigo = codigo
+    End Sub
 End Class

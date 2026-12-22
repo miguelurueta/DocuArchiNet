@@ -8782,6 +8782,7 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\DiagnosticoPersistenteImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\DiagnosticoImportacionDtos.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\DiagnosticoOperacionImportacion.Persistencia.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\DiagnosticoOperacionImportacion.Tecnico.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioConsultaImportacion.Diagnostico.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.Diagnostico.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionDiagnosticoImportacion.vb" />

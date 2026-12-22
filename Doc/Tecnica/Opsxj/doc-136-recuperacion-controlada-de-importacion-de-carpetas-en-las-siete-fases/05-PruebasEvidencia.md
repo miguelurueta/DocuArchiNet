@@ -14,4 +14,25 @@ Una prueba real requiere ambiente y cuenta autorizados para DOC-136. No se ha so
 
 ## Verificación del plan
 
-OpenSpec validate --strict: PASS. OPSXJ refine --sync: 15/15 comprobaciones PASS. Contrato documental: 84/84 comprobaciones PASS. Se verificó que las 60 tareas conservan área, complejidad, origen y comprobación; cubren 16 decisiones y 16 requisitos. Estos resultados corresponden únicamente al plan. La implementación y su aceptación funcional siguen sin ejecutar.
+OpenSpec validate --strict: PASS. OPSXJ refine --sync: 15/15 comprobaciones PASS. Contrato documental: 84/84 comprobaciones PASS. Se verificó que las 60 tareas conservan área, complejidad, origen y comprobación; cubren 16 decisiones y 16 requisitos. Estos resultados corresponden únicamente al plan. Esta comprobación del plan antecede al bloque implementado que se detalla a continuación; no acredita aceptación integral de DOC-136.
+
+## Bloque de diagnóstico implementado — 2026-12-21
+
+Tareas acreditadas: 1.1 y 2.1–2.4. Comando reutilizable: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/e2e/labs/doc136-importacion/verify-diagnostico.ps1 -IncludeRegression. Resultado: 17 pruebas Node aprobadas, cero fallos/omisiones; incluyen 14 casos nativos nuevos y la regresión del compilador/componente existente. Son pruebas aisladas con repositorios en memoria y PDF/directorios sintéticos; no ejecutan SQL ni constituyen E2E real.
+
+Casos nuevos: fallo al crear directorio, apertura del temporal, lectura del flujo, firma PDF, fallo del lector PDF con causa conservada, renombrado, capacidad, exclusión ocupada, confirmación fallida, profundidad de causas, canal privado sin TraceListeners, 24 escrituras concurrentes, canal no disponible/referencia inválida y límite del archivo. El cliente filtra los siete puntos nuevos y descarta texto arbitrario. El caso de capacidad usa el límite del lote con un temporal sintético; no se llenó el disco ni se simula haber medido producción.
+
+Compilación del proyecto completo: MSBuild /t:Compile, Configuration=Debug, BuildProjectReferences=false, salida e intermedios aislados. Código de salida 0; 309 advertencias en código legado. No se reemplazó bin ni se publicó IIS. Evidencia local excluida de Git: doc136-diagnostics-final-tests.log y doc136-build-diagnostics-final/build.log en la carpeta temporal de trabajo.
+
+Línea base capturada en 2d9fcefadb828c730d71d81ef7c269527b1bd1e1, rama feature/DOC-136, UTC 2026-12-21T23:34:48.1890114Z. El manifiesto local doc136-protected-before.json se contrastó con los seis archivos después de las pruebas y compilación; todos iguales. Se copia aquí el contenido verificable del manifiesto, sin copiar los archivos protegidos:
+
+| Archivo protegido | SHA-256 |
+|---|---|
+| Web.config | 5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2 |
+| workflow/ClassAlmacenamiento.vb | 54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb |
+| bin/GestionDocumental-Docuarchi.net.dll | 617fff788b0824e61b0ff32e677f7aaed4f4b1cc71b39c045ec72f2e508187f8 |
+| menu_scoope/assets/js/scoop.min.js | f6abe4b0f4f229921b70679e341aaeaa4e0962550f40c7c954ac23321de16a0e |
+| menu_scoope/assets/css/scoop-vertical.css | d94cee29afb2502d486a436ff877ea0a9edeb6331a267e27fde124923cec34f2 |
+| js/java_general/BootstrapTable.js | a32dbaeb47464fb44f036364d3df5f0583ff7d6055da0b22c873c38461afbdb2 |
+
+Sin modificaciones a lote 85, archivo 14972 ni intento 27374. Las capacidades/endpoints de recuperación propuestos todavía no se presentan como disponibles. La aceptación integral, MySQL aislado y E2E con ambiente/cuenta autorizados permanecen abiertos.

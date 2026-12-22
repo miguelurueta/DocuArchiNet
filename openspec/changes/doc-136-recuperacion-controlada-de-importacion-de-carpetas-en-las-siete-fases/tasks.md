@@ -1,21 +1,21 @@
 <!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12,D-13,D-14,D-15,D-16 -->
 # Tareas DOC-136
 
-Plan de implementación. Ninguna casilla representa trabajo funcional ejecutado. Complejidad S/M relativa; cada tarea tiene un resultado principal y su comprobación. La prioridad inicial es recepción y diagnóstico. Las dependencias por grupo se completan antes de integrar su UI.
+Plan de implementación. Las casillas marcadas tienen evidencia en 05-PruebasEvidencia.md; las restantes siguen sin completar. Complejidad S/M relativa; cada tarea tiene un resultado principal y su comprobación. La prioridad inicial es recepción y diagnóstico. Las dependencias por grupo se completan antes de integrar su UI.
 
 ## 1. Compatibilidad y contratos base
 
-- [ ] 1.1 [S] Capturar hashes y rutas de las superficies protegidas. Área/archivos: `workflow/ClassAlmacenamiento.vb; Web.config; controles compartidos`. Origen: D-01, RQ-01. Verificación: un manifiesto de línea base permite comparar exactamente esas superficies.
+- [x] 1.1 [S] Capturar hashes y rutas de las superficies protegidas. Área/archivos: `workflow/ClassAlmacenamiento.vb; Web.config; controles compartidos`. Origen: D-01, RQ-01. Verificación: un manifiesto de línea base permite comparar exactamente esas superficies.
 - [ ] 1.2 [M] Definir DTOs tipados de decisión y resultado de recuperación de recepción. Área/archivos: `DTOs/ProduccionDocumental/ImportacionCarpetas/; Modelo/ProduccionDocumental/ImportacionCarpetas/`. Origen: D-16, RQ-16. Verificación: serialización compatible y rechazo de IDs, revisiones o acciones inválidas.
 - [ ] 1.3 [M] Agregar la lectura idempotente de resultados de recuperación por clave y recurso. Área/archivos: `Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository*.vb`. Origen: D-16, RQ-16. Verificación: misma clave y solicitud devuelve el resultado; otra solicitud produce conflicto.
 - [ ] 1.4 [S] Verificar rechazo de contexto ajeno en los nuevos puertos de recuperación. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/ImportacionCarpetasContextAdapter.vb; tools/e2e/labs/doc136-importacion/verify-contratos.ps1`. Origen: D-01, RQ-01. Verificación: usuario, empresa y destino ajenos no acceden ni modifican evidencia.
 
 ## 2. Diagnóstico del fallo original
 
-- [ ] 2.1 [M] Conservar la excepción original al clasificar fallos del staging. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb`. Origen: D-11, RQ-11. Verificación: un fallo de IO conserva su causa interna y el código público compatible.
-- [ ] 2.2 [M] Registrar el punto específico del fallo de recepción. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb; Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb`. Origen: D-11, RQ-11. Verificación: directorio, apertura, escritura, validación, renombrado y checkpoint se distinguen.
-- [ ] 2.3 [M] Persistir el diagnóstico técnico privado sin depender de TraceListener. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb:DiagnosticoOperacionImportacion`. Origen: D-11, RQ-11. Verificación: con cero listeners existe diagnóstico correlacionado o fallo explícito del canal sin cambiar negocio.
-- [ ] 2.4 [S] Probar redacción y fallo del canal técnico. Área/archivos: `tools/e2e/labs/doc136-importacion/verify-diagnostico.ps1`. Origen: D-11, RQ-11. Verificación: rutas privadas y credenciales no aparecen en la respuesta y el negocio conserva su resultado.
+- [x] 2.1 [M] Conservar la excepción original al clasificar fallos del staging. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb; Modelo/ProduccionDocumental/ImportacionCarpetas/PerfilImportacionModels.vb; Modelo/ProduccionDocumental/ImportacionCarpetas/ControlArchivoIndependienteImportacion.vb`. Origen: D-11, RQ-11. Verificación: un fallo de IO conserva su causa interna y el código público compatible.
+- [x] 2.2 [M] Registrar el punto específico del fallo de recepción. Área/archivos: `Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.vb; Services/ProduccionDocumental/ImportacionCarpetas/ServicioRecepcionImportacion.vb`. Origen: D-11, RQ-11. Verificación: directorio, apertura, escritura, validación, renombrado y checkpoint se distinguen.
+- [x] 2.3 [M] Persistir el diagnóstico técnico privado sin depender de TraceListener. Área/archivos: `Services/ProduccionDocumental/ImportacionCarpetas/ServicioPerfilImportacion.vb:DiagnosticoOperacionImportacion; Services/ProduccionDocumental/ImportacionCarpetas/DiagnosticoOperacionImportacion.Tecnico.vb`. Origen: D-11, RQ-11. Verificación: con cero listeners existe diagnóstico correlacionado o fallo explícito del canal sin cambiar negocio.
+- [x] 2.4 [S] Probar redacción y fallo del canal técnico. Área/archivos: `tools/e2e/labs/doc136-importacion/verify-diagnostico.ps1; tests/ImportacionCarpetasDiagnosticoTecnicoBehaviorTests.cs; tests/doc136-diagnostico-tecnico.test.cjs`. Origen: D-11, RQ-11. Verificación: rutas privadas y credenciales no aparecen en la respuesta y el negocio conserva su resultado.
 
 ## 3. Clasificación y exclusión de recepción
 

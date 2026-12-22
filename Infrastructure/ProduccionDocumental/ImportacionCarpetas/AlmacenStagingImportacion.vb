@@ -40,31 +40,49 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         If Not {"RESERVADO", "EN_CURSO"}.Contains(intento.Estado) OrElse _archivo.EstadoRecepcion = "RECIBIDO" Then Throw Conflicto()
         Dim esperados = ExigirArchivo()
         If bytesPrevistos <> _archivo.BytesPrevistos OrElse contenido Is Nothing OrElse Not contenido.CanRead Then Throw Invalida()
+        Dim punto = "RECEPCION_DIRECTORIO"
         Try
             Dim carpetaLote = Me.CarpetaLote(contexto)
             AsegurarDirectorio(carpetaLote)
+            punto = "RECEPCION_EXCLUSION"
             Using bloqueo = BloquearLote(carpetaLote, True)
+                punto = "RECEPCION_DIRECTORIO"
                 Dim carpeta = CarpetaArchivo(contexto)
                 AsegurarDirectorio(carpeta)
                 Dim parte = Ruta(carpeta, referencia & ".part"), completo = Ruta(carpeta, referencia & ".bin")
                 If File.Exists(parte) OrElse File.Exists(completo) Then Throw Conflicto()
+                punto = "RECEPCION_CAPACIDAD"
                 Dim ocupados = BytesRetenidos(carpetaLote)
                 If ocupados > _limites.MaximoBytesLote OrElse esperados > _limites.MaximoBytesLote - ocupados Then Throw Limite()
                 ExigirEspacio(carpeta, esperados)
                 Dim hash As String
+                punto = "RECEPCION_APERTURA"
                 Using salida As New FileStream(parte, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.SequentialScan)
+                    punto = "RECEPCION_ESCRITURA"
                     hash = CopiarAcotado(contenido, salida, esperados)
                     salida.Flush(True)
                 End Using
+                punto = "RECEPCION_VALIDACION"
                 ValidarFormato(parte)
+                punto = "RECEPCION_RENOMBRADO"
                 ExigirSinEnlaces(carpeta)
                 File.Move(parte, completo)
                 Return New RecepcionVerificadaImportacion With {.StagingRef = referencia, .BytesRecibidos = esperados.ToString(CultureInfo.InvariantCulture), .ContenidoHash = hash}
             End Using
         Catch ex As UnauthorizedAccessException
-            Throw NoDisponible()
+            Dim fallo As New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el almacenamiento privado.", ex)
+            DiagnosticoOperacionImportacion.Registrar(fallo, "RECEPCION", punto:=punto)
+            Throw fallo
         Catch ex As IOException
-            Throw NoDisponible()
+            Dim fallo As New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el almacenamiento privado.", ex)
+            DiagnosticoOperacionImportacion.Registrar(fallo, "RECEPCION", punto:=punto)
+            Throw fallo
+        Catch ex As PerfilImportacionException
+            DiagnosticoOperacionImportacion.Registrar(ex, "RECEPCION", punto:=punto)
+            Throw
+        Catch ex As Exception
+            DiagnosticoOperacionImportacion.Registrar(ex, "RECEPCION", punto:=punto)
+            Throw
         End Try
     End Function
 
@@ -108,9 +126,9 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 Return retencion
             End Using
         Catch ex As UnauthorizedAccessException
-            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE")
+            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE", ex)
         Catch ex As IOException
-            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE")
+            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE", ex)
         Finally
             If entrada IsNot Nothing Then entrada.Dispose()
         End Try
@@ -147,9 +165,9 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 Return recepcion
             End Using
         Catch ex As UnauthorizedAccessException
-            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE")
+            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE", ex)
         Catch ex As IOException
-            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE")
+            Throw New OriginalNoComprobadoImportacionException("ORIGINAL_ILEGIBLE", ex)
         End Try
     End Function
 
@@ -178,9 +196,9 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 Return copia
             End Using
         Catch ex As UnauthorizedAccessException
-            Throw NoDisponible()
+            Throw NoDisponible(ex)
         Catch ex As IOException
-            Throw Incierto()
+            Throw Incierto(ex)
         End Try
     End Function
 
@@ -193,7 +211,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Catch ex As PerfilImportacionException When ex.Codigo = "LIMITE_EXCEDIDO" OrElse ex.Codigo = "ARCHIVO_RECHAZADO"
             Throw ContenidoDistinto()
         Catch ex As IOException
-            Throw NoDisponible()
+            Throw NoDisponible(ex)
         End Try
         If hash <> retenido.ContenidoHash Then Throw ContenidoDistinto()
         Return retenido
@@ -268,7 +286,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Catch ex As PerfilImportacionException
             Throw
         Catch ex As Exception When TypeOf ex Is IOException OrElse TypeOf ex Is ArgumentException OrElse TypeOf ex Is iTextSharp.text.exceptions.BadPasswordException OrElse TypeOf ex Is InvalidOperationException OrElse TypeOf ex Is NullReferenceException
-            Throw Rechazado()
+            Throw Rechazado(causa:=ex)
         End Try
     End Sub
 
@@ -350,8 +368,8 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
     Private Shared Function Invalida() As PerfilImportacionException
         Return New PerfilImportacionException("SOLICITUD_INVALIDA", "Las referencias o metadatos del archivo no son válidos.")
     End Function
-    Private Shared Function NoDisponible() As PerfilImportacionException
-        Return New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el almacenamiento privado.")
+    Private Shared Function NoDisponible(Optional causa As Exception = Nothing) As PerfilImportacionException
+        Return New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "No se pudo comprobar el almacenamiento privado.", causa)
     End Function
     Private Shared Function Conflicto() As PerfilImportacionException
         Return New PerfilImportacionException("OPERACION_EN_CURSO", "Existe una recepción o evidencia previa; consulte su estado antes de repetir.")
@@ -359,11 +377,13 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
     Private Shared Function Limite() As PerfilImportacionException
         Return New PerfilImportacionException("LIMITE_EXCEDIDO", "El contenido excede los bytes o la capacidad temporal permitidos.")
     End Function
-    Private Shared Function Rechazado(Optional motivo As String = "PDF_INVALIDO") As PerfilImportacionException
-        Return DiagnosticoOperacionImportacion.Fallo("ARCHIVO_RECHAZADO", "recepcion", motivo)
+    Private Shared Function Rechazado(Optional motivo As String = "PDF_INVALIDO", Optional causa As Exception = Nothing) As PerfilImportacionException
+        Dim rechazo = DirectCast(DiagnosticoOperacionImportacion.Fallo("ARCHIVO_RECHAZADO", "recepcion", motivo), ConfiguracionPerfilImportacionException)
+        If causa Is Nothing Then Return rechazo
+        Return New ConfiguracionPerfilImportacionException(rechazo.Incidencias, rechazo.Codigo, causa)
     End Function
-    Private Shared Function Incierto() As PerfilImportacionException
-        Return New PerfilImportacionException("RESULTADO_INCIERTO", "No se pudo verificar el staging retenido; no se autoriza el efecto documental.")
+    Private Shared Function Incierto(Optional causa As Exception = Nothing) As PerfilImportacionException
+        Return New PerfilImportacionException("RESULTADO_INCIERTO", "No se pudo verificar el staging retenido; no se autoriza el efecto documental.", causa)
     End Function
     Private Shared Function ContenidoDistinto() As PerfilImportacionException
         Return New PerfilImportacionException("CONTENIDO_DISTINTO", "El reenvío no corresponde al contenido retenido; no se sustituye el archivo.")

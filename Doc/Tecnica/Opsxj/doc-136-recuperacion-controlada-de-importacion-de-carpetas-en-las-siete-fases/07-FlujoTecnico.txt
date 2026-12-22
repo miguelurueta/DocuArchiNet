@@ -4,8 +4,49 @@ DOC-136 — Flujo técnico de recuperación
 - Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
 - Clasificacion: cross_cutting
 
-ESTADO: diseño para implementar. NO representa producto final.
+ESTADO: implementación parcial. El diagnóstico descrito abajo está implementado; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
 Los métodos existentes se indican como ACTUAL; los propuestos como DOC-136.
+
+RECORRIDO DE DIAGNÓSTICO IMPLEMENTADO (tareas 2.1–2.4)
+
+[Cliente: ImportacionCarpetasApi.crear().recibir(request, file, progress)]
+  | valida loteId/archivoId numéricos, claveIntento y file; crea FormData
+  v
+[Controller/handler: ImportacionCarpetasUpload.ProcessRequest(http)]
+  | crea operacionId; ImportacionCarpetasContextAdapter.Resolver(http)
+  | ImportacionCarpetasRequestGuard.LeerMultipart: POST, sesión, CSRF, límites
+  | instala DiagnosticoOperacionImportacion.Captura para el contexto autorizado
+  v
+[Service: ServicioRecepcionImportacion.Recibir(solicitud, contenido)]
+  | reautoriza lote/archivo; ReservarIntento reclama token y revisión
+  | ¿archivo ya RECIBIDO? → verifica reenvío; no vuelve a escribir
+  | ¿intento propio EN_CURSO y activo? → recepción; replay → verifica existente
+  v
+[Infrastructure: AlmacenStagingImportacion.Recibir(contexto, intento, contenido, bytesPrevistos)]
+  | directorio → exclusión → capacidad → apertura → escritura/Flush
+  | → validación PDF → renombrado del temporal completo
+  | ¿falló? → conserva causa interna; Registrar(ex, RECEPCION, punto exacto)
+  | IO/permisos: CAPACIDAD_NO_DISPONIBLE; PDF inválido: ARCHIVO_RECHAZADO
+  v
+[Service/Repository: ConfirmarRecepcion(contexto, loteId, archivoId, intentoId, token, recepcion)]
+  | bytes/hash/pertenencia y reclamación según guards actuales; commit de RECIBIDO
+  | fallo: RegistrarMotivo(... CONFIRMACION_RECEPCION ...); RegistrarFalloRecepcion
+  | completo ya creado → RESULTADO_INCIERTO; no concede repetición
+  v
+[Observación: DiagnosticoOperacionImportacion.Registrar / RegistrarTecnico]
+  | captura pública filtrada; EscribirTecnicoPrivado bajo App_Data (independiente de listeners)
+  | canal privado falla → NO_DISPONIBLE interno; conserva resultado de negocio
+  | continúa Trace.Listeners; fallo del listener se absorbe
+  v
+[Respuesta: RespuestaPerfilImportacion + captura.Finalizar + EstadoHttp]
+  | HTTP 200 OK; 401 sesión; 403 permiso/CSRF; 409 conflicto/incertidumbre
+  | HTTP 413 límite; 415 formato; 422 PDF; 429 recepción ocupada
+  | HTTP 503 capacidad; 500 error interno; otros códigos: 400
+  | cliente: normalizarDiagnosticos traduce puntos permitidos; sin texto técnico privado
+  v
+[Estado de implementación: observación adicional; recuperación propuesta aún no habilitada]
+
+ESQUEMA PROPUESTO DE RECUPERACIÓN (tareas restantes)
 
 [Cliente ACTUAL: ImportacionCarpetas.accionesRecurso / bloqueoFlujo]
   | distingue preparación, confirmación, recepción, creación, valores, guardado y cierre
