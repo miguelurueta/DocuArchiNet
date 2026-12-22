@@ -108,3 +108,11 @@ El servicio priorizaba la detención antes de PROTOCOLO_NO_ACREDITADO cuando no 
 La regresión nativa abarca el mismo histórico en RECIBIENDO, PENDIENTE_VERIFICACION y DETENIDO; comprueba código específico y ausencia de mutaciones. La prueba de navegador sintética combina histórico y detención, comprueba mensaje, actualización de lectura y cero comandos de recuperación/envío. Estos controles no constituyen E2E autenticada ni habilitan el reintento del histórico. El candidato de paquete anterior queda obsoleto para este ajuste y no se ha desplegado una nueva DLL.
 
 Resultado posterior al ajuste: 20/20 casos nativos de recuperación y 17/17 pruebas de UI/navegador sintético aprobados, sin fallos. No se ejecutó E2E autenticada ni se cambió la DLL del sitio.
+
+## Creación: tareas 8.1–8.3 — 2026-12-22
+
+Consulta nativa nueva: 11 casos aprobados, sin acceso a SQL real. Cubre identidad observada sin verificador/escritor/checkpoint, falta de identidad, evidencia incompleta, reserva estructural sin inicio, reserva inválida, otra carpeta, entrada inválida, permisos revocados, otro actor y un intento documental rechazado como creación. Incluye también confirmación persistida que devuelve los mismos IDs sin verificador.
+
+Interfaz sintética: 8 casos aprobados, incluidos compatibilidad con servidor anterior, respuesta obsoleta, identidad insuficiente sin creación, verificación explícita de la identidad existente, actualización de la reserva sin efectos y foco/teclado a 390 y 1280 píxeles. La regresión DOC120 de Retomar creación conserva sus 4 casos aprobados. La regresión nativa general doc110-perfil-importacion-behavior.test.cjs pasó sus dos suites, incluidas las pruebas anteriores de recepción, creación, valores y V2; tiempo aproximado 68 segundos. Compilación completa del proyecto /t:Compile aprobada en salida aislada C:\Users\maum_\source\repos\.tmp\doc136-build-creacion; la DLL activa no se sustituye.
+
+La prueba manual reportada por el usuario indica importación completa en un lote nuevo, posiblemente 86: el ID no se verificó independientemente y ese reporte no acredita las nuevas acciones de creación. El lote 85/archivo 14972 permanece histórico, sin modificaciones. Recuperación asistida histórica aplazada; pruebas autenticadas de creación pendientes de autorización de ambiente/cuenta. Estos resultados no cierran 12.1 ni 12.3.

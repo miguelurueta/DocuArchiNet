@@ -181,9 +181,23 @@
         var root=model.raices&&model.raices.revisionLectura===s.revision&&model.raices.elementos.filter(function(r){return r.recursoId===resource.raizId;})[0];
         return row&&root&&root.revision===row.revisionRaiz&&row.elegible?row:null;
     }
+    function normalizarRecuperacionCreacion(value,model,row) {
+        var motives={CREACION_YA_CONFIRMADA:'La creación ya está confirmada. Actualiza el lote para consultar el mismo expediente.',CREACION_IDENTIDAD_OBSERVADA:'El intento conserva una identidad de expediente. Puedes verificar sus relaciones sin volver a crear el expediente.',CREACION_RESERVA_SIN_INICIO:'La reserva no registra inicio. Actualiza el estado del lote para comprobar si permite Retomar creación; la consulta no reclama ni crea un expediente.',CREACION_SIN_PRUEBA_SUFICIENTE:'La creación requiere revisión asistida: no hay evidencia suficiente para verificar su resultado. Conserva las referencias de lote, carpeta e intento. No repitas la creación.'};
+        var pairs={CREACION_YA_CONFIRMADA:'CONSULTAR_LOTE',CREACION_IDENTIDAD_OBSERVADA:'VERIFICAR',CREACION_RESERVA_SIN_INICIO:'CONSULTAR_LOTE',CREACION_SIN_PRUEBA_SUFICIENTE:'ASISTIDA'};
+        if(!value||!model||!model.estado||model.estado.recuperacionCreacionVersion!==1||!row||!model.raices||model.raices.revisionLectura!==model.estado.revision||value.loteId!==model.loteId||value.raizId!==row.recursoId||value.intentoId!==row.intentoActivoId||!referenciaRecepcionValida(value.loteId)||!referenciaRecepcionValida(value.raizId)||!referenciaRecepcionValida(value.intentoId)||!revisionRecepcionValida(value.revisionLote)||!revisionRecepcionValida(value.revisionRaiz)||value.revisionLote!==model.estado.revision||value.revisionRaiz!==row.revision||!Object.prototype.hasOwnProperty.call(pairs,value.motivoCodigo)||pairs[value.motivoCodigo]!==value.accionDisponible){throw new Error('RESPUESTA_INVALIDA');}
+        var identity=value.motivoCodigo==='CREACION_YA_CONFIRMADA'||value.motivoCodigo==='CREACION_IDENTIDAD_OBSERVADA';
+        if(identity?(!referenciaRecepcionValida(value.expedienteId)||!referenciaRecepcionValida(value.relacionNivelId)):(value.expedienteId!=null||value.relacionNivelId!=null)){throw new Error('RESPUESTA_INVALIDA');}
+        return {loteId:value.loteId,raizId:value.raizId,intentoId:value.intentoId,revisionLote:value.revisionLote,revisionRaiz:value.revisionRaiz,accionDisponible:value.accionDisponible,motivoCodigo:value.motivoCodigo,mensaje:motives[value.motivoCodigo],expedienteId:value.expedienteId,relacionNivelId:value.relacionNivelId};
+    }
+    function capacidadCreacion(model,row) {
+        if(!model||!row||!model.estado||model.estado.recuperacionCreacionVersion!==1||model.mutacionIncierta||!model.raices||model.raices.revisionLectura!==model.estado.revision){return null;}
+        var c=model.recuperacionCreacion&&model.recuperacionCreacion[row.recursoId];
+        return c&&c.loteId===model.loteId&&c.raizId===row.recursoId&&c.intentoId===row.intentoActivoId&&c.revisionLote===model.estado.revision&&c.revisionRaiz===row.revision?c:null;
+    }
     function accionesRecurso(model, resource, raiz) {
         if (!model || !model.estado || !resource || politicaControles(model).bloquearEdicion || model.mutacionIncierta) { return []; }
         var allowed = model.estado.accionesPermitidas || [], actions = [];
+        if(raiz&&model.estado.recuperacionCreacionVersion===1&&resource.tieneIntentoActivo===true&&["CREANDO","INCIERTO"].indexOf(resource.estado)!==-1&&referenciaRecepcionValida(resource.intentoActivoId)){actions.push("CONSULTAR_CREACION");}
         if (!raiz && model.estado.recuperacionRecepcionVersion === 1 && resource.estado === "NO_INICIADO" && ["RECIBIENDO","INCIERTO","RECHAZADO"].indexOf(resource.estadoRecepcion) !== -1 && !resource.documentoId && !resource.inventarioId) { actions.push("CONSULTAR_RECEPCION"); }
         if(!raiz && allowed.indexOf("CONSULTAR_RECUPERACION_DOCUMENTAL")!==-1 && resource.estado==="EN_CURSO" && resource.estadoRecepcion==="RECIBIDO" && resource.tieneIntentoActivo===true && typeof resource.intentoActivoId==="string" && /^[1-9][0-9]{0,9}$/.test(resource.intentoActivoId)){
             var candidate=capacidadPreparado(model,resource);if(candidate&&candidate.cierreDisponible&&candidate.creacionConfirmada){actions.push("CERRAR_PREPARADO");}
@@ -197,7 +211,7 @@
             if(allowed.indexOf("SOLICITAR_AVANCE")!==-1&&model.estado.detencionSolicitada===false&&(!model.estado.hayIncertidumbre&&!model.estado.hayIntentosActivos||independienteSeleccion)&&resource.estadoRecepcion==="RECIBIDO"&&resource.valoresEfectivosFijados===true&&padreSeleccion&&!padreSeleccion.tieneIntentoActivo&&(padreSeleccion.estado==="EXPEDIENTE_CONFIRMADO"||model.estado.procesamientoIndependiente===true&&["PARCIAL","INCIERTO"].indexOf(padreSeleccion.estado)!==-1)){actions.push("GUARDAR_SELECCION");}
             return actions;
         }
-        if ((raiz || resource.estadoRecepcion === "RECIBIDO") && allowed.indexOf("SOLICITAR_VERIFICACION") !== -1 && resource.estado === "INCIERTO" && /^[1-9][0-9]*$/.test(resource.intentoActivoId || "")) { actions.push("RECONCILIAR"); }
+        if ((raiz ? model.estado.recuperacionCreacionVersion!==1 || capacidadCreacion(model,resource)&&capacidadCreacion(model,resource).accionDisponible==="VERIFICAR" : resource.estadoRecepcion === "RECIBIDO") && allowed.indexOf("SOLICITAR_VERIFICACION") !== -1 && resource.estado === "INCIERTO" && /^[1-9][0-9]*$/.test(resource.intentoActivoId || "")) { actions.push("RECONCILIAR"); }
         if (raiz && allowed.indexOf("SOLICITAR_REANUDACION") !== -1 && model.estado.loteId === model.loteId && model.estado.estado === "EN_CURSO" && model.estado.hayIncertidumbre === false && model.estado.revision > 0 && model.raices && model.raices.loteId === model.loteId && model.raices.tipo === "RAICES" && model.raices.revisionLectura === model.estado.revision && resource.revision > 0 && resource.estado === "CREANDO" && resource.tieneIntentoActivo === true && resource.puedeRetomarCreacion === true && !resource.expedienteId && !resource.relacionNivelId && typeof resource.intentoActivoId === "string" && /^[1-9][0-9]{0,9}$/.test(resource.intentoActivoId) && Number(resource.intentoActivoId) <= 4294967295) { actions.push("RETOMAR_CREACION"); }
         if (!raiz && allowed.indexOf("SOLICITAR_CIERRE_SIN_INICIO") !== -1 && puedeCerrarReservaSinInicio(model, resource)) { actions.push("CERRAR_RESERVA"); }
         if (allowed.indexOf("SOLICITAR_AVANCE") === -1 || resource.tieneIntentoActivo) { return actions; }
@@ -222,6 +236,7 @@
         if(model.estado.procesamientoIndependiente===true && model.estado.escritorVivo===false && !model.mutacionIncierta && !needsRead && (!last || last.estado!=='SOLICITANDO')){return null;}
         if (!blocked) { return model.estado.hayIntentosActivos || model.estado.hayIncertidumbre || needsRead ? {tipo:"LOTE", fase:needsRead ? last.fase : null, fueraDePagina:true, verificable:false, requiereConsulta:needsRead} : null; }
         blocked.recepcionConsultable = accionesRecurso(model,blocked.recurso,blocked.tipo === "RAICES").indexOf("CONSULTAR_RECEPCION") !== -1;
+        blocked.creacionConsultable = blocked.tipo==="RAICES" && accionesRecurso(model,blocked.recurso,true).indexOf("CONSULTAR_CREACION")!==-1 && !capacidadCreacion(model,blocked.recurso);
         blocked.verificable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("RECONCILIAR") !== -1;
         blocked.retomable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("RETOMAR_CREACION") !== -1;
         blocked.recuperable = accionesRecurso(model, blocked.recurso, blocked.tipo === "RAICES").indexOf("CERRAR_RESERVA") !== -1;
@@ -544,6 +559,7 @@
             if (model.recepcionPendiente && model.recepcionPendiente.loteId !== model.loteId) { model.recepcionPendiente = null; }
             if (model.recepcionPendiente) { model.mutacionIncierta = true; }
             model.capacidadRecepcion = function(row){return capacidadRecepcion(model,row);};
+            model.capacidadCreacion = function(row){return capacidadCreacion(model,row);};
             model.reenvioRecepcionDisponible = function(row){return reenvioRecepcionDisponible(model,row);};
             model.accionesRecurso = function (resource, raiz) { return accionesRecurso(model, resource, raiz); };
             model.bloqueoFlujo = bloqueoFlujo(model);
@@ -602,6 +618,7 @@
         function consultar(session, page) {
             if (active !== session) { return Promise.resolve(); }
             session.model.recuperacionRecepcion = null;
+            session.model.recuperacionCreacion = null;
             session.model.revisionDocumento = null;
             session.model.restauracionDocumento = null;
             session.model.revisionDocumentoFoco = false;
@@ -1231,6 +1248,15 @@
             if(name==="consultar-resultado-recepcion"){
                 if(model.estado && model.estado.recuperacionRecepcionVersion===1 && model.recepcionPendiente){run(session,function(){return consultar(session,model.resultados&&model.resultados.pagina||1);});}return;
             }
+            if(name==="consultar-recuperacion-creacion"){
+                var creationRow=value&&value.tipo==="RAICES"&&model.raices&&model.raices.elementos.filter(function(r){return r.recursoId===value.id;})[0];
+                if(!creationRow||accionesRecurso(model,creationRow,true).indexOf("CONSULTAR_CREACION")===-1){return;}
+                model.faseSolicitud="CONSULTAR_CREACION";
+                run(session,function(){return session.api.invocar("ConsultarRecuperacionCreacion",{loteId:model.loteId,raizId:creationRow.recursoId,intentoId:creationRow.intentoActivoId}).then(function(raw){
+                    if(active!==session){return;}
+                    var result=normalizarRecuperacionCreacion(raw,model,creationRow);model.recuperacionCreacion=model.recuperacionCreacion||Object.create(null);model.recuperacionCreacion[creationRow.recursoId]=result;model.mensaje=result.mensaje;model.creacionFoco=true;
+                });});return;
+            }
             if(name==="consultar-recuperacion-recepcion" || name==="verificar-recepcion" || name==="cerrar-recepcion"){
                 var receiptRow=value&&value.tipo==="ARCHIVOS"&&archivoConocido(session,value.id);
                 if(!receiptRow || !model.estado || model.estado.recuperacionRecepcionVersion!==1 || receiptRow.estado!=="NO_INICIADO" || receiptRow.documentoId || receiptRow.inventarioId){return;}
@@ -1604,5 +1630,5 @@
         function install() { inicializar(); if (!installed && env.Sys && env.Sys.Application) { installed = true; env.Sys.Application.add_load(inicializar); } }
         if (env.document.readyState === "loading") { env.document.addEventListener("DOMContentLoaded", install, {once:true}); } else { install(); }
     }
-    return {normalizarDecisionConfirmacion:normalizarDecisionConfirmacion,normalizarRecuperacionRecepcion:normalizarRecuperacionRecepcion,capacidadRecepcion:capacidadRecepcion,reenvioRecepcionDisponible:reenvioRecepcionDisponible,validarResultadoRecepcion:validarResultadoRecepcion,crearReferenciasRecuperacionRecepcion:crearReferenciasRecuperacionRecepcion,crear:crear, crearReferencias:crearReferencias, validarReseleccion:validarReseleccion, crearCoordinacion:crearCoordinacion, politicaControles:politicaControles, accionesRecurso:accionesRecurso, bloqueoFlujo:bloqueoFlujo, asegurarMenu:asegurarMenu, rotularAccesoMenu:rotularAccesoMenu, montar:montar, inicializar:inicializar};
+    return {normalizarRecuperacionCreacion:normalizarRecuperacionCreacion,capacidadCreacion:capacidadCreacion,normalizarDecisionConfirmacion:normalizarDecisionConfirmacion,normalizarRecuperacionRecepcion:normalizarRecuperacionRecepcion,capacidadRecepcion:capacidadRecepcion,reenvioRecepcionDisponible:reenvioRecepcionDisponible,validarResultadoRecepcion:validarResultadoRecepcion,crearReferenciasRecuperacionRecepcion:crearReferenciasRecuperacionRecepcion,crear:crear, crearReferencias:crearReferencias, validarReseleccion:validarReseleccion, crearCoordinacion:crearCoordinacion, politicaControles:politicaControles, accionesRecurso:accionesRecurso, bloqueoFlujo:bloqueoFlujo, asegurarMenu:asegurarMenu, rotularAccesoMenu:rotularAccesoMenu, montar:montar, inicializar:inicializar};
 }));

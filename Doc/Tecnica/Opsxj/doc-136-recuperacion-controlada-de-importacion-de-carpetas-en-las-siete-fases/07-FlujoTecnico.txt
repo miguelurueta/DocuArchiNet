@@ -358,3 +358,24 @@ AJUSTE IMPLEMENTADO TRAS VIDEO MANUAL 2026-12-22 (tareas 5.4 y 6.2)
   v
 [ReanudarLote conserva MotivoControlLote: incertidumbre -> RESULTADO_INCIERTO]
   | no se ofrece reanudar como solución del intento histórico
+
+CREACIÓN IMPLEMENTADA — TAREAS 8.1–8.3
+[Cliente: Revisar creación; loteId, raizId, intentoId]
+  -> [ASMX WebServiceImportacionCarpetas.ConsultarRecuperacionCreacion]
+     sesión / POST / CSRF / EjecutarEntradaOperativa
+  -> [ComposicionReconciliacionImportacion.Crear -> CoordinadorImportacionCarpetas.ConsultarRecuperacionCreacion]
+     identidad -> repositorio.ObtenerContextoLote -> destino -> ValidarVistaReconciliacion -> ReautorizarFase
+  -> [_vistaReconciliacion: lectura existente de plan, lote, raíz e intento]
+     ¿confirmación persistida? -> CONSULTAR_LOTE / CREACION_YA_CONFIRMADA
+     ¿PuedeReconciliar, con identidad observada? -> VERIFICAR / CREACION_IDENTIDAD_OBSERVADA
+     ¿reserva estructural sin inicio? -> CONSULTAR_LOTE / CREACION_RESERVA_SIN_INICIO
+     otro -> ASISTIDA / CREACION_SIN_PRUEBA_SUFICIENTE
+  -> [HTTP 200: referencias y revisiones públicas; no escritura ni verificador]
+     entrada inválida / contexto ajeno / revisión incompatible: mapeo HTTP existente
+  -> [Cliente normalizarRecuperacionCreacion -> capacidadCreacion -> panel con texto cerrado]
+     actualizar: consulta el lote; no reclama
+     verificar: ReconciliarRecurso existente reautoriza y comprueba relaciones; no crea
+     retomar: solo el predicado de la página y RetomarCreacion existentes pueden autorizarlo
+     evidencia insuficiente: conserva bloqueo y referencias
+
+Los demás bloques propuestos conservan su estado en tasks.md; este añadido no declara implementadas tareas 9–11 ni recuperación histórica.

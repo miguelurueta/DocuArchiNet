@@ -78,6 +78,18 @@ El sistema SHALL cumplir la decisión D-07: Reutilizar RetomarCreacion exclusiva
 - **WHEN** una creación incierta carece de identificadores verificables
 - **THEN** muestra resolución asistida y no vuelve a invocar al creador
 
+#### Scenario: RQ-07 Consulta de creación sin efectos
+- **WHEN** se consulta un intento autorizado de creación en una carpeta con revisión vigente
+- **THEN** se distingue identidad observada verificable, confirmación persistida, reserva estructural sin inicio o evidencia insuficiente sin invocar creador, verificador ni checkpoint
+
+#### Scenario: RQ-07 Reserva sin inicio no concede reclamación por consulta
+- **WHEN** la lectura encuentra una reserva estructural sin inicio
+- **THEN** solicita actualizar el lote y mantiene la elegibilidad auditada y la reclamación transaccional existentes de RetomarCreacion como autoridades separadas
+
+#### Scenario: RQ-07 Cliente con servidor anterior
+- **WHEN** la consulta del lote no anuncia recuperacionCreacionVersion=1
+- **THEN** el cliente conserva las acciones anteriores sin emitir ConsultarRecuperacionCreacion
+
 ### Requirement: RQ-08 Reevaluación verificable de materialización rechazada
 El sistema SHALL cumplir la decisión D-08: Agregar una reevaluación explícita para el rechazo conocido VALORES_INCOMPATIBLES, con recepción confirmada, expediente vigente, sin valores efectivos fijados y sin historia de inicio documental. Resolver las reglas del snapshot fuera de la transacción; persistir éxito o nuevo rechazo mediante comparación de revisiones y auditoría idempotente. El éxito fija valores y deja NO_INICIADO; no almacena. No habilitar edición genérica de campos ni cambiar el perfil confirmado.
 

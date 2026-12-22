@@ -39,3 +39,7 @@ ImportacionCarpetas.normalizarDecisionConfirmacion acepta la respuesta positiva 
 ## Frontera disponible para prueba manual
 
 La DLL activa local contiene ConsultarRecuperacionRecepcion, RecuperarRecepcion, ConsultarResultadoRecuperacionRecepcion y ConsultarConfirmacionLote. Conserva recuperacionRecepcionVersion y decisionVersion en sus DTOs. El POST sin cookies ni credenciales a la consulta de recepción con IDs sintéticos obtiene HTTP 401 y SESION_REQUERIDA. No se llamó al método mutante del sitio ni se inició sesión automáticamente.
+
+## ConsultarRecuperacionCreacion (implementado)
+
+Solicitud: loteId, raizId, intentoId numéricos positivos. Respuesta: loteId, raizId, intentoId, revisionLote, revisionRaiz, accionDisponible, motivoCodigo y expedienteId/relacionNivelId únicamente con identidad acreditada por el diario. Pares cerrados: VERIFICAR/CREACION_IDENTIDAD_OBSERVADA; CONSULTAR_LOTE/CREACION_YA_CONFIRMADA; CONSULTAR_LOTE/CREACION_RESERVA_SIN_INICIO; ASISTIDA/CREACION_SIN_PRUEBA_SUFICIENTE. Estos resultados de consulta usan HTTP 200; errores conservan mapeo existente de sesión, entrada, permiso y revisión. El token de reclamación y evidencia privada no se publican. El lote anuncia recuperacionCreacionVersion=1.

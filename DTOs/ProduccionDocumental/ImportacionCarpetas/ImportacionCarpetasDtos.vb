@@ -250,6 +250,7 @@ End Class
 
 Public Class EstadoLoteImportacionResultado
     Public Property recuperacionRecepcionVersion As UInteger
+    Public Property recuperacionCreacionVersion As UInteger
     Public Property procesamientoIndependiente As Boolean
     Public Property escritorVivo As Boolean
     Public Property motivoBloqueo As String
@@ -363,4 +364,22 @@ Public Class LimpiezaOriginalImportacionResultado
     Public Property estado As String
     Public Property codigo As String
     Public Property repeticion As Boolean
+End Class
+
+Public Class ConsultarRecuperacionCreacionSolicitud
+    Public Property loteId As String
+    Public Property raizId As String
+    Public Property intentoId As String
+End Class
+
+Public Class ConsultaRecuperacionCreacionResultado
+    Public Property loteId As String
+    Public Property raizId As String
+    Public Property intentoId As String
+    Public Property revisionLote As UInteger
+    Public Property revisionRaiz As UInteger
+    Public Property accionDisponible As String = "ASISTIDA"
+    Public Property motivoCodigo As String = "CREACION_SIN_PRUEBA_SUFICIENTE"
+    Public Property expedienteId As String
+    Public Property relacionNivelId As String
 End Class

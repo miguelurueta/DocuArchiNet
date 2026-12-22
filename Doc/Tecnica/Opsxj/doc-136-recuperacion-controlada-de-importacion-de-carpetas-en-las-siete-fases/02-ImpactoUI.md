@@ -33,3 +33,7 @@ Actualizar la aplicación local con Ctrl+F5, consultar el lote y elegir Ver acci
 ## Ajuste tras revisión manual del 22 de diciembre
 
 Un intento histórico sin acciones acreditadas muestra PROTOCOLO_NO_ACREDITADO aunque el lote esté detenido. La explicación indica revisión asistida, diagnóstico del archivo y referencias para soporte; actualizar la revisión o reanudar el lote no resuelve ese intento incierto. No se agrega una acción de liberación ni se presenta el histórico como recuperable. Se versiona sólo el script principal para servir el texto actualizado.
+
+## Creación: decisiones explícitas implementadas — 2026-12-22
+
+Revisar creación consulta el intento activo de la carpeta. El panel identifica lote, carpeta e intento y muestra solo mensajes del catálogo local. Una identidad observada permite verificar el expediente existente mediante ReconciliarRecurso; la falta de identidad conserva resolución asistida sin botón de creación. Una reserva estructural sin inicio solicita actualizar el lote; Retomar creación conserva su predicado auditado y consentimiento. La capacidad caduca ante cambios de lote, intento o revisiones. El foco se aplica después de reconstruir contenido y pie, con diseño existente a 390 y 1280 píxeles. La compatibilidad con servidores sin versión se mantiene.

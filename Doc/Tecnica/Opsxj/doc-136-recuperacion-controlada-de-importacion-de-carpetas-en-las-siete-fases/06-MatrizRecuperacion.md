@@ -75,3 +75,14 @@ La matriz final reemplazará la columna de cambio acordado por métodos implemen
 | Plan vencido | Otra revisión como decisión; ningún lote creado por confirmación vencida |
 
 La E2E autenticada permanece sin ejecutar hasta después de la revisión manual solicitada.
+
+## Actualización de creación implementada
+
+| Evidencia del intento de creación | Decisión de consulta | Efecto al consultar |
+| --- | --- | --- |
+| Reserva estructural sin inicio | Actualizar lote para comprobar Retomar creación auditado | Ninguno |
+| Identidad y prueba de creación observadas | Verificar el expediente existente | Ninguno |
+| Confirmación persistida | Consultar el mismo lote/expediente | Ninguno |
+| Identidad o prueba insuficiente | Resolución asistida con referencias | Conserva bloqueo |
+
+La consulta no crea ni comprueba físicamente el expediente. La acción posterior reautoriza y usa las reglas actuales. Históricos de recepción 5.8–5.21 aplazados.
