@@ -59,7 +59,7 @@ async function setup(page,kind='partial',outcome='success',version=true){await p
   }
   if(['ConsultarLote','ConsultarRecursosLote'].includes(op)){
    const callback=this.onload;this.onload=()=>{const env=JSON.parse(this.responseText),d=env.datos;
-    if(op==='ConsultarLote'){Object.assign(d,{revision:receipt.revision,estado:'RECIBIENDO',hayIntentosActivos:receipt.active,hayIncertidumbre:receipt.active,procesamientoIndependiente:true,escritorVivo:false});if(receipt.version)d.recuperacionRecepcionVersion=1;}
+    if(op==='ConsultarLote'){Object.assign(d,{revision:receipt.revision,estado:receipt.kind==='historical'?'PENDIENTE_VERIFICACION':'RECIBIENDO',detencionSolicitada:receipt.kind==='historical',hayIntentosActivos:receipt.active,hayIncertidumbre:receipt.active,procesamientoIndependiente:true,escritorVivo:false});if(receipt.version)d.recuperacionRecepcionVersion=1;}
     else{d.revisionLectura=receipt.revision;if(r.tipo==='ARCHIVOS'){d.elementos=[{recursoId:'78',raizId:'52',idCliente:'a1',nombre:'10.pdf',rutaRelativa:'EGRPRUEBA_00000004_20060913/10.pdf',bytesPrevistos:'6',ultimaModificacionLocal:'0',estado:'NO_INICIADO',estadoRecepcion:receipt.state,revision:receipt.fileRevision,tieneIntentoActivo:receipt.active,intentoActivoId:receipt.active?'88':null,valoresEfectivosFijados:false}];d.totalOriginal=d.totalFiltrado=1;}}
     this.responseText=JSON.stringify(env);callback();};
   }
@@ -73,7 +73,7 @@ test('DOC136 browser: servidor anterior no publica acciones ni recibe RPC nuevos
  await setup(page,'partial','success',false);assert.equal(await action(page,'consultar-recuperacion-recepcion').count(),0);assert.deepEqual(await mutations(page),[]);assert.equal(await page.evaluate(()=>calls.some(c=>/RecuperacionRecepcion|RecuperarRecepcion/.test(c.operation))),false);
 },beforeLoad));
 for(const kind of ['busy','historical'])test('DOC136 browser: '+kind+' ofrece explicación sin cierre ni verificación',()=>fixture(async page=>{
- await setup(page,kind);await inspect(page);assert.equal(await action(page,'cerrar-recepcion').count(),0);assert.equal(await action(page,'verificar-recepcion').count(),0);assert.doesNotMatch(await page.locator('.doc136-recepcion').textContent(),/texto técnico/);assert.deepEqual(await mutations(page),[]);
+ await setup(page,kind);await inspect(page);assert.equal(await action(page,'cerrar-recepcion').count(),0);assert.equal(await action(page,'verificar-recepcion').count(),0);assert.doesNotMatch(await page.locator('.doc136-recepcion').textContent(),/texto técnico/);if(kind==='historical'){assert.match(await page.locator('.doc136-recepcion').textContent(),/PROTOCOLO_NO_ACREDITADO/);assert.match(await page.locator('.doc136-recepcion').textContent(),/revisión asistida/);assert.match(await page.locator('.doc136-recepcion').textContent(),/no resuelve la incertidumbre/);await action(page,'consultar-recuperacion-recepcion').first().click();assert.match(await page.locator('.doc136-recepcion').textContent(),/PROTOCOLO_NO_ACREDITADO/);}assert.deepEqual(await mutations(page),[]);
 },beforeLoad));
 test('DOC136 browser: verificar PDF completo no reenvía ni almacena',()=>fixture(async page=>{
  await setup(page,'complete');await inspect(page);await action(page,'verificar-recepcion').click();await page.waitForFunction(()=>receipt.state==='RECIBIDO');await page.waitForFunction(()=>!document.querySelector('[data-doc111-action="verificar-recepcion"]'));

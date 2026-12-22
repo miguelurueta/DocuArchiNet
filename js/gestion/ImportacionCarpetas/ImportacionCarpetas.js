@@ -126,7 +126,7 @@
             RECEPCION_OCUPADA:"La recepción está ocupada. Actualiza el estado antes de continuar.",
             RECEPCION_YA_CONFIRMADA:"El PDF ya figura recibido. Consulta el estado documental sin volver a enviarlo.",
             LOTE_DETENIDO:"El lote permanece detenido. Reenviar requiere una reanudación explícita.",
-            PROTOCOLO_NO_ACREDITADO:"Este intento histórico requiere revisión asistida. Su antigüedad o la ausencia del temporal no permiten liberarlo.",
+            PROTOCOLO_NO_ACREDITADO:"Este intento histórico requiere revisión asistida. Revisa el diagnóstico del archivo y entrega a soporte el lote, el archivo y el intento. Actualizar esta revisión o reanudar el lote no resuelve la incertidumbre del intento.",
             RECUPERACION_SIN_PRUEBA_SUFICIENTE:"No hay evidencia suficiente para recuperar este intento. Revisa el diagnóstico y actualiza el estado."
         };
         if (!value || !model || !model.estado || !row || value.loteId !== model.loteId || value.archivoId !== row.recursoId ||

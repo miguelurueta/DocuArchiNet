@@ -35,10 +35,10 @@ Public Partial Class ServicioRecepcionImportacion
             respuesta.motivoCodigo = "RECEPCION_OCUPADA" : respuesta.mensaje = "La recepción está ocupada. Actualiza el estado antes de continuar."
         ElseIf vista.Archivo.EstadoRecepcion = "RECIBIDO" Then
             respuesta.motivoCodigo = "RECEPCION_YA_CONFIRMADA" : respuesta.mensaje = "El PDF ya figura recibido. Consulta su estado documental sin enviarlo otra vez."
+        ElseIf Not ProtocoloRecepcionProtegidaImportacion.EsCompatible(vista.Intento) Then
+            respuesta.motivoCodigo = "PROTOCOLO_NO_ACREDITADO" : respuesta.mensaje = "Este intento histórico requiere revisión asistida. Revisa el diagnóstico del archivo y entrega a soporte el lote, el archivo y el intento. Actualizar esta revisión o reanudar el lote no resuelve la incertidumbre del intento."
         ElseIf vista.Lote.DetencionSolicitada OrElse vista.Lote.Estado = "DETENIDO" Then
             respuesta.motivoCodigo = "LOTE_DETENIDO" : respuesta.mensaje = "El lote permanece detenido. Reenviar requiere una reanudación explícita."
-        ElseIf Not ProtocoloRecepcionProtegidaImportacion.EsCompatible(vista.Intento) Then
-            respuesta.motivoCodigo = "PROTOCOLO_NO_ACREDITADO" : respuesta.mensaje = "Este intento histórico requiere revisión asistida; su antigüedad o la ausencia del temporal no autorizan liberarlo."
         Else
             respuesta.motivoCodigo = "RECUPERACION_SIN_PRUEBA_SUFICIENTE" : respuesta.mensaje = "No hay evidencia suficiente para esta recuperación. Revisa el diagnóstico y actualiza el estado."
         End If

@@ -29,3 +29,7 @@ El panel de confirmación ofrece consultar, confirmar la misma revisión o selec
 ## Recorrido manual disponible
 
 Actualizar la aplicación local con Ctrl+F5, consultar el lote y elegir Ver acciones → Revisar recepción en el archivo. El servidor ofrece verificar el completo, cerrar el intento o resolución asistida según su evidencia. Reenviar requiere una capacidad posterior y seleccionar el mismo original; nunca se encadena al cierre. En el caso histórico lote 85/archivo 14972 corresponde resolución asistida, no desbloqueo por ausencia del temporal.
+
+## Ajuste tras revisión manual del 22 de diciembre
+
+Un intento histórico sin acciones acreditadas muestra PROTOCOLO_NO_ACREDITADO aunque el lote esté detenido. La explicación indica revisión asistida, diagnóstico del archivo y referencias para soporte; actualizar la revisión o reanudar el lote no resuelve ese intento incierto. No se agrega una acción de liberación ni se presenta el histórico como recuperable. Se versiona sólo el script principal para servir el texto actualizado.

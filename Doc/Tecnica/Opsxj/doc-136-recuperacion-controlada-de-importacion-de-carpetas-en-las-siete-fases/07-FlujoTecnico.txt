@@ -331,3 +331,30 @@ VALIDACIÓN PARA REVISIÓN MANUAL — 2026-12-22
   | sigue abierta; no se ejecuta antes de la revisión manual del usuario
 
 Las fases 8–11 mantienen las decisiones propuestas, aún no implementadas.
+
+AJUSTE IMPLEMENTADO TRAS VIDEO MANUAL 2026-12-22 (tareas 5.4 y 6.2)
+[Cliente: Revisar recepción del archivo 14972]
+  | consulta, no reenvío
+  v
+[ASMX ConsultarRecuperacionRecepcion(solicitud)]
+  | misma sesión, CSRF y autorización del recurso
+  v
+[ServicioRecepcionImportacion.ConsultarRecuperacionRecepcion]
+  | ResolverRecursoRecuperacion + ObtenerVistaRecuperacionRecepcion
+  | ConsultarTemporalRecepcion: lectura del estado físico
+  v
+[¿Existe capacidad positiva VERIFICAR / CERRAR_SIN_EFECTOS / REENVIAR?]
+  | sí -> conserva acción acreditada, sin ejecutar por consultar
+  | no -> OCUPADO / RECIBIDO conservan su prioridad
+  v
+[¿Intento sin protocolo acreditado?]
+  | sí -> PROTOCOLO_NO_ACREDITADO / HTTP 200, acciones vacías
+  |       explicación de revisión asistida aun con detención solicitada
+  | no -> detención: LOTE_DETENIDO; otro: RECUPERACION_SIN_PRUEBA_SUFICIENTE
+  v
+[Cliente: normalizarRecuperacionRecepcion -> texto local cerrado -> panel de recepción]
+  | actualizar revisión repite sólo la consulta; no libera ni envía
+  | lote 85 / archivo 14972 / intento 27374: requiere revisión asistida
+  v
+[ReanudarLote conserva MotivoControlLote: incertidumbre -> RESULTADO_INCIERTO]
+  | no se ofrece reanudar como solución del intento histórico

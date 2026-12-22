@@ -98,3 +98,13 @@ Durante la verificación se observó que el hash de la DLL activa ya era 40c0666
 El paquete .tmp/doc136-manual-candidate-0f31c639 contiene siete archivos y manifest.json; package-doc136-recuperacion.cjs --verify acredita hashes, número de archivos, las diez clases nuevas incluidas en el proyecto y el resultado SQL. El runtime de ese candidato se compiló de la implementación 0f31c639 en salida temporal. Se conserva el script/proyecto de compilación; Web.config, ClassAlmacenamiento.vb y controles compartidos no forman parte del payload.
 
 Cierre de verificación: ejecutor SQL reproducible 15/15 y regresión nativa final 24/24, cero fallos. Evidencia local excluida: runtime-smoke.json dentro de .tmp/doc136-manual-evidence, doc136-sql-portable-pass.log y doc136-backend-manual-final.log del agente. El ZIP .tmp/doc136-manual-candidate-0f31c639.zip contiene el candidato y su guía; SHA-256 339588edb15509345ff887db3ebdd15184aa9d7f14a25d4b9263ae13ec2555c6. La disponibilidad observada del sitio se comprobó por HTTP local; no se relajó la validación TLS ni se cambió su configuración.
+
+## Revisión manual: histórico detenido — 2026-12-22
+
+Grabación `Grabación 2026-12-22 105644-ranaudar.mp4`, 54,97 segundos. En 00:00 aparece el lote 85 PENDIENTE_VERIFICACION y archivo 14972 INCIERTO/NO_INICIADO. En 00:06, 00:31 y 00:54 la revisión devuelve LOTE_DETENIDO y sólo permite actualizar. No se observa un nuevo envío ni confirmación de recuperación. La grabación acredita el callejón sin salida del mensaje, no la causa interna original del fallo.
+
+El servicio priorizaba la detención antes de PROTOCOLO_NO_ACREDITADO cuando no había acciones de recepción disponibles. Se invierte exclusivamente esa prioridad: el histórico informa revisión asistida y entrega de referencias al soporte. Las capacidades positivas, la exclusión de escritor, la autorización, el cierre y la reanudación mantienen sus reglas. No se modifica el lote 85, archivo 14972 ni intento 27374. Una reanudación sigue rechazada ante incertidumbre por MotivoControlLote.
+
+La regresión nativa abarca el mismo histórico en RECIBIENDO, PENDIENTE_VERIFICACION y DETENIDO; comprueba código específico y ausencia de mutaciones. La prueba de navegador sintética combina histórico y detención, comprueba mensaje, actualización de lectura y cero comandos de recuperación/envío. Estos controles no constituyen E2E autenticada ni habilitan el reintento del histórico. El candidato de paquete anterior queda obsoleto para este ajuste y no se ha desplegado una nueva DLL.
+
+Resultado posterior al ajuste: 20/20 casos nativos de recuperación y 17/17 pruebas de UI/navegador sintético aprobados, sin fallos. No se ejecutó E2E autenticada ni se cambió la DLL del sitio.
