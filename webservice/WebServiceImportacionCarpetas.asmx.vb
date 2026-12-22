@@ -108,6 +108,21 @@ Public Partial Class WebServiceImportacionCarpetas
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").ReconciliarRecurso(r))
     End Function
 
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarReevaluacionValoresArchivo(solicitud As ConsultarReevaluacionValoresSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ConsultarReevaluacionValoresArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ReevaluarValoresArchivo(solicitud As ReevaluarValoresArchivoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ReevaluarValoresArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoReevaluacionValoresArchivo(solicitud As ConsultarResultadoReevaluacionValoresSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ConsultarResultadoReevaluacionValoresArchivo(r))
+    End Function
+
     Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
     Friend Property CierreLoteOperativo As Func(Of HttpContext, ServicioCierreLoteImportacion)
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>

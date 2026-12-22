@@ -69,3 +69,9 @@ La confirmación se probó con dos solicitudes concurrentes del mismo plan y una
 ## Consulta de creación implementada
 
 CoordinadorImportacionCarpetas.ConsultarRecuperacionCreacion reutiliza el lector de ComposicionReconciliacionImportacion, ValidarVistaReconciliacion, ConfirmacionReconciliacionPersistida y PuedeReconciliar. El único chequeo adicional para la reserva es ExigirReservaRetomable, que no reemplaza el predicado SQL PredicadoRetomarCreacion ni autoriza ejecutar. El endpoint ASMX mantiene EjecutarEntradaOperativa con sesión, POST, CSRF y autorización vigente. Sin cambio de escritor ni persistencia de expediente.
+
+## Reevaluación de valores: servicios y persistencia
+
+CoordinadorImportacionCarpetas.ReevaluarValoresArchivo obtiene VistaReevaluacionValoresImportacion, reautoriza y consulta primero el resultado idempotente. ReevaluacionValoresImportacion.Motivo exige rechazo VALORES_INCOMPATIBLES sin efectos ni historia ALMACENAR. El lector conserva la clasificación física como metadatos de recepción; el almacenamiento posterior mantiene su comprobación física actual. MaterializarValoresArchivo reusa las reglas del snapshot para las dependencias diferidas en una copia de cálculo; no modifica reglas ni valores fijados.
+
+MySqlImportacionCarpetasRepository.GuardarReevaluacionValores bloquea lote/raíz/archivo en el orden existente, consulta la clave antes de exigir revisiones, revalida relación y TRD del expediente y persiste valores o rechazo con CAS. Consolidación y auditoría REEVALUAR_VALORES se incluyen en la misma transacción. Un fallo de auditoría revierte valores, estado y revisiones. La consulta del resultado no ejecuta proveedor ni escritura. No se añade intento de almacenamiento ni se modifica ClassAlmacenamiento.vb.

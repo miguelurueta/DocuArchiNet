@@ -101,6 +101,18 @@ El sistema SHALL cumplir la decisión D-08: Agregar una reevaluación explícita
 - **WHEN** el archivo tiene otro rechazo, intento documental o valores ya fijados
 - **THEN** rechaza la transición o devuelve el resultado idempotente sin recalcular lo confirmado
 
+#### Scenario: RQ-08 Resultado auditado sin repetir proveedor
+- **WHEN** se repite una solicitud de reevaluación cuyo resultado ya fue confirmado
+- **THEN** el repositorio devuelve el mismo resultado por clave, contexto y recurso sin nueva consulta al proveedor ni otro evento
+
+#### Scenario: RQ-08 Respuesta perdida en el cliente
+- **WHEN** la reevaluación no devuelve una respuesta confirmable
+- **THEN** el cliente conserva solo referencias y consulta el resultado antes de permitir otra decisión sin repetir la reevaluación ni almacenar documentos
+
+#### Scenario: RQ-08 Nuevo rechazo de valores
+- **WHEN** el proveedor sigue sin resolver todas las dependencias de los índices
+- **THEN** se persiste el rechazo auditado conservando recepción y expediente sin fijar un conjunto parcial
+
 ### Requirement: RQ-09 Acciones documentales congruentes con la evidencia V2
 El sistema SHALL cumplir la decisión D-09: Reutilizar las capacidades actuales y distinguir reserva sin inicio, PREPARADO, AUTORIZADO sin retorno, RETORNO_OBSERVADO e INCIERTO con identidad. Ampliar la consulta de capacidades y el cliente para confirmar un retorno observado cuando lo acredita RecuperarDocumentoV2; no pasar ese resultado por la rama de cierre PREPARADO. AUTORIZADO sin retorno conserva diagnóstico y bloqueo. La restauración de metadatos mantiene su alcance actual y no reemplaza un PDF.
 

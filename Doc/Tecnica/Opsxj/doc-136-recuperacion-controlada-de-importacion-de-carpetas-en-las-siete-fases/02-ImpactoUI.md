@@ -37,3 +37,7 @@ Un intento histórico sin acciones acreditadas muestra PROTOCOLO_NO_ACREDITADO a
 ## Creación: decisiones explícitas implementadas — 2026-12-22
 
 Revisar creación consulta el intento activo de la carpeta. El panel identifica lote, carpeta e intento y muestra solo mensajes del catálogo local. Una identidad observada permite verificar el expediente existente mediante ReconciliarRecurso; la falta de identidad conserva resolución asistida sin botón de creación. Una reserva estructural sin inicio solicita actualizar el lote; Retomar creación conserva su predicado auditado y consentimiento. La capacidad caduca ante cambios de lote, intento o revisiones. El foco se aplica después de reconstruir contenido y pie, con diseño existente a 390 y 1280 píxeles. La compatibilidad con servidores sin versión se mantiene.
+
+## Reevaluación de índices rechazada implementada
+
+Revisar índices rechazados consulta una capacidad ligada a lote, archivo y revisiones. Reevaluar índices sin almacenar requiere confirmación explícita y no incluye edición manual. Los mensajes proceden de un catálogo local cerrado. Ante respuesta perdida se conserva una referencia separada de la recuperación de recepción y se ofrece Consultar resultado de reevaluación; recarga y consulta no vuelven al proveedor. El éxito actualiza el estado para que Almacenar archivo sea otra decisión. Un nuevo rechazo conserva recepción y expediente. Panel y teclado comprobados a 390 y 1280 píxeles. Clientes con servidor sin reevaluacionValoresVersion no emiten operaciones nuevas.

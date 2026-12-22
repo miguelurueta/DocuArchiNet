@@ -43,3 +43,9 @@ La DLL activa local contiene ConsultarRecuperacionRecepcion, RecuperarRecepcion,
 ## ConsultarRecuperacionCreacion (implementado)
 
 Solicitud: loteId, raizId, intentoId numéricos positivos. Respuesta: loteId, raizId, intentoId, revisionLote, revisionRaiz, accionDisponible, motivoCodigo y expedienteId/relacionNivelId únicamente con identidad acreditada por el diario. Pares cerrados: VERIFICAR/CREACION_IDENTIDAD_OBSERVADA; CONSULTAR_LOTE/CREACION_YA_CONFIRMADA; CONSULTAR_LOTE/CREACION_RESERVA_SIN_INICIO; ASISTIDA/CREACION_SIN_PRUEBA_SUFICIENTE. Estos resultados de consulta usan HTTP 200; errores conservan mapeo existente de sesión, entrada, permiso y revisión. El token de reclamación y evidencia privada no se publican. El lote anuncia recuperacionCreacionVersion=1.
+
+## Contratos de reevaluación implementados
+
+ConsultarReevaluacionValoresArchivo recibe loteId/archivoId y devuelve loteId, raizId, archivoId, revisionLote, revisionArchivo, elegible y motivoCodigo. ReevaluarValoresArchivo agrega revisionLoteEsperada, revisionArchivoEsperada y claveOperacion; devuelve referencias, revisiones y FIJADOS/VALORES_FIJADOS o RECHAZADO/VALORES_INCOMPATIBLES. ConsultarResultadoReevaluacionValoresArchivo recibe loteId, archivoId y claveOperacion; devuelve REGISTRADO con resultado o SIN_RESULTADO_CONFIRMADO sin permiso implícito para repetir.
+
+Se usa la composición y autorización existentes de MATERIALIZAR_VALORES. Los tres ASMX mantienen sesión, POST, CSRF y RespuestaPerfilImportacion; las denegaciones y conflictos mantienen su mapeo HTTP. Los resultados de negocio de consulta y reevaluación son HTTP 200 y se discriminan por estado/código. No se publican SQL, rutas físicas, conexiones, valores privados del proveedor ni tokens. El lote anuncia reevaluacionValoresVersion=1.

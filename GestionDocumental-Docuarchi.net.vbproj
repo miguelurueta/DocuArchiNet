@@ -8834,6 +8834,10 @@
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.ExclusionRecepcion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ReclamacionRecepcion.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecepcionProtegidaImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ReevaluacionValoresImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\ReevaluacionValoresDtos.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.ReevaluacionValores.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ReevaluacionValores.vb" />
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionDtos.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRecepcionImportacion.Recuperacion.vb" />

@@ -379,3 +379,33 @@ CREACIÓN IMPLEMENTADA — TAREAS 8.1–8.3
      evidencia insuficiente: conserva bloqueo y referencias
 
 Los demás bloques propuestos conservan su estado en tasks.md; este añadido no declara implementadas tareas 9–11 ni recuperación histórica.
+
+REEVALUACIÓN IMPLEMENTADA — TAREAS 9.1–9.6
+[Cliente: Revisar índices rechazados]
+  -> [ASMX ConsultarReevaluacionValoresArchivo: sesión / POST / CSRF]
+  -> [Composición MATERIALIZAR_VALORES -> CoordinadorImportacionCarpetas.LeerReevaluacionValores]
+     identidad / ámbito / destino / snapshot / clasificación actual del expediente
+  -> [Repository.ObtenerVistaReevaluacionValores -> CargarVistaValores + historial ALMACENAR]
+  -> [ReevaluacionValoresImportacion.Motivo]
+     rechazo conocido + recepción y expediente confirmados + sin inicio documental -> elegible
+     otra condición -> motivo cerrado, sin mutación / HTTP 200
+  -> [Cliente: confirmación explícita; persistir solo loteId/archivoId/claveOperacion]
+  -> [ASMX ReevaluarValoresArchivo]
+  -> [Coordinador: lectura y autorización actuales -> ConsultarResultadoReevaluacionValores]
+     resultado existente -> GuardarReevaluacionValores comprueba misma petición -> devuelve histórico
+     sin resultado -> comparar revisiones y elegibilidad
+  -> [MaterializarValoresArchivo sobre copia de cálculo]
+     dependencias diferidas del snapshot / proveedor fuera de transacción / reautorizar
+  -> [Repository.GuardarReevaluacionValores]
+     bloquear lote/raíz/archivo -> consultar clave -> revalidar historial, relación/TRD y revisiones
+     PersistirValoresArchivoNucleo: CAS desde rechazo conocido
+     ConsolidarEnTransaccion + evento REEVALUAR_VALORES -> COMMIT conjunto
+     fallo -> ROLLBACK; mantener rechazo y revisiones
+  -> [Respuesta HTTP 200: FIJADOS/VALORES_FIJADOS o RECHAZADO/VALORES_INCOMPATIBLES]
+     entrada, permiso y conflicto: mapeo HTTP existente
+     sin respuesta -> Cliente conserva referencias -> ConsultarResultadoReevaluacionValoresArchivo
+       REGISTRADO -> validar referencias/revisiones -> actualizar lote; no replay
+       SIN_RESULTADO_CONFIRMADO -> mantener referencia y diagnóstico
+  -> [Almacenar archivo sigue siendo una decisión separada con validación existente]
+
+Esta ampliación no declara implementados los bloques 10–11 ni históricos aplazados.

@@ -63,7 +63,7 @@ Public Partial Class ServicioConsultaImportacion
             If ContinuidadSeguraImportacion.EstadoDocumentalActivo(lote) AndAlso lectura.HayIntentosActivos AndAlso (Not lectura.HayIncertidumbre OrElse lote.ControlArchivos IsNot Nothing) Then acciones.Add("SOLICITAR_CIERRE_SIN_INICIO")
             If Not lote.DetencionSolicitada AndAlso lote.Estado <> "DETENIDO" AndAlso If(lectura.ProcesamientoIndependiente, Not lectura.EscritorVivo, Not lectura.HayIncertidumbre AndAlso Not lectura.HayIntentosActivos AndAlso lote.Estado <> "PENDIENTE_VERIFICACION") Then acciones.Add("SOLICITAR_AVANCE")
         End If
-        Return New EstadoLoteImportacionResultado With {.recuperacionRecepcionVersion = 1UI, .recuperacionCreacionVersion = 1UI, .procesamientoIndependiente = lectura.ProcesamientoIndependiente, .escritorVivo = lectura.EscritorVivo, .motivoBloqueo = motivo, .maximoTamanoPagina = _maximoPagina, .loteId = lote.LoteId, .nivelRef = lote.Contexto.NivelRef, .rutaCanonica = lote.Contexto.RutaCanonica,
+        Return New EstadoLoteImportacionResultado With {.recuperacionRecepcionVersion = 1UI, .recuperacionCreacionVersion = 1UI, .reevaluacionValoresVersion = 1UI, .procesamientoIndependiente = lectura.ProcesamientoIndependiente, .escritorVivo = lectura.EscritorVivo, .motivoBloqueo = motivo, .maximoTamanoPagina = _maximoPagina, .loteId = lote.LoteId, .nivelRef = lote.Contexto.NivelRef, .rutaCanonica = lote.Contexto.RutaCanonica,
             .perfilId = lote.Snapshot.PerfilId, .versionId = lote.Snapshot.VersionId, .estado = lote.Estado, .revision = lote.Revision,
             .detencionSolicitada = lote.DetencionSolicitada, .hayIntentosActivos = lectura.HayIntentosActivos, .hayIncertidumbre = lectura.HayIncertidumbre,
             .totalRaices = lote.TotalRaices, .totalArchivos = lote.TotalArchivos, .totalBytes = lote.TotalBytes,
@@ -240,7 +240,7 @@ Public Partial Class ServicioConsultaImportacion
 
     Private Shared Function CodigoPublico(resultado As ResultadoEfectoImportacion) As String
         If resultado Is Nothing Then Return Nothing
-        Dim conocidos = New String() {"ARCHIVO_RECIBIDO", "DOCUMENTO_ALMACENADO", "EXPEDIENTE_CONFIRMADO", "COMPLETADO", "RESULTADO_INCIERTO", "RECHAZADO", "ARCHIVO_RECHAZADO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE", "INCORPORACION_PENDIENTE"}
+        Dim conocidos = New String() {"VALORES_INCOMPATIBLES", "ARCHIVO_RECIBIDO", "DOCUMENTO_ALMACENADO", "EXPEDIENTE_CONFIRMADO", "COMPLETADO", "RESULTADO_INCIERTO", "RECHAZADO", "ARCHIVO_RECHAZADO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE", "INCORPORACION_PENDIENTE"}
         Return If(conocidos.Contains(resultado.Codigo), resultado.Codigo, "RESULTADO_REGISTRADO")
     End Function
 

@@ -86,3 +86,14 @@ La E2E autenticada permanece sin ejecutar hasta después de la revisión manual 
 | Identidad o prueba insuficiente | Resolución asistida con referencias | Conserva bloqueo |
 
 La consulta no crea ni comprueba físicamente el expediente. La acción posterior reautoriza y usa las reglas actuales. Históricos de recepción 5.8–5.21 aplazados.
+
+## Índices rechazados implementados
+
+| Condición | Acción disponible | Resultado |
+| --- | --- | --- |
+| VALORES_INCOMPATIBLES, recepción confirmada, expediente válido y sin historia documental | Consultar capacidad y reevaluar con confirmación | Fijar conjunto completo o conservar rechazo auditado |
+| Resultado ya confirmado para la misma clave | Consultar resultado | Mismo resultado, sin nuevo proveedor ni evento |
+| Respuesta no confirmable | Consultar resultado por referencias | Conserva bloqueo hasta evidencia; sin replay |
+| Otro rechazo, valores ya fijados o historia ALMACENAR | Diagnóstico | Sin reevaluación |
+
+Éxito no almacena documentos. Las reglas del plan, la recepción y el expediente se conservan. La evidencia SQL corresponde al laboratorio integral MySQL 5.7; no se declara E2E autenticada.

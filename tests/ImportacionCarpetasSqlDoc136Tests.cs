@@ -22,8 +22,8 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public ReceiptFixture Source=new ReceiptFixture();public ContextoImportacionCarpetas Context;public PlanImportacionCarpetas Plan;public LoteImportacionCarpetas Lot;public ArchivoImportacionCarpetas FileRecord;
         public MySqlImportacionCarpetasRepository Repository;public ServicioRecepcionImportacion Service;public RecibirArchivoImportacionSolicitud Request;
         public bool RejectReceiptCommit,RejectRecoveryCommit;public Action<string,MySqlConnection,MySqlTransaction> Probe;
-        public Sql136Fixture(bool confirm=true){
-            Context=ReceiptClone(Source.Repository.Lot.Contexto);var snapshot=ReceiptClone(Source.Repository.Lot.Snapshot);snapshot.Configuracion.ModoIntegridad="COMPLETO_OBLIGATORIO";snapshot.Configuracion.AmbitoIntegridad="EXPEDIENTE";snapshot.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=snapshot.Configuracion,Reglas=snapshot.Reglas}));
+        public Sql136Fixture(bool confirm=true,Action<SnapshotPerfilImportacionOperativa> configure=null){
+            Context=ReceiptClone(Source.Repository.Lot.Contexto);var snapshot=ReceiptClone(Source.Repository.Lot.Snapshot);snapshot.Configuracion.ModoIntegridad="COMPLETO_OBLIGATORIO";snapshot.Configuracion.AmbitoIntegridad="EXPEDIENTE";if(configure!=null)configure(snapshot);snapshot.Huella=Hex(PerfilImportacionJson.Huella(new VersionPerfilImportacion{Configuracion=snapshot.Configuracion,Reglas=snapshot.Reglas}));
             if(Sql136Count("SELECT COUNT(*) FROM ra_integracion_perfil WHERE perfil_id=4")==0){
                 Sql136Execute("INSERT INTO ra_integracion_perfil(perfil_id,ambito_ref,codigo,nombre,activo,version_publicada_id,creado_por,actualizado_por,creado_utc,actualizado_utc,revision) VALUES (4,@ambito,'DOC136_SQL','Synthetic DOC136',1,NULL,@actor,@actor,@time,@time,1)","@ambito",Context.AmbitoRef,"@actor",Context.UsuarioRef,"@time",Sql136Clock);
                 Sql136Execute("INSERT INTO ra_integracion_perfil_version(version_id,perfil_id,numero,estado,revision,nombre_visible,gabinete_id,modo_integridad,ambito_integridad,estrategia_carpetas,politica_subcarpetas,esquema_config,configuracion_doc,config_hash,creado_por,publicado_por,creado_utc,publicado_utc) VALUES (5,4,1,'PUBLICADA',1,'Synthetic DOC136',NULL,'COMPLETO_OBLIGATORIO','EXPEDIENTE',NULL,NULL,1,@config,@hash,@actor,@actor,@time,@time)","@config",PerfilImportacionJson.Escribir(snapshot.Configuracion),"@hash",HexBytes(snapshot.Huella),"@actor",Context.UsuarioRef,"@time",Sql136Clock);
@@ -49,13 +49,14 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public long AuditCount(){return Sql136Count("SELECT COUNT(*) FROM ra_integracion_evento WHERE lote_id=@lot AND accion='RECUPERACION_RECEPCION'","@lot",Lot.LoteId);}
         public void Dispose(){Source.Dispose();}
     }
-    public static int RunDoc136SqlFromStdin(){
+    public static int RunDoc136SqlFromStdin(bool valuesOnly=false){
         try{
             var input=JsonConvert.DeserializeObject<Doc136SqlScope>(Console.In.ReadToEnd());
             if(input==null||input.host!="127.0.0.1"||!Regex.IsMatch(input.owner??"","\\A[a-f0-9]{32}\\z")||input.container!="doc136-lab-"+input.owner.Substring(0,12)||input.database!="doc136_lab_"+input.owner.Substring(0,12)||input.port<1024||input.port>65535||!Regex.IsMatch(input.password??"","\\A[a-f0-9]{48}\\z"))throw new Exception("DOC136_SQL_SCOPE_INVALID");
             var builder=new MySqlConnectionStringBuilder{Server=input.host,Port=input.port,Database=input.database,UserID="root",Password=input.password,SslMode=MySqlSslMode.None,Pooling=false,ConnectionTimeout=5,DefaultCommandTimeout=15};Sql136Connection=builder.ConnectionString;
             Check(Sql136Count("SELECT COUNT(*) FROM doc136_lab_owner WHERE owner=@owner","@owner",input.owner)==1,"DOC136_SQL_OWNER_NOT_PROVEN");
             Sql136Stage="INDEX";if(Sql136Count("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ra_integracion_evento' AND INDEX_NAME='ix_integracion_evento_recurso'")==0)Sql136Execute("ALTER TABLE ra_integracion_evento ADD INDEX ix_integracion_evento_recurso(lote_id,recurso_tipo,recurso_id,accion)");
+            if(valuesOnly)return RunDoc136ValuesSql();
             int cases=0;Action<string,Action> run=(name,work)=>{Sql136Stage=name;work();cases++;Console.WriteLine("DOC136_SQL_PASS "+name);};
             run("two_confirmation_commands_produce_one_lot",()=>{using(var f=new Sql136Fixture(false)){var results=Doc115Pair(()=>Sql136Repository().ConfirmarPlan(f.Context,f.Plan.PlanId,f.Plan.Revision,f.Plan.Huella,Guid.NewGuid().ToString("N")),()=>Sql136Repository().ConfirmarPlan(f.Context,f.Plan.PlanId,f.Plan.Revision,f.Plan.Huella,Guid.NewGuid().ToString("N")));Check(results[0].LoteId==results[1].LoteId&&Sql136Count("SELECT COUNT(*) FROM ra_integracion_lote WHERE plan_id=@plan","@plan",f.Plan.PlanId)==1,"DOC136_SQL_DUPLICATE_LOT");}});
             run("confirmation_query_waits_for_the_plan_transaction",()=>{using(var f=new Sql136Fixture(false))using(var entered=new ManualResetEventSlim())using(var release=new ManualResetEventSlim())using(var reading=new ManualResetEventSlim()){
