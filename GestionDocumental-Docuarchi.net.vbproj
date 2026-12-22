@@ -8837,7 +8837,9 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionDtos.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRecepcionImportacion.Recuperacion.vb" />
+    <Compile Include="WebService\WebServiceImportacionCarpetas.RecuperacionRecepcion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ResultadoRecuperacionRecepcion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RecuperacionRecepcion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ContinuidadSegura.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRevisionDocumentoImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacionDtos.vb" />

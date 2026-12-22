@@ -118,6 +118,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
                 End If
                 Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
                 If recuperacion IsNot Nothing AndAlso recuperacion.cierreSinInvocacion Then o.certezaObservada = "NO_INICIADO"
+                Dim recepcion = TryCast(salida.datos, RecuperacionRecepcionResultado)
+                If recepcion IsNot Nothing AndAlso recepcion.accion = RecuperacionRecepcionImportacion.AccionCerrar AndAlso recepcion.estado = "CERRADA_SIN_EFECTOS" Then o.certezaObservada = "NO_INICIADO"
                 Dim reconciliacion = TryCast(salida.datos, ReconciliacionRecursoImportacionResultado)
                 If reconciliacion IsNot Nothing Then
                     If Not reconciliacion.resuelta Then o.certezaObservada = "INCIERTO"

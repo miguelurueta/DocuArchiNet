@@ -79,6 +79,8 @@ public static class PerfilImportacionBehaviorTestRunner {
             try{ImportacionCarpetasBehaviorTests.RunNombreCorreccion();return 0;}
             catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
         }
+        if(args.Length>0&&args[0]=="--doc136-receipt-recovery-http-only"){try{ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionHttpDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-receipt-recovery-only"){try{ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
         if(args.Length>0&&args[0]=="--doc136-recovery-contracts-only"){try{ImportacionCarpetasBehaviorTests.RunContratosRecuperacionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
         if(args.Length>0&&args[0]=="--doc136-cooperative-reception-only"){try{ImportacionCarpetasBehaviorTests.RunRecepcionCooperanteDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
         if(args.Length>0&&args[0]=="--doc136-reception-guard-only"){try{ImportacionCarpetasBehaviorTests.RunExclusionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
@@ -111,6 +113,8 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunExclusionRecepcionDoc136();
             ImportacionCarpetasBehaviorTests.RunRecepcionCooperanteDoc136();
             ImportacionCarpetasBehaviorTests.RunContratosRecuperacionRecepcionDoc136();
+            ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionDoc136();
+            ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionHttpDoc136();
             ImportacionCarpetasBehaviorTests.RunNombreListadoCaracterizacion();
             ImportacionCarpetasBehaviorTests.RunNombreListadoContrato();
             ImportacionCarpetasBehaviorTests.RunNombreListadoPerfil();

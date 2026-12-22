@@ -402,25 +402,27 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Public Function ConfirmarRecepcion(contexto As ContextoImportacionCarpetas, loteId As String, archivoId As String, intentoId As String, token As String, recepcion As RecepcionVerificadaImportacion) As ArchivoImportacionCarpetas Implements IRecepcionArchivosImportacionRepository.ConfirmarRecepcion
         AutorizarOperacion(contexto) : IdOperacion(loteId) : IdOperacion(archivoId) : IdOperacion(intentoId)
         If Not HexExacto(token, 32) Then Throw SolicitudInvalida()
-        Return Operar(Function(conexion, tx)
-                          BloquearLoteRecepcion(conexion, tx, contexto, loteId)
-                          Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, True)
-                          Dim intento = CargarIntentoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, Nothing)
-                          ValidarConfirmacionRecepcion(archivo, intento, loteId, token, recepcion)
-                          If archivo.EstadoRecepcion = "RECIBIDO" Then Return archivo
-                          Dim instante = Ahora()
-                          Dim resultado As New ResultadoEfectoImportacion With {.Estado = "CONFIRMADO", .Codigo = "ARCHIVO_RECIBIDO", .Mensaje = "Contenido recibido y verificado; no implica incorporación documental.", .Recepcion = recepcion}
-                          Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_archivo SET bytes_recibidos=@bytes,contenido_hash=@hash,staging_ref=@staging,estado_recepcion='RECIBIDO',intento_activo_id=NULL,revision=revision+1,actualizado_utc=@ahora WHERE archivo_id=@archivo AND revision=@revision AND intento_activo_id=@intento AND estado_recepcion IN ('RECIBIENDO','INCIERTO')", "@bytes", BytesDecimales(recepcion.BytesRecibidos), "@hash", BytesHuella(recepcion.ContenidoHash), "@staging", recepcion.StagingRef, "@ahora", instante, "@archivo", IdOperacion(archivoId), "@revision", archivo.Revision, "@intento", IdOperacion(intentoId))
-                              UnaFila(cmd.ExecuteNonQuery())
-                          End Using
-                          If _observadorConfirmacion IsNot Nothing Then _observadorConfirmacion("RECEPCION_ARCHIVO_CONFIRMADO", conexion, tx)
-                          Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_intento SET estado='CONFIRMADO',evidencia_doc=@evidencia,fin_utc=@ahora,ultimo_contacto_utc=@ahora WHERE intento_id=@intento AND token_reclamacion=@token AND estado IN ('EN_CURSO','INCIERTO')", "@evidencia", PerfilImportacionJson.Escribir(resultado), "@ahora", instante, "@intento", IdOperacion(intentoId), "@token", token)
-                              UnaFila(cmd.ExecuteNonQuery())
-                          End Using
-                          RegistrarEventoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, "ARCHIVO_RECIBIDO", resultado, instante)
-                          ActualizarRevisionRecepcion(conexion, tx, loteId, instante)
-                          Return CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, False)
-                      End Function)
+        Return Operar(Function(conexion, tx) ConfirmarRecepcionNucleo(conexion, tx, contexto, loteId, archivoId, intentoId, token, recepcion))
+    End Function
+
+    Private Function ConfirmarRecepcionNucleo(conexion As MySqlConnection, tx As MySqlTransaction, contexto As ContextoImportacionCarpetas, loteId As String, archivoId As String, intentoId As String, token As String, recepcion As RecepcionVerificadaImportacion) As ArchivoImportacionCarpetas
+        BloquearLoteRecepcion(conexion, tx, contexto, loteId)
+        Dim archivo = CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, True)
+        Dim intento = CargarIntentoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, Nothing)
+        ValidarConfirmacionRecepcion(archivo, intento, loteId, token, recepcion)
+        If archivo.EstadoRecepcion = "RECIBIDO" Then Return archivo
+        Dim instante = Ahora()
+        Dim resultado As New ResultadoEfectoImportacion With {.Estado = "CONFIRMADO", .Codigo = "ARCHIVO_RECIBIDO", .Mensaje = "Contenido recibido y verificado; no implica incorporación documental.", .Recepcion = recepcion}
+        Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_archivo SET bytes_recibidos=@bytes,contenido_hash=@hash,staging_ref=@staging,estado_recepcion='RECIBIDO',intento_activo_id=NULL,revision=revision+1,actualizado_utc=@ahora WHERE archivo_id=@archivo AND revision=@revision AND intento_activo_id=@intento AND estado_recepcion IN ('RECIBIENDO','INCIERTO')", "@bytes", BytesDecimales(recepcion.BytesRecibidos), "@hash", BytesHuella(recepcion.ContenidoHash), "@staging", recepcion.StagingRef, "@ahora", instante, "@archivo", IdOperacion(archivoId), "@revision", archivo.Revision, "@intento", IdOperacion(intentoId))
+            UnaFila(cmd.ExecuteNonQuery())
+        End Using
+        If _observadorConfirmacion IsNot Nothing Then _observadorConfirmacion("RECEPCION_ARCHIVO_CONFIRMADO", conexion, tx)
+        Using cmd = ComandoOperacion(conexion, tx, "UPDATE ra_integracion_intento SET estado='CONFIRMADO',evidencia_doc=@evidencia,fin_utc=@ahora,ultimo_contacto_utc=@ahora WHERE intento_id=@intento AND token_reclamacion=@token AND estado IN ('EN_CURSO','INCIERTO')", "@evidencia", PerfilImportacionJson.Escribir(resultado), "@ahora", instante, "@intento", IdOperacion(intentoId), "@token", token)
+            UnaFila(cmd.ExecuteNonQuery())
+        End Using
+        RegistrarEventoRecepcion(conexion, tx, contexto, loteId, archivoId, intentoId, "ARCHIVO_RECIBIDO", resultado, instante)
+        ActualizarRevisionRecepcion(conexion, tx, loteId, instante)
+        Return CargarArchivoRecepcion(conexion, tx, contexto, loteId, archivoId, False)
     End Function
 
     Public Sub RegistrarFalloRecepcion(contexto As ContextoImportacionCarpetas, loteId As String, archivoId As String, intentoId As String, token As String, codigo As String) Implements IRecepcionArchivosImportacionRepository.RegistrarFalloRecepcion

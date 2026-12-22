@@ -4,8 +4,62 @@ DOC-136 — Flujo técnico de recuperación
 - Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
 - Clasificacion: cross_cutting
 
-ESTADO: implementación parcial. El diagnóstico y la recepción protegida descritos abajo están implementados; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
+ESTADO: implementación parcial del backend y endpoints de recepción. El diagnóstico y la recepción protegida descritos abajo están implementados; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
 Los métodos existentes se indican como ACTUAL; los propuestos como DOC-136.
+
+RECUPERACIÓN DE RECEPCIÓN IMPLEMENTADA EN FUENTE
+
+[Cliente: ImportacionCarpetasApi.crear().invocar(operacion, solicitud)]
+  | ConsultarRecuperacionRecepcion / RecuperarRecepcion / ConsultarResultadoRecuperacionRecepcion
+  | POST JSON; clave de operación y referencias; sin token privado ni rutas
+  v
+[Controller: WebServiceImportacionCarpetas, parcial RecuperacionRecepcion]
+  | WebMethod EnableSession=True; ScriptMethod UseHttpGet=False
+  | EjecutarEntradaOperativa → autoridad.Resolver → LeerJson con sesión/CSRF/origen/límite
+  | cuerpo cerrado autoritativo; rechazo antes de componer el servicio
+  | compone con ImportacionCarpetasUpload.CrearServicio (puertos de archivos)
+  v
+[Service: ServicioRecepcionImportacion.Recuperacion]
+  | ResolverRecursoRecuperacion: identidad/empresa → contexto lote → nivel/sello/ruta
+  | reautoriza recurso; no cambia el estado documental
+  | consulta capacidad → ObtenerVistaRecuperacionRecepcion + ConsultarTemporalRecepcion
+  | devuelve revisiones/clasificación/acciones; no concede autorización persistente
+  v
+¿Operación RecuperarRecepcion?
+  | NO, consulta resultado → SELECT de auditoría por clave/recurso/actor
+  |  REGISTRADO → devuelve resultado histórico; SIN_RESULTADO_CONFIRMADO → no autoriza repetir
+  | SÍ → ObtenerResultadoRecuperacionRecepcion(solicitud completa)
+  |  clave y solicitud ya registradas → mismo resultado, sin abrir staging
+  |  misma clave con otra solicitud → CONFLICTO_REVISION / HTTP 409
+  v
+[Infrastructure: AbrirExclusionRecepcion → IExclusionRecepcionImportacion.Examinar]
+  | conserva recepcion.lock; completo exige bytes/hash/PDF; parcial/ausente no bastan
+  | ocupado → RECEPCION_OCUPADA / HTTP 429; no se libera el intento
+  | se reautoriza antes de persistir; no se reenvía el PDF
+  v
+[Repository: GuardarRecuperacionRecepcion(contexto, solicitud, exclusion, prueba)]
+  | transacción: bloquea lote y archivo; revisa primero resultado por clave y hash de solicitud
+  | vuelve a cargar intento e historia; ValidarPrueba vincula prueba a guardia/contexto/intento
+  | ExigirDecision: revisiones, activo, estado, NO_INICIADO y no invocación/ID documental
+  | ¿VERIFICAR y completo válido? → ConfirmarRecepcionNucleo, mismos guards de recepción
+  | ¿CERRAR_SIN_EFECTOS y protocolo R1 + ausencia/parcial + recepción no registrada?
+  |   → intento RECHAZADO con fin; archivo RECHAZADO y activo NULL, UPDATE condicionado
+  |   → conserva parcial, lote/detención, expediente y estado documental
+  | evidencia insuficiente/histórico sin protocolo/cambio → CONFLICTO_REVISION / HTTP 409
+  | guarda evento RECUPERACION_RECEPCION y DTO auditado dentro de la misma transacción
+  | commit/rollback termina antes de liberar la guardia física
+  v
+[Respuesta: RespuestaPerfilImportacion / EstadoHttp / diagnóstico de RECEPCION]
+  | HTTP 200 OK: VERIFICADA o CERRADA_SIN_EFECTOS; cierre no confirma documento
+  | diagnóstico de cierre: certeza NO_INICIADO
+  | HTTP 400 entrada; 401 sesión; 403 permisos/CSRF/origen; 409 cambio o resultado incierto
+  | HTTP 429 exclusión ocupada; 503 capacidad antes de persistir; 500 fallo interno no clasificado
+  | fallo de persistencia no confirmado → RESULTADO_INCIERTO; consultar misma clave
+  v
+[Consulta del resultado y estado actual; nuevo envío solo como acción explícita posterior]
+
+VALIDACIÓN: HTTP y transacciones simulados; handles/PDF sintéticos reales.
+PENDIENTE: integración MySQL, UI y E2E real. La DLL no se desplegó en IIS.
 
 RECORRIDO IMPLEMENTADO DE RECEPCIÓN Y DIAGNÓSTICO (tareas 2.1–2.4, 3.1–3.3)
 
@@ -68,7 +122,7 @@ ESQUEMA PROPUESTO DE RECUPERACIÓN (tareas restantes)
   | distingue preparación, confirmación, recepción, creación, valores, guardado y cierre
   v
 [Consulta de capacidad: endpoint ASMX con sesión y CSRF]
-  | RECEPCION DOC-136: ConsultarRecuperacionRecepcion
+  | RECEPCION: endpoint implementado; UI pendiente
   | CONFIRMACION ACTUAL + ampliación: ConsultarConfirmacionLote
   | CREACION ACTUAL: ConsultarLote / ConsultarRecursosLote
   | VALORES DOC-136: capacidad de reevaluación
@@ -117,7 +171,7 @@ Los nuevos códigos y su mapeo se contrastarán con el código final.
 Este archivo se actualizará al terminar la implementación con clases, métodos,
 parámetros y decisiones exactos; no debe presentarse como evidencia de ejecución.
 
-CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR (aún sin endpoint nuevo)
+CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR Y ENDPOINT
 
 [ConsultarResultadoRecuperacionRecepcionSolicitud: loteId, archivoId, claveOperacion]
   v
@@ -136,4 +190,4 @@ CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR (aún sin endpoint nuevo)
   v
 [DTO público del resultado histórico; el estado documental actual no se modifica]
 
-La frontera HTTP de esta consulta continúa pendiente; no se presenta como endpoint ya disponible.
+La frontera HTTP está implementada y probada con HTTP sintético; su despliegue y E2E real continúan pendientes.

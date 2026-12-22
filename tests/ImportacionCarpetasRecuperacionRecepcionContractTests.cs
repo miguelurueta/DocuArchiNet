@@ -95,9 +95,9 @@ public static partial class ImportacionCarpetasBehaviorTests {
         });
         run("historical_result_is_readable_after_current_document_completion",()=>{
             using(var f=new Doc136CooperativeFixture())using(var evidence=new Doc136RecoveryReadFixture()){
-                f.Receipt.Repository.File.EstadoRecepcion="RECIBIDO";f.Receipt.Repository.File.EstadoEfecto="CONFIRMADO";
+                f.Receipt.Repository.File.EstadoRecepcion="RECIBIDO";f.Receipt.Repository.File.EstadoEfecto="COMPLETADO";
                 f.Repository.ResultReader=request=>new ConsultaResultadoRecuperacionRecepcionResultado{loteId=request.loteId,archivoId=request.archivoId,claveOperacion=request.claveOperacion,estado="REGISTRADO",resultado=evidence.Record.Resultado};
-                var response=Doc136ResultService(f).ConsultarResultadoRecuperacionRecepcion(Doc136ResultRequest());Check(response.estado=="REGISTRADO"&&response.resultado.estado=="VERIFICADA"&&f.Receipt.Repository.File.EstadoEfecto=="CONFIRMADO"&&f.Receipt.Repository.Events==0,"DOC136 historical result blocked or reset document");
+                var response=Doc136ResultService(f).ConsultarResultadoRecuperacionRecepcion(Doc136ResultRequest());Check(response.estado=="REGISTRADO"&&response.resultado.estado=="VERIFICADA"&&f.Receipt.Repository.File.EstadoEfecto=="COMPLETADO"&&f.Receipt.Repository.Events==0,"DOC136 historical result blocked or reset document");
             }
         });
         run("foreign_user_cannot_query_a_recovery_result",()=>{

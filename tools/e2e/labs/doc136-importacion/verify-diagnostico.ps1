@@ -9,7 +9,7 @@ se agrega con -IncludeRegression. No es evidencia E2E real.
 param([switch]$IncludeRegression)
 $ErrorActionPreference = 'Stop'
 $repoDoc136 = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
-$testsDoc136 = @('tests/doc136-diagnostico-tecnico.test.cjs','tests/doc131-diagnostico-persistente.test.cjs','tests/doc136-exclusion-recepcion.test.cjs','tests/doc136-recepcion-cooperante.test.cjs','tests/doc136-recuperacion-recepcion-contratos.test.cjs')
+$testsDoc136 = @('tests/doc136-diagnostico-tecnico.test.cjs','tests/doc131-diagnostico-persistente.test.cjs','tests/doc136-exclusion-recepcion.test.cjs','tests/doc136-recepcion-cooperante.test.cjs','tests/doc136-recuperacion-recepcion-contratos.test.cjs','tests/doc136-recuperacion-recepcion.test.cjs','tests/doc136-recuperacion-recepcion-http.test.cjs')
 if ($IncludeRegression) { $testsDoc136 += 'tests/doc110-perfil-importacion-behavior.test.cjs' }
 Push-Location -LiteralPath $repoDoc136
 try {

@@ -39,6 +39,7 @@ End Interface
 Public Interface IExclusionRecepcionImportacion
     Inherits IDisposable
     Sub Validar()
+    Sub ValidarPrueba(contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, prueba As PruebaTemporalRecepcionImportacion)
     Function Examinar() As PruebaTemporalRecepcionImportacion
     'El coordinador debe comprobar la reclamación vigente dentro de esta exclusión.
     Function Recibir(contenido As Stream, bytesPrevistos As String, comprobarReclamacion As Action) As RecepcionVerificadaImportacion

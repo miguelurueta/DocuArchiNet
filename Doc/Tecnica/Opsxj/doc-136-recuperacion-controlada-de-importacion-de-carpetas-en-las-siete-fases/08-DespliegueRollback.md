@@ -23,3 +23,9 @@ Los archivos de diagnóstico son evidencia de soporte; no son backups y no se us
 Se agregan al Compile el modelo/puertos de recepción protegida, la exclusión de staging y la capacidad del repositorio que comprueba la reclamación. La aplicación productiva construida con esas piezas genera reservas WEB_R1_ y conserva la guardia durante la confirmación. El cliente solo amplía el catálogo del punto de diagnóstico; no se agregaron endpoints ni controles de recuperación.
 
 Los intentos WEB_ anteriores no pasan a ser cooperantes por su edad ni por no encontrar un temporal. Antes de habilitar cierres negativos deberá acreditarse el protocolo y drenarse cualquier receptor anterior conforme al diseño. Este bloque no habilita esos cierres y no se desplegó. Los datos se conservan y no hay DDL, limpieza de intentos ni reinicio de estados.
+
+## Alcance del backend de recuperación
+
+Se incluyen en Compile el repositorio y el parcial ASMX de recuperación. La interfaz HTTP conserva el marco, sesión y CSRF existentes; no se cambian Web.config, conexiones globales, tablas ni la función compartida de almacenamiento. La compilación continúa en una salida aislada y el binario activo conserva su hash.
+
+La integración SQL y la UI deben completarse antes de considerar aceptado o desplegar este bloque. Se requiere el mismo paquete de servidor y cliente; una recuperación incierta se resuelve por clave y no borrando filas. Los intentos anteriores sin protocolo mantienen resolución asistida. El código de cierre existe, pero no se ejecutó sobre datos reales.

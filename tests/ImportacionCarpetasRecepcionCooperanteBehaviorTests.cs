@@ -79,7 +79,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         run("another_active_attempt_rejects_the_writer",()=>Doc136ClaimRejected((l,f,a)=>f.IntentoActivoId="51"));
         run("closed_or_uncertain_attempt_cannot_write",()=>{Doc136ClaimRejected((l,f,a)=>a.Estado="INCIERTO");Doc136ClaimRejected((l,f,a)=>a.FinUtc="2026-12-21T00:00:00Z");});
         run("different_resource_and_token_are_rejected",()=>{Doc136ClaimRejected((l,f,a)=>a.ArchivoId="31");Doc136ClaimRejected((l,f,a)=>a.TokenReclamacion=new string('c',32));});
-        run("documental_start_prevents_receiving_again",()=>Doc136ClaimRejected((l,f,a)=>f.EstadoEfecto="INICIADO"));
+        run("documental_start_prevents_receiving_again",()=>Doc136ClaimRejected((l,f,a)=>f.EstadoEfecto="EN_CURSO"));
         run("stopped_lot_and_unproven_pending_lot_reject_the_writer",()=>{Doc136ClaimRejected((l,f,a)=>l.DetencionSolicitada=true);Doc136ClaimRejected((l,f,a)=>l.Estado="PENDIENTE_VERIFICACION");});
         Console.WriteLine("DOC136 cooperative reception native cases: "+cases);
     }

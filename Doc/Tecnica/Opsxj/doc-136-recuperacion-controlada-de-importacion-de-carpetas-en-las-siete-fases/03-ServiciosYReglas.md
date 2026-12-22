@@ -33,3 +33,15 @@ El replay de una recepción incierta verifica el completo y el contenido reenvia
 ## Precisión de auditoría del escritor
 
 El helper existente RegistrarEventoRecepcion conserva accion=RECEPCION. El hito del escritor cooperante se distingue en codigo=RECEPCION_ESCRITOR_V1 y en el prefijo WEB_R1_ del ejecutor. La constante se llama CodigoInicio para reflejar la columna real. El nuevo lector de resultados de recuperación usa otra acción: RECUPERACION_RECEPCION; no confunde ese resultado con el hito del escritor.
+
+## Decisión y persistencia de recuperación implementadas
+
+ConsultarRecuperacionRecepcion vuelve a autorizar y carga una vista de lote, archivo, intento y actividad documental. La consulta física no crea carpetas/lock ni cambia control. Puede ofrecer VERIFICAR ante un completo comprobado, CERRAR_SIN_EFECTOS ante ausencia/parcial con protocolo WEB_R1_ y pruebas negativas adicionales, o REENVIAR para un rechazo terminal conocido sin efectos. Ninguna capacidad consultada autoriza una mutación futura sin volver a comprobarla.
+
+La decisión exige origen RECEPCION, IDs de lote/raíz/archivo coherentes, intento activo EN_CURSO/INCIERTO sin fin, recepción RECIBIENDO/INCIERTO, efecto NO_INICIADO, revisiones vigentes y ausencia acreditada de actividad ALMACENAR/identidad documental. El cierre exige además no tener bytes/hash/referencia de recepción registrados. Un histórico sin protocolo no se libera por tiempo o falta de archivo. La reselección solo admite códigos de rechazo conocidos y el último intento terminal; no se ofrece si el lote está detenido.
+
+La prueba física pertenece por identidad de objeto a la guardia que la produjo. ValidarPrueba comprueba esa pertenencia y la referencia derivada del contexto/intento actuales; una prueba de consulta, otra guardia o una observación anterior no sirve para cerrar. El servicio mantiene esa guardia durante GuardarRecuperacionRecepcion. El repositorio bloquea lote/archivo, busca primero un resultado de la misma clave y solicitud, vuelve a cargar la evidencia de control y exige la decisión con las revisiones actuales. No hace hash/lectura extensa del PDF dentro de la transacción.
+
+VERIFICAR reutiliza ConfirmarRecepcionNucleo, extraído sin cambiar el recorrido anterior. CERRAR_SIN_EFECTOS termina solo el intento elegible como RECHAZADO y libera su referencia activa mediante UPDATE condicionado por token, revisión, estado y campos de recepción nulos. No toca el parcial, el expediente ni la función compartida de almacenamiento. La confirmación/cierre y el evento RECUPERACION_RECEPCION se guardan juntos. El lote conserva su estado y detención; cerrar no envía ni reanuda.
+
+Si la respuesta de persistencia es incierta, el coordinador responde RESULTADO_INCIERTO y conserva la causa original en diagnóstico. ConsultarResultadoRecuperacionRecepcion recupera el resultado auditado sin volver al escritor. Una repetición exacta devuelve ese resultado; otra solicitud con la misma clave produce conflicto. SIN_RESULTADO_CONFIRMADO no prueba rollback ni permite repetición automática.

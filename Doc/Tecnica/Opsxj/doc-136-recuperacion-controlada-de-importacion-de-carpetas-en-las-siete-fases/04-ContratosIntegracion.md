@@ -16,4 +16,10 @@ ConsultaRecuperacionRecepcionResultado distingue estadoRecepcion y estadoEfecto,
 
 El servicio ConsultarResultadoRecuperacionRecepcion resuelve nuevamente el contexto y autoriza el recurso. El repositorio lee ra_integracion_evento filtrando lote, archivo, acción, actor y clave, con LIMIT 2. La clave se parametriza y escapa el subrayado literal con ESCAPE '='. No se usan funciones JSON ni tablas nuevas. El documento privado se valida contra contexto, snapshot, referencias, revisiones y resultado; otra solicitud con la misma clave produce conflicto. La respuesta contiene únicamente el DTO público.
 
-Estos contratos y la lectura interna están implementados; la publicación de endpoints y el escritor de recuperación siguen pendientes.
+Estos contratos se usan en los endpoints descritos a continuación. El despliegue y la validación SQL real siguen pendientes.
+
+## Endpoints implementados en fuente
+
+Los tres métodos ConsultarRecuperacionRecepcion, RecuperarRecepcion y ConsultarResultadoRecuperacionRecepcion están en WebServiceImportacionCarpetas.RecuperacionRecepcion.vb. Usan WebMethod EnableSession=True, ScriptMethod UseHttpGet=False y EjecutarEntradaOperativa con el guard operativo existente. La composición reutiliza ImportacionCarpetasUpload.CrearServicio; no comparte el servicio de confirmación de planes que carece del puerto de recepción de archivos. Los constructores de seis y siete parámetros siguen disponibles; se añade uno de ocho para componer esta capacidad.
+
+El API JavaScript reconoce esos nombres y clasifica solo RecuperarRecepcion como mutación. Un corte de transporte no la repite; conserva incertidumbre y permite consultar la clave. El formulario y la recuperación tras recarga siguen pendientes de integración en la UI. La publicación de endpoints en fuente no implica haber desplegado la DLL en IIS.

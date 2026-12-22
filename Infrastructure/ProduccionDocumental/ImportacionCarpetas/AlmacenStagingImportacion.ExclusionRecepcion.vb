@@ -85,6 +85,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Private ReadOnly _intento As IntentoImportacionCarpetas
         Private ReadOnly _referencia As String
         Private _bloqueo As FileStream
+        Private _ultimaPrueba As PruebaTemporalRecepcionImportacion
 
         Public Sub New(almacen As AlmacenStagingImportacion, contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, referencia As String, bloqueo As FileStream)
             _almacen = almacen
@@ -99,6 +100,16 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
             ExigirSinEnlaces(_almacen.CarpetaLote(_contexto))
         End Sub
 
+        Public Sub ValidarPrueba(contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, prueba As PruebaTemporalRecepcionImportacion) Implements IExclusionRecepcionImportacion.ValidarPrueba
+            Validar()
+            If prueba Is Nothing OrElse Not Object.ReferenceEquals(prueba, _ultimaPrueba) OrElse _almacen.ReferenciaIntento(contexto, intento) <> _referencia Then Throw New PerfilImportacionException("CONFLICTO_REVISION", "La comprobación no corresponde a esta guardia o al intento actual.")
+        End Sub
+
+        Private Function Observar(clase As ClaseTemporalRecepcionImportacion, Optional recepcion As RecepcionVerificadaImportacion = Nothing) As PruebaTemporalRecepcionImportacion
+            _ultimaPrueba = New PruebaTemporalRecepcionImportacion(clase, recepcion)
+            Return _ultimaPrueba
+        End Function
+
         Public Function Prestar() As IDisposable
             Validar()
             Return New PrestamoExclusion()
@@ -107,11 +118,13 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
         Public Function Recibir(contenido As Stream, bytesPrevistos As String, comprobarReclamacion As Action) As RecepcionVerificadaImportacion Implements IExclusionRecepcionImportacion.Recibir
             Validar()
             If comprobarReclamacion Is Nothing Then Throw New ArgumentNullException("comprobarReclamacion")
+            _ultimaPrueba = Nothing
             Return _almacen.RecibirNucleo(_contexto, _intento, contenido, bytesPrevistos, Me, comprobarReclamacion)
         End Function
 
         Public Function Verificar() As RecepcionVerificadaImportacion Implements IExclusionRecepcionImportacion.Verificar
             Validar()
+            _ultimaPrueba = Nothing
             Dim rutaCompleta = Ruta(_almacen.CarpetaArchivo(_contexto), _referencia & ".bin")
             Dim recepcion = _almacen.VerificarCompleto(rutaCompleta, _referencia, _almacen.ExigirArchivo())
             Dim archivo = _almacen._archivo
@@ -131,10 +144,10 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 If File.Exists(carpeta) Then Throw NoDisponible()
                 Dim parte = ExisteTemporal(Ruta(carpeta, _referencia & ".part"))
                 Dim completo = ExisteTemporal(Ruta(carpeta, _referencia & ".bin"))
-                If parte AndAlso completo Then Return New PruebaTemporalRecepcionImportacion(ClaseTemporalRecepcionImportacion.AMBIGUO)
-                If completo Then Return New PruebaTemporalRecepcionImportacion(ClaseTemporalRecepcionImportacion.COMPLETO_VERIFICADO, Verificar())
-                If parte Then Return New PruebaTemporalRecepcionImportacion(ClaseTemporalRecepcionImportacion.PARCIAL)
-                Return New PruebaTemporalRecepcionImportacion(ClaseTemporalRecepcionImportacion.AUSENTE)
+                If parte AndAlso completo Then Return Observar(ClaseTemporalRecepcionImportacion.AMBIGUO)
+                If completo Then Return Observar(ClaseTemporalRecepcionImportacion.COMPLETO_VERIFICADO, Verificar())
+                If parte Then Return Observar(ClaseTemporalRecepcionImportacion.PARCIAL)
+                Return Observar(ClaseTemporalRecepcionImportacion.AUSENTE)
             Catch ex As PerfilImportacionException When ex.Codigo <> "ACCESO_DENEGADO"
                 DiagnosticoOperacionImportacion.Registrar(ex, "RECEPCION", punto:="VERIFICACION_ORIGINAL")
             Catch ex As IOException
@@ -142,7 +155,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
             Catch ex As UnauthorizedAccessException
                 DiagnosticoOperacionImportacion.Registrar(ex, "RECEPCION", punto:="VERIFICACION_ORIGINAL")
             End Try
-            Return New PruebaTemporalRecepcionImportacion(ClaseTemporalRecepcionImportacion.NO_COMPROBADO)
+            Return Observar(ClaseTemporalRecepcionImportacion.NO_COMPROBADO)
         End Function
 
         Private Shared Function ExisteTemporal(ruta As String) As Boolean
@@ -159,6 +172,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
 
         Public Sub Dispose() Implements IDisposable.Dispose
             Dim anterior = _bloqueo : _bloqueo = Nothing
+            _ultimaPrueba = Nothing
             If anterior IsNot Nothing Then anterior.Dispose()
         End Sub
 
