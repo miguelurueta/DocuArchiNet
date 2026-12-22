@@ -227,6 +227,11 @@ Public Class ConsultarConfirmacionImportacionSolicitud
 End Class
 
 Public Class ConsultaConfirmacionImportacionResultado
+    Public Property decisionVersion As UInteger
+    Public Property accionDisponible As String = "DIAGNOSTICO"
+    Public Property motivoCodigo As String = "CONFIRMACION_NO_CONCLUYENTE"
+    Public Property revisionEsperada As Nullable(Of UInteger)
+    Public Property planHashEsperado As String
     Public Property planId As String
     Public Property confirmada As Boolean
     Public Property loteId As String

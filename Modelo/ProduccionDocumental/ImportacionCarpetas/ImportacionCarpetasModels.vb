@@ -385,6 +385,8 @@ Public Class EstadoLecturaImportacion
 End Class
 
 Public Class ConfirmacionLecturaImportacion
+    'Sólo el puerto que serializa con ConfirmarPlan acredita una decisión negativa.
+    Public Property DecisionSerializada As Boolean
     Public Property Plan As PlanImportacionCarpetas
     Public Property Lote As LoteImportacionCarpetas
 End Class

@@ -35,3 +35,7 @@ La integración SQL y la UI deben completarse antes de considerar aceptado o des
 Desplegar de forma conjunta el binario compilado de DOC-136, los tres parciales/servicios de recepción y los recursos de ImportacionCarpetas con sus referencias versionadas en WebFormProducionDocumental.aspx. La DLL activa y Web.config permanecen intactos durante la validación local. El nuevo cliente comprueba recuperacionRecepcionVersion antes de ofrecer o invocar las operaciones nuevas; un servidor anterior no las recibe. Si hay una recuperación sin respuesta al retirar la versión, se conserva su referencia y se solicita diagnóstico, sin borrar filas ni repetir efectos.
 
 No se acredita todavía preparación para producción: faltan SQL aislado, E2E autorizada y las demás fases del cambio. La actualización de código permanece local y no se ha enviado al remoto.
+
+## Contrato de confirmación
+
+El binario y los scripts principal/vista versionados para confirmación deben publicarse juntos al aprobar el paquete completo. La respuesta es aditiva para clientes anteriores. El nuevo cliente exige decisionVersion=1 y una acción coherente antes de ofrecer una salida negativa; una versión anterior sólo conserva consulta/diagnóstico. No hay cambios de esquema ni índices. Todavía no se publicó ningún recurso ni se modificó la DLL activa.

@@ -251,3 +251,55 @@ PANTALLA DE RECEPCIÓN IMPLEMENTADA — 2026-12-22
 
 Las acciones nuevas usan el modal, botones nativos y CSS existente del módulo.
 Este bloque está probado en Chrome con XHR sintético; SQL y E2E real no ejecutados.
+
+PREPARACIÓN Y CONFIRMACIÓN IMPLEMENTADAS — 2026-12-22
+
+[Cliente: action(consultar-preparacion)]
+  | ConsultarPreparacionPlan({preparacionId,tipo:RESUMEN,pagina:1})
+  | sin plan → distinguir controlador/inventario local vigente de selección perdida
+  | con planId → consultarConfirmacionEnSesion; no confirmar ni enviar por consultar
+  v
+[WebServiceImportacionCarpetas.ConsultarConfirmacionLote]
+  | EjecutarEntradaOperativa: POST, sesión, rol, CSRF/origen y JSON cerrado
+  v
+[ServicioConsultaImportacion.ConsultarConfirmacion]
+  | validar planId → identidad → ObtenerContextoPlan → destino actual → _autorizar
+  v
+[MySqlImportacionCarpetasRepository.ConsultarConfirmacion]
+  | Operar(RepeatableRead) → CargarPlan(...,bloquear=True)
+  | misma exclusión y orden por fila del plan que ConfirmarPlan
+  | BuscarLote(...,plan_id,planId) en la misma transacción
+  | plan/lote incompatibles → CAPACIDAD_NO_DISPONIBLE; no decisión negativa
+  | resultado interno DecisionSerializada=True sólo tras completar esa lectura
+  v
+[ServicioConsultaImportacion.ProyectarDecisionConfirmacion]
+  | lote existente → CONSULTAR_LOTE, incluso si la revisión venció
+  | sin lote + sin prueba de serialización / estado no REVISABLE → DIAGNOSTICO
+  | sin lote + REVISABLE + vencido → PREPARAR_REVISION
+  | vigente + revisión/huella válidas + PuedeConfirmar → REINTENTAR_CONFIRMACION
+  | metadatos insuficientes → DIAGNOSTICO
+  v
+[DTO: confirmada/loteId/nivelRef + decisionVersion/acción/motivo/revisión/huella]
+  | Cliente normalizarDecisionConfirmacion: servidor anterior sólo habilita positivo
+  | confirmado → aplicarConfirmacionConsultada → ConsultarLote; sin coordinación automática
+  | diagnóstico → consultar otra vez o solicitar soporte; sin comando
+  | preparar → botón explícito: cerrar ventana y seleccionar originales para otra revisión
+  | reintentar → botón explícito + confirmación del usuario
+  v
+[Cliente: ConfirmarPlan({planId MISMO,revisionEsperada,planHashEsperado,claveConfirmacion NUEVA})]
+  | referencia planId conservada antes de solicitar
+  v
+[ServicioRecepcionImportacion.Confirmar → MySqlImportacionCarpetasRepository.ConfirmarPlan]
+  | reautorizar + comprobar snapshot/coincidencias
+  | CargarPlan(...,True) → comparar huella → BuscarLote por clave y por plan
+  | lote ya existe → Repeticion con los mismos datos de solicitud
+  | sin lote → estado/revisión, ValidarConfirmable, VerificarPublicacion y vigencia
+  | transacción existente crea lote/inventario/evento y confirma el plan
+  | conflicto → HTTP 409; sin repetir automáticamente
+  v
+[Cliente: respuesta válida → consultar mismo lote; no recibir PDF/crear expediente/guardar]
+  | respuesta perdida o inválida → mantener plan → ConsultarConfirmacionLote
+  | doble clic → busy del comando; una solicitud en vuelo
+
+No se ejecutaron los SELECT con bloqueo ni la carrera de confirmadores en MySQL.
+La evidencia disponible de este bloque es nativa y de Chrome con respuestas sintéticas.

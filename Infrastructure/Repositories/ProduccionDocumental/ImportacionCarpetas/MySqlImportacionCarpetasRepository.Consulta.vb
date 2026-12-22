@@ -7,8 +7,8 @@ Imports System.Globalization
 Imports System.Linq
 Imports MySql.Data.MySqlClient
 
-'Parte de la misma clase/repositorio. Consultas SELECT sin FOR UPDATE;
-'cada pagina tiene snapshot propio, no un snapshot global de varias peticiones.
+'Las páginas usan su propio snapshot. La decisión de confirmación usa la misma
+'exclusión por plan que ConfirmarPlan; no escribe ni reclama una ejecución.
 Public Partial Class MySqlImportacionCarpetasRepository
     Implements IConsultaUltimoLoteImportacionRepository
 
@@ -31,11 +31,11 @@ Public Partial Class MySqlImportacionCarpetasRepository
     Public Function ConsultarConfirmacion(contexto As ContextoImportacionCarpetas, planId As String) As ConfirmacionLecturaImportacion Implements IConsultaImportacionRepository.ConsultarConfirmacion
         AutorizarOperacion(contexto) : IdOperacion(planId)
         Return Operar(Function(conexion, tx)
-                          Dim plan = CargarPlan(conexion, tx, contexto, IdOperacion(planId), False)
+                          Dim plan = CargarPlan(conexion, tx, contexto, IdOperacion(planId), True)
                           If plan Is Nothing Then Throw AccesoDenegado()
                           Dim lote = BuscarLote(conexion, tx, contexto, "plan_id", IdOperacion(planId))
                           If (lote IsNot Nothing AndAlso plan.Estado <> "CONFIRMADO") OrElse (lote Is Nothing AndAlso plan.Estado = "CONFIRMADO") Then Throw NoDisponible()
-                          Return New ConfirmacionLecturaImportacion With {.Plan = plan, .Lote = lote}
+                          Return New ConfirmacionLecturaImportacion With {.Plan = plan, .Lote = lote, .DecisionSerializada = True}
                       End Function, IsolationLevel.RepeatableRead)
     End Function
 

@@ -102,6 +102,21 @@
     // DOC-136: las capacidades pertenecen a la lectura actual; no se guardan comandos.
     function referenciaRecepcionValida(v) { return typeof v === "string" && /^[1-9][0-9]{0,9}$/.test(v) && Number(v) <= 4294967295; }
     function revisionRecepcionValida(v) { return Number.isInteger(v) && v > 0 && v <= 4294967295; }
+    function normalizarDecisionConfirmacion(value,planId) {
+        if(!value || value.planId!==planId || !referenciaRecepcionValida(planId) || !referenciaRecepcionValida(value.nivelRef) || typeof value.confirmada!=="boolean" || value.confirmada&&!referenciaRecepcionValida(value.loteId) || !value.confirmada&&value.loteId!=null){throw new Error("RESPUESTA_INVALIDA");}
+        var result={planId:planId,nivelRef:value.nivelRef,confirmada:value.confirmada,loteId:value.confirmada?value.loteId:null,accionDisponible:value.confirmada?"CONSULTAR_LOTE":"DIAGNOSTICO"};
+        // Un servidor anterior sólo acredita el resultado positivo ya soportado.
+        if(value.decisionVersion==null){return result;}
+        if(value.decisionVersion!==1 || ["CONSULTAR_LOTE","DIAGNOSTICO","REINTENTAR_CONFIRMACION","PREPARAR_REVISION"].indexOf(value.accionDisponible)===-1 || value.confirmada!==(value.accionDisponible==="CONSULTAR_LOTE")){throw new Error("RESPUESTA_INVALIDA");}
+        var reasons={CONSULTAR_LOTE:"LOTE_CONFIRMADO",DIAGNOSTICO:"CONFIRMACION_NO_CONCLUYENTE",REINTENTAR_CONFIRMACION:"MISMO_PLAN_REVISABLE",PREPARAR_REVISION:"PLAN_VENCIDO_SIN_LOTE"};
+        if(value.motivoCodigo!==reasons[value.accionDisponible]){throw new Error("RESPUESTA_INVALIDA");}
+        result.accionDisponible=value.accionDisponible;
+        if(value.accionDisponible==="REINTENTAR_CONFIRMACION"){
+            if(!revisionRecepcionValida(value.revisionEsperada) || value.revisionEsperada===4294967295 || typeof value.planHashEsperado!=="string" || !/^[a-f0-9]{64}$/.test(value.planHashEsperado)){throw new Error("RESPUESTA_INVALIDA");}
+            result.revisionEsperada=value.revisionEsperada;result.planHashEsperado=value.planHashEsperado;
+        }else if(value.revisionEsperada!=null || value.planHashEsperado!=null){throw new Error("RESPUESTA_INVALIDA");}
+        return result;
+    }
     function normalizarRecuperacionRecepcion(value, model, row) {
         var motives = {
             SIN_INTENTO_RECEPCION:"No hay un intento de recepción que recuperar.",
@@ -632,6 +647,23 @@
                 });
             }).then(function(){return consultarResultadoRecepcion(session);});
         }
+        function consultarConfirmacionEnSesion(session,planId) {
+            return session.api.invocar("ConsultarConfirmacionLote",{planId:planId}).then(function(value){
+                if(active!==session){return;}
+                var result=normalizarDecisionConfirmacion(value,planId),model=session.model;
+                if(model.contexto && model.contexto.nivelRef!==result.nivelRef){throw new Error("RESPUESTA_INVALIDA");}
+                model.decisionConfirmacion=result;
+                if(result.confirmada){return aplicarConfirmacionConsultada(session,result);}
+                host.doc111ConfirmacionPendiente={planId:planId};save();sync();
+                model.mensaje=result.accionDisponible==="REINTENTAR_CONFIRMACION"?"El servidor permite confirmar otra vez la misma revisión. No prepares otro plan: la decisión requiere tu confirmación y no enviará PDF.":result.accionDisponible==="PREPARAR_REVISION"?"La revisión venció sin lote y requiere otra revisión. Conserva los datos anteriores; selecciona de nuevo los originales.":"Todavía no hay una decisión concluyente. Consulta de nuevo o solicita diagnóstico; esta consulta no autoriza preparar otro lote.";
+            });
+        }
+        function aplicarConfirmacionConsultada(session,result) {
+            var model=session.model;
+            host.doc111UltimoLote={loteId:result.loteId};host.doc111ConfirmacionPendiente=null;host.doc120PreparacionPendiente=null;save();sync();
+            model.decisionConfirmacion=null;model.confirmacionIncierta=false;model.planPendienteId=null;model.loteId=result.loteId;model.consulta=true;model.etapa=3;session.loteOriginal=null;
+            return consultar(session,1).then(function(){if(active===session){model.mensaje="Lote "+result.loteId+" recuperado de la misma revisión. La consulta no envió archivos, creó expedientes ni almacenó documentos. Decide la continuidad desde sus acciones.";}});
+        }
         function consultarResultadoRecepcion(session) {
             var model=session.model,ref=receiptReferences.leer();
             if(active!==session || !ref || ref.loteId!==model.loteId || !model.estado || model.estado.recuperacionRecepcionVersion!==1){return Promise.resolve();}
@@ -1116,6 +1148,28 @@
                 model.correccionNombre=null;
             }
             if (name === "abrir-consulta") { return policy.puedeNavegar; }
+            if(name==="consultar-confirmacion"){
+                var queriedPlan=model.decisionConfirmacion&&model.decisionConfirmacion.planId||host.doc111ConfirmacionPendiente&&host.doc111ConfirmacionPendiente.planId;
+                if(referenciaRecepcionValida(queriedPlan)){run(session,function(){return consultarConfirmacionEnSesion(session,queriedPlan);});}return;
+            }
+            if(name==="reintentar-confirmacion"){
+                var decision=model.decisionConfirmacion;
+                if(!decision || decision.accionDisponible!=="REINTENTAR_CONFIRMACION" || !host.doc111ConfirmacionPendiente || host.doc111ConfirmacionPendiente.planId!==decision.planId){return;}
+                if(!deps.confirm("Se confirmará la misma revisión "+decision.planId+". El servidor conservará el lote existente si otra solicitud ya lo creó. No se enviarán PDF ni se iniciarán las demás fases. ¿Confirmar esta misma revisión?")){return;}
+                var retryRequest={planId:decision.planId,revisionEsperada:decision.revisionEsperada,planHashEsperado:decision.planHashEsperado,claveConfirmacion:key()};
+                model.decisionConfirmacion=null;model.confirmacionIncierta=true;model.faseSolicitud="ConfirmarPlan";
+                run(session,function(){return session.api.invocar("ConfirmarPlan",retryRequest).then(function(value){
+                    if(active!==session){return;}
+                    if(!value || value.planId!==retryRequest.planId || value.nivelRef!==decision.nivelRef || !referenciaRecepcionValida(value.loteId)){throw new Error("RESPUESTA_INVALIDA");}
+                    return aplicarConfirmacionConsultada(session,{loteId:value.loteId});
+                });});return;
+            }
+            if(name==="nueva-revision-confirmacion"){
+                var expired=model.decisionConfirmacion;
+                if(!expired || expired.accionDisponible!=="PREPARAR_REVISION" || !deps.confirm("El servidor comprobó que la revisión venció sin lote. Se abrirá una selección nueva; no se borran sus datos ni se envían archivos. ¿Preparar otra revisión?")){return;}
+                host.doc111ConfirmacionPendiente=null;host.doc120PreparacionPendiente=null;save();sync();var newLevel=expired.nivelRef;
+                cerrar(true);abrir(null,newLevel);return;
+            }
             if(name === 'consultar-preparacion'){
                 if(!segmentado || !validId(host.doc120PreparacionPendiente)){return;}
                 run(session,function(){return session.api.invocar('ConsultarPreparacionPlan',{preparacionId:host.doc120PreparacionPendiente,tipo:'RESUMEN',pagina:1}).then(function(value){
@@ -1123,12 +1177,10 @@
                     if(value.fechaInicialImportacion!=null && !fechaImportacionValida(value.fechaInicialImportacion)){throw new Error('RESPUESTA_INVALIDA');}
                     model.fechaImportacionConsultada=value.fechaInicialImportacion || null;
                     model.fechaImportacionSinPersistir=value.fechaInicialImportacion==null && value.partesRecibidas===0;
-                    if(value.estado==='SELLADA' && validId(value.planId)){return session.api.invocar('ConsultarConfirmacionLote',{planId:value.planId}).then(function(found){
-                        if(!found || found.planId!==value.planId || typeof found.confirmada!=='boolean' || found.confirmada&&!validId(found.loteId)){throw new Error('RESPUESTA_INVALIDA');}
-                        if(found.confirmada===true && validId(found.loteId)){host.doc111UltimoLote={loteId:found.loteId};host.doc120PreparacionPendiente=null;save();sync();model.mensaje='Esta revisión ya tiene el lote '+found.loteId+'. Usa Consultar último lote para revisar y continuar sus pendientes; no prepares otra importación para recuperarlo.';}
-                        else{model.mensaje='La revisión está guardada y no tiene una confirmación visible. Si conservas esta ventana, continúa su revisión. Tras recargar, selecciona la carpeta y prepara una nueva revisión; esta consulta no confirma ni envía archivos.';}
-                    });}
-                    model.mensaje=value.estado==='EXPIRADA'||value.estado==='INVALIDADA'?'Esta revisión ya no está vigente. Selecciona la carpeta y prepara una nueva revisión. Los metadatos anteriores se conservan; esta consulta no envía PDF.':'Revisión consultada: '+value.archivosRevisados+' de '+value.totalArchivos+' archivos revisados. Puedes continuar en esta ventana. Tras recargar, vuelve a seleccionar la carpeta y prepara una nueva revisión; los metadatos anteriores se conservan y esta consulta no envía PDF.';
+                    if(value.estado==='SELLADA' && !validId(value.planId)){throw new Error('RESPUESTA_INVALIDA');}
+                    if(validId(value.planId)){return consultarConfirmacionEnSesion(session,value.planId);}
+                    var sameWindow=model.puedeContinuarPreparacion===true && model.progresoPreparacion && model.progresoPreparacion.preparacionId===value.preparacionId;
+                    model.mensaje=value.estado==='EXPIRADA'||value.estado==='INVALIDADA'?'Esta revisión ya no está vigente. Selecciona la carpeta y prepara una nueva revisión. Los metadatos anteriores se conservan; esta consulta no envía PDF.':'Revisión consultada: '+value.archivosRevisados+' de '+value.totalArchivos+' archivos revisados. '+(sameWindow?'Esta ventana conserva el inventario local. Puedes continuar explícitamente su revisión; la consulta no avanza ni envía PDF.':'Esta ventana no conserva el inventario local de esa preparación. Selecciona los originales y prepara otra revisión; la consulta conserva los metadatos anteriores y no envía PDF.');
                 });});return;
             }
             if(name==='vincular-carpeta'){
@@ -1463,6 +1515,7 @@
             active = session; session.view = {render:function () {}, destruir:function () {}}; session.picker = {destruir:function () {}}; session.unsubscribe = function () {};
             run(session, function () {
                 if (resume) {
+                    if(resume.consultaPlanId){return consultarConfirmacionEnSesion(session,resume.consultaPlanId);}
                     if(resume.buscarUltimo){return buscarUltimo(session).then(function(id){if(active!==session||!id){return;}session.model.loteId=id;session.model.referencia=id;session.model.etapa=3;return consultar(session,1);});}
                     return resume.consulta ? Promise.resolve() : consultar(session, 1);
                 }
@@ -1520,18 +1573,18 @@
         }
         function verify() {
             if (active || opening || !host.doc111ConfirmacionPendiente) { return; }
-            var planId = host.doc111ConfirmacionPendiente.planId, found = false; opening = true; errorApertura = ""; sync();
+            var planId = host.doc111ConfirmacionPendiente.planId, found = false, openPlan = false; opening = true; errorApertura = ""; sync();
             try { verificationApi = deps.ImportacionCarpetasApi.crear({url:host.getAttribute("data-api"), uploadUrl:host.getAttribute("data-upload"), token:host.getAttribute("data-token")}); }
             catch (error) { opening = false; errorApertura = message(error); sync(); return; }
             verificationApi.invocar("ConsultarConfirmacionLote", {planId:planId}).then(function (result) {
                 if (destroyed) { return; }
-                if (!result || result.planId !== planId || typeof result.confirmada !== "boolean") { throw new Error("RESPUESTA_INVALIDA"); }
+                result=normalizarDecisionConfirmacion(result,planId);
                 if (result.confirmada) {
                     if (!validId(result.loteId)) { throw new Error("RESPUESTA_INVALIDA"); }
                     host.doc111UltimoLote = {loteId:result.loteId}; host.doc111ConfirmacionPendiente = null; save(); found = true;
-                } else { errorApertura = "Todavía no hay una confirmación verificable. Puedes volver a consultar; la confirmación no se repetirá."; }
+                } else if(result.accionDisponible!=="DIAGNOSTICO"){openPlan=true;} else { errorApertura = "Todavía no hay una confirmación verificable. Puedes volver a consultar; la confirmación no se repetirá."; }
             }).catch(function (error) { errorApertura = message(error); }).then(function () {
-                if (verificationApi) { verificationApi.cerrar(); verificationApi = null; } opening = false; sync(); if (found && !destroyed) { resume(); }
+                if (verificationApi) { verificationApi.cerrar(); verificationApi = null; } opening = false; sync(); if (found && !destroyed) { resume(); } else if(openPlan&&!destroyed){abrir({consulta:true,consultaPlanId:planId});}
             });
         }
         openButton.addEventListener("click", open); resumeButton.addEventListener("click", resume);
@@ -1551,5 +1604,5 @@
         function install() { inicializar(); if (!installed && env.Sys && env.Sys.Application) { installed = true; env.Sys.Application.add_load(inicializar); } }
         if (env.document.readyState === "loading") { env.document.addEventListener("DOMContentLoaded", install, {once:true}); } else { install(); }
     }
-    return {normalizarRecuperacionRecepcion:normalizarRecuperacionRecepcion,capacidadRecepcion:capacidadRecepcion,reenvioRecepcionDisponible:reenvioRecepcionDisponible,validarResultadoRecepcion:validarResultadoRecepcion,crearReferenciasRecuperacionRecepcion:crearReferenciasRecuperacionRecepcion,crear:crear, crearReferencias:crearReferencias, validarReseleccion:validarReseleccion, crearCoordinacion:crearCoordinacion, politicaControles:politicaControles, accionesRecurso:accionesRecurso, bloqueoFlujo:bloqueoFlujo, asegurarMenu:asegurarMenu, rotularAccesoMenu:rotularAccesoMenu, montar:montar, inicializar:inicializar};
+    return {normalizarDecisionConfirmacion:normalizarDecisionConfirmacion,normalizarRecuperacionRecepcion:normalizarRecuperacionRecepcion,capacidadRecepcion:capacidadRecepcion,reenvioRecepcionDisponible:reenvioRecepcionDisponible,validarResultadoRecepcion:validarResultadoRecepcion,crearReferenciasRecuperacionRecepcion:crearReferenciasRecuperacionRecepcion,crear:crear, crearReferencias:crearReferencias, validarReseleccion:validarReseleccion, crearCoordinacion:crearCoordinacion, politicaControles:politicaControles, accionesRecurso:accionesRecurso, bloqueoFlujo:bloqueoFlujo, asegurarMenu:asegurarMenu, rotularAccesoMenu:rotularAccesoMenu, montar:montar, inicializar:inicializar};
 }));

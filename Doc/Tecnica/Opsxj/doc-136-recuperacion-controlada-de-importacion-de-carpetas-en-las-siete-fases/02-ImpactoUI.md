@@ -19,3 +19,9 @@ En archivos sin efecto documental, «Ver acciones → Revisar recepción» obtie
 Las respuestas se proyectan sobre un catálogo cerrado de mensajes; no se muestra texto técnico arbitrario de la capacidad. El panel recibe el foco al terminar la consulta y usa botones nativos accesibles por teclado. El CSS queda bajo #doc111-importacion; capturas sintéticas y comprobaciones de límites a 390 y 1280 px acreditan que las nuevas acciones se mantienen dentro de la ventana. No cambia BootstrapTable, Scoop ni el framework.
 
 Una recuperación sin confirmar muestra una consulta propia incluso si el recurso salió de la página filtrada. Un servidor anterior conserva el diagnóstico y deshabilita esa consulta, sin recibir llamadas a operaciones nuevas. Los filtros y el lote se conservan.
+
+## Recuperación de confirmación
+
+La consulta de preparación indica si esta ventana conserva el inventario local. Si hay un plan referenciado, incluso con preparación vencida, consulta su confirmación antes de proponer otra revisión. Un lote existente se abre en consulta; no inicia su coordinación ni transfiere originales por asociación automática.
+
+El panel de confirmación ofrece consultar, confirmar la misma revisión o seleccionar originales para otra revisión según la decisión del servidor. Reintentar exige confirmación del usuario y no encadena recepción, creación ni almacenamiento. Una respuesta perdida conserva el plan y vuelve a consulta. Un servidor anterior sin decisiónVersion nunca concede la salida negativa.

@@ -29,3 +29,9 @@ El API JavaScript reconoce esos nombres y clasifica solo RecuperarRecepcion como
 EstadoLoteImportacionResultado agrega recuperacionRecepcionVersion (UInteger, 1 en ServicioConsultaImportacion.Consultar). Los contratos de consulta y mutación de recepción son los implementados en RecuperacionRecepcionDtos.vb; no se agregan tokens, rutas ni comprobantes físicos al JSON público.
 
 La persistencia del navegador contiene exactamente loteId, archivoId y claveOperacion, con alcance por referencia de contexto. No contiene acción, revisiones, snapshot, File ni comando ejecutable. Su lectura inicia exclusivamente consultas. Los resultados históricos deben ser REGISTRADO y contener uno de los pares VERIFICADA/ARCHIVO_RECIBIDO o CERRADA_SIN_EFECTOS/RECEPCION_CERRADA_SIN_EFECTOS; un resultado ajeno o incompatible conserva la referencia para diagnóstico.
+
+## Decisión aditiva de confirmación
+
+ConsultaConfirmacionImportacionResultado mantiene planId/confirmada/loteId/nivelRef y agrega decisionVersion=1, accionDisponible, motivoCodigo, revisionEsperada nullable y planHashEsperado. Acciones/motivos: CONSULTAR_LOTE/LOTE_CONFIRMADO; DIAGNOSTICO/CONFIRMACION_NO_CONCLUYENTE; REINTENTAR_CONFIRMACION/MISMO_PLAN_REVISABLE; PREPARAR_REVISION/PLAN_VENCIDO_SIN_LOTE. Sólo REINTENTAR_CONFIRMACION lleva revisión y huella para el comando existente.
+
+ImportacionCarpetas.normalizarDecisionConfirmacion acepta la respuesta positiva del servidor anterior y trata su respuesta negativa como diagnóstico. No convierte confirmada=false aislado en autorización para confirmar ni preparar otro plan. Las referencias persistidas siguen conteniendo sólo los IDs ya soportados; los comandos no se restauran desde almacenamiento del navegador.

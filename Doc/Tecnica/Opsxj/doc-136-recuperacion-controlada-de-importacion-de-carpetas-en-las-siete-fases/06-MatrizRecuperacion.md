@@ -47,3 +47,15 @@ La matriz final reemplazará la columna de cambio acordado por métodos implemen
 | Servidor anterior y rollback del protocolo | Sin RPC nuevo; referencia pendiente conservada | No se desplegó un binario |
 | Teclado y móvil/escritorio | Chrome 390/1280 px y capturas locales | Datos sintéticos |
 | Regresión documental | doc133-recuperacion-browser.test.cjs | No acredita SQL ni SII |
+
+## Preparación y confirmación
+
+| Situación | Acción implementada | Evidencia / límite |
+|---|---|---|
+| Preparación local pausada | Continuación explícita del mismo controlador | Regresión segmentada, 41 pruebas sintéticas |
+| Inventario local perdido | Consulta informativa y reselección; no transfiere PDF | Chrome sintético |
+| Preparación conserva plan | ConsultarConfirmacionLote, incluso si está vencida | Chrome sintético |
+| Plan con lote | Consultar el mismo lote | Servicio/proyector y navegador |
+| Plan revisable vigente sin lote bajo exclusión | Ofrecer Confirmar la misma revisión | Proyección nativa; SQL concurrente aún abierto |
+| Plan vencido sin lote bajo exclusión | Nueva selección por decisión explícita | Proyección nativa; SQL concurrente aún abierto |
+| Lectura negativa anterior o no serializada | Diagnóstico; sin repetir ni preparar | Contrato y navegador |

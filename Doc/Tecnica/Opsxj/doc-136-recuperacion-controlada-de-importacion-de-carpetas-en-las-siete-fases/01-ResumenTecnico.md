@@ -15,3 +15,7 @@ Impacto cross_cutting, perfil legacy-webforms-vb. Se reutilizan ASMX/ASHX, DTOs,
 ## Recepción en pantalla — 2026-12-22
 
 La recuperación de recepción está integrada en la interfaz existente, con 23 de 60 tareas acreditadas. Incluye revisión de capacidades, verificación del PDF completo, cierre condicionado sin efectos, reselección y envío posterior explícito. Conserva referencias mínimas ante respuesta perdida y las consulta al volver a abrir. Las tareas SQL y E2E autenticada continúan abiertas; el código no está desplegado ni publicado.
+
+## Preparación y confirmación — 2026-12-22
+
+Seguimiento actual: 27 de 60 tareas acreditadas. Se agregaron 7.1, 7.2, 7.4 y 7.5: continuidad local distinguida de inventario perdido, recuperación del lote por plan, decisión de reintentar el mismo plan y nueva revisión sólo cuando el servidor acredita vencimiento sin lote. El SQL de consulta ya serializa por plan, pero 7.3 y 7.6 siguen abiertos hasta ejecutar su comportamiento concurrente contra MySQL aislado. Las fases 8–11, la validación SQL de recepción y la E2E autorizada continúan abiertas.

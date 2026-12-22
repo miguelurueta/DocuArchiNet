@@ -418,6 +418,16 @@
             Array.prototype.forEach.call(steps.children, function (step, index) { var current = model.etapa < 2 ? 0 : model.etapa - 1, inner = step.firstChild; inner.className = "step" + (index < current ? " done" : ""); inner.firstChild.textContent = index < current ? "✓" : index + 1; if (index === current) { step.setAttribute("aria-current", "step"); inner.setAttribute("aria-current","step"); } else { step.removeAttribute("aria-current"); inner.removeAttribute("aria-current"); } });
             content.textContent = ""; summary.textContent = ""; footer.textContent = ""; feedback.textContent = model.ultimaConsulta ? "Estado actualizado " + new Date(model.ultimaConsulta).toLocaleTimeString() + " · consulta " + model.consultasCompletadas : "";
             feedback.hidden = !model.ultimaConsulta; shortcuts.appendChild(feedback);
+            if(!model.loteId && (model.decisionConfirmacion || model.planPendienteId)){
+                var confirmation=model.decisionConfirmacion,confirmationPanel=node("section",undefined,"doc136-recepcion doc136-confirmacion"),confirmationActions=node("div",undefined,"doc136-actions");
+                confirmationPanel.setAttribute("aria-label","Recuperación de confirmación del plan");
+                add(confirmationPanel,node("h4","Confirmación de la revisión "+(confirmation?confirmation.planId:model.planPendienteId)),node("p",confirmation&&confirmation.accionDisponible==="REINTENTAR_CONFIRMACION"?"Puedes confirmar la misma revisión. No se crea otro plan ni se envían archivos.":confirmation&&confirmation.accionDisponible==="PREPARAR_REVISION"?"La revisión venció sin lote. Puedes seleccionar los originales para preparar otra revisión.":"Consulta el resultado antes de volver a confirmar o preparar otra revisión. La consulta no repite efectos."));
+                confirmationActions.appendChild(button("Consultar confirmación de la revisión","consultar-confirmacion",null,ocupado(model)));
+                if(confirmation&&confirmation.accionDisponible==="REINTENTAR_CONFIRMACION"){confirmationActions.appendChild(button("Confirmar la misma revisión","reintentar-confirmacion",null,ocupado(model)));}
+                if(confirmation&&confirmation.accionDisponible==="PREPARAR_REVISION"){confirmationActions.appendChild(button("Seleccionar originales para nueva revisión","nueva-revision-confirmacion",null,ocupado(model)));}
+                confirmationPanel.appendChild(confirmationActions);content.appendChild(confirmationPanel);
+            }
+            if (model.consulta && !model.estado && model.decisionConfirmacion){configuration.hidden=true;organizeFooter();return;}
             if (model.consulta && !model.estado) { sectionHead("Consulta una importación","Escribe la referencia o usa el último lote guardado."); queryForm(content,model); summary.textContent = "Consulta y recuperación de referencias. La autorización se comprueba en el servidor."; configuration.hidden = true; organizeFooter(); if (restore && !queryModal.open) { var input = content.querySelector("[data-doc111-reference]"); (input && !input.disabled ? input : dialog).focus(); } return; }
             configuration.hidden = false;
             summary.appendChild(node("h3", model.consulta ? "Seguimiento" : "Configuración"));
