@@ -60,6 +60,9 @@ End Namespace\n`);
       'Services/ProduccionDocumental/ImportacionCarpetas/ServicioContinuidadSeguraImportacion.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/ComposicionContinuidadSeguraImportacion.vb',
       'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.ExclusionRetorno.vb',
+      'Infrastructure/ProduccionDocumental/ImportacionCarpetas/AlmacenStagingImportacion.ExclusionRecepcion.vb',
+      'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ReclamacionRecepcion.vb',
+      'Modelo/ProduccionDocumental/ImportacionCarpetas/RecepcionProtegidaImportacion.vb',
       'Infrastructure/Repositories/ProduccionDocumental/ImportacionCarpetas/MySqlImportacionCarpetasRepository.ContinuidadSegura.vb',
       'Services/ProduccionDocumental/ImportacionCarpetas/ServicioRevisionDocumentoImportacion.vb',
       'DTOs/ProduccionDocumental/ImportacionCarpetas/RevisionDocumentoImportacionDtos.vb',
@@ -215,6 +218,8 @@ End Namespace\n`);
     fs.copyFileSync(path.join(root,'itextshare/itextsharp.dll'), path.join(directory,'itextsharp.dll'));
     run(compiler('csc.exe'), ['/nologo','/target:exe',...(laboratory.mainType ? ['/main:'+laboratory.mainType] : []),...(laboratory.testSources || []),`/out:${exe}`,`/reference:${dll}`,`/reference:${json}`,`/reference:${path.join(root,'bin/MySql.Data.dll')}`,`/reference:${path.join(root,'itextshare/itextsharp.dll')}`,
       'tests/ImportacionCarpetasDiagnosticoTecnicoBehaviorTests.cs',
+      'tests/ImportacionCarpetasExclusionRecepcionBehaviorTests.cs',
+      'tests/ImportacionCarpetasRecepcionCooperanteBehaviorTests.cs',
       'tests/ImportacionCarpetasCausasBehaviorTests.cs',
       'tests/ImportacionCarpetasRevisionDocumentoBehaviorTests.cs',
       'tests/ImportacionCarpetasCierreCanonicoBehaviorTests.cs',

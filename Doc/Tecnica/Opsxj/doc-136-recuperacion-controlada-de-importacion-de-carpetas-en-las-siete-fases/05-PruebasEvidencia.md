@@ -36,3 +36,13 @@ Línea base capturada en 2d9fcefadb828c730d71d81ef7c269527b1bd1e1, rama feature/
 | js/java_general/BootstrapTable.js | a32dbaeb47464fb44f036364d3df5f0583ff7d6055da0b22c873c38461afbdb2 |
 
 Sin modificaciones a lote 85, archivo 14972 ni intento 27374. Las capacidades/endpoints de recuperación propuestos todavía no se presentan como disponibles. La aceptación integral, MySQL aislado y E2E con ambiente/cuenta autorizados permanecen abiertos.
+
+## Recepción protegida — 2026-12-21
+
+Tareas acreditadas: 3.1–3.3. El mismo verificador con -IncludeRegression termina con 19 pruebas Node aprobadas, cero fallos/omisiones; se ejecutan 40 casos nativos nuevos (14 diagnóstico, 14 exclusión/clasificación y 12 recepción cooperante), además de la regresión del módulo. Evidencia local excluida: doc136-reception-final-tests.log. Compilación completa con salida aislada: código 0, 309 advertencias; log en doc136-build-reception-final/build.log. Los seis hashes protegidos siguen iguales al manifiesto anterior.
+
+Los casos físicos verifican ausencia sin crear staging, exclusión ocupada, parcial retenido, completo verificado, evidencia ambigua, original no comprobable, contexto ajeno y guardia ya liberada. La guardia permanece tomada después de recibir/verificar, hasta la decisión del coordinador. La prueba concurrente usa un handle NTFS real y comprueba que otro receptor no ingrese durante la decisión.
+
+El servicio real y el validador de reclamación del repositorio se ejercitan con persistencia en memoria: se comprueban protocolo, token/recurso/revisión, inicio documental, detención y respuesta perdida. En la carrera, la solicitud se suspende antes de abrir staging; otra guardia observa ausencia y el fixture invalida el intento; al continuar, se rechaza sin leer el flujo ni escribir PDF. Esa invalidación es simulada: el cierre de recuperación no está implementado ni se presenta como probado.
+
+3.4 sigue abierta para acreditar el hito y protocolo contra MySQL aislado. 3.5 sigue abierta para la carrera y ausencia de interbloqueo con las transacciones SQL reales; la carrera nativa ya pasó. No se ejecutó SQL ni una E2E real en este bloque. No se modificaron lote 85/archivo 14972/intento 27374 ni se habilitó un botón de recuperación.

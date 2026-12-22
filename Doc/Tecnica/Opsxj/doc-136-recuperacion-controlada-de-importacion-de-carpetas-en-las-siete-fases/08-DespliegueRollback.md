@@ -17,3 +17,9 @@ La reversión no borra filas, no elimina originales ni reinicia estados para vol
 El bloque verificado solo incorpora el archivo VB de diagnóstico al Compile del proyecto y el catálogo aditivo del cliente. No incluye DDL ni nuevas acciones de recuperación. La compilación y pruebas se hicieron con salida temporal; no se copió a producción ni a bin local. El runtime decidirá la ubicación del JSONL con Server.MapPath(~/). El usuario de IIS necesita escritura en esa carpeta privada; si no está disponible se registra el estado interno NO_DISPONIBLE sin conceder reintentos. No se cambian permisos automáticamente.
 
 Los archivos de diagnóstico son evidencia de soporte; no son backups y no se usan para inferir ausencia de documentos. El límite de 256 KiB corresponde a cada operación, sin retención automática. Su mantenimiento debe conservar la evidencia requerida y realizarse fuera de las transacciones de importación.
+
+## Alcance del bloque de recepción protegida
+
+Se agregan al Compile el modelo/puertos de recepción protegida, la exclusión de staging y la capacidad del repositorio que comprueba la reclamación. La aplicación productiva construida con esas piezas genera reservas WEB_R1_ y conserva la guardia durante la confirmación. El cliente solo amplía el catálogo del punto de diagnóstico; no se agregaron endpoints ni controles de recuperación.
+
+Los intentos WEB_ anteriores no pasan a ser cooperantes por su edad ni por no encontrar un temporal. Antes de habilitar cierres negativos deberá acreditarse el protocolo y drenarse cualquier receptor anterior conforme al diseño. Este bloque no habilita esos cierres y no se desplegó. Los datos se conservan y no hay DDL, limpieza de intentos ni reinicio de estados.

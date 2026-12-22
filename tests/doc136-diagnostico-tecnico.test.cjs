@@ -9,7 +9,7 @@ test('DOC136: fallos reales del staging sintético y registro privado acotado',(
  }finally{assert.ok(path.dirname(folder)===path.resolve(os.tmpdir())&&path.basename(folder).startsWith('doc136-diagnostics-'));fs.rmSync(folder,{recursive:true,force:true});}
 });
 test('DOC136: el cliente reconoce los puntos de recepción sin publicar texto arbitrario',()=>{
- const points=['RECEPCION_DIRECTORIO','RECEPCION_EXCLUSION','RECEPCION_CAPACIDAD','RECEPCION_APERTURA','RECEPCION_ESCRITURA','RECEPCION_VALIDACION','RECEPCION_RENOMBRADO'];
+ const points=['RECEPCION_DIRECTORIO','RECEPCION_EXCLUSION','RECEPCION_CAPACIDAD','RECEPCION_APERTURA','RECEPCION_ESCRITURA','RECEPCION_VALIDACION','RECEPCION_RENOMBRADO','RECEPCION_RECLAMACION'];
  for(const point of points){
   const row={diagnosticoId:'9',operacionId:'a'.repeat(32),ocurridoUtc:'2026-12-01T12:00:00.000Z',fase:'RECEPCION',codigo:'CAPACIDAD_NO_DISPONIBLE',clasificacion:'FALLO_TECNICO',certezaObservada:'INCIERTO',loteId:'20',archivoId:'30',raizId:'40',intentoId:null,planId:null,incidencias:[{Codigo:'FALLO_ENTRADA_SALIDA',Mensaje:'PRIVATE_PASSWORD_PATH'}],puntos:[point,'PRIVATE_PASSWORD_PATH']};
   const result=api.normalizarDiagnosticos({disponible:true,hastaId:'9',siguienteCursor:null,elementos:[row]},{nivelRef:'3',loteId:'20',tamanoPagina:20}).elementos[0];

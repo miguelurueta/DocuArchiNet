@@ -4,10 +4,10 @@ DOC-136 — Flujo técnico de recuperación
 - Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
 - Clasificacion: cross_cutting
 
-ESTADO: implementación parcial. El diagnóstico descrito abajo está implementado; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
+ESTADO: implementación parcial. El diagnóstico y la recepción protegida descritos abajo están implementados; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
 Los métodos existentes se indican como ACTUAL; los propuestos como DOC-136.
 
-RECORRIDO DE DIAGNÓSTICO IMPLEMENTADO (tareas 2.1–2.4)
+RECORRIDO IMPLEMENTADO DE RECEPCIÓN Y DIAGNÓSTICO (tareas 2.1–2.4, 3.1–3.3)
 
 [Cliente: ImportacionCarpetasApi.crear().recibir(request, file, progress)]
   | valida loteId/archivoId numéricos, claveIntento y file; crea FormData
@@ -20,16 +20,32 @@ RECORRIDO DE DIAGNÓSTICO IMPLEMENTADO (tareas 2.1–2.4)
 [Service: ServicioRecepcionImportacion.Recibir(solicitud, contenido)]
   | reautoriza lote/archivo; ReservarIntento reclama token y revisión
   | ¿archivo ya RECIBIDO? → verifica reenvío; no vuelve a escribir
-  | ¿intento propio EN_CURSO y activo? → recepción; replay → verifica existente
+  | ¿repositorio implementa IReclamacionRecepcionProtegidaRepository?
+  | NO → recorrido anterior (sin acreditación de protocolo cooperante)
+  | SÍ (productivo) → reserva WEB_R1_ + GUID → RecibirProtegido
+  | ¿staging implementa IAlmacenRecepcionProtegidaImportacion?
+  | NO → CAPACIDAD_NO_DISPONIBLE / HTTP 503; no usa el escritor anterior
+  | SÍ → AbrirExclusionRecepcion(contexto, intento) conserva recepcion.lock
+  | intento propio → exclusion.Recibir; replay → exclusion.VerificarReenvio
   v
-[Infrastructure: AlmacenStagingImportacion.Recibir(contexto, intento, contenido, bytesPrevistos)]
-  | directorio → exclusión → capacidad → apertura → escritura/Flush
+[Infrastructure: ExclusionRecepcion.Recibir → AlmacenStagingImportacion.RecibirNucleo]
+  | directorio → exclusión → capacidad → RECEPCION_RECLAMACION:
+  | _autorizar → MySqlImportacionCarpetasRepository.ComprobarReclamacionRecepcion
+  | (contexto, loteId, archivoId, intentoId, token, revisionArchivo)
+  | transacción corta: bloquea lote/archivo, verifica control focal si aplica,
+  | vuelve a leer intento; exige protocolo, IDs/token/revisión/activo,
+  | RECIBIENDO + NO_INICIADO + EN_CURSO sin fin; lote permitido/no detenido
+  | rechazo → CONFLICTO_REVISION / HTTP 409; sin abrir ni leer el PDF
+  | aceptación → evento RECEPCION_ESCRITOR_V1 + revisión lote; commit
+  | conserva la guardia física → apertura → escritura/Flush
   | → validación PDF → renombrado del temporal completo
   | ¿falló? → conserva causa interna; Registrar(ex, RECEPCION, punto exacto)
   | IO/permisos: CAPACIDAD_NO_DISPONIBLE; PDF inválido: ARCHIVO_RECHAZADO
   v
 [Service/Repository: ConfirmarRecepcion(contexto, loteId, archivoId, intentoId, token, recepcion)]
+  | verifica completo con la misma guardia; reautoriza; conserva guardia durante SQL
   | bytes/hash/pertenencia y reclamación según guards actuales; commit de RECIBIDO
+  | libera la guardia después del resultado/rollback de ese recorrido
   | fallo: RegistrarMotivo(... CONFIRMACION_RECEPCION ...); RegistrarFalloRecepcion
   | completo ya creado → RESULTADO_INCIERTO; no concede repetición
   v
@@ -44,7 +60,7 @@ RECORRIDO DE DIAGNÓSTICO IMPLEMENTADO (tareas 2.1–2.4)
   | HTTP 503 capacidad; 500 error interno; otros códigos: 400
   | cliente: normalizarDiagnosticos traduce puntos permitidos; sin texto técnico privado
   v
-[Estado de implementación: observación adicional; recuperación propuesta aún no habilitada]
+[Estado de implementación: diagnóstico + recepción protegida; recuperación propuesta aún no habilitada]
 
 ESQUEMA PROPUESTO DE RECUPERACIÓN (tareas restantes)
 

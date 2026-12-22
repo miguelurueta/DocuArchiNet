@@ -36,6 +36,10 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
     End Sub
 
     Public Function Recibir(contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, contenido As Stream, bytesPrevistos As String) As RecepcionVerificadaImportacion Implements IAlmacenStagingImportacion.Recibir
+        Return RecibirNucleo(contexto, intento, contenido, bytesPrevistos, Nothing, Nothing)
+    End Function
+
+    Private Function RecibirNucleo(contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, contenido As Stream, bytesPrevistos As String, exclusion As ExclusionRecepcion, comprobarReclamacion As Action) As RecepcionVerificadaImportacion
         Dim referencia = ReferenciaIntento(contexto, intento)
         If Not {"RESERVADO", "EN_CURSO"}.Contains(intento.Estado) OrElse _archivo.EstadoRecepcion = "RECIBIDO" Then Throw Conflicto()
         Dim esperados = ExigirArchivo()
@@ -45,7 +49,7 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
             Dim carpetaLote = Me.CarpetaLote(contexto)
             AsegurarDirectorio(carpetaLote)
             punto = "RECEPCION_EXCLUSION"
-            Using bloqueo = BloquearLote(carpetaLote, True)
+            Using bloqueo = If(exclusion Is Nothing, DirectCast(BloquearLote(carpetaLote, True), IDisposable), exclusion.Prestar())
                 punto = "RECEPCION_DIRECTORIO"
                 Dim carpeta = CarpetaArchivo(contexto)
                 AsegurarDirectorio(carpeta)
@@ -56,6 +60,12 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
                 If ocupados > _limites.MaximoBytesLote OrElse esperados > _limites.MaximoBytesLote - ocupados Then Throw Limite()
                 ExigirEspacio(carpeta, esperados)
                 Dim hash As String
+                If comprobarReclamacion IsNot Nothing Then
+                    punto = "RECEPCION_RECLAMACION"
+                    exclusion.Validar()
+                    comprobarReclamacion()
+                    exclusion.Validar()
+                End If
                 punto = "RECEPCION_APERTURA"
                 Using salida As New FileStream(parte, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.SequentialScan)
                     punto = "RECEPCION_ESCRITURA"
@@ -203,7 +213,10 @@ Public NotInheritable Partial Class AlmacenStagingImportacion
     End Function
 
     Public Function VerificarReenvio(contexto As ContextoImportacionCarpetas, intento As IntentoImportacionCarpetas, contenido As Stream) As RecepcionVerificadaImportacion Implements IAlmacenStagingImportacion.VerificarReenvio
-        Dim retenido = Verificar(contexto, intento)
+        Return VerificarReenvioNucleo(Verificar(contexto, intento), contenido)
+    End Function
+
+    Private Function VerificarReenvioNucleo(retenido As RecepcionVerificadaImportacion, contenido As Stream) As RecepcionVerificadaImportacion
         If contenido Is Nothing OrElse Not contenido.CanRead Then Throw Invalida()
         Dim hash As String
         Try
