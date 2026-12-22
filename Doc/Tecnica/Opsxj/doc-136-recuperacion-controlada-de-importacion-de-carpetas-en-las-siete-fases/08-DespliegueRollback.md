@@ -53,3 +53,7 @@ La compilación aislada doc136-build-retorno incorpora los bloques 8–10 y pres
 El avance actual no sustituye bin/GestionDocumental-Docuarchi.net.dll, no reinicia IIS ni modifica Web.config o ClassAlmacenamiento.vb. No hay DDL nuevo de producción. El paquete anterior de recepción/confirmación no contiene estas ampliaciones. La revisión manual de las acciones nuevas y E2E posterior se conservan como pasos separados; no usar el lote histórico para acreditar recuperación nueva.
 
 Ante reversión, conservar referencias DOC136_DOCUMENTO_, DOC136_VALORES_, DOC136_RECEPCION_ y auditoría. Si el servidor retirado no puede consultar una recuperación, conservar el caso para diagnóstico; no borrar filas ni repetir almacenamiento. Este procedimiento documentado no acredita todavía el ensayo de actualización/reversión 12.6 ni la matriz SQL 12.1.
+
+## Paquete manual verificado del avance
+
+package-doc136-recuperacion.cjs incorpora catorce entradas Compile y requiere --assembly, --sql-proof (15 casos), --values-sql-proof (6 casos) y --out nuevo. Genera manifiesto versión 2 y verifica hashes de los siete archivos y de ambos registros SQL. El candidato del commit cffad0c3 está en C:\Users\maum_\source\repos\.tmp\doc136-manual-candidate-retorno; MANUAL.md describe los pasos de revisión. --verify <directorio> solo valida el artefacto. No instala ni cambia el sitio o sus conexiones. El commit documental posterior no altera el código compilado de ese candidato.

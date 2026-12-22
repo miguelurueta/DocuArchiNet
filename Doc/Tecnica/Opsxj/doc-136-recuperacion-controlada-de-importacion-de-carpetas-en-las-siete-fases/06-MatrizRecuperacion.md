@@ -6,36 +6,27 @@
 
 ## Estado de la matriz
 
-Diseño aprobado para implementar; no acredita código nuevo ejecutado. La evidencia anterior comprende 87 pruebas simuladas y siete comprobaciones locales de decisiones de UI.
+Las capacidades siguientes corresponden a bloques 1–11 implementados o conservados. La evidencia nativa/sintética y SQL se distingue en cada fase y en las secciones posteriores. No equivale a instalación, aceptación manual ni E2E autenticada.
 
-| Fase y estado | Capacidad actual | Cambio acordado | Restricción que se conserva | Origen |
-| --- | --- | --- | --- | --- |
-| Preparación en la misma ventana | Pausa y continuación segmentada | Mensajes y pruebas por estado | Consultar no confirma ni envía | D-02, RQ-02 |
-| Preparación después de recarga | Consulta referencia; selección perdida | Explicar nueva revisión o acceso al lote existente | No reconstruir consentimiento local | D-02, RQ-02 |
-| Confirmación positiva sin respuesta | ConsultarConfirmacionLote | Conservar recuperación idempotente | No duplicar lote | D-03, RQ-03 |
-| Confirmación negativa persistente | Solo volver a consultar | Decisión serializada y acción explícita sobre el mismo plan | false no prueba ausencia de solicitud concurrente | D-03, RQ-03 |
-| Recepción PENDIENTE | Reseleccionar y enviar | Conservar flujo y metadatos | Solo con permiso y reclamación vigente | D-04, RQ-04 |
-| Recepción INCIERTO con completo | Servicio no conectado | Verificar y confirmar el mismo intento | Verificar formato, contenido y pertenencia | D-05, RQ-05 |
-| Recepción parcial o ausente | Sin salida de cierre | Cierre solo con exclusión y protocolo acreditados | Históricos insuficientes siguen asistidos | D-06, RQ-06 |
-| Recepción rechazada conocida | Repo permite, UI no reselecciona | Capacidad elegible y envío posterior separado | No aceptar cualquier rechazo | D-06, RQ-06 |
-| Recepción con escritor activo | Bloqueo | Explicación y consulta | Nunca liberar por timeout | D-04, RQ-04 |
-| Creación RESERVADO sin inicio | RetomarCreacion | Reutilizar y explicar elegibilidad | Misma reserva y originales comprobados | D-07, RQ-07 |
-| Creación INCIERTO con IDs | ReconciliarIntento | Mantener verificación explícita | No reinvocar creador | D-07, RQ-07 |
-| Creación sin IDs suficientes | Conserva bloqueo | Resolución asistida con referencias | No inferir por nombre ni ausencia | D-07, RQ-07 |
-| Índices ya fijados | Devuelve persistido | Conservar comportamiento | No reconsultar proveedor | D-08, RQ-08 |
-| Índices VALORES_INCOMPATIBLES | Rechazo sin continuidad | Reevaluar snapshot y guardar resultado auditado | Sin inicio documental; no almacenar | D-08, RQ-08 |
-| Almacenamiento reservado sin inicio | CerrarReservaSinInicio | Reutilizar | Guardar después exige otra decisión | D-09, RQ-09 |
-| Almacenamiento PREPARADO | Cierre sin invocación | Conservar validación específica | No confirma documento | D-09, RQ-09 |
-| Almacenamiento AUTORIZADO sin retorno | Mantiene bloqueo | Hacer explícita resolución asistida | No repetir escritor | D-09, RQ-09 |
-| Almacenamiento RETORNO_OBSERVADO | Servidor V2; UI orientada al cierre | Ofrecer confirmar retorno conocido | Mismos documento/inventario | D-09, RQ-09 |
-| Metadatos de documento incierto | Revisión/restauración limitada | Conservar y verificar regresión | No sustituir PDF | D-09, RQ-09 |
-| Continuar otros recursos | Capacidad condicionada | Conservar pendientes y mensaje | No equivale a recuperar excluidos | D-13, RQ-13 |
-| Cierre confirmado sin respuesta | Consulta auditoría por clave | Conservar y probar | No repetir verificación | D-10, RQ-10 |
-| Cierre con pendientes/límites | No cierra | Explicar recurso y siguiente paso | No falsear COMPLETADO | D-10, RQ-10 |
+| Fase / situación | Métodos implementados y decisión | Evidencia y límite | Origen |
+|---|---|---|---|
+| Preparación local, recarga o vencimiento | ServicioPreparacionSegmentadaImportacion y action consultar-preparacion: consultar, retomar controlador vigente o seleccionar nueva revisión | Nativo y Chrome sintético; no reconstruye originales ni envía PDF por consultar | D-02, RQ-02 |
+| Confirmación sin respuesta | ServicioConsultaImportacion.ConsultarConfirmacion / ProyectarDecisionConfirmacion: CONSULTAR_LOTE, REINTENTAR_CONFIRMACION, PREPARAR_REVISION o DIAGNOSTICO | Nativo, UI y SQL MySQL 5.7; decisión negativa exige lectura serializada | D-03, RQ-03 |
+| Recepción pendiente o rechazo elegible | ServicioRecepcionImportacion.Recibir: reselección y reclamación nueva | Nativo/UI/SQL; nombre, tamaño y fecha coincidentes; envío requiere otra decisión | D-04, RQ-04 |
+| Recepción incierta con completo | ConsultarRecuperacionRecepcion / RecuperarRecepcion: verificar el mismo intento | Nativo/UI/SQL; formato, hash, pertenencia y exclusión comprobados | D-05, RQ-05 |
+| Parcial o ausencia con protocolo acreditado | RecuperarRecepcion CERRAR_SIN_EFECTOS: cierre auditado sin nuevo envío | Nativo/UI/SQL; ausencia sola no basta; conserva parcial y pausa | D-06, RQ-06 |
+| Escritor activo / histórico sin protocolo | Consulta de capacidad devuelve ocupado o PROTOCOLO_NO_ACREDITADO | Nativo/UI/SQL; no liberar por timeout; históricos 5.8–5.21 aplazados | D-04, RQ-04 |
+| Creación: reserva sin inicio, identidad observada o insuficiente | ConsultarRecuperacionCreacion: actualizar, verificar por ReconciliarRecurso o resolución asistida | 11 casos nativos y 8 Chrome; RetomarCreacion conserva predicado auditado; SQL integral pendiente | D-07, RQ-07 |
+| Índices fijados o rechazo VALORES_INCOMPATIBLES | MaterializarValoresArchivo conserva fijados; ReevaluarValoresArchivo resuelve dependencias diferidas del snapshot | 14 casos nativos, 11 UI y 6 SQL MySQL 5.7; sin historia documental, sin almacenamiento | D-08, RQ-08 |
+| Reserva documental sin inicio | CerrarReservaSinInicio existente | Regresión nativa/UI; no confirma documento ni solicita guardar | D-09, RQ-09 |
+| PREPARADO / AUTORIZADO / RETORNO_OBSERVADO | ConsultarRecuperacionDocumentoV2 diferencia cierre, bloqueo y confirmación; RecuperarDocumento conserva guardias existentes | 8 nativos y 13 UI; SQL V2 real pendiente; mismos IDs, sin escritor | D-09, RQ-09 |
+| Metadatos divergentes | Revisión/restauración existentes con sus capacidades | Regresión nativa y 9 UI; no sustituye PDF; SQL integral pendiente | D-09, RQ-09 |
+| Continuar otros recursos | ServicioContinuidadSeguraImportacion: consultar observación y levantar pausa sin alterar excluidos | Nativo/NTFS y 8 UI; observación vencida o escritor vivo rechazan; SQL integral pendiente | D-13, RQ-13 |
+| Cierre sin respuesta o con impedimento | ServicioCierreLoteImportacion.VerificarCerrar / ConsultarResultado: consulta por misma clave o conserva estado y causa/recurso | Nativo y 9 UI; límites 10000/128/300s; SQL integral pendiente | D-10, RQ-10 |
 
 ## Evidencia y dependencias
 
-La matriz final reemplazará la columna de cambio acordado por métodos implementados, IDs de pruebas y resultados. E2E real y despliegue requieren autorización específica y no se han ejecutado. El caso histórico no se usa para escribir datos de prueba.
+96 pruebas de navegador/cliente aprobadas en la corrida conjunta final de verify-matriz.ps1 -SkipNative; la regresión nativa completa se ejecutó previamente y pasó sus dos pruebas Node. Los números por bloque no se suman a los 96: algunos recorridos y suites se solapan. 12.1 sigue parcial y 12.3 permanece pendiente después de la revisión manual solicitada. El caso histórico se conserva sin mutación.
 
 ## Verificación de pantalla de recepción
 
@@ -56,8 +47,8 @@ La matriz final reemplazará la columna de cambio acordado por métodos implemen
 | Inventario local perdido | Consulta informativa y reselección; no transfiere PDF | Chrome sintético |
 | Preparación conserva plan | ConsultarConfirmacionLote, incluso si está vencida | Chrome sintético |
 | Plan con lote | Consultar el mismo lote | Servicio/proyector y navegador |
-| Plan revisable vigente sin lote bajo exclusión | Ofrecer Confirmar la misma revisión | Proyección nativa; SQL concurrente aún abierto |
-| Plan vencido sin lote bajo exclusión | Nueva selección por decisión explícita | Proyección nativa; SQL concurrente aún abierto |
+| Plan revisable vigente sin lote bajo exclusión | Ofrecer Confirmar la misma revisión | Proyección nativa y SQL concurrente MySQL 5.7; E2E autenticada pendiente |
+| Plan vencido sin lote bajo exclusión | Nueva selección por decisión explícita | Proyección nativa y SQL concurrente MySQL 5.7; E2E autenticada pendiente |
 | Lectura negativa anterior o no serializada | Diagnóstico; sin repetir ni preparar | Contrato y navegador |
 
 ## Integración SQL de recepción y confirmación

@@ -1,11 +1,107 @@
-DOC-136 — Flujo técnico de recuperación
+DOC-136 — Flujo técnico vigente de recuperación (2026-12-22)
 
 - Ticket: DOC-136
 - Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
 - Clasificacion: cross_cutting
 
-ESTADO: implementación parcial del backend y endpoints de recepción. El diagnóstico y la recepción protegida descritos abajo están implementados; el esquema posterior de recuperación sigue siendo diseño y NO representa producto final.
-Los métodos existentes se indican como ACTUAL; los propuestos como DOC-136.
+ESTADO: bloques 1–11 implementados o conservados y verificados al nivel de
+05-PruebasEvidencia.md. Este archivo describe código actual; no contiene el esquema
+propuesto anterior. La matriz SQL integral, E2E autenticada y ensayo de despliegue/
+reversión siguen pendientes. Históricos 5.8–5.21 aplazados, sin operación de forzar.
+
++-----------------------+     +-------------------------------+
+| CLIENTE: JS del módulo| → | CONTROLLER: ASMX / Upload     |
+| acción y referencia  |     | sesión, POST, CSRF y autoridad|
++-----------------------+     +-------------------------------+
+                                      |
+                                      v
++-----------------------+     +-------------------------------+
+| REPOSITORY / staging  | ← | SERVICE: identidad, contexto, |
+| evidencia y revisiones|     | snapshot y reglas de la fase |
++-----------------------+     +-------------------------------+
+           |
+           v
+<¿Evidencia suficiente y vigente?>
+  NO -> capacidad negativa/diagnóstico; conservar estado y referencias
+  SI -> ofrecer decisión explícita -> revalidar en servidor -> checkpoint auditado
+           |
+           v
+[RESPUESTA tipada + HTTP -> cliente valida -> consulta estado actual]
+  sin respuesta: consultar la misma referencia; nunca reproducir una cola de efectos
+  no hay excepción por rol administrativo: PuedeImportar y contexto se revalidan
+
+ENTRADA DE PREPARACIÓN SEGMENTADA EXISTENTE
+[Cliente PreparacionSegmentadaImportacion: selección local y partes de metadatos]
+  -> [WebServiceImportacionCarpetas: IniciarPreparacionPlan / RegistrarPartePreparacion /
+      ValidarPartePreparacion / SellarPreparacionPlan; POST/sesión/CSRF]
+  -> [ServicioPreparacionSegmentadaImportacion.Iniciar]
+     IniciarPreparacionPlanSolicitud: nivelRef, versionId, clavePreparacion,
+     totalRaices, totalArchivos, totalBytes, partesRaices, partesArchivos
+     identidad y destino coincidentes; límites; Seleccionar perfil y autorizar
+     -> repo.VerificarEsquemaPreparacion / IniciarPreparacion -> BORRADOR
+  -> [Servicio.Registrar]
+     preparacionId, revisionEsperada, tipo RAICES/ARCHIVOS, numero y entradas
+     validar IDs cliente, nombres, cantidades, bytes y fecha local
+     -> repo.RegistrarParte, contenido/huella; no envía PDF
+  -> [Servicio.Validar]
+     preparacionId, revisionEsperada, tipo, numero; raíces completas y ordenadas
+     calcular contra snapshot; sellos de clasificación inicial/final coincidentes
+     -> repo.GuardarValidacionParte; cambios concurrentes -> conflicto
+  -> [Servicio.Sellar]
+     preparacionId/claveCierre; vigencia, partes completas y sello actual
+     SELLADA existente -> consultar misma revisión; no generar otro plan
+     resultado -> RevisionPlanSegmentadoResultado; confirmar requiere otra decisión
+
+PREPARACIÓN Y CONFIRMACIÓN IMPLEMENTADAS — 2026-12-22
+
+[Cliente: action(consultar-preparacion)]
+  | ConsultarPreparacionPlan({preparacionId,tipo:RESUMEN,pagina:1})
+  | sin plan → distinguir controlador/inventario local vigente de selección perdida
+  | con planId → consultarConfirmacionEnSesion; no confirmar ni enviar por consultar
+  v
+[WebServiceImportacionCarpetas.ConsultarConfirmacionLote]
+  | EjecutarEntradaOperativa: POST, sesión, rol, CSRF/origen y JSON cerrado
+  v
+[ServicioConsultaImportacion.ConsultarConfirmacion]
+  | validar planId → identidad → ObtenerContextoPlan → destino actual → _autorizar
+  v
+[MySqlImportacionCarpetasRepository.ConsultarConfirmacion]
+  | Operar(RepeatableRead) → CargarPlan(...,bloquear=True)
+  | misma exclusión y orden por fila del plan que ConfirmarPlan
+  | BuscarLote(...,plan_id,planId) en la misma transacción
+  | plan/lote incompatibles → CAPACIDAD_NO_DISPONIBLE; no decisión negativa
+  | resultado interno DecisionSerializada=True sólo tras completar esa lectura
+  v
+[ServicioConsultaImportacion.ProyectarDecisionConfirmacion]
+  | lote existente → CONSULTAR_LOTE, incluso si la revisión venció
+  | sin lote + sin prueba de serialización / estado no REVISABLE → DIAGNOSTICO
+  | sin lote + REVISABLE + vencido → PREPARAR_REVISION
+  | vigente + revisión/huella válidas + PuedeConfirmar → REINTENTAR_CONFIRMACION
+  | metadatos insuficientes → DIAGNOSTICO
+  v
+[DTO: confirmada/loteId/nivelRef + decisionVersion/acción/motivo/revisión/huella]
+  | Cliente normalizarDecisionConfirmacion: servidor anterior sólo habilita positivo
+  | confirmado → aplicarConfirmacionConsultada → ConsultarLote; sin coordinación automática
+  | diagnóstico → consultar otra vez o solicitar soporte; sin comando
+  | preparar → botón explícito: cerrar ventana y seleccionar originales para otra revisión
+  | reintentar → botón explícito + confirmación del usuario
+  v
+[Cliente: ConfirmarPlan({planId MISMO,revisionEsperada,planHashEsperado,claveConfirmacion NUEVA})]
+  | referencia planId conservada antes de solicitar
+  v
+[ServicioRecepcionImportacion.Confirmar → MySqlImportacionCarpetasRepository.ConfirmarPlan]
+  | reautorizar + comprobar snapshot/coincidencias
+  | CargarPlan(...,True) → comparar huella → BuscarLote por clave y por plan
+  | lote ya existe → Repeticion con los mismos datos de solicitud
+  | sin lote → estado/revisión, ValidarConfirmable, VerificarPublicacion y vigencia
+  | transacción existente crea lote/inventario/evento y confirma el plan
+  | conflicto → HTTP 409; sin repetir automáticamente
+  v
+[Cliente: respuesta válida → consultar mismo lote; no recibir PDF/crear expediente/guardar]
+  | respuesta perdida o inválida → mantener plan → ConsultarConfirmacionLote
+  | doble clic → busy del comando; una solicitud en vuelo
+
+Validación: proyector nativo, Chrome sintético y casos de concurrencia del laboratorio MySQL 5.7 de recepción/confirmación. No acredita E2E autenticada.
 
 RECUPERACIÓN DE RECEPCIÓN IMPLEMENTADA EN FUENTE
 
@@ -19,7 +115,7 @@ RECUPERACIÓN DE RECEPCIÓN IMPLEMENTADA EN FUENTE
   | cuerpo cerrado autoritativo; rechazo antes de componer el servicio
   | compone con ImportacionCarpetasUpload.CrearServicio (puertos de archivos)
   v
-[Service: ServicioRecepcionImportacion.Recuperacion]
+[Service: ServicioRecepcionImportacion (parcial Recuperacion)]
   | ResolverRecursoRecuperacion: identidad/empresa → contexto lote → nivel/sello/ruta
   | reautoriza recurso; no cambia el estado documental
   | consulta capacidad → ObtenerVistaRecuperacionRecepcion + ConsultarTemporalRecepcion
@@ -58,8 +154,7 @@ RECUPERACIÓN DE RECEPCIÓN IMPLEMENTADA EN FUENTE
   v
 [Consulta del resultado y estado actual; nuevo envío solo como acción explícita posterior]
 
-VALIDACIÓN: HTTP y transacciones simulados; handles/PDF sintéticos reales.
-PENDIENTE: integración MySQL, UI y E2E real. La DLL no se desplegó en IIS.
+Validación: servicios nativos, Chrome sintético y laboratorio MySQL 5.7; E2E autenticada pendiente.
 
 RECORRIDO IMPLEMENTADO DE RECEPCIÓN Y DIAGNÓSTICO (tareas 2.1–2.4, 3.1–3.3)
 
@@ -114,62 +209,7 @@ RECORRIDO IMPLEMENTADO DE RECEPCIÓN Y DIAGNÓSTICO (tareas 2.1–2.4, 3.1–3.3
   | HTTP 503 capacidad; 500 error interno; otros códigos: 400
   | cliente: normalizarDiagnosticos traduce puntos permitidos; sin texto técnico privado
   v
-[Estado de implementación: diagnóstico + recepción protegida; recuperación propuesta aún no habilitada]
-
-ESQUEMA PROPUESTO DE RECUPERACIÓN (tareas restantes)
-
-[Cliente ACTUAL: ImportacionCarpetas.accionesRecurso / bloqueoFlujo]
-  | distingue preparación, confirmación, recepción, creación, valores, guardado y cierre
-  v
-[Consulta de capacidad: endpoint ASMX con sesión y CSRF]
-  | RECEPCION: endpoint implementado; UI pendiente
-  | CONFIRMACION ACTUAL + ampliación: ConsultarConfirmacionLote
-  | CREACION ACTUAL: ConsultarLote / ConsultarRecursosLote
-  | VALORES DOC-136: capacidad de reevaluación
-  | GUARDADO ACTUAL + ampliación: ConsultarRecuperacionDocumentoV2
-  | CIERRE ACTUAL: ConsultarResultadoCierreLote
-  v
-[Servicio: reautorizar usuario, empresa, destino y recurso]
-  | permisos/contexto inválidos → respuesta de denegación; sin evidencia ajena
-  v
-[Repositorio: lectura de estado y revisiones; staging: evidencia física]
-  | no hay prueba suficiente → diagnóstico + resolución asistida; no repetir
-  | escritor activo → conservar bloqueo + consultar
-  | prueba positiva → ofrecer verificar resultado existente
-  | prueba negativa admisible -> ofrecer cierre sin efectos; no enviar
-  v
-[Cliente: consentimiento explícito para UNA acción]
-  v
-[Endpoint DOC-136: RecuperarRecepcion / ReevaluarValoresArchivo]
-[Endpoints ACTUALES: AvanzarLote, ReconciliarRecurso, RecuperarDocumentoV2, VerificarCerrarLote]
-  v
-[Servicio: volver a validar autoridad y capacidad; nunca confiar en la vista previa]
-  v
-[Recepción DOC-136: guardia física -> reclamar lectura fresca en BD]
-  | token/revisión/protocolo inválidos → conflicto; sin escritura
-  | histórico sin protocolo → resolución asistida
-  | completo verificado → ACTUAL ConfirmarRecepcion
-  | parcial/ausente sin efectos acreditados -> DOC-136 cierre auditado
-  v
-[Repositorio: transacción corta + comparación de revisiones + auditoría por clave]
-  | clave repetida → devolver resultado histórico
-  | fallo/rollback -> conservar estado previo y permitir consulta posterior
-  | commit → RespuestaPerfilImportacion + referencias públicas
-  v
-[Cliente: consultar estado posterior]
-  | respuesta perdida → consultar resultado por la misma referencia; no replay automático
-  | recepción confirmada → solicitar creación / índices / guardado según sus requisitos
-  | cierre sin efectos → reseleccionar y enviar solo mediante otra acción explícita
-  | retorno documental confirmado → conservar IDs; no volver al escritor
-  | cierre del lote confirmado → COMPLETADO
-
-Errores HTTP existentes preservados: 200 éxito; 400 solicitud inválida; 401 sesión;
-403 autoridad/CSRF; 409 revisión/operación/resultado incierto; 413 límite;
-415 formato; 422 rechazo; 429 recepción ocupada; 503 capacidad; 500 interno.
-Los nuevos códigos y su mapeo se contrastarán con el código final.
-
-Este archivo se actualizará al terminar la implementación con clases, métodos,
-parámetros y decisiones exactos; no debe presentarse como evidencia de ejecución.
+[Recepción recuperable con evidencia acreditada; históricos insuficientes conservan bloqueo]
 
 CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR Y ENDPOINT
 
@@ -250,114 +290,7 @@ PANTALLA DE RECEPCIÓN IMPLEMENTADA — 2026-12-22
   | sin confirmación → detener cola y consultar; no repetir envío automáticamente
 
 Las acciones nuevas usan el modal, botones nativos y CSS existente del módulo.
-Este bloque está probado en Chrome con XHR sintético; SQL y E2E real no ejecutados.
-
-PREPARACIÓN Y CONFIRMACIÓN IMPLEMENTADAS — 2026-12-22
-
-[Cliente: action(consultar-preparacion)]
-  | ConsultarPreparacionPlan({preparacionId,tipo:RESUMEN,pagina:1})
-  | sin plan → distinguir controlador/inventario local vigente de selección perdida
-  | con planId → consultarConfirmacionEnSesion; no confirmar ni enviar por consultar
-  v
-[WebServiceImportacionCarpetas.ConsultarConfirmacionLote]
-  | EjecutarEntradaOperativa: POST, sesión, rol, CSRF/origen y JSON cerrado
-  v
-[ServicioConsultaImportacion.ConsultarConfirmacion]
-  | validar planId → identidad → ObtenerContextoPlan → destino actual → _autorizar
-  v
-[MySqlImportacionCarpetasRepository.ConsultarConfirmacion]
-  | Operar(RepeatableRead) → CargarPlan(...,bloquear=True)
-  | misma exclusión y orden por fila del plan que ConfirmarPlan
-  | BuscarLote(...,plan_id,planId) en la misma transacción
-  | plan/lote incompatibles → CAPACIDAD_NO_DISPONIBLE; no decisión negativa
-  | resultado interno DecisionSerializada=True sólo tras completar esa lectura
-  v
-[ServicioConsultaImportacion.ProyectarDecisionConfirmacion]
-  | lote existente → CONSULTAR_LOTE, incluso si la revisión venció
-  | sin lote + sin prueba de serialización / estado no REVISABLE → DIAGNOSTICO
-  | sin lote + REVISABLE + vencido → PREPARAR_REVISION
-  | vigente + revisión/huella válidas + PuedeConfirmar → REINTENTAR_CONFIRMACION
-  | metadatos insuficientes → DIAGNOSTICO
-  v
-[DTO: confirmada/loteId/nivelRef + decisionVersion/acción/motivo/revisión/huella]
-  | Cliente normalizarDecisionConfirmacion: servidor anterior sólo habilita positivo
-  | confirmado → aplicarConfirmacionConsultada → ConsultarLote; sin coordinación automática
-  | diagnóstico → consultar otra vez o solicitar soporte; sin comando
-  | preparar → botón explícito: cerrar ventana y seleccionar originales para otra revisión
-  | reintentar → botón explícito + confirmación del usuario
-  v
-[Cliente: ConfirmarPlan({planId MISMO,revisionEsperada,planHashEsperado,claveConfirmacion NUEVA})]
-  | referencia planId conservada antes de solicitar
-  v
-[ServicioRecepcionImportacion.Confirmar → MySqlImportacionCarpetasRepository.ConfirmarPlan]
-  | reautorizar + comprobar snapshot/coincidencias
-  | CargarPlan(...,True) → comparar huella → BuscarLote por clave y por plan
-  | lote ya existe → Repeticion con los mismos datos de solicitud
-  | sin lote → estado/revisión, ValidarConfirmable, VerificarPublicacion y vigencia
-  | transacción existente crea lote/inventario/evento y confirma el plan
-  | conflicto → HTTP 409; sin repetir automáticamente
-  v
-[Cliente: respuesta válida → consultar mismo lote; no recibir PDF/crear expediente/guardar]
-  | respuesta perdida o inválida → mantener plan → ConsultarConfirmacionLote
-  | doble clic → busy del comando; una solicitud en vuelo
-
-No se ejecutaron los SELECT con bloqueo ni la carrera de confirmadores en MySQL.
-La evidencia disponible de este bloque es nativa y de Chrome con respuestas sintéticas.
-
-VALIDACIÓN PARA REVISIÓN MANUAL — 2026-12-22
-
-[Candidato de recepción/confirmación]
-  | Compilación Framework aislada → siete archivos → manifiesto SHA-256
-  | diez entradas Compile presentes una vez → comprobación de paquete
-  v
-[Laboratorio MySQL 5.7 propio]
-  | 15 casos de transacciones/guardia/concurrencia aprobados
-  | conexión privada por stdin; marcador de contenedor/base comprobado
-  | ningún endpoint autenticado de la aplicación es llamado
-  v
-[Sitio local observado]
-  | DLL activa contiene consulta, recuperación y consulta de resultado
-  | script servido contiene Revisar recepción
-  | POST anónimo de sólo consulta → HTTP 401 / SESION_REQUERIDA
-  | DLL activa conservada tal como se encontró; no hay reinicio del pool compartido
-  v
-[Usuario: revisión manual con su sesión]
-  | Ctrl+F5 → Consultar lote → Ver acciones → Revisar recepción
-  | completo compatible → verificar sin reenviar
-  | cierre acreditado → cerrar sin efectos → otra decisión para reseleccionar/enviar
-  | lote 85 / archivo 14972, histórico sin protocolo → resolución asistida
-  v
-[E2E autenticada posterior]
-  | sigue abierta; no se ejecuta antes de la revisión manual del usuario
-
-Las fases 8–11 mantienen las decisiones propuestas, aún no implementadas.
-
-AJUSTE IMPLEMENTADO TRAS VIDEO MANUAL 2026-12-22 (tareas 5.4 y 6.2)
-[Cliente: Revisar recepción del archivo 14972]
-  | consulta, no reenvío
-  v
-[ASMX ConsultarRecuperacionRecepcion(solicitud)]
-  | misma sesión, CSRF y autorización del recurso
-  v
-[ServicioRecepcionImportacion.ConsultarRecuperacionRecepcion]
-  | ResolverRecursoRecuperacion + ObtenerVistaRecuperacionRecepcion
-  | ConsultarTemporalRecepcion: lectura del estado físico
-  v
-[¿Existe capacidad positiva VERIFICAR / CERRAR_SIN_EFECTOS / REENVIAR?]
-  | sí -> conserva acción acreditada, sin ejecutar por consultar
-  | no -> OCUPADO / RECIBIDO conservan su prioridad
-  v
-[¿Intento sin protocolo acreditado?]
-  | sí -> PROTOCOLO_NO_ACREDITADO / HTTP 200, acciones vacías
-  |       explicación de revisión asistida aun con detención solicitada
-  | no -> detención: LOTE_DETENIDO; otro: RECUPERACION_SIN_PRUEBA_SUFICIENTE
-  v
-[Cliente: normalizarRecuperacionRecepcion -> texto local cerrado -> panel de recepción]
-  | actualizar revisión repite sólo la consulta; no libera ni envía
-  | lote 85 / archivo 14972 / intento 27374: requiere revisión asistida
-  v
-[ReanudarLote conserva MotivoControlLote: incertidumbre -> RESULTADO_INCIERTO]
-  | no se ofrece reanudar como solución del intento histórico
+La UI usa Chrome sintético; SQL de recepción se acredita por separado. E2E autenticada pendiente.
 
 CREACIÓN IMPLEMENTADA — TAREAS 8.1–8.3
 [Cliente: Revisar creación; loteId, raizId, intentoId]
@@ -378,7 +311,7 @@ CREACIÓN IMPLEMENTADA — TAREAS 8.1–8.3
      retomar: solo el predicado de la página y RetomarCreacion existentes pueden autorizarlo
      evidencia insuficiente: conserva bloqueo y referencias
 
-Los demás bloques propuestos conservan su estado en tasks.md; este añadido no declara implementadas tareas 9–11 ni recuperación histórica.
+
 
 REEVALUACIÓN IMPLEMENTADA — TAREAS 9.1–9.6
 [Cliente: Revisar índices rechazados]
@@ -408,7 +341,7 @@ REEVALUACIÓN IMPLEMENTADA — TAREAS 9.1–9.6
        SIN_RESULTADO_CONFIRMADO -> mantener referencia y diagnóstico
   -> [Almacenar archivo sigue siendo una decisión separada con validación existente]
 
-Esta ampliación no declara implementados los bloques 10–11 ni históricos aplazados.
+
 
 ALMACENAMIENTO V2 IMPLEMENTADO — TAREAS 10.1–10.5
 +---------------------------------------------------------------------+
