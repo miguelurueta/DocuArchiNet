@@ -45,3 +45,11 @@ La prueba física pertenece por identidad de objeto a la guardia que la produjo.
 VERIFICAR reutiliza ConfirmarRecepcionNucleo, extraído sin cambiar el recorrido anterior. CERRAR_SIN_EFECTOS termina solo el intento elegible como RECHAZADO y libera su referencia activa mediante UPDATE condicionado por token, revisión, estado y campos de recepción nulos. No toca el parcial, el expediente ni la función compartida de almacenamiento. La confirmación/cierre y el evento RECUPERACION_RECEPCION se guardan juntos. El lote conserva su estado y detención; cerrar no envía ni reanuda.
 
 Si la respuesta de persistencia es incierta, el coordinador responde RESULTADO_INCIERTO y conserva la causa original en diagnóstico. ConsultarResultadoRecuperacionRecepcion recupera el resultado auditado sin volver al escritor. Una repetición exacta devuelve ese resultado; otra solicitud con la misma clave produce conflicto. SIN_RESULTADO_CONFIRMADO no prueba rollback ni permite repetición automática.
+
+## Consumo de capacidades de recepción
+
+ServicioConsultaImportacion.Consultar publica recuperacionRecepcionVersion=1 como versión de protocolo. El cliente anterior ignora la propiedad y un servidor anterior no activa las acciones nuevas. La elegibilidad sigue residiendo en ServicioRecepcionImportacion y en la transacción del repositorio.
+
+ImportacionCarpetas.normalizarRecuperacionRecepcion valida contexto, recurso, intento activo, estados y revisiones, y proyecta sólo acciones y mensajes conocidos. capacidadRecepcion invalida una lectura si cambia la revisión del lote o del archivo. reenvioRecepcionDisponible requiere REENVIAR vigente, ausencia de intento/documento y lote sin detención. El servidor vuelve a comprobar todo al recibir o recuperar; el cliente no concede autoridad.
+
+RecuperarRecepcion se solicita una vez por decisión. Antes de enviarlo, el cliente guarda sólo loteId/archivoId/claveOperacion bajo la referencia de contexto de la ventana. Si no puede conservarla, no solicita la mutación. Una respuesta perdida o inválida mantiene el bloqueo de nuevas mutaciones; consultar el lote consulta también ConsultarResultadoRecuperacionRecepcion. SIN_RESULTADO_CONFIRMADO no es permiso de reintento. Un 401/403 cierra el transporte existente y exige renovar contexto antes de otra llamada.

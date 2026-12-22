@@ -29,3 +29,9 @@ Los intentos WEB_ anteriores no pasan a ser cooperantes por su edad ni por no en
 Se incluyen en Compile el repositorio y el parcial ASMX de recuperación. La interfaz HTTP conserva el marco, sesión y CSRF existentes; no se cambian Web.config, conexiones globales, tablas ni la función compartida de almacenamiento. La compilación continúa en una salida aislada y el binario activo conserva su hash.
 
 La integración SQL y la UI deben completarse antes de considerar aceptado o desplegar este bloque. Se requiere el mismo paquete de servidor y cliente; una recuperación incierta se resuelve por clave y no borrando filas. Los intentos anteriores sin protocolo mantienen resolución asistida. El código de cierre existe, pero no se ejecutó sobre datos reales.
+
+## Paquete de pantalla de recepción
+
+Desplegar de forma conjunta el binario compilado de DOC-136, los tres parciales/servicios de recepción y los recursos de ImportacionCarpetas con sus referencias versionadas en WebFormProducionDocumental.aspx. La DLL activa y Web.config permanecen intactos durante la validación local. El nuevo cliente comprueba recuperacionRecepcionVersion antes de ofrecer o invocar las operaciones nuevas; un servidor anterior no las recibe. Si hay una recuperación sin respuesta al retirar la versión, se conserva su referencia y se solicita diagnóstico, sin borrar filas ni repetir efectos.
+
+No se acredita todavía preparación para producción: faltan SQL aislado, E2E autorizada y las demás fases del cambio. La actualización de código permanece local y no se ha enviado al remoto.

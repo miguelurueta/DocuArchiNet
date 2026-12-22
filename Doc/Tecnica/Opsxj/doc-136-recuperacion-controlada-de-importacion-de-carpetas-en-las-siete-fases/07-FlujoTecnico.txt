@@ -191,3 +191,63 @@ CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR Y ENDPOINT
 [DTO público del resultado histórico; el estado documental actual no se modifica]
 
 La frontera HTTP está implementada y probada con HTTP sintético; su despliegue y E2E real continúan pendientes.
+
+PANTALLA DE RECEPCIÓN IMPLEMENTADA — 2026-12-22
+
+[Cliente: ImportacionCarpetas.accionesRecurso / bloqueoFlujo]
+  | EstadoLoteImportacionResultado.recuperacionRecepcionVersion = 1?
+  | NO → mantener controles anteriores; nunca llamar endpoints nuevos
+  | SÍ + archivo NO_INICIADO y recepción RECIBIENDO/INCIERTO/RECHAZADO
+  v
+[ImportacionCarpetasVista.resourceActions: Ver acciones → Revisar recepción]
+  | action(consultar-recuperacion-recepcion, {tipo:ARCHIVOS,id})
+  v
+[ImportacionCarpetas.consultarCapacidadRecepcion]
+  | API.invocar(ConsultarRecuperacionRecepcion, {loteId,archivoId})
+  v
+[WebServiceImportacionCarpetas.ConsultarRecuperacionRecepcion]
+  | EjecutarEntradaOperativa: POST + sesión + rol/CSRF/origen + JSON cerrado
+  v
+[ServicioRecepcionImportacion.ConsultarRecuperacionRecepcion]
+  | ResolverRecursoRecuperacion → reautorizar usuario/empresa/destino/archivo
+  | IRecuperacionRecepcionRepository.ObtenerVistaRecuperacionRecepcion
+  | IAlmacenRecepcionProtegidaImportacion.ConsultarTemporalRecepcion (sólo lectura)
+  v
+[Respuesta: ConsultaRecuperacionRecepcionResultado]
+  | normalizarRecuperacionRecepcion: lote/archivo/intento/estados/revisiones
+  | capacidadRecepcion: invalida si cambió la lectura
+  | OCUPADO / histórico sin protocolo / prueba insuficiente → explicación; sin cierre
+  | COMPLETO_VERIFICADO → botón Verificar recepción sin reenviar
+  | AUSENTE/PARCIAL + capacidad CERRAR_SIN_EFECTOS → botón Cerrar intento sin efectos
+  v
+[Cliente: confirmación explícita]
+  | crearReferenciasRecuperacionRecepcion guarda sólo loteId/archivoId/claveOperacion
+  | almacenamiento de sesión indisponible → no solicitar mutación
+  | API.invocar(RecuperarRecepcion, {loteId,archivoId,intentoId,
+  |   revisionLoteEsperada,revisionArchivoEsperada,claveOperacion,accion})
+  v
+[ASMX → ServicioRecepcionImportacion.RecuperarRecepcion → GuardarRecuperacionRecepcion]
+  | recorrido físico/transaccional descrito en las cajas de backend anteriores
+  | resultado confirmado → validarResultadoRecepcion → retirar referencia → ConsultarLote
+  | sin respuesta / resultado incompatible → conservar referencia; sin replay
+  v
+[Cliente: consultarResultadoRecepcion al actualizar o volver a abrir]
+  | ConsultarResultadoRecuperacionRecepcion({loteId,archivoId,claveOperacion})
+  | SIN_RESULTADO_CONFIRMADO → conservar bloqueo y ofrecer diagnóstico/otra consulta
+  | REGISTRADO + resultado válido + revisiones observadas → retirar referencia
+  | servidor anterior → referencia visible, consulta deshabilitada, sin RPC nuevo
+  v
+[Cierre confirmado: consultar de nuevo la capacidad]
+  | REENVIAR vigente + rechazo sin efecto + sin intento activo + lote no detenido?
+  | NO → conservar explicación; no enviar
+  | SÍ → validarReseleccion(nombre,tamaño,fecha) o vincularOriginales con capacidad
+  | selección sólo vincula File en memoria
+  v
+[Otra decisión: Enviar archivo(s)]
+  | ImportacionCarpetasApi.enviarCola → recibir({loteId,archivoId,claveIntento NUEVA},File)
+  | ImportacionCarpetasUpload.ProcessRequest → ServicioRecepcionImportacion.Recibir
+  | nueva reclamación protegida → recepción confirmada → consulta posterior
+  | sin confirmación → detener cola y consultar; no repetir envío automáticamente
+
+Las acciones nuevas usan el modal, botones nativos y CSS existente del módulo.
+Este bloque está probado en Chrome con XHR sintético; SQL y E2E real no ejecutados.

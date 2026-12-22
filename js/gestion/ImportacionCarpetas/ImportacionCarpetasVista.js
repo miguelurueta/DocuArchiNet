@@ -516,9 +516,9 @@
                 if (model.estado && model.estado.accionesPermitidas.indexOf("SOLICITAR_DETENCION") !== -1) { content.appendChild(button("Solicitar detención", "detener", null, ocupado(model) || model.mutacionIncierta)); }
                 var candidate = null, candidates = [];
                 function resourceActions(resource, raiz) {
-                    var group = node("span",undefined,"doc111-resource-actions"), labels = {CREAR_EXPEDIENTE:"Crear expediente", RETOMAR_CREACION:"Retomar creación", MATERIALIZAR_VALORES:"Preparar índices", ALMACENAR:reservaLiberada(model,resource)?"Reintentar guardado":"Almacenar archivo", RECONCILIAR:"Verificar intento", CERRAR_RESERVA:"Recuperar archivo", CONSULTAR_PREPARADO:"Revisar intento detenido", CERRAR_PREPARADO:"Cerrar intento sin guardado", REANUDAR_SELECCION:"Reanudar sin procesar archivos", GUARDAR_SELECCION:"Guardar sólo este archivo"};
+                    var group = node("span",undefined,"doc111-resource-actions"), labels = {CREAR_EXPEDIENTE:"Crear expediente", RETOMAR_CREACION:"Retomar creación", MATERIALIZAR_VALORES:"Preparar índices", ALMACENAR:reservaLiberada(model,resource)?"Reintentar guardado":"Almacenar archivo", RECONCILIAR:"Verificar intento", CERRAR_RESERVA:"Recuperar archivo", CONSULTAR_RECEPCION:"Revisar recepción", CONSULTAR_PREPARADO:"Revisar intento detenido", CERRAR_PREPARADO:"Cerrar intento sin guardado", REANUDAR_SELECCION:"Reanudar sin procesar archivos", GUARDAR_SELECCION:"Guardar sólo este archivo"};
                     (model.accionesRecurso ? model.accionesRecurso(resource, raiz) : []).forEach(function (phase) {
-                        var actionName={RECONCILIAR:"reconciliar",CERRAR_RESERVA:"cerrar-reserva",CONSULTAR_PREPARADO:"consultar-cierre-preparado",CERRAR_PREPARADO:"cerrar-preparado",REANUDAR_SELECCION:"reanudar-seleccion",GUARDAR_SELECCION:"guardar-seleccion"}[phase]||"fase";
+                        var actionName={CONSULTAR_RECEPCION:"consultar-recuperacion-recepcion",RECONCILIAR:"reconciliar",CERRAR_RESERVA:"cerrar-reserva",CONSULTAR_PREPARADO:"consultar-cierre-preparado",CERRAR_PREPARADO:"cerrar-preparado",REANUDAR_SELECCION:"reanudar-seleccion",GUARDAR_SELECCION:"guardar-seleccion"}[phase]||"fase";
                         var operationButton = button(labels[phase] + " " + resource.recursoId, actionName, {tipo:raiz ? "RAICES" : "ARCHIVOS", id:resource.recursoId, fase:phase}, ocupado(model));
                         candidates.push({button:operationButton,group:group,resource:resource,root:raiz,title:labels[phase]});
                     });
@@ -546,14 +546,35 @@
                 if (model.resultados) {
                     var page = model.resultados;
                     content.appendChild(table(["Archivo y raíz", "Recepción", "Efecto documental", "Acciones"], page.elementos.map(function (f) {
-                        var pending = f.estadoRecepcion === "PENDIENTE" && f.estado === "NO_INICIADO" && !f.tieneIntentoActivo;
+                        var pending = (f.estadoRecepcion === "PENDIENTE" || model.reenvioRecepcionDisponible && model.reenvioRecepcionDisponible(f)) && f.estado === "NO_INICIADO" && !f.tieneIntentoActivo;
                         var controls = resourceActions(f,false); if (pending && !(model.originalDisponible && model.originalDisponible(f))) { controls.appendChild(button("Reseleccionar archivo " + f.recursoId,"reseleccionar",f.recursoId,ocupado(model))); }
                         return [add(node("div",undefined,"file-name"),node("span","PDF","pdf"),add(node("div"),node("strong",f.nombre || f.rutaRelativa),node("span",(f.rutaRelativa || f.nombre) + " · carpeta " + f.raizId + " · archivo " + f.recursoId,"small muted"))),badge(f.estadoRecepcion,f.estadoRecepcion === "RECIBIDO" ? "green" : ""),add(node("div"),badge(f.estado),f.documentoId ? node("span","Documento " + f.documentoId,"small muted") : null),controls];
                     }), true));
-                    var manualNote=node("p", "Envío manual: el botón Enviar archivo(s) solo recibe pendientes seleccionados en este equipo de la página filtrada. Continuar importación revisa todo el lote. Recibir no equivale a almacenar.");
+                    var manualNote=node("p", "Envío manual: el botón Enviar archivo(s) recibe pendientes y rechazos con reenvío autorizado, seleccionados en este equipo de la página filtrada. Continuar importación revisa todo el lote. Recibir no equivale a almacenar.");
                     pager(content, page.pagina, page.totalFiltrado, page.tamanoPagina, "pagina-resultados", ocupado(model));
                     if (model.estado && model.estado.accionesPermitidas.indexOf("EXPORTAR_PAGINA") !== -1) { footer.appendChild(button("Exportar esta página", "exportar", null, ocupado(model))); }
                 }
+            }
+            if (model.etapa === 3 && model.estado && (model.estado.recuperacionRecepcionVersion === 1 || model.recepcionPendiente)) {
+                var receiptPending=model.recepcionPendiente;
+                if(receiptPending){
+                    var pendingReceiptPanel=node("section",undefined,"doc136-recepcion");pendingReceiptPanel.setAttribute("aria-label","Recuperación de recepción sin confirmar");
+                    add(pendingReceiptPanel,node("h4","Recuperación sin confirmar · archivo "+receiptPending.archivoId),node("p","Consulta el resultado antes de volver a actuar. La consulta no repite la recuperación ni reenvía el PDF."),button("Consultar resultado de recuperación","consultar-resultado-recepcion",null,ocupado(model)||model.estado.recuperacionRecepcionVersion!==1));
+                    if(model.estado.recuperacionRecepcionVersion!==1){pendingReceiptPanel.appendChild(node("p","La versión actual del servidor no admite esta consulta. Conserva la referencia y solicita diagnóstico; no repitas la recuperación."));}
+                    content.appendChild(pendingReceiptPanel);
+                }
+                Object.keys(model.recuperacionRecepcion||{}).forEach(function(id){
+                    var receiptRow=model.resultados&&model.resultados.elementos.filter(function(r){return r.recursoId===id;})[0],receipt=model.capacidadRecepcion&&model.capacidadRecepcion(receiptRow);
+                    if(!receipt){return;}
+                    var panel=node("section",undefined,"doc136-recepcion"),actions=node("div",undefined,"doc136-actions"),value={tipo:"ARCHIVOS",id:id};
+                    panel.setAttribute("aria-label","Recuperación de recepción del archivo "+id);panel.setAttribute("tabindex","-1");
+                    add(panel,node("h4","Recepción del archivo "+id),node("p",receipt.mensaje),node("p","Código: "+receipt.motivoCodigo));
+                    var disabled=ocupado(model)||!!model.mutacionIncierta||!!receiptPending;
+                    if(receipt.acciones.indexOf("VERIFICAR")!==-1){actions.appendChild(button("Verificar recepción sin reenviar","verificar-recepcion",value,disabled));}
+                    if(receipt.acciones.indexOf("CERRAR_SIN_EFECTOS")!==-1){actions.appendChild(button("Cerrar intento sin efectos","cerrar-recepcion",value,disabled));}
+                    if(model.reenvioRecepcionDisponible&&model.reenvioRecepcionDisponible(receiptRow)){actions.appendChild(button("Vincular original para nuevo envío","reseleccionar",id,ocupado(model)));}
+                    actions.appendChild(button("Actualizar revisión de recepción","consultar-recuperacion-recepcion",value,ocupado(model)));panel.appendChild(actions);content.appendChild(panel);
+                });
             }
             if (model.etapa === 3 && model.loteId) {
                 var blocking = model.bloqueoFlujo;
@@ -567,10 +588,11 @@
                 if (!chosen) { chosen = model.resultados && model.resultados.elementos[0] || model.raices && model.raices.elementos[0]; chosenIsRoot = !(model.resultados && model.resultados.elementos.length); }
                 if (blocking && blocking.fueraDePagina) { chosen = null; chosenIsRoot = false; }
                 var promote = candidate && candidate.button, guideTitle = candidate && {CREAR_EXPEDIENTE:"La recepción de esta carpeta está completa",MATERIALIZAR_VALORES:"El expediente está creado",ALMACENAR:"Los índices están preparados",RECONCILIAR:"Hay un intento por verificar"}[candidate.button.doc111Value.fase], guideCopy = candidate && {CREAR_EXPEDIENTE:"Puedes solicitar la creación de su expediente en el destino original. Los documentos todavía no están almacenados.",MATERIALIZAR_VALORES:"Prepara los índices del archivo con el perfil confirmado. Esta acción es independiente del almacenamiento.",ALMACENAR:"Solicita el almacenamiento de este archivo en el expediente confirmado. Se comprobarán nuevamente sus condiciones.",RECONCILIAR:"Verifica el resultado del intento registrado sobre este recurso. No se inicia una operación nueva."}[candidate.button.doc111Value.fase], glyph = candidate && candidate.root ? "folder" : "document";
-                if (!blocking && model.puedeEnviar && !ocupado(model) && (!selectedResource || chosen && !chosenIsRoot && chosen.estadoRecepcion === "PENDIENTE")) { promote = send; guideTitle = model.archivosParaEnviar === 1 ? "Archivo listo para enviar" : "Archivos listos para enviar"; guideCopy = "Se enviarán " + model.archivosParaEnviar + " archivos pendientes del listado que están seleccionados en tu equipo. Las demás fases requieren su acción explícita."; glyph = "upload"; }
+                if (!blocking && model.puedeEnviar && !ocupado(model) && (!selectedResource || chosen && !chosenIsRoot && (chosen.estadoRecepcion === "PENDIENTE" || model.reenvioRecepcionDisponible && model.reenvioRecepcionDisponible(chosen)))) { promote = send; guideTitle = model.archivosParaEnviar === 1 ? "Archivo listo para enviar" : "Archivos listos para enviar"; guideCopy = "Se enviarán " + model.archivosParaEnviar + " archivos pendientes del listado que están seleccionados en tu equipo. Las demás fases requieren su acción explícita."; glyph = "upload"; }
                 if (!blocking && !promote && chosen && !chosenIsRoot && chosen.estadoRecepcion === "PENDIENTE" && chosen.estado === "NO_INICIADO" && !chosen.tieneIntentoActivo && !model.mutacionIncierta) { promote = Array.prototype.filter.call(content.querySelectorAll('[data-doc111-action="reseleccionar"]'),function (b) { return b.doc111Value === chosen.recursoId; })[0]; guideTitle = "Vincula el archivo pendiente"; guideCopy = "Reselecciona el original. Se comprueban nombre, tamaño y fecha. La selección no lo envía y los ya recibidos se conservan."; }
                 if (blocking) {
-                    if(blocking.preparadoCerrable){guideTitle='Puedes solicitar el cierre sin guardado';guideCopy='El servidor comprobará original, diario y exclusión. Cerrar conserva la pausa y no guarda un documento.';glyph='refresh';}
+                    if(blocking.recepcionConsultable){guideTitle='Revisa la recepción pendiente';guideCopy='La consulta comprueba el temporal. Verificar su recepción o cerrar sin efectos son decisiones explícitas; ninguna guarda un documento ni reenvía el PDF.';glyph='refresh';}
+                    else if(blocking.preparadoCerrable){guideTitle='Puedes solicitar el cierre sin guardado';guideCopy='El servidor comprobará original, diario y exclusión. Cerrar conserva la pausa y no guarda un documento.';glyph='refresh';}
                     else if(blocking.preparadoConsultable){guideTitle='Revisa el intento documental detenido';guideCopy='La consulta comprueba si existe evidencia para solicitar un cierre sin invocación. No libera el intento ni inicia almacenamiento.';glyph='refresh';}
                     else if (blocking.requiereConsulta) { promote = null; guideTitle = "Consulta el resultado de la operación solicitada"; guideCopy = "La solicitud no devolvió confirmación. Todavía no se ha consultado su estado posterior. Consulta el lote antes de decidir cómo continuar; la operación no se repetirá automáticamente."; glyph = "refresh"; }
                     else if (blocking.verificable) { guideTitle = "Verifica el resultado del intento pendiente"; guideCopy = "El servidor permite comprobar este intento. Verificar no repite la creación ni el almacenamiento; puede conservar el bloqueo si la evidencia no alcanza."; glyph = "refresh"; }
@@ -682,6 +704,9 @@
             if(!ocupado(model)&&!queryModal.open&&!closeModal.open&&(model.restauracionDocumentoFoco||model.revisionDocumentoFoco)){
                 var documentHeading=content.querySelector(model.restauracionDocumentoFoco?'.doc133-document-restoration h4':'.doc133-document-review h4');
                 if(documentHeading){documentHeading.tabIndex=-1;documentHeading.focus({preventScroll:true});documentHeading.parentNode.scrollIntoView({block:'start',inline:'nearest'});scroll.scrollTop=Math.max(0,scroll.scrollTop-12);model.restauracionDocumentoFoco=false;model.revisionDocumentoFoco=false;}
+            }
+            if(model.recepcionFoco&&!ocupado(model)&&!queryModal.open&&!closeModal.open){
+                var receiptFocus=content.querySelector('.doc136-recepcion[tabindex]');if(receiptFocus){receiptFocus.focus({preventScroll:true});receiptFocus.scrollIntoView({block:'start',inline:'nearest'});model.recepcionFoco=false;}
             }
             if(model.continuidadSeguraFoco&&!ocupado(model)&&!queryModal.open&&!closeModal.open){
                 var continuityHeading=content.querySelector('.doc133-continuity h4');if(continuityHeading){continuityHeading.tabIndex=-1;continuityHeading.focus({preventScroll:true});continuityHeading.parentNode.scrollIntoView({block:'start',inline:'nearest'});scroll.scrollTop=Math.max(0,scroll.scrollTop-12);model.continuidadSeguraFoco=false;}

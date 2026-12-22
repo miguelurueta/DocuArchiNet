@@ -244,6 +244,7 @@ Public Class ConsultarRecursosImportacionSolicitud
 End Class
 
 Public Class EstadoLoteImportacionResultado
+    Public Property recuperacionRecepcionVersion As UInteger
     Public Property procesamientoIndependiente As Boolean
     Public Property escritorVivo As Boolean
     Public Property motivoBloqueo As String

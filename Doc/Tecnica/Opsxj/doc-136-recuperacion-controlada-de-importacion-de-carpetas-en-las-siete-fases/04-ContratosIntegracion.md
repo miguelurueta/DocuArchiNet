@@ -23,3 +23,9 @@ Estos contratos se usan en los endpoints descritos a continuación. El despliegu
 Los tres métodos ConsultarRecuperacionRecepcion, RecuperarRecepcion y ConsultarResultadoRecuperacionRecepcion están en WebServiceImportacionCarpetas.RecuperacionRecepcion.vb. Usan WebMethod EnableSession=True, ScriptMethod UseHttpGet=False y EjecutarEntradaOperativa con el guard operativo existente. La composición reutiliza ImportacionCarpetasUpload.CrearServicio; no comparte el servicio de confirmación de planes que carece del puerto de recepción de archivos. Los constructores de seis y siete parámetros siguen disponibles; se añade uno de ocho para componer esta capacidad.
 
 El API JavaScript reconoce esos nombres y clasifica solo RecuperarRecepcion como mutación. Un corte de transporte no la repite; conserva incertidumbre y permite consultar la clave. El formulario y la recuperación tras recarga siguen pendientes de integración en la UI. La publicación de endpoints en fuente no implica haber desplegado la DLL en IIS.
+
+## Protocolo de pantalla de recepción
+
+EstadoLoteImportacionResultado agrega recuperacionRecepcionVersion (UInteger, 1 en ServicioConsultaImportacion.Consultar). Los contratos de consulta y mutación de recepción son los implementados en RecuperacionRecepcionDtos.vb; no se agregan tokens, rutas ni comprobantes físicos al JSON público.
+
+La persistencia del navegador contiene exactamente loteId, archivoId y claveOperacion, con alcance por referencia de contexto. No contiene acción, revisiones, snapshot, File ni comando ejecutable. Su lectura inicia exclusivamente consultas. Los resultados históricos deben ser REGISTRADO y contener uno de los pares VERIFICADA/ARCHIVO_RECIBIDO o CERRADA_SIN_EFECTOS/RECEPCION_CERRADA_SIN_EFECTOS; un resultado ajeno o incompatible conserva la referencia para diagnóstico.

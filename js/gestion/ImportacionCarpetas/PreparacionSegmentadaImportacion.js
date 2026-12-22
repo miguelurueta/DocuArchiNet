@@ -125,7 +125,7 @@
         rows.sort();var bytes = new TextEncoder().encode('DOC120_RECURSOS_1\n'+snapshot.estado.loteId+'\n'+rows.join('\n')+'\n');
         return crypto.subtle.digest('SHA-256',bytes).then(function(buffer){return Array.prototype.map.call(new Uint8Array(buffer),function(b){return ('0'+b.toString(16)).slice(-2);}).join('');});
     }
-    function vincularOriginales(root, expected, selected) {
+    function vincularOriginales(root, expected, selected, puedeReenviar) {
         if (!root || !id(root.recursoId) || !Array.isArray(expected)) { throw error('SOLICITUD_INVALIDA'); }
         var index = Object.create(null), seen = Object.create(null), files = Array.prototype.slice.call(selected || []), directory = null;
         var report = {vinculados:Object.create(null),faltantes:[],modificados:[],ambiguos:[],sobrantes:[],yaRecibidos:0};
@@ -135,11 +135,11 @@
             var row=index[key];if(seen[key]){if(row){delete report.vinculados[row.recursoId];report.ambiguos.push(row.recursoId);}return;}seen[key]=true;
             if(!row){report.sobrantes.push(parts.slice(1).join('/'));return;}
             if(row.estadoRecepcion==='RECIBIDO'){report.yaRecibidos++;return;}
-            if(row.estadoRecepcion!=='PENDIENTE'||row.estado!=='NO_INICIADO'||row.tieneIntentoActivo){return;}
+            if((row.estadoRecepcion!=='PENDIENTE'&&!(row.estadoRecepcion==='RECHAZADO'&&typeof puedeReenviar==='function'&&puedeReenviar(row)===true))||row.estado!=='NO_INICIADO'||row.tieneIntentoActivo){return;}
             if(file.name!==row.nombre||!integer(file.size)||!integer(file.lastModified)||String(file.size)!==row.bytesPrevistos||String(file.lastModified)!==row.ultimaModificacionLocal){report.modificados.push(row.recursoId);return;}
             report.vinculados[row.recursoId]=file;
         });
-        expected.filter(function(row){return row.raizId===root.recursoId&&row.estadoRecepcion==='PENDIENTE'&&row.estado==='NO_INICIADO'&&!row.tieneIntentoActivo;}).forEach(function(row){if(!report.vinculados[row.recursoId]){report.faltantes.push(row.recursoId);}});
+        expected.filter(function(row){return row.raizId===root.recursoId&&(row.estadoRecepcion==='PENDIENTE'||row.estadoRecepcion==='RECHAZADO'&&typeof puedeReenviar==='function'&&puedeReenviar(row)===true)&&row.estado==='NO_INICIADO'&&!row.tieneIntentoActivo;}).forEach(function(row){if(!report.vinculados[row.recursoId]){report.faltantes.push(row.recursoId);}});
         return report;
     }
     function referencias(storage,scope) {

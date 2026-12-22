@@ -36,3 +36,14 @@ Diseño aprobado para implementar; no acredita código nuevo ejecutado. La evide
 ## Evidencia y dependencias
 
 La matriz final reemplazará la columna de cambio acordado por métodos implementados, IDs de pruebas y resultados. E2E real y despliegue requieren autorización específica y no se han ejecutado. El caso histórico no se usa para escribir datos de prueba.
+
+## Verificación de pantalla de recepción
+
+| Caso | Evidencia ejecutable | Límite |
+|---|---|---|
+| Capacidad ligada a revisiones y original exacto | doc136-recuperacion.browser.test.cjs, validadores y navegador | Autoridad y SQL se validan separadamente |
+| Verificación de completo / cierre de parcial | Mismo archivo, XHR sintético y decisión explícita | No representa una ejecución en IIS |
+| Respuesta perdida, inválida o 403 | Referencia mínima, consulta posterior y remonte | Sin nueva mutación automática |
+| Servidor anterior y rollback del protocolo | Sin RPC nuevo; referencia pendiente conservada | No se desplegó un binario |
+| Teclado y móvil/escritorio | Chrome 390/1280 px y capturas locales | Datos sintéticos |
+| Regresión documental | doc133-recuperacion-browser.test.cjs | No acredita SQL ni SII |
