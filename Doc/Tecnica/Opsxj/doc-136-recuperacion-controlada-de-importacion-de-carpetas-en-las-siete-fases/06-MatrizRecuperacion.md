@@ -140,3 +140,24 @@ Verificación adicional a las 16:27:41 UTC: PASS_COMPLETE_LOT87_LOGICAL_BASELINE
 El plan de siete fases debe tomar el lote87 completado como referencia de conservación. Preparación, confirmación y creación ya concluyeron y no se retroceden estados para provocar errores. Se solicita autorización concreta para un lote auxiliar mínimo en el mismo sitio/cuenta/nivel: una preparación/plan, un lote, un expediente y un PDF. No se crea ni se importa ese auxiliar sin respuesta; no se reutilizan ventanas o credenciales anteriores. La solicitud de continuar el importador no se presenta como una respuesta a la autorización pendiente del auxiliar.
 
 12.3 y12.7 siguen abiertas;58/60 tareas. La referencia anterior de54completados/993pendientes describe el corte histórico previo, sustituido por esta lectura actual. El repositorio y la aplicación no cambian durante las comprobaciones; solo se actualiza esta evidencia documental. No hay despliegue, cambios de almacenamiento o actuaciones en producción en este retorno.
+
+## Prueba visible solicitada: resultado detenido y corrección del arnés — 2026-12-23
+
+El usuario autoriza un auxiliar mínimo y solicita resultados reales por prueba, preferentemente en Chromium visible. Después precisa que necesita ver la interfaz real en cada parada. El informe HTML inicial no acredita ese recorrido visual: las cuatro ventanas siguientes están STOPPED y no validan ninguna de las siete fases completas.
+
+| Ventana | Resultado observado | Efectos de importación |
+|---|---|---|
+| aefad522830a8e0c51393f5033326285 | DOC111_SELECT_TABLE_UNAVAILABLE antes de login: el arnés seleccionó el DSN incorrecto para el control DA. | Sin preparación, lote o documento. |
+| cac2b5d43ee40618488b8b7ad58655d3 | DOC111_SELECT_FAILED: el control intentó leer la auditoría completa de87 por un lector limitado a10000filas. SELECT independiente cuenta15715eventos. | Sin preparación, lote o documento. |
+| 041f1a1a92a634fa66a00d06864abf1d | Preparación43 creada; RegistrarPartePreparacion rechazó la raíz con HTTP400/SOLICITUD_INVALIDA. El perfil54 exige fecha inicial de ejecución, omitida por el arnés. | Solo preparación43; sin lote o documento. |
+| f8849af1c3a1e51e43790e99f4db3d58 | Las dos partes quedan VALIDADA/revisión5. El corte de SellarPreparacionPlan no fue acreditado: DOC136_SEVEN_CUT_NOT_CONFIRMED. El arnés había usado una clave de cierre distinta de la clave de preparación. | Preparación43 conservada; sin plan, lote o documento. |
+
+Los tres recorridos autenticados registran728HTTP,21SELECT instrumentados y tres sesiones, además de preflight y lecturas diagnósticas separados. No se reutilizan sus ventanas ni se modifican sus resultados. Evidencia excluida: carpetas doc136-seven-<ventana> y doc136-seven-attempts-summary.json en el scratch del agente. No se convierten los errores del arnés en errores probados del importador.
+
+SELECT posterior sobre43 confirma BORRADOR/revisión5, dos partes VALIDADA, plan_id nulo y vencimiento2026-12-23T18:19:22UTC. La vigencia venció; no se cambian fechas o estados en SQL para continuarla. No se creó lote, expediente, recepción ni documento mediante estos ensayos.
+
+Arnés corregido: RA/DA usan la base local comprobada docuarchi; la auditoría de87 se pagina en SELECT de5000filas con contadores independientes; la fecha es explícita; se conserva la misma clave entre inicio y sellado; un rechazo conocido se entrega al cliente y no se trata como un corte exitoso. El arnés muestra la ventana nativa del importador, consulta sus referencias públicas y captura la pantalla durante15segundos por parada; el informe HTML se guarda aparte y ya no ocupa la ventana del navegador. Estas correcciones son de pruebas; no cambian la aplicación ni ClassAlmacenamiento.vb.
+
+Verificación local:21pruebas PASS entre doc136-seven-phases.test.cjs y doc136-paused-lot.test.cjs. No acredita ejecución autenticada de las siete paradas ni acciones de recuperación pulsadas en la interfaz. Los comandos del arnés se envían por la API publicada del navegador y las paradas consultan la vista nativa; esa distinción permanece explícita. No se presenta una captura de resultados esperados como pantalla del producto.
+
+Se prepara offline una revisión de reemplazo del mismo PDF, ventana2758f2ec9b8bc98ade48cd52ac61d645; no ejecutada. Se solicita ampliación del alcance inicial de una preparación porque43venció. Hasta recibir respuesta no se inicia esa revisión.12.3 y12.7 continúan abiertas:58/60, con14tareas históricas canceladas. El lote87 sigue siendo referencia de conservación; las lecturas de estos ensayos no importan sus documentos de nuevo. No hay despliegue ni actuación en producción.
