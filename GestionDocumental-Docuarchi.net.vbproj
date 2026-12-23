@@ -8782,6 +8782,7 @@
     <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\DiagnosticoPersistenteImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\DiagnosticoImportacionDtos.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\DiagnosticoOperacionImportacion.Persistencia.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\DiagnosticoOperacionImportacion.Tecnico.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioConsultaImportacion.Diagnostico.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.Diagnostico.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionDiagnosticoImportacion.vb" />
@@ -8830,6 +8831,19 @@
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioContinuidadSeguraImportacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\ComposicionContinuidadSeguraImportacion.vb" />
     <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.ExclusionRetorno.vb" />
+    <Compile Include="Infrastructure\ProduccionDocumental\ImportacionCarpetas\AlmacenStagingImportacion.ExclusionRecepcion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ReclamacionRecepcion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecepcionProtegidaImportacion.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\ReevaluacionValoresImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\ReevaluacionValoresDtos.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\CoordinadorImportacionCarpetas.ReevaluacionValores.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ReevaluacionValores.vb" />
+    <Compile Include="Modelo\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionImportacion.vb" />
+    <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RecuperacionRecepcionDtos.vb" />
+    <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRecepcionImportacion.Recuperacion.vb" />
+    <Compile Include="WebService\WebServiceImportacionCarpetas.RecuperacionRecepcion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ResultadoRecuperacionRecepcion.vb" />
+    <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.RecuperacionRecepcion.vb" />
     <Compile Include="Infrastructure\Repositories\ProduccionDocumental\ImportacionCarpetas\MySqlImportacionCarpetasRepository.ContinuidadSegura.vb" />
     <Compile Include="Services\ProduccionDocumental\ImportacionCarpetas\ServicioRevisionDocumentoImportacion.vb" />
     <Compile Include="DTOs\ProduccionDocumental\ImportacionCarpetas\RevisionDocumentoImportacionDtos.vb" />

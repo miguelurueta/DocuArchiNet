@@ -303,6 +303,10 @@ Public Class ConfiguracionPerfilImportacionException
         MyBase.New(codigo, "La configuración contiene errores.")
         Me.Incidencias = incidencias
     End Sub
+    Public Sub New(incidencias As List(Of IncidenciaPerfilImportacion), codigo As String, causa As Exception)
+        MyBase.New(codigo, "La configuración contiene errores.", causa)
+        Me.Incidencias = incidencias
+    End Sub
 End Class
 
 'Diagnostico cerrado del recorrido operativo. No lee negocio ni crea auditoria.
@@ -595,6 +599,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             If operacionId Is Nothing OrElse Not System.Text.RegularExpressions.Regex.IsMatch(operacionId, "\A[0-9a-f]{32}\z") Then Return
             If Not {"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "OPERATIVA"}.Contains(fase) Then fase = "OPERATIVA"
             punto = PuntoSeguro(punto)
+            RegistrarCanalTecnicoPrivado(ex, fase, operacionId, punto)
             Dim tipo = If(TypeOf ex Is PerfilImportacionException, "RECHAZO_CONTROLADO", If(TypeOf ex Is IO.IOException, "IO_EXCEPTION", "EXCEPTION"))
             Dim registro = "DOC120 operacion=" & operacionId & " fase=" & fase & " punto=" & punto & " captura=" & tipo
             registro &= " version=" & GetType(DiagnosticoOperacionImportacion).Assembly.GetName().Version.ToString()
@@ -626,10 +631,20 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
     End Sub
 
     Public Shared Function MotivoTecnico(ex As Exception) As String
-        If TypeOf ex Is TimeoutException Then Return "FALLO_TIEMPO_ESPERA"
-        If TypeOf ex Is UnauthorizedAccessException OrElse TypeOf ex Is System.Security.SecurityException Then Return "FALLO_PERMISO_ARCHIVO"
-        If TypeOf ex Is System.Data.Odbc.OdbcException OrElse TypeOf ex Is MySql.Data.MySqlClient.MySqlException Then Return "FALLO_BASE_DATOS"
-        If TypeOf ex Is IO.IOException Then Return "FALLO_ENTRADA_SALIDA"
+        'La envoltura pública conserva la causa; no se clasifica por su mensaje.
+        Dim actual = ex
+        For profundidad As Integer = 0 To 7
+            If actual Is Nothing Then Exit For
+            'Un PDF rechazado por el validador mantiene su clasificación conocida,
+            'aunque el lector PDF utilice IOException para describir su estructura.
+            Dim validacion = TryCast(actual, ConfiguracionPerfilImportacionException)
+            If validacion IsNot Nothing AndAlso validacion.Codigo = "ARCHIVO_RECHAZADO" Then Return Nothing
+            If TypeOf actual Is TimeoutException Then Return "FALLO_TIEMPO_ESPERA"
+            If TypeOf actual Is UnauthorizedAccessException OrElse TypeOf actual Is System.Security.SecurityException Then Return "FALLO_PERMISO_ARCHIVO"
+            If TypeOf actual Is System.Data.Odbc.OdbcException OrElse TypeOf actual Is MySql.Data.MySqlClient.MySqlException Then Return "FALLO_BASE_DATOS"
+            If TypeOf actual Is IO.IOException Then Return "FALLO_ENTRADA_SALIDA"
+            actual = actual.InnerException
+        Next
         Return Nothing
     End Function
 

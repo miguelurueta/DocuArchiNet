@@ -390,3 +390,8 @@
 
 .doc131-history .doc131-entry{border-top:1px solid #d9e1eb;padding:12px 0;overflow-wrap:anywhere}.doc131-history .doc131-note{padding:10px;background:#fff4d6;border-radius:6px}.doc131-history button{margin:6px 8px 6px 0}.doc131-history button:focus-visible{outline:3px solid #2176cf;outline-offset:3px}
 #doc111-importacion .doc131-history .doc131-entry:focus{outline:2px solid #2176cf;outline-offset:-2px;scroll-margin-block:12px}
+
+/* Recuperación de recepción: acciones locales y texto legible en móvil. */
+#doc111-importacion .doc136-recepcion { margin-block: 1rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; overflow-wrap: anywhere; }
+#doc111-importacion .doc136-recepcion .doc136-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+#doc111-importacion .doc136-recepcion button { white-space: normal; max-width: 100%; }

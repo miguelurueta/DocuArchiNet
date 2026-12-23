@@ -9,7 +9,7 @@ Imports System.Text.RegularExpressions
 
 'Confirmacion del plan propio. La recepcion de bytes se incorpora mediante
 'staging/handler en sus tareas; esta clase no invoca efectos documentales.
-Public Class ServicioRecepcionImportacion
+Public Partial Class ServicioRecepcionImportacion
     Private ReadOnly _identidad As Func(Of ContextoImportacionCarpetas)
     Private ReadOnly _referencia As Func(Of ContextoImportacionCarpetas, String, ContextoImportacionCarpetas)
     Private ReadOnly _destino As Func(Of String, ContextoImportacionCarpetas)
@@ -83,8 +83,9 @@ Public Class ServicioRecepcionImportacion
             Dim retenido = _staging(recurso.Lote, recurso.Archivo).VerificarReenvio(recurso.Contexto, anterior, contenido)
             Return ResultadoRecepcion(recurso.Archivo, solicitud.loteId, retenido)
         End If
+        Dim reclamacionProtegida = TryCast(_recepciones, IReclamacionRecepcionProtegidaRepository)
         Dim token = Guid.NewGuid().ToString("N")
-        Dim comando As New ReclamacionImportacionCarpetas With {.LoteId = solicitud.loteId, .RecursoTipo = "ARCHIVO", .RecursoId = solicitud.archivoId, .Fase = "RECEPCION", .RevisionEsperada = recurso.Archivo.Revision, .EjecutorRef = "WEB_" & Guid.NewGuid().ToString("N"), .TokenReclamacion = token, .SolicitudHash = HuellaSolicitud(recurso.Contexto, solicitud)}
+        Dim comando As New ReclamacionImportacionCarpetas With {.LoteId = solicitud.loteId, .RecursoTipo = "ARCHIVO", .RecursoId = solicitud.archivoId, .Fase = "RECEPCION", .RevisionEsperada = recurso.Archivo.Revision, .EjecutorRef = If(reclamacionProtegida Is Nothing, "WEB_", ProtocoloRecepcionProtegidaImportacion.PrefijoEjecutor) & Guid.NewGuid().ToString("N"), .TokenReclamacion = token, .SolicitudHash = HuellaSolicitud(recurso.Contexto, solicitud)}
         Dim intento = _recepciones.ReservarIntento(recurso.Contexto, comando)
         ValidarIntentoServicio(intento, recurso.Archivo, solicitud.loteId)
         If intento.SolicitudHash <> comando.SolicitudHash Then Throw Conflicto()
@@ -95,6 +96,9 @@ Public Class ServicioRecepcionImportacion
             Dim actual = _recepciones.ObtenerArchivo(recurso.Contexto, solicitud.loteId, solicitud.archivoId)
             ValidarIntentoServicio(intento, actual, solicitud.loteId)
             Dim almacen = _staging(recurso.Lote, actual)
+            If reclamacionProtegida IsNot Nothing Then
+                Return RecibirProtegido(recurso, solicitud, intento, actual, almacen, contenido, propio, reclamacionProtegida, completoCreado)
+            End If
             Dim recepcion As RecepcionVerificadaImportacion
             If propio Then
                 If intento.Estado <> "EN_CURSO" OrElse actual.IntentoActivoId <> intento.IntentoId Then Throw Conflicto()
@@ -122,6 +126,29 @@ Public Class ServicioRecepcionImportacion
             If propio Then RegistrarFallo(recurso.Contexto, solicitud, intento, "RESULTADO_INCIERTO")
             Throw Incierto()
         End Try
+    End Function
+
+    Private Function RecibirProtegido(recurso As RecursoRecepcion, solicitud As RecibirArchivoImportacionSolicitud, intento As IntentoImportacionCarpetas, actual As ArchivoImportacionCarpetas, almacen As IAlmacenStagingImportacion, contenido As Stream, propio As Boolean, reclamacion As IReclamacionRecepcionProtegidaRepository, ByRef completoCreado As Boolean) As RecepcionArchivoImportacionResultado
+        Dim protegido = TryCast(almacen, IAlmacenRecepcionProtegidaImportacion)
+        If protegido Is Nothing Then Throw NoDisponible()
+        Using exclusion = protegido.AbrirExclusionRecepcion(recurso.Contexto, intento)
+            Dim recepcion As RecepcionVerificadaImportacion
+            If propio Then
+                recepcion = exclusion.Recibir(contenido, actual.BytesPrevistos,
+                    Sub()
+                        _autorizar(recurso.Contexto, recurso.Lote.Snapshot.Configuracion)
+                        reclamacion.ComprobarReclamacionRecepcion(recurso.Contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, actual.Revision)
+                    End Sub)
+                completoCreado = True
+                If PerfilImportacionJson.Escribir(recepcion) <> PerfilImportacionJson.Escribir(exclusion.Verificar()) Then Throw Incierto()
+            Else
+                recepcion = exclusion.VerificarReenvio(contenido)
+                completoCreado = True
+            End If
+            _autorizar(recurso.Contexto, recurso.Lote.Snapshot.Configuracion)
+            Dim confirmado = _recepciones.ConfirmarRecepcion(recurso.Contexto, solicitud.loteId, solicitud.archivoId, intento.IntentoId, intento.TokenReclamacion, recepcion)
+            Return ResultadoRecepcion(confirmado, solicitud.loteId, recepcion)
+        End Using
     End Function
 
     Public Function ReconciliarRecepcion(solicitud As RecibirArchivoImportacionSolicitud) As RecepcionArchivoImportacionResultado

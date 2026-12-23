@@ -99,8 +99,28 @@ Public Partial Class WebServiceImportacionCarpetas
     End Function
 
     <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarRecuperacionCreacion(solicitud As ConsultarRecuperacionCreacionSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").ConsultarRecuperacionCreacion(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
     Public Function ReconciliarRecurso(solicitud As ReconciliarRecursoImportacionSolicitud) As RespuestaPerfilImportacion
         Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "RECONCILIAR").ReconciliarRecurso(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarReevaluacionValoresArchivo(solicitud As ConsultarReevaluacionValoresSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ConsultarReevaluacionValoresArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ReevaluarValoresArchivo(solicitud As ReevaluarValoresArchivoSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ReevaluarValoresArchivo(r))
+    End Function
+
+    <WebMethod(EnableSession:=True), ScriptMethod(UseHttpGet:=False, ResponseFormat:=ResponseFormat.Json)>
+    Public Function ConsultarResultadoReevaluacionValoresArchivo(solicitud As ConsultarResultadoReevaluacionValoresSolicitud) As RespuestaPerfilImportacion
+        Return EjecutarEntradaOperativa(solicitud, Function(http, limites, r) _coordinacionOperativa(http, _autoridadOperativa, "MATERIALIZAR_VALORES").ConsultarResultadoReevaluacionValoresArchivo(r))
     End Function
 
     Friend Property RevisionDocumentoOperativa As Func(Of HttpContext, ServicioRevisionDocumentoImportacion)
@@ -252,6 +272,7 @@ Public Partial Class WebServiceImportacionCarpetas
             http.Items.Remove("DOC120_INCIDENCIAS")
         End If
         Dim faseDiagnostico = If(TypeOf solicitud Is PrepararPlanImportacionSolicitud OrElse TypeOf solicitud Is ISolicitudPreparacionSegmentada, "PREPARACION", If(TypeOf solicitud Is ConfirmarPlanImportacionSolicitud, "CONFIRMACION", "OPERATIVA"))
+        If TypeOf solicitud Is ConsultarRecuperacionRecepcionSolicitud OrElse TypeOf solicitud Is RecuperarRecepcionSolicitud OrElse TypeOf solicitud Is ConsultarResultadoRecuperacionRecepcionSolicitud Then faseDiagnostico = "RECEPCION"
         Try
             'No comparte Resolver, guard ni Ejecutar de administracion DOC-110.
             Dim contexto = _autoridadOperativa.Resolver(http)
@@ -274,7 +295,11 @@ Public Partial Class WebServiceImportacionCarpetas
             salida.datos = ProyectarFechaPreparacion(accion(http, limites, entrada))
             Dim fase = TryCast(salida.datos, AvanceLoteImportacionResultado)
             Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
-            If recuperacion IsNot Nothing Then
+            Dim recuperacionRecepcion = TryCast(salida.datos, RecuperacionRecepcionResultado)
+            If recuperacionRecepcion IsNot Nothing Then
+                salida.ok = True : salida.codigo = "OK"
+                salida.mensaje = If(recuperacionRecepcion.accion = RecuperacionRecepcionImportacion.AccionCerrar, "Intento de recepción cerrado sin efectos documentales. El nuevo envío requiere una acción separada.", "Recepción del PDF confirmada sin volver a enviarlo; consulta su estado documental.")
+            ElseIf recuperacion IsNot Nothing Then
                 salida.ok = True : salida.codigo = recuperacion.codigo
                 salida.mensaje = If(recuperacion.cierreSinInvocacion, "Ejecución cerrada sin invocación; no confirma un documento.", "Documento confirmado mediante verificación de la identidad observada.")
             ElseIf fase IsNot Nothing AndAlso fase.estado = "INCIERTO" Then

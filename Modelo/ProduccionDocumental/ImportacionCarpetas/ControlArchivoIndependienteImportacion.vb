@@ -60,6 +60,10 @@ Public Class OriginalNoComprobadoImportacionException
         MyBase.New("RESULTADO_INCIERTO", "No se pudo verificar el original retenido.")
         Motivo = causa
     End Sub
+    Public Sub New(motivo As String, causa As Exception)
+        MyBase.New("RESULTADO_INCIERTO", "No se pudo verificar el original retenido.", causa)
+        Me.Motivo = motivo
+    End Sub
 End Class
 
 Public NotInheritable Class ControlArchivoIndependienteImportacion

@@ -4,6 +4,41 @@ Imports System
 Imports System.Linq
 
 Public Partial Class CoordinadorImportacionCarpetas
+    'Sólo clasifica evidencia del intento ya registrado; no invoca creadores,
+    'verificadores físicos, reclamaciones ni escritura de checkpoints.
+    Public Function ConsultarRecuperacionCreacion(solicitud As ConsultarRecuperacionCreacionSolicitud) As ConsultaRecuperacionCreacionResultado
+        If _vistaReconciliacion Is Nothing Then Throw New PerfilImportacionException("CAPACIDAD_NO_DISPONIBLE", "La consulta de creación no está compuesta.")
+        If solicitud Is Nothing OrElse Not ValidadorPerfilImportacion.ReferenciaValida(solicitud.loteId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(solicitud.raizId) OrElse Not ValidadorPerfilImportacion.ReferenciaValida(solicitud.intentoId) Then Throw EntradaOperacionInvalida()
+        Dim identidad = _identidad()
+        If identidad Is Nothing OrElse Not identidad.PuedeImportar Then Throw Denegado()
+        Dim referencia = _repositorio.ObtenerContextoLote(identidad, solicitud.loteId)
+        If referencia Is Nothing OrElse referencia.UsuarioRef <> identidad.UsuarioRef OrElse referencia.AmbitoRef <> identidad.AmbitoRef Then Throw Denegado()
+        Dim contexto = _destino(referencia.NivelRef)
+        If Not MismoContextoControl(contexto, referencia) OrElse Not contexto.PuedeImportar Then Throw Denegado()
+        Dim vista = _vistaReconciliacion(contexto, solicitud.loteId, solicitud.intentoId)
+        ValidarVistaReconciliacion(vista, contexto, solicitud.loteId, solicitud.intentoId)
+        If vista.Intento.Fase <> "CREAR_EXPEDIENTE" OrElse vista.Archivo IsNot Nothing OrElse vista.Raiz.RaizId <> solicitud.raizId Then Throw NoPermitida()
+        ReautorizarFase(contexto, vista.Lote.Snapshot.Configuracion)
+        Dim respuesta As New ConsultaRecuperacionCreacionResultado With {.loteId = solicitud.loteId, .raizId = solicitud.raizId, .intentoId = solicitud.intentoId, .revisionLote = vista.Lote.Revision, .revisionRaiz = vista.Raiz.Revision}
+        If ConfirmacionReconciliacionPersistida(vista) Then
+            respuesta.accionDisponible = "CONSULTAR_LOTE" : respuesta.motivoCodigo = "CREACION_YA_CONFIRMADA"
+            respuesta.expedienteId = vista.Raiz.IdentidadExpediente.ExpedienteId : respuesta.relacionNivelId = vista.Raiz.IdentidadExpediente.RelacionNivelId
+        ElseIf PuedeReconciliar(vista) Then
+            respuesta.accionDisponible = "VERIFICAR" : respuesta.motivoCodigo = "CREACION_IDENTIDAD_OBSERVADA"
+            respuesta.expedienteId = vista.Intento.Resultado.Expediente.ExpedienteId : respuesta.relacionNivelId = vista.Intento.Resultado.Expediente.RelacionNivelId
+        ElseIf vista.Intento.Estado = "RESERVADO" Then
+            Try
+                ExigirReservaRetomable(vista)
+                'La reserva estructural no reemplaza el predicado de auditoría
+                'de la página ni la reclamación transaccional de RetomarCreacion.
+                respuesta.accionDisponible = "CONSULTAR_LOTE" : respuesta.motivoCodigo = "CREACION_RESERVA_SIN_INICIO"
+            Catch ex As PerfilImportacionException
+                'Sin prueba suficiente conserva la decisión asistida cerrada.
+            End Try
+        End If
+        Return respuesta
+    End Function
+
     Friend Property CompletarNombreListado As Action(Of VistaReconciliacionImportacion)
     Private ReadOnly _vistaReconciliacion As Func(Of ContextoImportacionCarpetas, String, String, VistaReconciliacionImportacion)
     Private ReadOnly _verificarReconciliacion As Func(Of VistaReconciliacionImportacion, ResultadoEfectoImportacion)

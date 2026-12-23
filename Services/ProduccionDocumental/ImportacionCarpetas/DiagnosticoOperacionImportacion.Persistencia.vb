@@ -56,10 +56,10 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
             Dim publica As New RespuestaPerfilImportacion()
             If rechazo IsNot Nothing Then Publicar(publica, rechazo)
             Dim tecnico = MotivoTecnico(ex)
-            If rechazo Is Nothing AndAlso tecnico IsNot Nothing Then publica.incidencias.Add(Incidencia("seleccion", tecnico))
+            If tecnico IsNot Nothing Then publica.incidencias.Add(Incidencia("seleccion", tecnico))
             If Not _fallo Then
                 o.codigo = CodigoSeguro(If(rechazo Is Nothing, "ERROR_INTERNO", publica.codigo))
-                o.clasificacion = If(rechazo Is Nothing, If(tecnico IsNot Nothing, "FALLO_TECNICO", "ERROR_NO_CLASIFICADO"), If(publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
+                o.clasificacion = If(tecnico IsNot Nothing, "FALLO_TECNICO", If(rechazo Is Nothing OrElse publica.codigo = "ERROR_INTERNO", "ERROR_NO_CLASIFICADO", "RECHAZO_CONOCIDO"))
                 If fase <> "OPERATIVA" Then o.fase = FaseSegura(fase)
             End If
             _fallo = True
@@ -118,6 +118,8 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
                 End If
                 Dim recuperacion = TryCast(salida.datos, RecuperacionDocumentoImportacionResultado)
                 If recuperacion IsNot Nothing AndAlso recuperacion.cierreSinInvocacion Then o.certezaObservada = "NO_INICIADO"
+                Dim recepcion = TryCast(salida.datos, RecuperacionRecepcionResultado)
+                If recepcion IsNot Nothing AndAlso recepcion.accion = RecuperacionRecepcionImportacion.AccionCerrar AndAlso recepcion.estado = "CERRADA_SIN_EFECTOS" Then o.certezaObservada = "NO_INICIADO"
                 Dim reconciliacion = TryCast(salida.datos, ReconciliacionRecursoImportacionResultado)
                 If reconciliacion IsNot Nothing Then
                     If Not reconciliacion.resuelta Then o.certezaObservada = "INCIERTO"
@@ -135,7 +137,7 @@ Public NotInheritable Partial Class DiagnosticoOperacionImportacion
         End Function
     End Class
 
-    Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO", "VERIFICACION_RECONCILIACION", "CHECKPOINT_RECONCILIACION", "LECTURA_FINAL_DOCUMENTO", "LECTURA_FINAL_CREACION", "CONFIRMACION_RECEPCION", "REGISTRO_FALLO_RECEPCION", "VERIFICACION_ORIGINAL", "LIMPIEZA_ORIGINAL", "ESQUEMA_CONTROL", "CONSULTA_CONTROL", "APERTURA_CONTROL", "OPERACION_CONTROL", "COMMIT_CONTROL", "LECTURA_PERSISTIDA", "PERSISTENCIA_DIAGNOSTICO", "CAPTURA_DIAGNOSTICO", "ENTRADA_ADMINISTRACION"}
+    Private Shared ReadOnly PuntosDiagnostico As String() = {"ENTRADA", "COORDINACION_CREACION", "COORDINACION_DOCUMENTO", "ESCRITOR_CREACION", "VERIFICACION_CREACION", "CHECKPOINT_CREACION", "ESCRITOR_DOCUMENTO", "VERIFICACION_DOCUMENTO", "CHECKPOINT_DOCUMENTO", "VERIFICACION_RECONCILIACION", "CHECKPOINT_RECONCILIACION", "LECTURA_FINAL_DOCUMENTO", "LECTURA_FINAL_CREACION", "CONFIRMACION_RECEPCION", "REGISTRO_FALLO_RECEPCION", "VERIFICACION_ORIGINAL", "LIMPIEZA_ORIGINAL", "ESQUEMA_CONTROL", "CONSULTA_CONTROL", "APERTURA_CONTROL", "OPERACION_CONTROL", "COMMIT_CONTROL", "LECTURA_PERSISTIDA", "PERSISTENCIA_DIAGNOSTICO", "CAPTURA_DIAGNOSTICO", "ENTRADA_ADMINISTRACION", "RECEPCION_DIRECTORIO", "RECEPCION_EXCLUSION", "RECEPCION_CAPACIDAD", "RECEPCION_APERTURA", "RECEPCION_ESCRITURA", "RECEPCION_VALIDACION", "RECEPCION_RENOMBRADO", "RECEPCION_RECLAMACION"}
 
     Public Shared Function FaseSegura(fase As String) As String
         Return If({"PREPARACION", "CONFIRMACION", "RECEPCION", "CREACION", "ALMACENAMIENTO", "MATERIALIZAR_VALORES", "CORREGIR_NOMBRE", "RECUPERACION", "DETENCION", "REANUDACION", "OPERATIVA"}.Contains(fase), fase, "OPERATIVA")

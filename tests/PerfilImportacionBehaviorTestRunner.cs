@@ -1,6 +1,14 @@
 using System;
 public static class PerfilImportacionBehaviorTestRunner {
     public static int Main(string[] args) {
+        if(args.Length==3&&args[0]=="--doc136-rollback-readers"){try{ImportacionCarpetasBehaviorTests.RunDoc136RollbackReaders(new[]{args[1],args[2]});return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
+        if(args.Length==1&&args[0]=="--doc136-isolated-sql-matrix")return ImportacionCarpetasBehaviorTests.RunDoc136SqlFromStdin(false,true);
+        if(args.Length==1&&args[0]=="--doc136-v2-decisions-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136V2Decisions();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
+        if(args.Length==1&&args[0]=="--doc136-isolated-sql-values")return ImportacionCarpetasBehaviorTests.RunDoc136SqlFromStdin(true);
+        if(args.Length==1&&args[0]=="--doc136-values-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136ValuesReevaluation();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
+        if(args.Length==1&&args[0]=="--doc136-creation-query-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136CreationQuery();return 0;}catch(Exception e){Console.Error.WriteLine(e);return 1;}}
+        if(args.Length==1&&args[0]=="--doc136-isolated-sql")return ImportacionCarpetasBehaviorTests.RunDoc136SqlFromStdin();
+        if(args.Length==1&&args[0]=="--doc136-confirmation-decision-only"){try{ImportacionCarpetasBehaviorTests.RunDoc136ConfirmationDecisions();return 0;}catch(Exception ex){Console.Error.WriteLine(ex);return 1;}}
         if(args.Length==1&&args[0]=="--doc133-text-matrix-guards"){
             try{ImportacionCarpetasBehaviorTests.RunDoc133TextMatrixGuards();return 0;}catch(Exception){Console.Error.WriteLine("DOC133_TEXT_GUARDS_FAILED");return 1;}
         }
@@ -79,6 +87,12 @@ public static class PerfilImportacionBehaviorTestRunner {
             try{ImportacionCarpetasBehaviorTests.RunNombreCorreccion();return 0;}
             catch(Exception error){Console.Error.WriteLine(error.Message);return 1;}
         }
+        if(args.Length>0&&args[0]=="--doc136-receipt-recovery-http-only"){try{ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionHttpDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-receipt-recovery-only"){try{ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-recovery-contracts-only"){try{ImportacionCarpetasBehaviorTests.RunContratosRecuperacionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-cooperative-reception-only"){try{ImportacionCarpetasBehaviorTests.RunRecepcionCooperanteDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-reception-guard-only"){try{ImportacionCarpetasBehaviorTests.RunExclusionRecepcionDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
+        if(args.Length>0&&args[0]=="--doc136-diagnostics-only"){try{ImportacionCarpetasBehaviorTests.RunDiagnosticoTecnicoDoc136();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
         if(args.Length>0&&args[0]=="--doc131-only"){try{ImportacionCarpetasBehaviorTests.RunDiagnosticoPersistente();return 0;}catch(Exception e){Console.Error.WriteLine(e.ToString());return 1;}}
         if(args.Length>0)return ImportacionCarpetasBehaviorTests.RunStagingV2Child(args);
         try {
@@ -103,6 +117,16 @@ public static class PerfilImportacionBehaviorTestRunner {
             ImportacionCarpetasBehaviorTests.RunNombreCorreccion();
             ImportacionCarpetasBehaviorTests.RunIndicesCorreccion();
             ImportacionCarpetasBehaviorTests.RunDiagnosticoPersistente();
+            ImportacionCarpetasBehaviorTests.RunDiagnosticoTecnicoDoc136();
+            ImportacionCarpetasBehaviorTests.RunExclusionRecepcionDoc136();
+            ImportacionCarpetasBehaviorTests.RunRecepcionCooperanteDoc136();
+            ImportacionCarpetasBehaviorTests.RunContratosRecuperacionRecepcionDoc136();
+            ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionDoc136();
+            ImportacionCarpetasBehaviorTests.RunRecuperacionRecepcionHttpDoc136();
+            ImportacionCarpetasBehaviorTests.RunDoc136ConfirmationDecisions();
+            ImportacionCarpetasBehaviorTests.RunDoc136CreationQuery();
+            ImportacionCarpetasBehaviorTests.RunDoc136ValuesReevaluation();
+            ImportacionCarpetasBehaviorTests.RunDoc136V2Decisions();
             ImportacionCarpetasBehaviorTests.RunNombreListadoCaracterizacion();
             ImportacionCarpetasBehaviorTests.RunNombreListadoContrato();
             ImportacionCarpetasBehaviorTests.RunNombreListadoPerfil();

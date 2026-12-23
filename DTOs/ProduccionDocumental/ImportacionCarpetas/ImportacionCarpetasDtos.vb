@@ -138,6 +138,8 @@ End Class
 
 'Elegibilidad indicativa. No transporta un claim, rutas ni pruebas internas.
 Public Class ConsultaRecuperacionDocumentoImportacionResultado
+    Public Property capacidadVersion As UInteger = 1UI
+    Public Property confirmacionDisponible As Boolean
     Public Property loteId As String
     Public Property raizId As String
     Public Property archivoId As String
@@ -227,6 +229,11 @@ Public Class ConsultarConfirmacionImportacionSolicitud
 End Class
 
 Public Class ConsultaConfirmacionImportacionResultado
+    Public Property decisionVersion As UInteger
+    Public Property accionDisponible As String = "DIAGNOSTICO"
+    Public Property motivoCodigo As String = "CONFIRMACION_NO_CONCLUYENTE"
+    Public Property revisionEsperada As Nullable(Of UInteger)
+    Public Property planHashEsperado As String
     Public Property planId As String
     Public Property confirmada As Boolean
     Public Property loteId As String
@@ -244,6 +251,9 @@ Public Class ConsultarRecursosImportacionSolicitud
 End Class
 
 Public Class EstadoLoteImportacionResultado
+    Public Property recuperacionRecepcionVersion As UInteger
+    Public Property recuperacionCreacionVersion As UInteger
+    Public Property reevaluacionValoresVersion As UInteger
     Public Property procesamientoIndependiente As Boolean
     Public Property escritorVivo As Boolean
     Public Property motivoBloqueo As String
@@ -357,4 +367,22 @@ Public Class LimpiezaOriginalImportacionResultado
     Public Property estado As String
     Public Property codigo As String
     Public Property repeticion As Boolean
+End Class
+
+Public Class ConsultarRecuperacionCreacionSolicitud
+    Public Property loteId As String
+    Public Property raizId As String
+    Public Property intentoId As String
+End Class
+
+Public Class ConsultaRecuperacionCreacionResultado
+    Public Property loteId As String
+    Public Property raizId As String
+    Public Property intentoId As String
+    Public Property revisionLote As UInteger
+    Public Property revisionRaiz As UInteger
+    Public Property accionDisponible As String = "ASISTIDA"
+    Public Property motivoCodigo As String = "CREACION_SIN_PRUEBA_SUFICIENTE"
+    Public Property expedienteId As String
+    Public Property relacionNivelId As String
 End Class

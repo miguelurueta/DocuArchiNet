@@ -1,0 +1,499 @@
+DOC-136 — Flujo técnico vigente de recuperación (2026-12-22)
+
+- Ticket: DOC-136
+- Cambio OpenSpec: doc-136-recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases
+- Clasificacion: cross_cutting
+
+ESTADO: bloques 1–11 implementados o conservados y verificados al nivel de
+05-PruebasEvidencia.md. Este archivo describe código actual; no contiene el esquema
+propuesto anterior. La matriz SQL aislada y el ensayo de archivos offline están
+verificados en sus niveles; siguen pendientes la E2E autenticada y el cierre documental. Resolución histórica 5.8–5.21 fuera de alcance, sin operación de forzar.
+
++-----------------------+     +-------------------------------+
+| CLIENTE: JS del módulo| → | CONTROLLER: ASMX / Upload     |
+| acción y referencia  |     | sesión, POST, CSRF y autoridad|
++-----------------------+     +-------------------------------+
+                                      |
+                                      v
++-----------------------+     +-------------------------------+
+| REPOSITORY / staging  | ← | SERVICE: identidad, contexto, |
+| evidencia y revisiones|     | snapshot y reglas de la fase |
++-----------------------+     +-------------------------------+
+           |
+           v
+<¿Evidencia suficiente y vigente?>
+  NO -> capacidad negativa/diagnóstico; conservar estado y referencias
+  SI -> ofrecer decisión explícita -> revalidar en servidor -> checkpoint auditado
+           |
+           v
+[RESPUESTA tipada + HTTP -> cliente valida -> consulta estado actual]
+  sin respuesta: consultar la misma referencia; nunca reproducir una cola de efectos
+  no hay excepción por rol administrativo: PuedeImportar y contexto se revalidan
+
+ENTRADA DE PREPARACIÓN SEGMENTADA EXISTENTE
+[Cliente PreparacionSegmentadaImportacion: selección local y partes de metadatos]
+  -> [WebServiceImportacionCarpetas: IniciarPreparacionPlan / RegistrarPartePreparacion /
+      ValidarPartePreparacion / SellarPreparacionPlan; POST/sesión/CSRF]
+  -> [ServicioPreparacionSegmentadaImportacion.Iniciar]
+     IniciarPreparacionPlanSolicitud: nivelRef, versionId, clavePreparacion,
+     totalRaices, totalArchivos, totalBytes, partesRaices, partesArchivos
+     identidad y destino coincidentes; límites; Seleccionar perfil y autorizar
+     -> repo.VerificarEsquemaPreparacion / IniciarPreparacion -> BORRADOR
+  -> [Servicio.Registrar]
+     preparacionId, revisionEsperada, tipo RAICES/ARCHIVOS, numero y entradas
+     validar IDs cliente, nombres, cantidades, bytes y fecha local
+     -> repo.RegistrarParte, contenido/huella; no envía PDF
+  -> [Servicio.Validar]
+     preparacionId, revisionEsperada, tipo, numero; raíces completas y ordenadas
+     calcular contra snapshot; sellos de clasificación inicial/final coincidentes
+     -> repo.GuardarValidacionParte; cambios concurrentes -> conflicto
+  -> [Servicio.Sellar]
+     preparacionId/claveCierre; vigencia, partes completas y sello actual
+     SELLADA existente -> consultar misma revisión; no generar otro plan
+     resultado -> RevisionPlanSegmentadoResultado; confirmar requiere otra decisión
+
+PREPARACIÓN Y CONFIRMACIÓN IMPLEMENTADAS — 2026-12-22
+
+[Cliente: action(consultar-preparacion)]
+  | ConsultarPreparacionPlan({preparacionId,tipo:RESUMEN,pagina:1})
+  | sin plan → distinguir controlador/inventario local vigente de selección perdida
+  | con planId → consultarConfirmacionEnSesion; no confirmar ni enviar por consultar
+  v
+[WebServiceImportacionCarpetas.ConsultarConfirmacionLote]
+  | EjecutarEntradaOperativa: POST, sesión, rol, CSRF/origen y JSON cerrado
+  v
+[ServicioConsultaImportacion.ConsultarConfirmacion]
+  | validar planId → identidad → ObtenerContextoPlan → destino actual → _autorizar
+  v
+[MySqlImportacionCarpetasRepository.ConsultarConfirmacion]
+  | Operar(RepeatableRead) → CargarPlan(...,bloquear=True)
+  | misma exclusión y orden por fila del plan que ConfirmarPlan
+  | BuscarLote(...,plan_id,planId) en la misma transacción
+  | plan/lote incompatibles → CAPACIDAD_NO_DISPONIBLE; no decisión negativa
+  | resultado interno DecisionSerializada=True sólo tras completar esa lectura
+  v
+[ServicioConsultaImportacion.ProyectarDecisionConfirmacion]
+  | lote existente → CONSULTAR_LOTE, incluso si la revisión venció
+  | sin lote + sin prueba de serialización / estado no REVISABLE → DIAGNOSTICO
+  | sin lote + REVISABLE + vencido → PREPARAR_REVISION
+  | vigente + revisión/huella válidas + PuedeConfirmar → REINTENTAR_CONFIRMACION
+  | metadatos insuficientes → DIAGNOSTICO
+  v
+[DTO: confirmada/loteId/nivelRef + decisionVersion/acción/motivo/revisión/huella]
+  | Cliente normalizarDecisionConfirmacion: servidor anterior sólo habilita positivo
+  | confirmado → aplicarConfirmacionConsultada → ConsultarLote; sin coordinación automática
+  | diagnóstico → consultar otra vez o solicitar soporte; sin comando
+  | preparar → botón explícito: cerrar ventana y seleccionar originales para otra revisión
+  | reintentar → botón explícito + confirmación del usuario
+  v
+[Cliente: ConfirmarPlan({planId MISMO,revisionEsperada,planHashEsperado,claveConfirmacion NUEVA})]
+  | referencia planId conservada antes de solicitar
+  v
+[ServicioRecepcionImportacion.Confirmar → MySqlImportacionCarpetasRepository.ConfirmarPlan]
+  | reautorizar + comprobar snapshot/coincidencias
+  | CargarPlan(...,True) → comparar huella → BuscarLote por clave y por plan
+  | lote ya existe → Repeticion con los mismos datos de solicitud
+  | sin lote → estado/revisión, ValidarConfirmable, VerificarPublicacion y vigencia
+  | transacción existente crea lote/inventario/evento y confirma el plan
+  | conflicto → HTTP 409; sin repetir automáticamente
+  v
+[Cliente: respuesta válida → consultar mismo lote; no recibir PDF/crear expediente/guardar]
+  | respuesta perdida o inválida → mantener plan → ConsultarConfirmacionLote
+  | doble clic → busy del comando; una solicitud en vuelo
+
+Validación: proyector nativo, Chrome sintético y casos de concurrencia del laboratorio MySQL 5.7 de recepción/confirmación. No acredita E2E autenticada.
+
+RECUPERACIÓN DE RECEPCIÓN IMPLEMENTADA EN FUENTE
+
+[Cliente: ImportacionCarpetasApi.crear().invocar(operacion, solicitud)]
+  | ConsultarRecuperacionRecepcion / RecuperarRecepcion / ConsultarResultadoRecuperacionRecepcion
+  | POST JSON; clave de operación y referencias; sin token privado ni rutas
+  v
+[Controller: WebServiceImportacionCarpetas, parcial RecuperacionRecepcion]
+  | WebMethod EnableSession=True; ScriptMethod UseHttpGet=False
+  | EjecutarEntradaOperativa → autoridad.Resolver → LeerJson con sesión/CSRF/origen/límite
+  | cuerpo cerrado autoritativo; rechazo antes de componer el servicio
+  | compone con ImportacionCarpetasUpload.CrearServicio (puertos de archivos)
+  v
+[Service: ServicioRecepcionImportacion (parcial Recuperacion)]
+  | ResolverRecursoRecuperacion: identidad/empresa → contexto lote → nivel/sello/ruta
+  | reautoriza recurso; no cambia el estado documental
+  | consulta capacidad → ObtenerVistaRecuperacionRecepcion + ConsultarTemporalRecepcion
+  | devuelve revisiones/clasificación/acciones; no concede autorización persistente
+  v
+¿Operación RecuperarRecepcion?
+  | NO, consulta resultado → SELECT de auditoría por clave/recurso/actor
+  |  REGISTRADO → devuelve resultado histórico; SIN_RESULTADO_CONFIRMADO → no autoriza repetir
+  | SÍ → ObtenerResultadoRecuperacionRecepcion(solicitud completa)
+  |  clave y solicitud ya registradas → mismo resultado, sin abrir staging
+  |  misma clave con otra solicitud → CONFLICTO_REVISION / HTTP 409
+  v
+[Infrastructure: AbrirExclusionRecepcion → IExclusionRecepcionImportacion.Examinar]
+  | conserva recepcion.lock; completo exige bytes/hash/PDF; parcial/ausente no bastan
+  | ocupado → RECEPCION_OCUPADA / HTTP 429; no se libera el intento
+  | se reautoriza antes de persistir; no se reenvía el PDF
+  v
+[Repository: GuardarRecuperacionRecepcion(contexto, solicitud, exclusion, prueba)]
+  | transacción: bloquea lote y archivo; revisa primero resultado por clave y hash de solicitud
+  | vuelve a cargar intento e historia; ValidarPrueba vincula prueba a guardia/contexto/intento
+  | ExigirDecision: revisiones, activo, estado, NO_INICIADO y no invocación/ID documental
+  | ¿VERIFICAR y completo válido? → ConfirmarRecepcionNucleo, mismos guards de recepción
+  | ¿CERRAR_SIN_EFECTOS y protocolo R1 + ausencia/parcial + recepción no registrada?
+  |   → intento RECHAZADO con fin; archivo RECHAZADO y activo NULL, UPDATE condicionado
+  |   → conserva parcial, lote/detención, expediente y estado documental
+  | evidencia insuficiente/histórico sin protocolo/cambio → CONFLICTO_REVISION / HTTP 409
+  | guarda evento RECUPERACION_RECEPCION y DTO auditado dentro de la misma transacción
+  | commit/rollback termina antes de liberar la guardia física
+  v
+[Respuesta: RespuestaPerfilImportacion / EstadoHttp / diagnóstico de RECEPCION]
+  | HTTP 200 OK: VERIFICADA o CERRADA_SIN_EFECTOS; cierre no confirma documento
+  | diagnóstico de cierre: certeza NO_INICIADO
+  | HTTP 400 entrada; 401 sesión; 403 permisos/CSRF/origen; 409 cambio o resultado incierto
+  | HTTP 429 exclusión ocupada; 503 capacidad antes de persistir; 500 fallo interno no clasificado
+  | fallo de persistencia no confirmado → RESULTADO_INCIERTO; consultar misma clave
+  v
+[Consulta del resultado y estado actual; nuevo envío solo como acción explícita posterior]
+
+Validación: servicios nativos, Chrome sintético y laboratorio MySQL 5.7; E2E autenticada pendiente.
+
+RECORRIDO IMPLEMENTADO DE RECEPCIÓN Y DIAGNÓSTICO (tareas 2.1–2.4, 3.1–3.3)
+
+[Cliente: ImportacionCarpetasApi.crear().recibir(request, file, progress)]
+  | valida loteId/archivoId numéricos, claveIntento y file; crea FormData
+  v
+[Controller/handler: ImportacionCarpetasUpload.ProcessRequest(http)]
+  | crea operacionId; ImportacionCarpetasContextAdapter.Resolver(http)
+  | ImportacionCarpetasRequestGuard.LeerMultipart: POST, sesión, CSRF, límites
+  | instala DiagnosticoOperacionImportacion.Captura para el contexto autorizado
+  v
+[Service: ServicioRecepcionImportacion.Recibir(solicitud, contenido)]
+  | reautoriza lote/archivo; ReservarIntento reclama token y revisión
+  | ¿archivo ya RECIBIDO? → verifica reenvío; no vuelve a escribir
+  | ¿repositorio implementa IReclamacionRecepcionProtegidaRepository?
+  | NO → recorrido anterior (sin acreditación de protocolo cooperante)
+  | SÍ (productivo) → reserva WEB_R1_ + GUID → RecibirProtegido
+  | ¿staging implementa IAlmacenRecepcionProtegidaImportacion?
+  | NO → CAPACIDAD_NO_DISPONIBLE / HTTP 503; no usa el escritor anterior
+  | SÍ → AbrirExclusionRecepcion(contexto, intento) conserva recepcion.lock
+  | intento propio → exclusion.Recibir; replay → exclusion.VerificarReenvio
+  v
+[Infrastructure: ExclusionRecepcion.Recibir → AlmacenStagingImportacion.RecibirNucleo]
+  | directorio → exclusión → capacidad → RECEPCION_RECLAMACION:
+  | _autorizar → MySqlImportacionCarpetasRepository.ComprobarReclamacionRecepcion
+  | (contexto, loteId, archivoId, intentoId, token, revisionArchivo)
+  | transacción corta: bloquea lote/archivo, verifica control focal si aplica,
+  | vuelve a leer intento; exige protocolo, IDs/token/revisión/activo,
+  | RECIBIENDO + NO_INICIADO + EN_CURSO sin fin; lote permitido/no detenido
+  | rechazo → CONFLICTO_REVISION / HTTP 409; sin abrir ni leer el PDF
+  | aceptación → evento RECEPCION_ESCRITOR_V1 + revisión lote; commit
+  | conserva la guardia física → apertura → escritura/Flush
+  | → validación PDF → renombrado del temporal completo
+  | ¿falló? → conserva causa interna; Registrar(ex, RECEPCION, punto exacto)
+  | IO/permisos: CAPACIDAD_NO_DISPONIBLE; PDF inválido: ARCHIVO_RECHAZADO
+  v
+[Service/Repository: ConfirmarRecepcion(contexto, loteId, archivoId, intentoId, token, recepcion)]
+  | verifica completo con la misma guardia; reautoriza; conserva guardia durante SQL
+  | bytes/hash/pertenencia y reclamación según guards actuales; commit de RECIBIDO
+  | libera la guardia después del resultado/rollback de ese recorrido
+  | fallo: RegistrarMotivo(... CONFIRMACION_RECEPCION ...); RegistrarFalloRecepcion
+  | completo ya creado → RESULTADO_INCIERTO; no concede repetición
+  v
+[Observación: DiagnosticoOperacionImportacion.Registrar / RegistrarTecnico]
+  | captura pública filtrada; EscribirTecnicoPrivado bajo App_Data (independiente de listeners)
+  | canal privado falla → NO_DISPONIBLE interno; conserva resultado de negocio
+  | continúa Trace.Listeners; fallo del listener se absorbe
+  v
+[Respuesta: RespuestaPerfilImportacion + captura.Finalizar + EstadoHttp]
+  | HTTP 200 OK; 401 sesión; 403 permiso/CSRF; 409 conflicto/incertidumbre
+  | HTTP 413 límite; 415 formato; 422 PDF; 429 recepción ocupada
+  | HTTP 503 capacidad; 500 error interno; otros códigos: 400
+  | cliente: normalizarDiagnosticos traduce puntos permitidos; sin texto técnico privado
+  v
+[Recepción recuperable con evidencia acreditada; históricos insuficientes conservan bloqueo]
+
+CONSULTA DE RESULTADO IMPLEMENTADA EN SERVIDOR Y ENDPOINT
+
+[ConsultarResultadoRecuperacionRecepcionSolicitud: loteId, archivoId, claveOperacion]
+  v
+[ServicioRecepcionImportacion.ConsultarResultadoRecuperacionRecepcion]
+  | ValidarConsultaResultado → ResolverRecursoRecuperacion
+  | identidad/empresa → contexto del lote → destino actual/nivel/sello/ruta
+  | autorización del recurso → archivo perteneciente al contexto
+  | rechazo de identidad/permisos: ACCESO_DENEGADO; cambio de destino: CONFLICTO_REVISION
+  v
+[IResultadoRecuperacionRecepcionRepository / MySqlImportacionCarpetasRepository]
+  | BuscarLote y CargarArchivoRecepcion sin escritura ni guardia física
+  | SELECT ra_integracion_evento: lote, archivo, actor, acción y clave literal; LIMIT 2
+  | 0 filas → SIN_RESULTADO_CONFIRMADO; no permite repetir automáticamente
+  | 2 filas o auditoría incompatible → CONFLICTO_REVISION
+  | 1 fila → validar contexto/snapshot/IDs/revisiones/resultado; REGISTRADO
+  v
+[DTO público del resultado histórico; el estado documental actual no se modifica]
+
+La frontera HTTP está implementada y probada con HTTP sintético; su despliegue y E2E real continúan pendientes.
+
+PANTALLA DE RECEPCIÓN IMPLEMENTADA — 2026-12-22
+
+[Cliente: ImportacionCarpetas.accionesRecurso / bloqueoFlujo]
+  | EstadoLoteImportacionResultado.recuperacionRecepcionVersion = 1?
+  | NO → mantener controles anteriores; nunca llamar endpoints nuevos
+  | SÍ + archivo NO_INICIADO y recepción RECIBIENDO/INCIERTO/RECHAZADO
+  v
+[ImportacionCarpetasVista.resourceActions: Ver acciones → Revisar recepción]
+  | action(consultar-recuperacion-recepcion, {tipo:ARCHIVOS,id})
+  v
+[ImportacionCarpetas.consultarCapacidadRecepcion]
+  | API.invocar(ConsultarRecuperacionRecepcion, {loteId,archivoId})
+  v
+[WebServiceImportacionCarpetas.ConsultarRecuperacionRecepcion]
+  | EjecutarEntradaOperativa: POST + sesión + rol/CSRF/origen + JSON cerrado
+  v
+[ServicioRecepcionImportacion.ConsultarRecuperacionRecepcion]
+  | ResolverRecursoRecuperacion → reautorizar usuario/empresa/destino/archivo
+  | IRecuperacionRecepcionRepository.ObtenerVistaRecuperacionRecepcion
+  | IAlmacenRecepcionProtegidaImportacion.ConsultarTemporalRecepcion (sólo lectura)
+  v
+[Respuesta: ConsultaRecuperacionRecepcionResultado]
+  | normalizarRecuperacionRecepcion: lote/archivo/intento/estados/revisiones
+  | capacidadRecepcion: invalida si cambió la lectura
+  | OCUPADO / histórico sin protocolo / prueba insuficiente → explicación; sin cierre
+  | COMPLETO_VERIFICADO → botón Verificar recepción sin reenviar
+  | AUSENTE/PARCIAL + capacidad CERRAR_SIN_EFECTOS → botón Cerrar intento sin efectos
+  v
+[Cliente: confirmación explícita]
+  | crearReferenciasRecuperacionRecepcion guarda sólo loteId/archivoId/claveOperacion
+  | almacenamiento de sesión indisponible → no solicitar mutación
+  | API.invocar(RecuperarRecepcion, {loteId,archivoId,intentoId,
+  |   revisionLoteEsperada,revisionArchivoEsperada,claveOperacion,accion})
+  v
+[ASMX → ServicioRecepcionImportacion.RecuperarRecepcion → GuardarRecuperacionRecepcion]
+  | recorrido físico/transaccional descrito en las cajas de backend anteriores
+  | resultado confirmado → validarResultadoRecepcion → retirar referencia → ConsultarLote
+  | sin respuesta / resultado incompatible → conservar referencia; sin replay
+  v
+[Cliente: consultarResultadoRecepcion al actualizar o volver a abrir]
+  | ConsultarResultadoRecuperacionRecepcion({loteId,archivoId,claveOperacion})
+  | SIN_RESULTADO_CONFIRMADO → conservar bloqueo y ofrecer diagnóstico/otra consulta
+  | REGISTRADO + resultado válido + revisiones observadas → retirar referencia
+  | servidor anterior → referencia visible, consulta deshabilitada, sin RPC nuevo
+  v
+[Cierre confirmado: consultar de nuevo la capacidad]
+  | REENVIAR vigente + rechazo sin efecto + sin intento activo + lote no detenido?
+  | NO → conservar explicación; no enviar
+  | SÍ → validarReseleccion(nombre,tamaño,fecha) o vincularOriginales con capacidad
+  | selección sólo vincula File en memoria
+  v
+[Otra decisión: Enviar archivo(s)]
+  | ImportacionCarpetasApi.enviarCola → recibir({loteId,archivoId,claveIntento NUEVA},File)
+  | ImportacionCarpetasUpload.ProcessRequest → ServicioRecepcionImportacion.Recibir
+  | nueva reclamación protegida → recepción confirmada → consulta posterior
+  | sin confirmación → detener cola y consultar; no repetir envío automáticamente
+
+Las acciones nuevas usan el modal, botones nativos y CSS existente del módulo.
+La UI usa Chrome sintético; SQL de recepción se acredita por separado. E2E autenticada pendiente.
+
+CREACIÓN IMPLEMENTADA — TAREAS 8.1–8.3
+[Cliente: Revisar creación; loteId, raizId, intentoId]
+  -> [ASMX WebServiceImportacionCarpetas.ConsultarRecuperacionCreacion]
+     sesión / POST / CSRF / EjecutarEntradaOperativa
+  -> [ComposicionReconciliacionImportacion.Crear -> CoordinadorImportacionCarpetas.ConsultarRecuperacionCreacion]
+     identidad -> repositorio.ObtenerContextoLote -> destino -> ValidarVistaReconciliacion -> ReautorizarFase
+  -> [_vistaReconciliacion: lectura existente de plan, lote, raíz e intento]
+     ¿confirmación persistida? -> CONSULTAR_LOTE / CREACION_YA_CONFIRMADA
+     ¿PuedeReconciliar, con identidad observada? -> VERIFICAR / CREACION_IDENTIDAD_OBSERVADA
+     ¿reserva estructural sin inicio? -> CONSULTAR_LOTE / CREACION_RESERVA_SIN_INICIO
+     otro -> ASISTIDA / CREACION_SIN_PRUEBA_SUFICIENTE
+  -> [HTTP 200: referencias y revisiones públicas; no escritura ni verificador]
+     entrada inválida / contexto ajeno / revisión incompatible: mapeo HTTP existente
+  -> [Cliente normalizarRecuperacionCreacion -> capacidadCreacion -> panel con texto cerrado]
+     actualizar: consulta el lote; no reclama
+     verificar: ReconciliarRecurso existente reautoriza y comprueba relaciones; no crea
+     retomar: solo el predicado de la página y RetomarCreacion existentes pueden autorizarlo
+     evidencia insuficiente: conserva bloqueo y referencias
+
+
+
+REEVALUACIÓN IMPLEMENTADA — TAREAS 9.1–9.6
+[Cliente: Revisar índices rechazados]
+  -> [ASMX ConsultarReevaluacionValoresArchivo: sesión / POST / CSRF]
+  -> [Composición MATERIALIZAR_VALORES -> CoordinadorImportacionCarpetas.LeerReevaluacionValores]
+     identidad / ámbito / destino / snapshot / clasificación actual del expediente
+  -> [Repository.ObtenerVistaReevaluacionValores -> CargarVistaValores + historial ALMACENAR]
+  -> [ReevaluacionValoresImportacion.Motivo]
+     rechazo conocido + recepción y expediente confirmados + sin inicio documental -> elegible
+     otra condición -> motivo cerrado, sin mutación / HTTP 200
+  -> [Cliente: confirmación explícita; persistir solo loteId/archivoId/claveOperacion]
+  -> [ASMX ReevaluarValoresArchivo]
+  -> [Coordinador: lectura y autorización actuales -> ConsultarResultadoReevaluacionValores]
+     resultado existente -> GuardarReevaluacionValores comprueba misma petición -> devuelve histórico
+     sin resultado -> comparar revisiones y elegibilidad
+  -> [MaterializarValoresArchivo sobre copia de cálculo]
+     dependencias diferidas del snapshot / proveedor fuera de transacción / reautorizar
+  -> [Repository.GuardarReevaluacionValores]
+     bloquear lote/raíz/archivo -> consultar clave -> revalidar historial, relación/TRD y revisiones
+     PersistirValoresArchivoNucleo: CAS desde rechazo conocido
+     ConsolidarEnTransaccion + evento REEVALUAR_VALORES -> COMMIT conjunto
+     fallo -> ROLLBACK; mantener rechazo y revisiones
+  -> [Respuesta HTTP 200: FIJADOS/VALORES_FIJADOS o RECHAZADO/VALORES_INCOMPATIBLES]
+     entrada, permiso y conflicto: mapeo HTTP existente
+     sin respuesta -> Cliente conserva referencias -> ConsultarResultadoReevaluacionValoresArchivo
+       REGISTRADO -> validar referencias/revisiones -> actualizar lote; no replay
+       SIN_RESULTADO_CONFIRMADO -> mantener referencia y diagnóstico
+  -> [Almacenar archivo sigue siendo una decisión separada con validación existente]
+
+
+
+ALMACENAMIENTO V2 IMPLEMENTADO — TAREAS 10.1–10.5
++---------------------------------------------------------------------+
+| CLIENTE ImportacionCarpetas.js: action("consultar-cierre-preparado")   |
+| loteId, intentoId y revisiones de lote/archivo de la página           |
++---------------------------------------------------------------------+
+  -> [ASMX WebServiceImportacionCarpetas.ConsultarRecuperacionDocumentoV2]
+     EjecutarEntradaOperativa: sesión, POST, CSRF, autoridad del recurso
+  -> [CoordinadorImportacionCarpetas.ConsultarRecuperacionDocumentoV2]
+     ValidarSolicitudRecuperacionV2 -> identidad -> ObtenerContextoLote
+     -> destino -> ValidarVistaRecuperacionV2 -> ReautorizarFase
+  -> [puerto.Leer -> Repository.CargarRecuperacionDocumentoV2]
+     CargarVistaReconciliacion + CargarPersistenciaDocumentoV2
+     conserva orden de locks; creación actual acreditada
+  -> <¿LeerHistorialPreparado o LeerHistorialRecuperacionV2 confirma resultado?>
+     SI: RESULTADO / INTENTO_CERRADO o DOCUMENTO_YA_CONFIRMADO
+         no requiere repetir verificadores ni guardado
+     NO: comparar revisiones activas -> <fase de evidencia>
+       PREPARADO -> ClasificarPreparado -> cierreDisponible=true
+       RETORNO_OBSERVADO -> ClasificarRecuperacionV2 + CreacionVerificada
+         -> confirmacionDisponible=true / RETORNO_CANDIDATO
+       AUTORIZADO -> INVOCACION_AUTORIZADA_SIN_RETORNO / ambas falsas
+       insuficiente -> EVIDENCIA_INSUFICIENTE / ambas falsas
+  -> [HTTP 200: capacidadVersion=1, referencias, revisiones y motivos]
+     Es una consulta; no abre guardia física ni confirma persistencia nueva.
+  -> [Cliente ImportacionCarpetasApi.respuestaRecuperacion]
+     validar contrato, recurso y capacidades mutuamente excluyentes
+     -> accionesRecurso -> confirmación explícita del usuario
+     positivo: conservar DOC136_DOCUMENTO_ por ámbito
+       {loteId,archivoId,intentoId,revisionLote,revisionArchivo}
+       si no puede conservarlas -> no enviar mutación
+  -> [ASMX RecuperarDocumentoV2 -> Coordinador.RecuperarDocumento]
+  -> [Coordinador.RecuperarDocumentoV2 EXISTENTE]
+     reautorizar -> historial antes de revisión -> clasificar
+     PREPARADO con puerto.Preparado -> CerrarPreparado
+     retorno -> guardia original vigente -> comprobar relaciones/documento
+     -> puerto.Guardar -> Repository.GuardarRecuperacionDocumentoV2
+       guardia.ConservarDurante -> recargar -> autorizar -> clasificación actual
+       -> PersistirRecuperacionDocumentoV2 + ConsolidarEnTransaccion
+       -> commit o rollback del control existente
+  -> <¿DocumentoConfirmado o cierreSinInvocacion?>
+     documento: representar los mismos documentoId/inventarioId
+     cierre: no declarar archivo almacenado; continuidad por otra decisión
+     sin respuesta/lectura fallida: conservar referencias, bloquear repetición
+       -> ConsultarRecuperacionDocumentoV2 del mismo intento, solo lectura
+       -> confirmado: limpiar referencia; desconocido: conservar y diagnosticar
+
+CIERRE Y CONTINUIDAD CONSERVADOS — TAREAS 11.1–11.5
+[Cliente: action("verificar-cerrar-lote")]
+  -> consentimiento + conservar loteId/claveOperacion de cierre
+  -> [ASMX VerificarCerrarLote -> ServicioCierreLoteImportacion.VerificarCerrar]
+     contexto actual por identidad/ámbito/destino; revisión válida
+  -> [Repository.VerificarCerrarLote]
+     historial por misma clave antes de verificar; reautoriza
+     GuardiaRutaCierreLoteImportacion + lote/recursos bloqueados
+     requiere PENDIENTE_VERIFICACION, sin pausa, 1..10000 archivos, <=128 raíces
+     archivo no confirmado/activo -> cerrado=false / ARCHIVO_NO_CONFIRMADO
+     EvaluarIntegridadCierre -> comprobar creación y documento/índices/PDF
+     tiempo >=300 segundos -> cerrado=false / CIERRE_TIEMPO_AGOTADO
+     otro impedimento -> código y referencia del recurso; no marca completado
+     todo acreditado -> PersistirCierreLoteVerificado: CAS + evento, misma TX
+  -> [HTTP 200: CierreLoteImportacionResultado, cerrado y cantidades]
+     pérdida de respuesta -> ConsultarResultadoCierreLote con MISMA clave
+       -> Servicio.ConsultarResultado -> Repository.ConsultarResultadoCierreLote
+       -> auditoría o ausencia de cierre; refrescar sin repetir operación
+
+[Cliente: revisar-continuidad -> consentimiento separado]
+  -> [ASMX ConsultarContinuidadSegura -> ServicioContinuidadSeguraImportacion.Consultar]
+     contexto, revisión, página, recurso y exclusiones actuales
+     devuelve observación protegida con vigencia máxima de cinco minutos
+  -> [ASMX ContinuarPendientesSeguros -> Servicio.Continuar]
+     historial por clave -> validar observación, caducidad, contexto y huella
+     -> Leer -> ExclusionesContinuidadSeguraImportacion.ConservarDurante
+     escritor vivo/observación vencida/evidencia cambiante -> rechazo sin levantar pausa
+     -> Repository.GuardarContinuidadSegura -> PersistirContinuidadSegura
+       CAS de pausa/revisión + evento; conserva recursos excluidos y documentos
+  -> [HTTP 200: pausa levantada; lote puede seguir PENDIENTE_VERIFICACION]
+     sin respuesta -> ConsultarResultadoContinuidad con MISMA clave
+     almacenar otro archivo requiere AvanzarLote explícito y capacidad actual
+
+SALIDAS HTTP COMUNES (WebServiceImportacionCarpetas.EstadoHttp)
+  200: éxito y consultas/decisiones negativas tipadas con ok=true
+  401: SESION_REQUERIDA
+  403: ACCESO_DENEGADO / SOLICITUD_NO_VERIFICADA
+  409: CONFLICTO_REVISION / RESULTADO_INCIERTO / OPERACION_EN_CURSO / CONTENIDO_DISTINTO
+  413: LIMITE_EXCEDIDO; 415: FORMATO_NO_SOPORTADO
+  422: ARCHIVO_RECHAZADO / ARCHIVO_NO_DISPONIBLE; 429: RECEPCION_OCUPADA
+  503: CAPACIDAD_NO_DISPONIBLE / ESQUEMA_FUENTES_INCOMPLETO / CONTROL_FOCAL_NO_CONFIGURADO
+  500: ERROR_INTERNO; resto de rechazos no mapeados: 400
+
+Estado final de este añadido: bloques 10–11 verificados localmente; matriz SQL
+integral y E2E autenticada pendientes. Resolución histórica 5.8–5.21 fuera de alcance. No se modifica
+la función compartida de almacenamiento ni se instala la DLL activa.
+
+ALCANCE ACTUALIZADO — 2026-12-23
+El usuario confirma que los intentos anteriores fueron pruebas; no se requiere
+recuperación histórica de producción. Tareas 5.8–5.21 canceladas, fuera del flujo
+implementado y de los criterios de cierre. Se conservan diagnóstico y controles
+existentes, sin borrar datos. Seguimiento vigente: 56 de 60 tareas completadas;
+pendientes 12.1, 12.3, 12.6 y 12.7 para el alcance actual.
+
+VALIDACIÓN ACTUALIZADA — 2026-12-23
+12.1: 40 casos SQL en tres laboratorios MySQL 5.7 propios (15 recepción/
+confirmación, 6 índices, 19 preparación y núcleos restantes). Las vistas, catálogo,
+creador y escritor del grupo de núcleos son sintéticos; no ejecuta la consolidación
+agregada en callbacks V2 ni una E2E autenticada. Los estados, IDs y auditorías
+del checkpoint se comprueban en InnoDB, con temporales/guardias cuando corresponde.
+12.6: lectores reales de ambos binarios + activación/restauración de siete archivos
+en carpeta propia; guardián independiente conserva evidencia y rechaza retorno
+sin comprobación R1. Sin IIS/HTTP/SQL de la aplicación ni reemplazo de DLL activa.
+La lógica de operación descrita antes permanece igual. Tareas 12.3 y 12.7 abiertas.
+
+CASO REAL Y DECISIÓN DE CIERRE — 2026-12-23, 19:41 UTC
+
+[Cliente: vista nativa ImportacionCarpetasVista.render]
+    | Consultar estado / ConsultarLote({loteId:"88"})
+    v
+[Controller: WebServiceImportacionCarpetas.ConsultarLote]
+    | EjecutarEntradaOperativa; DTO, sesión, origen y CSRF existentes
+    v
+[Service: ServicioConsultaImportacion.Consultar -> Autorizar]
+    | ID válido; identidad/PuedeImportar; usuario141/empresa2;
+    | nivel223, sello y ruta vigentes; configuración autorizada
+    v
+[Repository: MySqlImportacionCarpetasRepository.ObtenerContextoLote
+             + ConsultarEstado]
+    | Estados/recursos/intentos persistidos del mismo lote
+    v
+[Respuesta HTTP200 -> ServicioConsultaImportacion.ProyectarEstado]
+    |
+    +-- estado=COMPLETADO (caso88 real)
+    |       -> No ofrece VERIFICAR_CERRAR_LOTE.
+    |       -> Vista "Importación finalizada"; consulta/expediente disponibles.
+    |       -> No se vuelve a almacenar ni se solicita otro cierre.
+    |       -> Séptima parada PASS de estado final; recuperación especial NO_APLICA.
+    |
+    +-- estado=PENDIENTE_VERIFICACION y condiciones/límites acreditados
+            -> Puede ofrecer VERIFICAR_CERRAR_LOTE.
+            -> WebServiceImportacionCarpetas.VerificarCerrarLote
+            -> ServicioCierreLoteImportacion.VerificarCerrar
+            -> MySqlImportacionCarpetasRepository.VerificarCerrarLote
+            -> Auditoría confirmada: ConsultarResultadoCierreLote por misma clave.
+            -> Sin auditoría: el lector puede devolver null; no equivale a cierre
+               confirmado y no autoriza repetir automáticamente la operación.
+
+VerificarCerrarLote devuelve CIERRE_NO_DISPONIBLE si el estado no corresponde;
+no es una nueva incorporación documental ni una transición forzada a pendiente.
+El arnés respeta ahora esa decisión. La lógica productiva no fue modificada.
+
+Prueba actual: seis cortes positivos de acuse, un PDF, expediente730/documento17703/
+inventario39159 y consulta final COMPLETADO. Siete capturas de vista nativa;
+comandos por API publicada y lectura visual separados de cada clic manual.
+Cierre especial positivo e interrupciones internas: evidencia previa nativa/SQL/
+sintética, no declaradas E2E de este auxiliar. Ver05/06 para hashes y límites.
+Seguimiento vigente59/60; revisión documental12.7 pendiente. Texto previo histórico.

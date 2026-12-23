@@ -63,7 +63,7 @@ Public Partial Class ServicioConsultaImportacion
             If ContinuidadSeguraImportacion.EstadoDocumentalActivo(lote) AndAlso lectura.HayIntentosActivos AndAlso (Not lectura.HayIncertidumbre OrElse lote.ControlArchivos IsNot Nothing) Then acciones.Add("SOLICITAR_CIERRE_SIN_INICIO")
             If Not lote.DetencionSolicitada AndAlso lote.Estado <> "DETENIDO" AndAlso If(lectura.ProcesamientoIndependiente, Not lectura.EscritorVivo, Not lectura.HayIncertidumbre AndAlso Not lectura.HayIntentosActivos AndAlso lote.Estado <> "PENDIENTE_VERIFICACION") Then acciones.Add("SOLICITAR_AVANCE")
         End If
-        Return New EstadoLoteImportacionResultado With {.procesamientoIndependiente = lectura.ProcesamientoIndependiente, .escritorVivo = lectura.EscritorVivo, .motivoBloqueo = motivo, .maximoTamanoPagina = _maximoPagina, .loteId = lote.LoteId, .nivelRef = lote.Contexto.NivelRef, .rutaCanonica = lote.Contexto.RutaCanonica,
+        Return New EstadoLoteImportacionResultado With {.recuperacionRecepcionVersion = 1UI, .recuperacionCreacionVersion = 1UI, .reevaluacionValoresVersion = 1UI, .procesamientoIndependiente = lectura.ProcesamientoIndependiente, .escritorVivo = lectura.EscritorVivo, .motivoBloqueo = motivo, .maximoTamanoPagina = _maximoPagina, .loteId = lote.LoteId, .nivelRef = lote.Contexto.NivelRef, .rutaCanonica = lote.Contexto.RutaCanonica,
             .perfilId = lote.Snapshot.PerfilId, .versionId = lote.Snapshot.VersionId, .estado = lote.Estado, .revision = lote.Revision,
             .detencionSolicitada = lote.DetencionSolicitada, .hayIntentosActivos = lectura.HayIntentosActivos, .hayIncertidumbre = lectura.HayIncertidumbre,
             .totalRaices = lote.TotalRaices, .totalArchivos = lote.TotalArchivos, .totalBytes = lote.TotalBytes,
@@ -85,8 +85,30 @@ Public Partial Class ServicioConsultaImportacion
         If plan.PlanId <> solicitud.planId OrElse Not MismoDestino(contexto, plan.Contexto) OrElse plan.Snapshot Is Nothing OrElse plan.Snapshot.Configuracion Is Nothing Then Throw Denegado()
         _autorizar(contexto, plan.Snapshot.Configuracion)
         If lectura.Lote IsNot Nothing AndAlso (lectura.Lote.PlanId <> plan.PlanId OrElse Not MismoDestino(contexto, lectura.Lote.Contexto) OrElse plan.Estado <> "CONFIRMADO" OrElse lectura.Lote.Snapshot Is Nothing OrElse lectura.Lote.Snapshot.VersionId <> plan.Snapshot.VersionId OrElse Not ValidadorPerfilImportacion.ReferenciaValida(lectura.Lote.LoteId)) Then Throw NoDisponible()
-        'Sin lote visible no hay prueba negativa que permita repetir un efecto.
-        Return New ConsultaConfirmacionImportacionResultado With {.planId = plan.PlanId, .confirmada = lectura.Lote IsNot Nothing, .loteId = If(lectura.Lote Is Nothing, Nothing, lectura.Lote.LoteId), .nivelRef = contexto.NivelRef}
+        Return ProyectarDecisionConfirmacion(lectura, contexto.NivelRef, _ahora())
+    End Function
+
+    'Una lectura negativa aislada no concede un nuevo intento. La serialización
+    'por plan se acredita internamente; la autoridad ya fue verificada arriba.
+    Friend Shared Function ProyectarDecisionConfirmacion(lectura As ConfirmacionLecturaImportacion, nivelRef As String, ahoraUtc As DateTime) As ConsultaConfirmacionImportacionResultado
+        If lectura Is Nothing OrElse lectura.Plan Is Nothing Then Throw NoDisponible()
+        Dim plan = lectura.Plan
+        Dim respuesta As New ConsultaConfirmacionImportacionResultado With {.decisionVersion = 1UI, .planId = plan.PlanId, .nivelRef = nivelRef, .confirmada = lectura.Lote IsNot Nothing, .loteId = If(lectura.Lote Is Nothing, Nothing, lectura.Lote.LoteId)}
+        If lectura.Lote IsNot Nothing Then
+            respuesta.accionDisponible = "CONSULTAR_LOTE" : respuesta.motivoCodigo = "LOTE_CONFIRMADO"
+            Return respuesta
+        End If
+        If Not lectura.DecisionSerializada OrElse plan.Estado <> "REVISABLE" Then Return respuesta
+        Dim vence As DateTimeOffset
+        If plan.ExpiraUtc Is Nothing OrElse Not Regex.IsMatch(plan.ExpiraUtc, "\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z\z", RegexOptions.CultureInvariant) OrElse Not DateTimeOffset.TryParse(plan.ExpiraUtc, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal Or DateTimeStyles.AdjustToUniversal, vence) Then Return respuesta
+        If vence.UtcDateTime <= ahoraUtc.ToUniversalTime() Then
+            respuesta.accionDisponible = "PREPARAR_REVISION" : respuesta.motivoCodigo = "PLAN_VENCIDO_SIN_LOTE"
+            Return respuesta
+        End If
+        If plan.Revision = 0UI OrElse plan.Revision = UInteger.MaxValue OrElse plan.Huella Is Nothing OrElse Not Regex.IsMatch(plan.Huella, "\A[0-9a-f]{64}\z", RegexOptions.CultureInvariant) OrElse plan.Resultado Is Nothing OrElse Not plan.Resultado.PuedeConfirmar Then Return respuesta
+        respuesta.accionDisponible = "REINTENTAR_CONFIRMACION" : respuesta.motivoCodigo = "MISMO_PLAN_REVISABLE"
+        respuesta.revisionEsperada = plan.Revision : respuesta.planHashEsperado = plan.Huella
+        Return respuesta
     End Function
 
     Public Function ConsultarPagina(solicitud As ConsultarRecursosImportacionSolicitud) As PaginaConsultaImportacionResultado
@@ -218,7 +240,7 @@ Public Partial Class ServicioConsultaImportacion
 
     Private Shared Function CodigoPublico(resultado As ResultadoEfectoImportacion) As String
         If resultado Is Nothing Then Return Nothing
-        Dim conocidos = New String() {"ARCHIVO_RECIBIDO", "DOCUMENTO_ALMACENADO", "EXPEDIENTE_CONFIRMADO", "COMPLETADO", "RESULTADO_INCIERTO", "RECHAZADO", "ARCHIVO_RECHAZADO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE", "INCORPORACION_PENDIENTE"}
+        Dim conocidos = New String() {"VALORES_INCOMPATIBLES", "ARCHIVO_RECIBIDO", "DOCUMENTO_ALMACENADO", "EXPEDIENTE_CONFIRMADO", "COMPLETADO", "RESULTADO_INCIERTO", "RECHAZADO", "ARCHIVO_RECHAZADO", "ACCESO_DENEGADO", "CONFLICTO_REVISION", "CAPACIDAD_NO_DISPONIBLE", "INCORPORACION_PENDIENTE"}
         Return If(conocidos.Contains(resultado.Codigo), resultado.Codigo, "RESULTADO_REGISTRADO")
     End Function
 
