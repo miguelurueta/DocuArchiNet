@@ -57,3 +57,11 @@ Ante reversión, conservar referencias DOC136_DOCUMENTO_, DOC136_VALORES_, DOC13
 ## Paquete manual verificado del avance
 
 package-doc136-recuperacion.cjs incorpora catorce entradas Compile y requiere --assembly, --sql-proof (15 casos), --values-sql-proof (6 casos) y --out nuevo. Genera manifiesto versión 2 y verifica hashes de los siete archivos y de ambos registros SQL. El candidato del commit cffad0c3 está en C:\Users\maum_\source\repos\.tmp\doc136-manual-candidate-retorno; MANUAL.md describe los pasos de revisión. --verify <directorio> solo valida el artefacto. No instala ni cambia el sitio o sus conexiones. El commit documental posterior no altera el código compilado de ese candidato.
+
+## Decisión de alcance — 2026-12-23
+
+El usuario aclara que los intentos anteriores de importación de carpetas corresponden a pruebas y que no existe una necesidad de recuperar importaciones históricas de producción en este cambio. Por esa razón se cancela, en lugar de aplazar, la ampliación de resolución asistida histórica 5.8–5.21. Sus catorce tareas se conservan como decisiones canceladas, fuera del listado ejecutable y de los criterios de cierre de DOC-136; no se marcan como implementadas.
+
+La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
+
+Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.

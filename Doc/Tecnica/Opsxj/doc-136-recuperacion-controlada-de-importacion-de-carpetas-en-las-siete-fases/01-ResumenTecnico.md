@@ -29,3 +29,11 @@ El sitio local fue encontrado con una DLL que ya contiene los endpoints nuevos y
 ## Avance vigente de importaciones nuevas — 2026-12-22
 
 Bloques 1–11 implementados o conservados y verificados al nivel descrito en 05-PruebasEvidencia.md. En este último avance se exponen las capacidades V2 y la confirmación explícita del retorno conocido; cierre y continuidad mantienen su lógica previa. No se cambia ClassAlmacenamiento.vb, configuración global ni el caso histórico. La implementación local no equivale a instalación ni aceptación manual. 12.1 (matriz SQL integral) y 12.3 (E2E autenticada posterior a la revisión manual) continúan pendientes. Las tareas históricas 5.8–5.21 están aplazadas por decisión del usuario.
+
+## Decisión de alcance — 2026-12-23
+
+El usuario aclara que los intentos anteriores de importación de carpetas corresponden a pruebas y que no existe una necesidad de recuperar importaciones históricas de producción en este cambio. Por esa razón se cancela, en lugar de aplazar, la ampliación de resolución asistida histórica 5.8–5.21. Sus catorce tareas se conservan como decisiones canceladas, fuera del listado ejecutable y de los criterios de cierre de DOC-136; no se marcan como implementadas.
+
+La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
+
+Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.

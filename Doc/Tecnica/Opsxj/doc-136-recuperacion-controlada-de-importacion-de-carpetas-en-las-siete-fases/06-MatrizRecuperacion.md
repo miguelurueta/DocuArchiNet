@@ -15,7 +15,7 @@ Las capacidades siguientes corresponden a bloques 1–11 implementados o conserv
 | Recepción pendiente o rechazo elegible | ServicioRecepcionImportacion.Recibir: reselección y reclamación nueva | Nativo/UI/SQL; nombre, tamaño y fecha coincidentes; envío requiere otra decisión | D-04, RQ-04 |
 | Recepción incierta con completo | ConsultarRecuperacionRecepcion / RecuperarRecepcion: verificar el mismo intento | Nativo/UI/SQL; formato, hash, pertenencia y exclusión comprobados | D-05, RQ-05 |
 | Parcial o ausencia con protocolo acreditado | RecuperarRecepcion CERRAR_SIN_EFECTOS: cierre auditado sin nuevo envío | Nativo/UI/SQL; ausencia sola no basta; conserva parcial y pausa | D-06, RQ-06 |
-| Escritor activo / histórico sin protocolo | Consulta de capacidad devuelve ocupado o PROTOCOLO_NO_ACREDITADO | Nativo/UI/SQL; no liberar por timeout; históricos 5.8–5.21 aplazados | D-04, RQ-04 |
+| Escritor activo / histórico sin protocolo | Consulta de capacidad devuelve ocupado o PROTOCOLO_NO_ACREDITADO | Nativo/UI/SQL; no liberar por timeout; resolución histórica 5.8–5.21 fuera de alcance | D-04, RQ-04 |
 | Creación: reserva sin inicio, identidad observada o insuficiente | ConsultarRecuperacionCreacion: actualizar, verificar por ReconciliarRecurso o resolución asistida | 11 casos nativos y 8 Chrome; RetomarCreacion conserva predicado auditado; SQL integral pendiente | D-07, RQ-07 |
 | Índices fijados o rechazo VALORES_INCOMPATIBLES | MaterializarValoresArchivo conserva fijados; ReevaluarValoresArchivo resuelve dependencias diferidas del snapshot | 14 casos nativos, 11 UI y 6 SQL MySQL 5.7; sin historia documental, sin almacenamiento | D-08, RQ-08 |
 | Reserva documental sin inicio | CerrarReservaSinInicio existente | Regresión nativa/UI; no confirma documento ni solicita guardar | D-09, RQ-09 |
@@ -76,7 +76,7 @@ La E2E autenticada permanece sin ejecutar hasta después de la revisión manual 
 | Confirmación persistida | Consultar el mismo lote/expediente | Ninguno |
 | Identidad o prueba insuficiente | Resolución asistida con referencias | Conserva bloqueo |
 
-La consulta no crea ni comprueba físicamente el expediente. La acción posterior reautoriza y usa las reglas actuales. Históricos de recepción 5.8–5.21 aplazados.
+La consulta no crea ni comprueba físicamente el expediente. La acción posterior reautoriza y usa las reglas actuales. Resolución histórica de recepción 5.8–5.21 cancelada por exclusión de alcance.
 
 ## Índices rechazados implementados
 
@@ -104,3 +104,11 @@ La consulta no crea ni comprueba físicamente el expediente. La acción posterio
 | Continuar otros recursos elegibles | Levantar pausa con observación y exclusiones actuales | Excluido conserva estado, IDs e intento. Observación vencida/escritor vivo impiden avanzar. Nativo/NTFS/UI. |
 
 La matriz SQL 12.1 sigue parcial: 15 casos reales de recepción/confirmación y 6 de índices en MySQL 5.7, conservados en sus laboratorios separados. Los casos V2/cierre/continuidad anteriores tienen servicio real, staging/NTFS cuando corresponde y dobles de SQL; no se elevan a prueba SQL. La E2E autenticada 12.3 y la aceptación manual de estas acciones están pendientes.
+
+## Decisión de alcance — 2026-12-23
+
+El usuario aclara que los intentos anteriores de importación de carpetas corresponden a pruebas y que no existe una necesidad de recuperar importaciones históricas de producción en este cambio. Por esa razón se cancela, en lugar de aplazar, la ampliación de resolución asistida histórica 5.8–5.21. Sus catorce tareas se conservan como decisiones canceladas, fuera del listado ejecutable y de los criterios de cierre de DOC-136; no se marcan como implementadas.
+
+La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
+
+Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.

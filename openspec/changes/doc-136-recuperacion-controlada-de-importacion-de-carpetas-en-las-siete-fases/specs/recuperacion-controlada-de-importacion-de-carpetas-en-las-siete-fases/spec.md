@@ -208,3 +208,9 @@ El sistema SHALL cumplir la decisión D-16: Reutilizar ra_integracion_plan, lote
 #### Scenario: RQ-16 Límite y compatibilidad
 - **WHEN** cambian revisión, contexto o el contenido de una clave ya utilizada
 - **THEN** rechaza el conflicto y no libera el intento
+
+## Decisión de alcance — 2026-12-23
+
+El usuario aclara que los intentos anteriores de importación de carpetas corresponden a pruebas y que no existe una necesidad de recuperar importaciones históricas de producción en este cambio. Por esa razón se cancela, en lugar de aplazar, la ampliación de resolución asistida histórica 5.8–5.21. Sus catorce tareas se conservan como decisiones canceladas, fuera del listado ejecutable y de los criterios de cierre de DOC-136; no se marcan como implementadas.
+
+La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.

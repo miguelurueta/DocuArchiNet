@@ -7,7 +7,7 @@ DOC-136 — Flujo técnico vigente de recuperación (2026-12-22)
 ESTADO: bloques 1–11 implementados o conservados y verificados al nivel de
 05-PruebasEvidencia.md. Este archivo describe código actual; no contiene el esquema
 propuesto anterior. La matriz SQL integral, E2E autenticada y ensayo de despliegue/
-reversión siguen pendientes. Históricos 5.8–5.21 aplazados, sin operación de forzar.
+reversión siguen pendientes. Resolución histórica 5.8–5.21 fuera de alcance, sin operación de forzar.
 
 +-----------------------+     +-------------------------------+
 | CLIENTE: JS del módulo| → | CONTROLLER: ASMX / Upload     |
@@ -433,5 +433,12 @@ SALIDAS HTTP COMUNES (WebServiceImportacionCarpetas.EstadoHttp)
   500: ERROR_INTERNO; resto de rechazos no mapeados: 400
 
 Estado final de este añadido: bloques 10–11 verificados localmente; matriz SQL
-integral y E2E autenticada pendientes. Históricos 5.8–5.21 aplazados. No se modifica
+integral y E2E autenticada pendientes. Resolución histórica 5.8–5.21 fuera de alcance. No se modifica
 la función compartida de almacenamiento ni se instala la DLL activa.
+
+ALCANCE ACTUALIZADO — 2026-12-23
+El usuario confirma que los intentos anteriores fueron pruebas; no se requiere
+recuperación histórica de producción. Tareas 5.8–5.21 canceladas, fuera del flujo
+implementado y de los criterios de cierre. Se conservan diagnóstico y controles
+existentes, sin borrar datos. Seguimiento vigente: 56 de 60 tareas completadas;
+pendientes 12.1, 12.3, 12.6 y 12.7 para el alcance actual.
