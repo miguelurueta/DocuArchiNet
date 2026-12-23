@@ -65,3 +65,15 @@ El usuario aclara que los intentos anteriores de importación de carpetas corres
 La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
 
 Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.
+
+## Ensayo offline acreditado — tarea 12.6, 2026-12-23
+
+Comando reproducible: node tools/e2e/scripts/rehearse-doc136-package.cjs --candidate=<paquete verificado> --return-assembly=<DLL de retorno aislada> --return-commit=<commit de sus assets>. El único destino ejecutable es una carpeta nueva .tmp/doc136-rollback-* generada por el propio ensayo. El manifiesto rechaza efectos reales y rutas externas. No se ejecuta instalación IIS, SQL, HTTP o login.
+
+Antes de activar archivos, el arnés Framework carga ambos binarios y valida el puerto de fencing R1 y sus rechazos, además de los registros de recepción, valores, V2/PREPARADO y cierre. El resultado se vincula a los SHA-256 exactos de ambos DLL. Un retorno que carece de esos lectores/guardias no se cualifica para el ensayo; no se sustituye por una declaración manual de compatibilidad.
+
+El guardián independiente solo arma la activación después de verificar dos copias de los siete archivos de retorno. El proceso propietario termina deliberadamente tras observar el candidato activo en la carpeta aislada; el guardián repone los siete y verifica bytes. El ensayo aprobado en .tmp/doc136-rollback-RPLpMu conserva el JSON sintético de evidencia y comprueba los archivos del sitio principal y cinco superficies protegidas antes/después. Los datos de usuario no se copian ni modifican. Cuatro pruebas negativas del arnés pasan.
+
+Límite de aceptación: este ensayo de archivos y lectores no demuestra drenaje de peticiones de IIS ni autoriza reemplazar el binario activo. Cualquier instalación real sigue la autorización del ambiente y conserva los protocolos acreditados; no volver a un receptor sin comprobación de reclamación ni borrar intentos para habilitar reejecución. La E2E 12.3 sigue pendiente después de la revisión manual del usuario.
+
+El empaquetador vigente genera manifiesto versión 3 y requiere también --matrix-sql-proof=<registro de 19 casos>. Incluye hashes de los tres registros SQL y declara su nivel de prueba; --verify conserva compatibilidad con los paquetes anteriores sin convertir su evidencia en la nueva. Generar un directorio nuevo; los candidatos previos no se sobrescriben.

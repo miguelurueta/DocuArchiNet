@@ -237,6 +237,8 @@ End Namespace\n`);
       'tests/ImportacionCarpetasRetornoConsultaDoc136Tests.cs',
       'tests/ImportacionCarpetasSqlDoc136Tests.cs',
       'tests/ImportacionCarpetasSqlValoresDoc136Tests.cs',
+      'tests/ImportacionCarpetasSqlMatrizDoc136Tests.cs',
+      'tests/ImportacionCarpetasRollbackDoc136Tests.cs',
       'tests/ImportacionCarpetasRecuperacionRecepcionBehaviorTests.cs',
       'tests/ImportacionCarpetasRecuperacionRecepcionHttpTests.cs',
       'tests/ImportacionCarpetasCausasBehaviorTests.cs',

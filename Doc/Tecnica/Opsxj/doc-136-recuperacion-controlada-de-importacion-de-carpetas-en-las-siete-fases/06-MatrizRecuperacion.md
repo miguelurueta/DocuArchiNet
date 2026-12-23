@@ -112,3 +112,19 @@ El usuario aclara que los intentos anteriores de importación de carpetas corres
 La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
 
 Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.
+
+## Evidencia SQL y reversión vigente — 2026-12-23
+
+| Fase | SQL comprobado | Qué sigue fuera de esa prueba |
+|---|---|---|
+| Preparación | Repositorio: inicio/parte, consulta por clave, replay y rollback real de parte; plan sin lote | Navegación autenticada y recorrido de sellado completo en IIS |
+| Confirmación | Mismo plan con dos confirmadores y lectura serializada; vencimiento | E2E autenticada |
+| Recepción | Exclusión, reclamación, parcial/completo, rollback, consulta/reenvío separados | E2E autenticada y entorno real |
+| Creación | Núcleo de checkpoint: mismos IDs, replay sin escritura y rollback de auditoría | Cargador/contexto completo y creador externos simulados |
+| Índices | Repositorio de reevaluación: fijar/rechazar, CAS, auditoría/rollback y replay | Proveedor y E2E real comprobados separadamente con dobles |
+| V2 | Núcleos: cuatro acuses perdidos, rollback por escritura y retorno confirmado/consultado sin escritor adicional | Catálogo/vistas/escritor simulados; consolidación agregada no ejecutada en esos callbacks |
+| Cierre | Núcleo de cierre y lector de auditoría por clave, rollback; continuidad conserva excluido | Verificación física integral de los documentos e IIS no ejecutados |
+
+Total: 40 casos SQL aprobados, repartidos 15/6/19 en tres laboratorios MySQL 5.7 independientes. No deben describirse como 40 E2E ni como ejecución MySQL 5.1. 12.1 acredita esta matriz aislada; la evidencia anterior de pruebas nativas/UI conserva su nivel.
+
+La reversión 12.6 acredita lectores de dos binarios y restauración offline de siete archivos por un guardián independiente, con evidencias conservadas y rechazo de reclamaciones antiguas/inválidas. No habilita un despliegue ni acredita drenaje real de IIS. Seguimiento actual: 58 de 60 tareas completadas; pendientes 12.3 (E2E después de la revisión manual) y 12.7 (cierre documental al disponer de esa evidencia). Las catorce tareas históricas están canceladas.

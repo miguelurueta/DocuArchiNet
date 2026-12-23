@@ -6,8 +6,8 @@ DOC-136 — Flujo técnico vigente de recuperación (2026-12-22)
 
 ESTADO: bloques 1–11 implementados o conservados y verificados al nivel de
 05-PruebasEvidencia.md. Este archivo describe código actual; no contiene el esquema
-propuesto anterior. La matriz SQL integral, E2E autenticada y ensayo de despliegue/
-reversión siguen pendientes. Resolución histórica 5.8–5.21 fuera de alcance, sin operación de forzar.
+propuesto anterior. La matriz SQL aislada y el ensayo de archivos offline están
+verificados en sus niveles; siguen pendientes la E2E autenticada y el cierre documental. Resolución histórica 5.8–5.21 fuera de alcance, sin operación de forzar.
 
 +-----------------------+     +-------------------------------+
 | CLIENTE: JS del módulo| → | CONTROLLER: ASMX / Upload     |
@@ -442,3 +442,14 @@ recuperación histórica de producción. Tareas 5.8–5.21 canceladas, fuera del
 implementado y de los criterios de cierre. Se conservan diagnóstico y controles
 existentes, sin borrar datos. Seguimiento vigente: 56 de 60 tareas completadas;
 pendientes 12.1, 12.3, 12.6 y 12.7 para el alcance actual.
+
+VALIDACIÓN ACTUALIZADA — 2026-12-23
+12.1: 40 casos SQL en tres laboratorios MySQL 5.7 propios (15 recepción/
+confirmación, 6 índices, 19 preparación y núcleos restantes). Las vistas, catálogo,
+creador y escritor del grupo de núcleos son sintéticos; no ejecuta la consolidación
+agregada en callbacks V2 ni una E2E autenticada. Los estados, IDs y auditorías
+del checkpoint se comprueban en InnoDB, con temporales/guardias cuando corresponde.
+12.6: lectores reales de ambos binarios + activación/restauración de siete archivos
+en carpeta propia; guardián independiente conserva evidencia y rechaza retorno
+sin comprobación R1. Sin IIS/HTTP/SQL de la aplicación ni reemplazo de DLL activa.
+La lógica de operación descrita antes permanece igual. Tareas 12.3 y 12.7 abiertas.

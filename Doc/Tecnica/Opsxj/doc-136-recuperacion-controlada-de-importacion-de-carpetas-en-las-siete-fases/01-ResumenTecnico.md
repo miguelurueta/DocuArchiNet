@@ -37,3 +37,9 @@ El usuario aclara que los intentos anteriores de importación de carpetas corres
 La recuperación del flujo actual y sus validaciones se mantienen. También se conservan los diagnósticos, las comprobaciones que rechazan evidencia insuficiente y las pruebas ya ejecutadas. La decisión no elimina lotes, intentos, archivos ni auditoría, y no cambia código de producto. La matriz SQL integral, E2E autenticada y validación de despliegue/cierre pendientes se refieren al alcance vigente, sin exigir un cierre de intentos históricos.
 
 Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (12.1, 12.3, 12.6 y 12.7). Las catorce tareas canceladas no se cuentan como completadas ni bloquean el cierre. Los recuentos y referencias a aplazamiento del 22 de diciembre son evidencia de la decisión anterior, sustituida por esta aclaración. No se han ejecutado nuevas pruebas de producto ni actuaciones en producción en esta actualización documental.
+
+## Estado de validación — 2026-12-23
+
+12.1 completada con 40 casos SQL aislados y staging/guardias reales según el alcance y límites de 05-PruebasEvidencia.md. 12.6 completada con lectores de dos DLL, siete archivos restaurados por guardián independiente y cuatro pruebas negativas, todo en carpeta privada. Se mantienen la DLL activa y las superficies protegidas. No hay cambios de producto en este avance ni recuperación histórica nueva.
+
+58 de 60 tareas completadas. Quedan 12.3 (E2E autenticada posterior a la prueba manual, con ambiente y cuenta autorizados) y 12.7 (cierre documental posterior). Las catorce tareas históricas están canceladas, fuera del cómputo ejecutable. DOC-136 sigue abierto; la matriz SQL no se presenta como E2E ni como prueba productiva.

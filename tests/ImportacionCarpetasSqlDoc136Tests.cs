@@ -49,7 +49,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
         public long AuditCount(){return Sql136Count("SELECT COUNT(*) FROM ra_integracion_evento WHERE lote_id=@lot AND accion='RECUPERACION_RECEPCION'","@lot",Lot.LoteId);}
         public void Dispose(){Source.Dispose();}
     }
-    public static int RunDoc136SqlFromStdin(bool valuesOnly=false){
+    public static int RunDoc136SqlFromStdin(bool valuesOnly=false,bool matrixOnly=false){
         try{
             var input=JsonConvert.DeserializeObject<Doc136SqlScope>(Console.In.ReadToEnd());
             if(input==null||input.host!="127.0.0.1"||!Regex.IsMatch(input.owner??"","\\A[a-f0-9]{32}\\z")||input.container!="doc136-lab-"+input.owner.Substring(0,12)||input.database!="doc136_lab_"+input.owner.Substring(0,12)||input.port<1024||input.port>65535||!Regex.IsMatch(input.password??"","\\A[a-f0-9]{48}\\z"))throw new Exception("DOC136_SQL_SCOPE_INVALID");
@@ -57,6 +57,7 @@ public static partial class ImportacionCarpetasBehaviorTests {
             Check(Sql136Count("SELECT COUNT(*) FROM doc136_lab_owner WHERE owner=@owner","@owner",input.owner)==1,"DOC136_SQL_OWNER_NOT_PROVEN");
             Sql136Stage="INDEX";if(Sql136Count("SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ra_integracion_evento' AND INDEX_NAME='ix_integracion_evento_recurso'")==0)Sql136Execute("ALTER TABLE ra_integracion_evento ADD INDEX ix_integracion_evento_recurso(lote_id,recurso_tipo,recurso_id,accion)");
             if(valuesOnly)return RunDoc136ValuesSql();
+            if(matrixOnly)return RunDoc136MatrixSql();
             int cases=0;Action<string,Action> run=(name,work)=>{Sql136Stage=name;work();cases++;Console.WriteLine("DOC136_SQL_PASS "+name);};
             run("two_confirmation_commands_produce_one_lot",()=>{using(var f=new Sql136Fixture(false)){var results=Doc115Pair(()=>Sql136Repository().ConfirmarPlan(f.Context,f.Plan.PlanId,f.Plan.Revision,f.Plan.Huella,Guid.NewGuid().ToString("N")),()=>Sql136Repository().ConfirmarPlan(f.Context,f.Plan.PlanId,f.Plan.Revision,f.Plan.Huella,Guid.NewGuid().ToString("N")));Check(results[0].LoteId==results[1].LoteId&&Sql136Count("SELECT COUNT(*) FROM ra_integracion_lote WHERE plan_id=@plan","@plan",f.Plan.PlanId)==1,"DOC136_SQL_DUPLICATE_LOT");}});
             run("confirmation_query_waits_for_the_plan_transaction",()=>{using(var f=new Sql136Fixture(false))using(var entered=new ManualResetEventSlim())using(var release=new ManualResetEventSlim())using(var reading=new ManualResetEventSlim()){
