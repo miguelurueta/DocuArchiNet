@@ -77,3 +77,11 @@ El guardián independiente solo arma la activación después de verificar dos co
 Límite de aceptación: este ensayo de archivos y lectores no demuestra drenaje de peticiones de IIS ni autoriza reemplazar el binario activo. Cualquier instalación real sigue la autorización del ambiente y conserva los protocolos acreditados; no volver a un receptor sin comprobación de reclamación ni borrar intentos para habilitar reejecución. La E2E 12.3 sigue pendiente después de la revisión manual del usuario.
 
 El empaquetador vigente genera manifiesto versión 3 y requiere también --matrix-sql-proof=<registro de 19 casos>. Incluye hashes de los tres registros SQL y declara su nivel de prueba; --verify conserva compatibilidad con los paquetes anteriores sin convertir su evidencia en la nueva. Generar un directorio nuevo; los candidatos previos no se sobrescriben.
+
+## Candidato final de validación local — 2026-12-23
+
+Compilación completa aprobada con salida aislada doc136-build-validacion. El paquete versión 3 C:/Users/maum_/source/repos/.tmp/doc136-manual-candidate-validacion fue generado desde 5c3a1f2f923cc320787705ff1d3a671ff0c7ed5f y pasó PACKAGE_VERIFIED: siete archivos, catorce entradas Compile y hashes de los tres registros SQL (15/6/19 casos). SHA-256 de la DLL: 400ad24f40a7414b7c3355b2fbb2f4cecc031c44f8f6570dfcb62cc95bb79a57.
+
+Se repitió el ensayo con ese binario exacto: PASS_OFFLINE_PACKAGE_REHEARSAL en .tmp/doc136-rollback-P0wzon, con lectores de ambos DLL, guardián independiente, siete archivos restaurados, evidencia conservada y sitio activo intacto. El retorno sigue siendo dd92ac3a0ecb62b465b024cddd6c08b78ea2e31879b268d65f7e6fa4dd9de2e6 y sus assets c5ff238d. No hubo instalación IIS, HTTP, conexión SQL de la aplicación o E2E autenticada.
+
+La validación OpenSpec estricta, las 15 comprobaciones de refinement y las 84 documentales pasaron; cinco fuentes protegidas mantienen sus hashes. 12.3 y 12.7 siguen abiertas. La solicitud de ambiente y usuario para la E2E está pendiente de respuesta; no se interpreta el tiempo transcurrido como autorización. La prueba manual debe preceder a esa E2E según lo solicitado por el usuario.
