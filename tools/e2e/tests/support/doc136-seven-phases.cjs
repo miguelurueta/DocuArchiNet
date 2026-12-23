@@ -8,11 +8,13 @@ const key=()=>crypto.randomBytes(16).toString('hex');
 const hash=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const one=(xs,code)=>{check(Array.isArray(xs)&&xs.length===1,code);return xs[0];};
 function validateScope(s){
- check(s?.ticket==='DOC-136'&&[1,2].includes(s.version)&&/^[a-f0-9]{32}$/.test(s.windowId),'SCOPE_INVALID');
+ check(s?.ticket==='DOC-136'&&[1,2,3,4].includes(s.version)&&/^[a-f0-9]{32}$/.test(s.windowId),'SCOPE_INVALID');
  if(s.version===2)check(s.continuation?.windowId==='041f1a1a92a634fa66a00d06864abf1d'&&s.continuation.preparationId==='43'&&/^[a-f0-9]{64}$/.test(s.continuation.evidenceSha256),'CONTINUATION_INVALID');
+ if(s.version===3)check(s.continuation?.windowId==='2758f2ec9b8bc98ade48cd52ac61d645'&&/^[a-f0-9]{64}$/.test(s.continuation.evidenceSha256)&&JSON.stringify(s.existing)===JSON.stringify({preparationId:'44',planId:'150',lotId:'88',rootId:'111',fileId:'18102',expedientId:'730',relationId:'1151',documentId:'17703',inventoryId:'39159',attemptId:'31621'}),'CONTINUATION_INVALID');
+ if(s.version===4)check(s.caseWindow==='2758f2ec9b8bc98ade48cd52ac61d645'&&s.continuation?.windowId==='7812601475cd67c2159526eb059c08f7'&&/^[a-f0-9]{64}$/.test(s.continuation.evidenceSha256)&&s.existing?.lotId==='88'&&s.existing.documentId==='17703'&&s.existing.inventoryId==='39159','CONTINUATION_INVALID');
  check(s.baseUrl==='https://localhost/GestionDocumental-Docuarchi.net/'&&s.actorRef==='141'&&s.companyRef==='2'&&s.levelRef==='223'&&s.versionId==='54','SCOPE_CHANGED');
  check(s.authorization==='USER_AUTHORIZED_MINIMAL_AUXILIARY_SEVEN_PHASES_VISIBLE_CHROMIUM'&&Date.parse(s.expiresUtc)>Date.now(),'AUTHORIZATION_REQUIRED');
- check(s.rootName==='DOC136_'+(s.version===2?s.continuation.windowId:s.windowId).slice(0,12)&&s.fileName==='225-ORDENES DE REPARACION-7004128695-FORTUNER SR 2.8.pdf','MATERIAL_CHANGED');
+ check(s.rootName==='DOC136_'+(s.version===4?s.caseWindow:s.version>=2?s.continuation.windowId:s.windowId).slice(0,12)&&s.fileName==='225-ORDENES DE REPARACION-7004128695-FORTUNER SR 2.8.pdf','MATERIAL_CHANGED');
  check(s.importDate==='2026-12-23','IMPORT_DATE_REQUIRED');
  check(/^[a-f0-9]{32}$/.test(s.preparationKey||''),'PREPARATION_KEY_REQUIRED');
  check([s.dllSha256,s.fixtureSha256].every(x=>/^[a-f0-9]{64}$/.test(x))&&Number.isSafeInteger(s.fixtureBytes)&&s.fixtureBytes>0&&s.fixtureBytes<=2097152,'MATERIAL_CHANGED');return s;
@@ -37,7 +39,11 @@ function expectedValues(rows,s){
  check(Array.isArray(values)&&values.length>=9&&values.every(v=>!v.Diferido&&v.Valor!==null),'PLAN_VALUES_INCOMPLETE');
  const typology=one(values.filter(v=>v.DestinoTipo==='TIPOLOGIA'),'TYPOLOGY_REQUIRED');
  check(id(typology.Valor),'TYPOLOGY_REQUIRED');
- return {nombre:s.rootName,codigo:s.rootName,tipologiaId:typology.Valor,indices:values.filter(v=>v.DestinoTipo==='INDICE_GABINETE').map(v=>({referencia:v.DestinoRef,tipo:v.TipoValor,valor:v.Valor}))};
+ check(typeof file.NombreListadoDocumental==='string'&&file.NombreListadoDocumental.trim().length>0&&!/[\\/\x00-\x1f]/.test(file.NombreListadoDocumental),'SEALED_LISTING_TARGET_REQUIRED');
+ return {nombre:s.rootName,codigo:s.rootName,tipologiaId:typology.Valor,indices:values.filter(v=>v.DestinoTipo==='INDICE_GABINETE').map(v=>({referencia:v.DestinoRef,tipo:v.TipoValor,valor:v.Valor})),listingName:file.NombreListadoDocumental};
+}
+function validateFinishCommand(operation,payload,s){
+ if(!/^(Consultar|Abrir|Listar)/.test(operation))check(operation==='VerificarCerrarLote'&&payload.loteId===s.existing.lotId,'FINISH_WRITER_FORBIDDEN');
 }
 function guardCommand(operation,payload,counts){
  const name=operation==='AvanzarLote'?operation+':'+payload.fase:operation;
@@ -57,6 +63,19 @@ function paginateReferenceAudit(query){
   }
   check(false,'REFERENCE_AUDIT_LIMIT');
  };
+}
+async function inspectSeventh(call,lot,shot){
+ const current=await call('ConsultarLote',{loteId:lot});
+ check(current?.loteId===lot&&Array.isArray(current.accionesPermitidas),'FINAL_STATE_INVALID');
+ if(current.estado==='COMPLETADO'){
+  check(!current.accionesPermitidas.includes('VERIFICAR_CERRAR_LOTE'),'COMPLETED_CLOSURE_CAPABILITY_INVALID');
+  return{phase:7,status:'PASS',name:'Cierre normal',lotId:lot,serverState:'COMPLETADO',transportCut:false,closureRecovered:false,specialClosureRecovery:'NO_APLICA',reason:'LOTE_YA_COMPLETADO',utc:new Date().toISOString()};
+ }
+ check(current.estado==='PENDIENTE_VERIFICACION'&&current.accionesPermitidas.includes('VERIFICAR_CERRAR_LOTE'),'CLOSURE_NOT_AVAILABLE');
+ const closureKey=key();await call('VerificarCerrarLote',{loteId:lot,revisionEsperada:Number(shot.lot.revision),claveOperacion:closureKey},true);
+ const closed=await call('ConsultarResultadoCierreLote',{loteId:lot,claveOperacion:closureKey});
+ check(closed?.cerrado===true&&closed.estado==='COMPLETADO'&&closed.repeticion===true&&closed.archivosVerificados===1&&closed.totalArchivos===1,'CLOSURE_NOT_RECOVERED');
+ return{phase:7,status:'PASS',name:'Cierre',lotId:lot,serverState:'COMPLETADO',verifiedFiles:1,transportCut:true,closureRecovered:true,utc:new Date().toISOString()};
 }
 async function run({scope,call,upload,controls,pages,show,reference,onProgress=()=>{},verify}){
  const s=validateScope(scope),steps=[],before=baseline(await controls.snapshot('87'),s);
@@ -116,14 +135,29 @@ async function run({scope,call,upload,controls,pages,show,reference,onProgress=(
  check(recovery.capacidadVersion===1&&recovery.creacionConfirmada===true&&recovery.faseObservada==='RESULTADO'&&recovery.confirmacionDisponible===false&&recovery.cierreDisponible===false,'STORAGE_RECOVERY_INVALID');
  const physical=await verify(lot,expected);
  await progress(6,{name:'Almacenamiento',lotId:lot,documentId:result.DocumentoId,inventoryId:result.InventarioId,attemptId:String(storage.intento_id),transportCut:true,writerRequests:1,physicalControls:physical.documents});
- shot=own(await controls.snapshot(lot),s,lot);const closureKey=key();
- await call('VerificarCerrarLote',{loteId:lot,revisionEsperada:Number(shot.lot.revision),claveOperacion:closureKey},true);
- const closed=await call('ConsultarResultadoCierreLote',{loteId:lot,claveOperacion:closureKey});
- check(closed.cerrado===true&&closed.estado==='COMPLETADO'&&closed.repeticion===true&&closed.archivosVerificados===1&&closed.totalArchivos===1,'CLOSURE_NOT_RECOVERED');
+ shot=own(await controls.snapshot(lot),s,lot);const seventh=await inspectSeventh(call,lot,shot);
  const final=own(await controls.snapshot(lot),s,lot);
  check(json(final.files[0].resultado_doc).DocumentoId===result.DocumentoId&&final.attempts.filter(a=>a.fase==='ALMACENAR').length===1,'WRITER_REPEATED');
- await progress(7,{name:'Cierre',lotId:lot,serverState:closed.estado,verifiedFiles:closed.archivosVerificados,transportCut:true,closureRecovered:true});
+ await progress(7,seventh);
  check(baseline(await controls.snapshot('87'),s)===before,'BASELINE_MUTATED');
- return{status:'PASS_SEVEN_PHASE_LOST_ACK_RECOVERY',windowId:s.windowId,lotId:lot,planId:plan.planId,preparationId:prep.preparacionId,documentId:result.DocumentoId,inventoryId:result.InventarioId,steps,transportCuts:7,newUploads:1,writerRequests:1,baselineLot87Unchanged:true,baselineDocuments:1047,limitations:['CLIENT_ACK_LOSS_AFTER_SERVER_COMMIT','NO_INTERNAL_SERVER_CRASH_INJECTION','NO_PREPARED_AUTHORIZED_OR_INDEX_REJECTION_STATE_INJECTION','PHASE1_USES_PUBLISHED_SEGMENTED_API_WITH_ONE_FILE_NOT_UI_THRESHOLD']};
+ return{status:seventh.closureRecovered?'PASS_SEVEN_PHASE_LOST_ACK_RECOVERY':'PASS_APPLICABLE_PHASE_RECOVERY_AND_FINAL_STATE',windowId:s.windowId,lotId:lot,planId:plan.planId,preparationId:prep.preparacionId,documentId:result.DocumentoId,inventoryId:result.InventarioId,steps,transportCuts:seventh.closureRecovered?7:6,newUploads:1,writerRequests:1,baselineLot87Unchanged:true,baselineDocuments:1047,limitations:['CLIENT_ACK_LOSS_AFTER_SERVER_COMMIT','NO_INTERNAL_SERVER_CRASH_INJECTION','NO_PREPARED_AUTHORIZED_OR_INDEX_REJECTION_STATE_INJECTION','PHASE1_USES_PUBLISHED_SEGMENTED_API_WITH_ONE_FILE_NOT_UI_THRESHOLD',...(seventh.closureRecovered?[]:['SPECIAL_CLOSURE_RECOVERY_NOT_APPLICABLE_TO_COMPLETED_LOT'])]};
 }
-module.exports={validateScope,baseline,own,expectedValues,guardCommand,paginateReferenceAudit,run};
+async function finish({scope,call,controls,show,reference,onProgress=()=>{},verify,priorSteps,readPlanValues}){
+ const s=validateScope(scope),e=s.existing;check(s.version===3&&Array.isArray(priorSteps)&&priorSteps.length===5&&priorSteps.every((p,i)=>p.phase===i+1&&p.status==='PASS'&&p.interface?.native===true),'PARENT_PHASE_PROOF_INVALID');
+ const original=baseline(await controls.snapshot('87'),s),lot=e.lotId;
+ reference({preparacionId:e.preparationId,planId:e.planId,loteId:lot,raizId:e.rootId,archivoId:e.fileId,expedienteId:e.expedientId,relacionId:e.relationId,documentoId:e.documentId,inventarioId:e.inventoryId,intentoId:e.attemptId});
+ let shot=own(await controls.snapshot(lot),s,lot);const f=shot.files[0],identity=json(shot.roots[0].identidad_expediente_doc),stored=json(f.resultado_doc);
+ check(String(f.archivo_id)===e.fileId&&String(shot.roots[0].raiz_id)===e.rootId&&f.estado_recepcion==='RECIBIDO'&&f.estado_efecto==='COMPLETADO'&&!f.intento_activo_id&&identity?.ExpedienteId===e.expedientId&&identity.RelacionNivelId===e.relationId&&stored?.Estado==='CONFIRMADO'&&stored.DocumentoId===e.documentId&&stored.InventarioId===e.inventoryId,'EXISTING_DOCUMENT_CHANGED');
+ check(String(attempt(shot,'ALMACENAR').intento_id)===e.attemptId&&shot.attempts.filter(a=>a.fase==='ALMACENAR').length===1,'WRITER_REPEATED');attempt(shot,'CREAR_EXPEDIENTE');attempt(shot,'RECEPCION');
+ const values=await readPlanValues(e.planId),expected=expectedValues(values,s);
+ const rule=json(shot.lot.config_doc).Configuracion.NombreListadoDocumental;
+ check(rule?.Modo==='SEGMENTOS'&&rule.Separador==='-'&&rule.QuitarExtension===true&&JSON.stringify(rule.Posiciones)==='[2]'&&expected.listingName===s.fileName.slice(0,s.fileName.lastIndexOf('.')).split('-')[2],'PUBLISHED_LISTING_TARGET_CHANGED');
+ const recovered=await call('ConsultarRecuperacionDocumentoV2',{loteId:lot,intentoId:e.attemptId,revisionLoteEsperada:Number(shot.lot.revision),revisionArchivoEsperada:Number(f.revision)});
+ check(recovered.capacidadVersion===1&&recovered.faseObservada==='RESULTADO'&&recovered.confirmacionDisponible===false&&recovered.cierreDisponible===false,'STORAGE_RECOVERY_INVALID');
+ const physical=await verify(lot,expected),steps=structuredClone(priorSteps);
+ const sixth={phase:6,status:'PASS',name:'Almacenamiento',lotId:lot,documentId:e.documentId,inventoryId:e.inventoryId,attemptId:e.attemptId,transportCut:true,cutObservedIn:s.continuation.windowId,newWriterRequests:0,physicalControls:physical.documents,listingMatchesSealedPlan:true,utc:new Date().toISOString()};sixth.interface=await show(sixth);steps.push(sixth);onProgress(sixth);
+ shot=own(await controls.snapshot(lot),s,lot);const seventh=await inspectSeventh(call,lot,shot);seventh.interface=await show(seventh);steps.push(seventh);onProgress(seventh);
+ check(baseline(await controls.snapshot('87'),s)===original,'BASELINE_MUTATED');const final=own(await controls.snapshot(lot),s,lot);check(json(final.files[0].resultado_doc).DocumentoId===e.documentId&&final.attempts.filter(a=>a.fase==='ALMACENAR').length===1,'WRITER_REPEATED');
+ return{status:seventh.closureRecovered?'PASS_SEVEN_PHASE_LOST_ACK_RECOVERY':'PASS_APPLICABLE_PHASE_RECOVERY_AND_FINAL_STATE',windowId:s.windowId,continuedFrom:s.continuation.windowId,lotId:lot,planId:e.planId,preparationId:e.preparationId,documentId:e.documentId,inventoryId:e.inventoryId,steps,transportCuts:seventh.closureRecovered?7:6,newUploads:1,writerRequests:1,caseTotalsIncludeParent:true,thisWindowUploads:0,thisWindowWriterRequests:0,thisWindowClosureRequests:seventh.closureRecovered?1:0,baselineLot87Unchanged:true,baselineDocuments:1047,limitations:['CLIENT_ACK_LOSS_AFTER_SERVER_COMMIT','COMMANDS_USE_PUBLISHED_BROWSER_API_NATIVE_UI_READS_AT_STOPS','NO_INTERNAL_SERVER_CRASH_INJECTION','NO_PREPARED_AUTHORIZED_OR_INDEX_REJECTION_STATE_INJECTION','PHASE1_USES_PUBLISHED_SEGMENTED_API_WITH_ONE_FILE_NOT_UI_THRESHOLD',...(seventh.closureRecovered?[]:['SPECIAL_CLOSURE_RECOVERY_NOT_APPLICABLE_TO_COMPLETED_LOT'])]};
+}
+module.exports={validateScope,baseline,own,expectedValues,guardCommand,paginateReferenceAudit,validateFinishCommand,inspectSeventh,run,finish};

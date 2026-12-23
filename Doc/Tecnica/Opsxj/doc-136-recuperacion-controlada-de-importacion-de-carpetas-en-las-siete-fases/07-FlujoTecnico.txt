@@ -453,3 +453,47 @@ del checkpoint se comprueban en InnoDB, con temporales/guardias cuando correspon
 en carpeta propia; guardián independiente conserva evidencia y rechaza retorno
 sin comprobación R1. Sin IIS/HTTP/SQL de la aplicación ni reemplazo de DLL activa.
 La lógica de operación descrita antes permanece igual. Tareas 12.3 y 12.7 abiertas.
+
+CASO REAL Y DECISIÓN DE CIERRE — 2026-12-23, 19:41 UTC
+
+[Cliente: vista nativa ImportacionCarpetasVista.render]
+    | Consultar estado / ConsultarLote({loteId:"88"})
+    v
+[Controller: WebServiceImportacionCarpetas.ConsultarLote]
+    | EjecutarEntradaOperativa; DTO, sesión, origen y CSRF existentes
+    v
+[Service: ServicioConsultaImportacion.Consultar -> Autorizar]
+    | ID válido; identidad/PuedeImportar; usuario141/empresa2;
+    | nivel223, sello y ruta vigentes; configuración autorizada
+    v
+[Repository: MySqlImportacionCarpetasRepository.ObtenerContextoLote
+             + ConsultarEstado]
+    | Estados/recursos/intentos persistidos del mismo lote
+    v
+[Respuesta HTTP200 -> ServicioConsultaImportacion.ProyectarEstado]
+    |
+    +-- estado=COMPLETADO (caso88 real)
+    |       -> No ofrece VERIFICAR_CERRAR_LOTE.
+    |       -> Vista "Importación finalizada"; consulta/expediente disponibles.
+    |       -> No se vuelve a almacenar ni se solicita otro cierre.
+    |       -> Séptima parada PASS de estado final; recuperación especial NO_APLICA.
+    |
+    +-- estado=PENDIENTE_VERIFICACION y condiciones/límites acreditados
+            -> Puede ofrecer VERIFICAR_CERRAR_LOTE.
+            -> WebServiceImportacionCarpetas.VerificarCerrarLote
+            -> ServicioCierreLoteImportacion.VerificarCerrar
+            -> MySqlImportacionCarpetasRepository.VerificarCerrarLote
+            -> Auditoría confirmada: ConsultarResultadoCierreLote por misma clave.
+            -> Sin auditoría: el lector puede devolver null; no equivale a cierre
+               confirmado y no autoriza repetir automáticamente la operación.
+
+VerificarCerrarLote devuelve CIERRE_NO_DISPONIBLE si el estado no corresponde;
+no es una nueva incorporación documental ni una transición forzada a pendiente.
+El arnés respeta ahora esa decisión. La lógica productiva no fue modificada.
+
+Prueba actual: seis cortes positivos de acuse, un PDF, expediente730/documento17703/
+inventario39159 y consulta final COMPLETADO. Siete capturas de vista nativa;
+comandos por API publicada y lectura visual separados de cada clic manual.
+Cierre especial positivo e interrupciones internas: evidencia previa nativa/SQL/
+sintética, no declaradas E2E de este auxiliar. Ver05/06 para hashes y límites.
+Seguimiento vigente59/60; revisión documental12.7 pendiente. Texto previo histórico.

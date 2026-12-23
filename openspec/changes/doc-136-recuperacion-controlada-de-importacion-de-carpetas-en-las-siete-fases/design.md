@@ -3,7 +3,7 @@
 
 DOC-136 — Recuperación controlada de importación de carpetas en las siete fases.
 
-Estado: diseño revisado para implementación; producto todavía sin modificar. Perfil tecnológico: legacy-webforms-vb. Impacto: cross_cutting. Fuente funcional íntegra: specs/recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/jira-context.md. El prompt de Jira corresponde a este DOC, no ordena crear otra incidencia.
+Estado vigente: implementación del alcance actual verificada localmente; revisión documental final pendiente. Los apartados de planificación y cortes fechados conservan su carácter histórico. Perfil tecnológico: legacy-webforms-vb. Impacto: cross_cutting. Fuente funcional íntegra: specs/recuperacion-controlada-de-importacion-de-carpetas-en-las-siete-fases/jira-context.md. El prompt de Jira corresponde a este DOC, no ordena crear otra incidencia.
 
 El lote 85/archivo 14972/intento 27374 es evidencia histórica de recepción incierta, no un fixture modificable. La inspección local encontró recepción INCIERTO, efecto NO_INICIADO, bytes_recibidos y staging_ref vacíos y ausencia de la carpeta temporal. Los permisos actuales de IIS y el espacio actual no prueban las condiciones del 15 de diciembre.
 
@@ -149,7 +149,7 @@ Integrar por grupos de tasks.md; primero contratos/diagnóstico y recepción, lu
 
 ## Decisiones operativas
 
-No hay una decisión funcional abierta que requiera inventar un comportamiento. La cuenta y el ambiente de E2E real de DOC-136 aún no están autorizados; esa dependencia impide ejecutar esa prueba y cerrar el DOC, no completar su planificación. No se ha autorizado despliegue ni modificación del lote histórico.
+No hay una decisión funcional abierta que requiera inventar un comportamiento. La cuenta y el ambiente de E2E local fueron autorizados por el usuario: LUZ.AGUILERA/141, empresa2/nivel223. El caso88 acredita seis recuperaciones de acuse y cierre normal COMPLETADO con capturas nativas; la recuperación especial de cierre no aplica a ese estado. La evidencia y sus límites se registran en05-PruebasEvidencia.md y06-MatrizRecuperacion.md. No se ha autorizado despliegue ni modificación del lote histórico.
 
 ## Archivos de verificación propuestos
 

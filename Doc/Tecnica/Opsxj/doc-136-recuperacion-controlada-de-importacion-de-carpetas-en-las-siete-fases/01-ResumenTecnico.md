@@ -10,7 +10,7 @@ Recuperar la importación de carpetas mediante decisiones verificables en sus si
 
 ## Alcance y compatibilidad
 
-Impacto cross_cutting, perfil legacy-webforms-vb. Se reutilizan ASMX/ASHX, DTOs, servicios y tablas del módulo. La prioridad es recepción y diagnóstico. ClassAlmacenamiento.vb, Web.config, conexiones globales, controles compartidos, SII y DOC-135 no cambian. No se necesita DDL. Diseño trazado por D-01 a D-16 y RQ-01 a RQ-16. Estado: diagnóstico y recepción protegida implementados y verificados localmente (tareas 1.1, 2.1–2.4 y 3.1–3.3). La auditoría de protocolo y la carrera tienen implementación/pruebas nativas, con validación MySQL todavía abierta en 3.4/3.5. El backend y los endpoints de recuperación de recepción están implementados y probados de forma aislada; la UI de recepción también está implementada y validada en Chrome sintético; la integración SQL y las demás fases siguen abiertas. Sin despliegue.
+Impacto cross_cutting, perfil legacy-webforms-vb. Se reutilizan ASMX/ASHX, DTOs, servicios y tablas del módulo. La prioridad es recepción y diagnóstico. ClassAlmacenamiento.vb, Web.config, conexiones globales, controles compartidos, SII y DOC-135 no cambian. No se necesita DDL. Diseño trazado por D-01 a D-16 y RQ-01 a RQ-16. Estado vigente: implementación y pruebas locales del alcance actual verificadas. El caso autorizado acredita seis recuperaciones de respuesta y cierre normal COMPLETADO; el cierre especial no aplica a ese lote. La recuperación histórica está cancelada. Seguimiento 60/60 del alcance ejecutable, con revisión documental local; las 14 tareas históricas permanecen canceladas. La DLL local recompilada por el usuario se conserva; no hay despliegue en producción. Los apartados fechados siguientes conservan el historial de trabajo.
 
 ## Recepción en pantalla — 2026-12-22
 
@@ -43,3 +43,13 @@ Seguimiento vigente: 60 tareas ejecutables, 56 completadas y cuatro pendientes (
 12.1 completada con 40 casos SQL aislados y staging/guardias reales según el alcance y límites de 05-PruebasEvidencia.md. 12.6 completada con lectores de dos DLL, siete archivos restaurados por guardián independiente y cuatro pruebas negativas, todo en carpeta privada. Se mantienen la DLL activa y las superficies protegidas. No hay cambios de producto en este avance ni recuperación histórica nueva.
 
 58 de 60 tareas completadas. Quedan 12.3 (E2E autenticada posterior a la prueba manual, con ambiente y cuenta autorizados) y 12.7 (cierre documental posterior). Las catorce tareas históricas están canceladas, fuera del cómputo ejecutable. DOC-136 sigue abierto; la matriz SQL no se presenta como E2E ni como prueba productiva.
+
+## Resultado actual de aceptación local — 2026-12-23, 19:41 UTC
+
+- Lote88 COMPLETADO; preparación44/plan150; expediente730/relación1151; documento17703/inventario39159.
+- Seis acuses perdidos recuperados por consulta y siete paradas capturadas en Chromium sobre la vista nativa. La séptima comprueba cierre normal; recuperación especial de cierre NO_APLICA.
+- Un envío y un guardado, sin duplicados;1047IDs del lote87 conservados por comprobación independiente.
+-27pruebas del arnés PASS. Las llamadas a la API publicada y las consultas visuales reales se distinguen de las pruebas SQL/nativas y del navegador con dobles. No se afirma caída interna del servidor o cada clic de una recuperación manual.
+- ClassAlmacenamiento.vb y las otras cuatro fuentes protegidas permanecen sin cambios. Sin nueva DLL ni despliegue en producción durante la E2E.
+
+Detalle, ventanas detenidas y hashes:05-PruebasEvidencia.md y06-MatrizRecuperacion.md. Seguimiento 60/60: 12.3 acreditada y 12.7 verificada localmente. El registro Git y las evidencias OPSXJ se vinculan al mismo SHA; no implica cierre en Jira ni publicación remota.

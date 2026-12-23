@@ -265,3 +265,41 @@ Arnés corregido: RA/DA usan la base local comprobada docuarchi; la auditoría d
 Verificación local:21pruebas PASS entre doc136-seven-phases.test.cjs y doc136-paused-lot.test.cjs. No acredita ejecución autenticada de las siete paradas ni acciones de recuperación pulsadas en la interfaz. Los comandos del arnés se envían por la API publicada del navegador y las paradas consultan la vista nativa; esa distinción permanece explícita. No se presenta una captura de resultados esperados como pantalla del producto.
 
 Se prepara offline una revisión de reemplazo del mismo PDF, ventana2758f2ec9b8bc98ade48cd52ac61d645; no ejecutada. Se solicita ampliación del alcance inicial de una preparación porque43venció. Hasta recibir respuesta no se inicia esa revisión.12.3 y12.7 continúan abiertas:58/60, con14tareas históricas canceladas. El lote87 sigue siendo referencia de conservación; las lecturas de estos ensayos no importan sus documentos de nuevo. No hay despliegue ni actuación en producción.
+## Resultado vigente de la prueba autorizada en Chromium — 2026-12-23, 19:41 UTC
+
+El usuario autoriza expresamente una revisión de reemplazo del mismo PDF después del vencimiento de43. Se ejecuta en LOCAL, LUZ.AGUILERA/141, empresa2, nivel223 y perfil29/versión54. No se modifica la preparación vencida ni los lotes históricos. La vista nativa se consulta y permanece visible15segundos por parada; el informe HTML no ocupa la ventana del navegador.
+
+Resultado final: PASS_APPLICABLE_PHASE_RECOVERY_AND_FINAL_STATE. Son seis recuperaciones de respuesta confirmadas y el estado de cierre normal COMPLETADO; no son siete recuperaciones positivas del cierre especial. El caso crea una preparación44/plan150, lote88, raíz111, archivo18102, expediente730/relación1151, documento17703 e inventario39159.
+
+| Fase técnica | Resultado real | Referencia / evidencia |
+|---|---|---|
+| 1. Preparación | PASS: sello persistido y consultado tras interrumpir el acuse. | Preparación44 SELLADA, plan150/revisión1; ocho índices del proveedor/reglas disponibles. |
+| 2. Confirmación | PASS: el lector serializado devuelve el mismo lote tras el corte. | Lote88; raíz111 y archivo18102; no segunda confirmación. |
+| 3. Recepción | PASS: RECIBIDO recuperado por consulta. | Un envío, un intento de recepción confirmado. |
+| 4. Creación | PASS: identidad recuperada, sin volver a crear. | Expediente730, relación1151, intento31620. |
+| 5. Índices | PASS: nueve valores fijados. | VALORES_YA_FIJADOS; reevaluación no elegible. |
+| 6. Almacenamiento | PASS: resultado e índices físicos comprobados sobre los mismos IDs. | Documento17703, inventario39159, intento31621; un solo guardado. |
+| 7. Cierre normal | PASS de consulta final: COMPLETADO y carpeta completada en la vista nativa. | No ofrece VERIFICAR_CERRAR_LOTE. Recuperación especial de cierre: NO_APLICA. |
+
+La primera ventana2758f2ec9b8bc98ade48cd52ac61d645 acredita las primeras cinco paradas y el acuse perdido del almacenamiento, pero conserva STOPPED/DOC111_DOCUMENT_VALUES_INVALID: el control genérico esperaba el nombre original completo en SEGUNDO_NOMBRE_DOCUMENTO. El snapshot publicado usa SEGMENTOS, posición2, separador «-», sin extensión; el nombre correcto del listado es7004128695. La consulta independiente comprobó que las13comparaciones coinciden al respetar esa regla. Se corrige la expectativa del arnés reutilizando verifyKnownDocument y el objetivo NombreListadoDocumental del plan sellado; no se cambia el documento ni el escritor.
+
+La continuación7812601475cd67c2159526eb059c08f7 acredita la sexta parada y conserva STOPPED tras una suposición incorrecta del arnés: solicitó cierre especial de un lote ya COMPLETADO y no contempló la ausencia de resultado auditado. El código existente solo habilita esa recuperación en PENDIENTE_VERIFICACION. El arnés consulta ahora las capacidades antes de solicitarla y trata una historia nula como no confirmada. No se cambian estados para fabricar un cierre pendiente ni se presenta esa solicitud como una recuperación positiva.
+
+La ventana0aac39fa1d7dc4c5aab88b4a54e77219 es exclusivamente de lectura y acredita la séptima parada. Chromium muestra «Importación finalizada», lote88 COMPLETADO, un archivo recibido/completado y la misma identidad de expediente/documento. Se conserva el resultado PASS con la clasificación NO_APLICA del cierre especial. Cero envíos, guardados o solicitudes de cierre adicionales en esta ventana.
+
+Verificación independiente posterior: PASS_INDEPENDENT_IMPORT_POSTFLIGHT a las19:41:08UTC. Confirma un documento en gabinete, una fila de inventario, un intento confirmado de recepción/creación/almacenamiento y los1047IDs originales del lote87 conservados. Los seis hashes de fuente/runtime ligados a la última ventana coinciden. No efectúa SQL de mutación ni una nueva lectura física de los bytes del PDF.
+
+El caso de reemplazo suma1429HTTP,99SELECT instrumentados y tres sesiones independientes, más cuatro SELECT de preflight y los controles nativos/diagnósticos separados. Se conservan todas las ventanas detenidas y no se reutiliza su presupuesto. Los contadores agregados acreditan un PDF enviado y un documento almacenado; las continuaciones no repiten sus efectos.27pruebas locales del arnés PASS; se mantienen separadas de los40casos MySQL5.7 de12.1 y de las pruebas de navegador con dobles.
+
+Evidencia excluida en el scratch del agente: doc136-seven-2758f2ec9b8bc98ade48cd52ac61d645; doc136-seven-7812601475cd67c2159526eb059c08f7; doc136-seven-0aac39fa1d7dc4c5aab88b4a54e77219. Esta última contiene result.json, independent-postflight.json, evidence-manifest.json y capturas-reales.html. El manifiesto SHA-256 es f3ad2335c932bb54e32a1d40c8e55bb488c9da72e33c0915d1d4938e5ec23aa0 y liga las siete capturas nativas a sus ventanas originales. No contiene credenciales, cookies o respuestas HTTP privadas.
+
+Límites: los comandos usan la API publicada del navegador; las consultas/paradas recorren la interfaz real. No se acredita que se haya pulsado cada acción de recuperación de un recorrido manual completo. Los cortes se realizan después del procesamiento confirmado del servidor, no mediante una caída interna. Los estados PREPARADO/AUTORIZADO/rechazo de índices y el cierre especial positivo conservan su evidencia nativa/SQL/sintética previa; este auxiliar no los fuerza ni los declara probados por E2E. Solo se acredita la cuenta y el contexto autorizados. No hay cambios de producto, ClassAlmacenamiento.vb, esquema, SII o DOC-135, ni despliegue en producción en estos ensayos.
+
+Seguimiento vigente: 12.3 completada con los resultados aplicables y las limitaciones anteriores. La revisión documental 12.7 completa las 60 tareas ejecutables; las 14 históricas siguen canceladas.
+## Revisión de entrega local — 2026-12-23
+
+Se revisan las siete capturas nativas, la conservación de identidades y las limitaciones del caso. La revisión visual de Codex es acotada a esas capturas de escritorio; no equivale a aceptación manual del usuario, recorrido de todos los botones, móvil o navegación exclusiva por teclado. Se conserva manual-visual-review.json con ese alcance.
+
+Las 27 pruebas del arnés, OpenSpec estricto, 15 comprobaciones de refinamiento, 84 contratos documentales y cinco fuentes protegidas se validan sobre esta entrega. La compilación previamente validada se reutiliza únicamente porque no cambió ningún insumo de producto desde 5c3a1f2f923cc320787705ff1d3a671ff0c7ed5f: los seis activos cliente y el ensamblado del paquete conservan sus hashes. build-equivalence.json registra esa equivalencia; no se afirma una nueva compilación y no se reemplaza la DLL activa.
+
+El registro local OPSXJ enlaza unit, e2e, documentación, compilación reutilizada y revisión visual acotada con el SHA de la entrega; la revisión y validación se registran por sus APIs existentes. El cierre documental local no archiva OpenSpec, no cambia Jira, no publica la rama y no despliega en producción. Las ventanas STOPPED originales permanecen como evidencia, sin convertirse en PASS.
