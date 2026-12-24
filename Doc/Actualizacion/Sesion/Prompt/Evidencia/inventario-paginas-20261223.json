@@ -1,0 +1,904 @@
+{
+  "generatedUtc": "2026-12-23T23:32:48.737Z",
+  "pages": 141,
+  "masterPages": [
+    {
+      "path": "Masterpage/Principal.Master",
+      "sessionBridge": false
+    },
+    {
+      "path": "Site1.Master",
+      "sessionBridge": false
+    }
+  ],
+  "masterUsage": {
+    "(sin master)": 134,
+    "~/Masterpage/Principal.Master": 6,
+    "~/Site1.Master": 1
+  },
+  "byArea": {
+    "Defaul": 1,
+    "Docuarchi": 13,
+    "Gestion": 31,
+    "Gestion_correspondencia": 2,
+    "Gestion_migracion": 2,
+    "GestorV2.aspx": 1,
+    "Integracionccv": 1,
+    "Login.aspx": 1,
+    "Publico": 7,
+    "RadicadorSimplificado": 1,
+    "Restfull": 1,
+    "Rues": 2,
+    "Web_api": 1,
+    "consultaweb": 1,
+    "generic_control": 1,
+    "gestor.aspx": 1,
+    "mensajesajax": 2,
+    "pdf-acrobat": 1,
+    "pdfjs": 1,
+    "radicador": 29,
+    "workflow": 41
+  },
+  "directSessionBridges": [
+    {
+      "path": "Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "master": null,
+      "keepalive": true
+    },
+    {
+      "path": "Rues/WebFormListadoConsultaRue.aspx",
+      "master": null,
+      "keepalive": true
+    },
+    {
+      "path": "workflow/WebFormContenedorPageWF.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": true
+    },
+    {
+      "path": "workflow/Webworkflow.aspx",
+      "master": null,
+      "keepalive": true
+    }
+  ],
+  "unclassifiedStandalone": [
+    "Docuarchi/WebFormDaCambiarPaswordDa.aspx",
+    "Docuarchi/WebFormDaConsultaDocumento.aspx",
+    "Docuarchi/WebFormDaDescarga.aspx",
+    "Docuarchi/WebFormDaExportArchivo.aspx",
+    "Docuarchi/WebFormDaIndiceDocuarhi.aspx",
+    "Docuarchi/WebFormDaPrincipal.aspx",
+    "Docuarchi/WebFormDaVisorDocuarchi.aspx",
+    "Docuarchi/WebFormDaVisorExterno.aspx",
+    "Docuarchi/WebFormDaVisorExternoDescarga.aspx",
+    "Docuarchi/WebFormDaVisorExternoPublico.aspx",
+    "Docuarchi/WebFormDaVisorVersion.aspx",
+    "Docuarchi/WebFormDaVisorVersionPublico.aspx",
+    "Docuarchi/WebFormVisorDescarga.aspx",
+    "Gestion/FormGaAgregarExpediente.aspx",
+    "Gestion/FormGaHistorialRespuesta.aspx",
+    "Gestion/WebFormContenidoCaducado.aspx",
+    "Gestion/WebFormDescargaRadicadogd.aspx",
+    "Gestion/WebFormDetalleRadicado.aspx",
+    "Gestion/WebFormDocumentoCompartidoOtrosUsuarios.aspx",
+    "Gestion/WebFormDocumentosCompartidosRevision.aspx",
+    "Gestion/WebFormGaAplicarTrd.aspx",
+    "Gestion/WebFormGaCompartirDocumento.aspx",
+    "Gestion/WebFormGaEditarExpediente.aspx",
+    "Gestion/WebFormGaEditarunidadconservaexpe.aspx",
+    "Gestion/WebFormGaGestionExpediente.aspx",
+    "Gestion/WebFormGaGestionInstrumentos.aspx",
+    "Gestion/WebFormGaGestionUnidadConservacion.aspx",
+    "Gestion/WebFormGaListaDocumentosColaboracion.aspx",
+    "Gestion/WebFormGaVisorClasificacion.aspx",
+    "Gestion/WebFormGaVisorDocumentoExterno.aspx",
+    "Gestion/WebFormGaadmonclasificacion.aspx",
+    "Gestion/WebFormGaconsultaclasificacion.aspx",
+    "Gestion/WebFormGagregarunidadconservacionexpediente.aspx",
+    "Gestion/WebFormGatoponimica.aspx",
+    "Gestion/WebFormGestionOrganigrama.aspx",
+    "Gestion/WebFormImprimirfilesfil.aspx",
+    "Gestion/WebFormLogRadicado.aspx",
+    "Gestion/WebFormLogRespuestaRadicado.aspx",
+    "Gestion/WebFormPaswordGestion.aspx",
+    "Gestion/WebFormProducionDocumental.aspx",
+    "Gestion/WebForm_Gestion_Meta_Datos.aspx",
+    "Gestion/WebForm_gestion_confirma_recibido_usuario.aspx",
+    "Gestion/WebForm_indice_expediente.aspx",
+    "Gestion/WebFormimpresionfile.aspx",
+    "Gestion_correspondencia/WebForm_interface_consulta_historico.aspx",
+    "Gestion_correspondencia/WebForm_interface_gestion_tramite.aspx",
+    "Gestion_migracion/Web_form_consulta_documentos_migrados.aspx",
+    "Gestion_migracion/Web_form_gestion_migracion_documento.aspx",
+    "GestorV2.aspx",
+    "Integracionccv/WebForm_migra_tramite_sii.aspx",
+    "Login.aspx",
+    "Publico/WebFormConsultaOficiales.aspx",
+    "Publico/WebFormConsultaPublico.aspx",
+    "Publico/WebFormConsultaRadicadoPublico.aspx",
+    "Publico/WebFormDefaultPublico.aspx",
+    "Publico/WebFormPqrsGestion.aspx",
+    "Publico/WebFormPqrsPrincipal.aspx",
+    "Publico/web_form_consulta_publica.aspx",
+    "RadicadorSimplificado/Web_form_radicacion_simpilificada.aspx",
+    "Restfull/WebFormRestfullccv40.aspx",
+    "Rues/WebFormRues.aspx",
+    "Web_api/WebFormproduc.aspx",
+    "generic_control/UploadFile.aspx",
+    "mensajesajax/InnerPage.aspx",
+    "mensajesajax/WebFormmensaje.aspx",
+    "pdf-acrobat/WebForm_Embebide_api_acrobat.aspx",
+    "pdfjs/web/WebForm_Viwer_Pdf.aspx",
+    "radicador/WebFormArchivaenviocorrespo.aspx",
+    "radicador/WebFormConsultaRadicacion.aspx",
+    "radicador/WebFormCorespondenciaporenviar.aspx",
+    "radicador/WebFormDaImprimir.aspx",
+    "radicador/WebFormDescargaRadicado.aspx",
+    "radicador/WebFormEdicionWordHtml.aspx",
+    "radicador/WebFormGestionPlantillasvalidacion.aspx",
+    "radicador/WebFormImprimir.aspx",
+    "radicador/WebFormImprimirfiles.aspx",
+    "radicador/WebFormListaSolicitudesAprobacion.aspx",
+    "radicador/WebFormListaSolicitudesPorMiAprobacion.aspx",
+    "radicador/WebFormNotificar.aspx",
+    "radicador/WebFormPaswordRadicacion.aspx",
+    "radicador/WebFormRaConsultaGuias.aspx",
+    "radicador/WebFormRaGestionSolicitudesAprobacion.aspx",
+    "radicador/WebFormRaGestionarGuias.aspx",
+    "radicador/WebFormRaImprimirFul.aspx",
+    "radicador/WebFormRaNotasSolicitudesAprobacion.aspx",
+    "radicador/WebFormRaRegistrarguia.aspx",
+    "radicador/WebFormRadicacion.aspx",
+    "radicador/WebFormRadicacionEntrante.aspx",
+    "radicador/WebFormRadicacionEntranteInterna.aspx",
+    "radicador/WebFormRadicadosPendientesPorEnviar.aspx",
+    "radicador/WebFormRemisionCorrespondencia.aspx",
+    "radicador/WebFormReportesRadicacion.aspx",
+    "radicador/WebFormRespuestaFormalRadicado.aspx",
+    "radicador/WebFormRespuestaRadicado.aspx",
+    "workflow/Print.aspx",
+    "workflow/Reportes.aspx",
+    "workflow/WebFormAjuntar.aspx",
+    "workflow/WebFormAnotacion.aspx",
+    "workflow/WebFormCambiarPasword.aspx",
+    "workflow/WebFormCambiarPrioridad.aspx",
+    "workflow/WebFormConsultaTareasWorkflow.aspx",
+    "workflow/WebFormDefaultSitio.aspx",
+    "workflow/WebFormDescargaRadicadowf.aspx",
+    "workflow/WebFormDiagramaEstadoFlujoTrabajo.aspx",
+    "workflow/WebFormDiagramadorEstadoRutaWorkflow.aspx",
+    "workflow/WebFormDiagramadorFlujoTrabajo.aspx",
+    "workflow/WebFormEnviaActividad.aspx",
+    "workflow/WebFormEnviaUsuario.aspx",
+    "workflow/WebFormEscan.aspx",
+    "workflow/WebFormFreeImage.aspx",
+    "workflow/WebFormFreeImageVisorEmerge.aspx",
+    "workflow/WebFormGestionFlujoTrabajoCamaras.aspx",
+    "workflow/WebFormListaDiagramaFlujo.aspx",
+    "workflow/WebFormPendientes.aspx",
+    "workflow/WebFormRecuperarTarea.aspx",
+    "workflow/WebFormReportesWorkflow.aspx",
+    "workflow/WebFormTrazabilidadWorkflow.aspx",
+    "workflow/WebFormVisorExterno.aspx",
+    "workflow/WebFormVisor_Otros_Formatos.aspx",
+    "workflow/WebFormWorkflowDetalleLog.aspx",
+    "workflow/WebFormWorkflowEditarCamposRuta.aspx",
+    "workflow/WebFormWorkflowRelacionFlujoTramite.aspx",
+    "workflow/WebFormiframe.aspx",
+    "workflow/WebFormindice.aspx",
+    "workflow/WebFormindicevacio.aspx",
+    "workflow/WebFormpruebapopu.aspx",
+    "workflow/WebWorkflowCambiarPasword.aspx",
+    "workflow/WebWorkflowDigramaRuta.aspx",
+    "workflow/WebWorkflowIntervaloActualizacion.aspx",
+    "workflow/WebWorkflowIntervaloAlarma.aspx",
+    "workflow/Webform_save_digital_image.aspx"
+  ],
+  "pageInventory": [
+    {
+      "path": "Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "master": null,
+      "keepalive": true
+    },
+    {
+      "path": "Docuarchi/WebFormDaCambiarPaswordDa.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaConsultaDocumento.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaDescarga.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaExportArchivo.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaIndiceDocuarhi.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaPrincipal.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorDocuarchi.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorExterno.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorExternoDescarga.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorExternoPublico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorVersion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormDaVisorVersionPublico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Docuarchi/WebFormVisorDescarga.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/FormGaAgregarExpediente.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/FormGaHistorialRespuesta.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormContenidoCaducado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormDescargaRadicadogd.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormDetalleRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormDocumentoCompartidoOtrosUsuarios.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormDocumentosCompartidosRevision.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaAplicarTrd.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaCompartirDocumento.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaEditarExpediente.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaEditarunidadconservaexpe.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaGestionExpediente.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaGestionInstrumentos.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaGestionUnidadConservacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaListaDocumentosColaboracion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaVisorClasificacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaVisorDocumentoExterno.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaadmonclasificacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGaconsultaclasificacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGagregarunidadconservacionexpediente.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGatoponimica.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormGestionOrganigrama.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormImprimirfilesfil.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormLogRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormLogRespuestaRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormPaswordGestion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormProducionDocumental.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebForm_Gestion_Meta_Datos.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebForm_gestion_confirma_recibido_usuario.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebForm_indice_expediente.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion/WebFormimpresionfile.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion_correspondencia/WebForm_interface_consulta_historico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion_correspondencia/WebForm_interface_gestion_tramite.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion_migracion/Web_form_consulta_documentos_migrados.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Gestion_migracion/Web_form_gestion_migracion_documento.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "GestorV2.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Integracionccv/WebForm_migra_tramite_sii.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Login.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormConsultaOficiales.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormConsultaPublico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormConsultaRadicadoPublico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormDefaultPublico.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormPqrsGestion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/WebFormPqrsPrincipal.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Publico/web_form_consulta_publica.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "RadicadorSimplificado/Web_form_radicacion_simpilificada.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Restfull/WebFormRestfullccv40.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Rues/WebFormListadoConsultaRue.aspx",
+      "master": null,
+      "keepalive": true
+    },
+    {
+      "path": "Rues/WebFormRues.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "Web_api/WebFormproduc.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "consultaweb/Default.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": false
+    },
+    {
+      "path": "generic_control/UploadFile.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "gestor.aspx",
+      "master": "~/Site1.Master",
+      "keepalive": false
+    },
+    {
+      "path": "mensajesajax/InnerPage.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "mensajesajax/WebFormmensaje.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "pdf-acrobat/WebForm_Embebide_api_acrobat.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "pdfjs/web/WebForm_Viwer_Pdf.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormArchivaenviocorrespo.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormConsultaRadicacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormContendorPage.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormCorespondenciaporenviar.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormDaImprimir.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormDescargaRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormEdicionWordHtml.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormGestionPlantillasvalidacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormImprimir.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormImprimirfiles.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormListaSolicitudesAprobacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormListaSolicitudesPorMiAprobacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormNotificar.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormPaswordRadicacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaConsultaGuias.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaGestionSolicitudesAprobacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaGestionarGuias.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaImprimirFul.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaNotasSolicitudesAprobacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRaRegistrarguia.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRadicacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRadicacionEntrante.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRadicacionEntranteInterna.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRadicadoExterno.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRadicadosPendientesPorEnviar.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRemisionCorrespondencia.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormReportesRadicacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRespuestaFormalRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "radicador/WebFormRespuestaRadicado.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/Print.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/Reportes.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormAjuntar.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormAnotacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormCambiarPasword.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormCambiarPrioridad.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormConsultaTareasWorkflow.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormContenedorPageWF.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": true
+    },
+    {
+      "path": "workflow/WebFormDefaultSitio.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormDescargaRadicadowf.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormDiagramaEstadoFlujoTrabajo.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormDiagramadorEstadoRutaWorkflow.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormDiagramadorFlujoTrabajo.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormEnviaActividad.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormEnviaUsuario.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormEscan.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormFreeImage.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormFreeImageVisorEmerge.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormGestionFlujoTrabajoCamaras.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormListaDiagramaFlujo.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormPendientes.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormRecuperarTarea.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormReportesWorkflow.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormTrazabilidadWorkflow.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormVisorExterno.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormVisor_Otros_Formatos.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormWorkflowDetalleLog.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormWorkflowEditarCamposRuta.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormWorkflowExterno.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormWorkflowRelacionFlujoTramite.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormiframe.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormindice.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormindicevacio.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebFormpruebapopu.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebPrincipal.aspx",
+      "master": "~/Masterpage/Principal.Master",
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebWorkflowCambiarPasword.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebWorkflowDigramaRuta.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebWorkflowIntervaloActualizacion.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/WebWorkflowIntervaloAlarma.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/Webform_save_digital_image.aspx",
+      "master": null,
+      "keepalive": false
+    },
+    {
+      "path": "workflow/Webworkflow.aspx",
+      "master": null,
+      "keepalive": true
+    }
+  ]
+}

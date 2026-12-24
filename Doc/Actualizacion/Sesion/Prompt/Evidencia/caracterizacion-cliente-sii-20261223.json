@@ -1,0 +1,46 @@
+{
+  "status": "PASS_CHARACTERIZATION",
+  "actualProductionSessionObserved": false,
+  "mutatingNetworkCalls": 0,
+  "productionFilesChanged": false,
+  "results": [
+    {
+      "name": "HTTP_401",
+      "code": "IMPORT_TRANSPORT_FAILED",
+      "visible": "IMPORT_TRANSPORT_FAILED. No fue posible confirmar el resultado de la importación.",
+      "httpStatusPreserved": null
+    },
+    {
+      "name": "HTTP_403",
+      "code": "IMPORT_TRANSPORT_FAILED",
+      "visible": "IMPORT_TRANSPORT_FAILED. No fue posible confirmar el resultado de la importación.",
+      "httpStatusPreserved": null
+    },
+    {
+      "name": "REDIRECTED_LOGIN_HTML",
+      "visible": "IMPORT_UNAVAILABLE. No fue posible confirmar el resultado de la importación.",
+      "sessionPromptShown": false
+    },
+    {
+      "name": "EXPIRED_AT_MODAL_OPEN",
+      "stage": "NATIVE_HTML_AND_CLIENT_CODE_IN_JSDOM_NOT_BROWSER_E2E",
+      "code": "SII_CONTEXT_NOT_ALLOWED",
+      "visible": "No fue posible consultar los documentos. Comuníquese con soporte.",
+      "sessionPromptShown": false
+    },
+    {
+      "name": "SESSION_LOST_AFTER_CAPABILITIES",
+      "stage": "NATIVE_HTML_AND_CLIENT_CODE_IN_JSDOM_NOT_BROWSER_E2E",
+      "code": "SESSION_WORKFLOW_USER_UNAVAILABLE",
+      "visible": "No fue posible consultar los documentos. Comunique la referencia de seguimiento a soporte. Referencia de seguimiento: synthetic-idle-probe.",
+      "sessionPromptShown": false
+    },
+    {
+      "name": "HTTP_401_NATIVE_UI",
+      "stage": "NATIVE_HTML_AND_CLIENT_CODE_IN_JSDOM_NOT_BROWSER_E2E",
+      "code": "IMPORT_TRANSPORT_FAILED",
+      "visible": "No fue posible consultar los documentos. Comuníquese con soporte.",
+      "sessionPromptShown": false
+    }
+  ]
+}

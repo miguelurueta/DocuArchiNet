@@ -1,0 +1,10 @@
+{
+  "mode": "ACTUAL_SESSION_CLIENT_WITH_SYNTHETIC_NETWORK_CALLBACKS_NOT_BROWSER_E2E",
+  "input": "HTTP_STATUS_0_THEN_SUCCESS_ACTIVE_TRUE",
+  "serverRestartObserved": false,
+  "sessionInactiveObserved": false,
+  "forcedSessionNotice": true,
+  "alerts": 1,
+  "alertMentionsServerRestart": true,
+  "probeRequests": 1
+}

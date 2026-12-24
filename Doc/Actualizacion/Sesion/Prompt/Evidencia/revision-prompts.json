@@ -1,0 +1,123 @@
+{
+  "profile": "legacy-webforms-vb",
+  "checkedUtc": "2026-12-24T00:23:34.982Z",
+  "prompts": [
+    {
+      "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "findings": [
+        {
+          "severity": "INFO",
+          "code": "MANUAL_REVIEW_RECOMMENDED",
+          "message": "Validacion automatica sin bloqueantes; revisar coherencia semantica antes de Jira.",
+          "expected": "Revision humana del prompt.",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "file": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "findings": [
+        {
+          "severity": "INFO",
+          "code": "MANUAL_REVIEW_RECOMMENDED",
+          "message": "Validacion automatica sin bloqueantes; revisar coherencia semantica antes de Jira.",
+          "expected": "Revision humana del prompt.",
+          "evidence": null
+        }
+      ]
+    }
+  ],
+  "relativeLinks": [
+    {
+      "from": "README.md",
+      "to": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Evidencia/",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Evidencia/revision-prompts.json",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "../../../Diagnostico/prompts/prompt-implementacion-manejo-sesion-net-framework.md",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-cliente-sii-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-modulos-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-red-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Evidencia/inventario-paginas-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-modulos-20261223.json",
+      "exists": true
+    }
+  ],
+  "blocking": [],
+  "files": 11,
+  "productFilesChanged": false,
+  "promptHashes": [
+    {
+      "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "sha256": "320f30f57082ebfc90559ffa5dfad5ce881bfd0f8920916096f3a4ae552a276c"
+    },
+    {
+      "file": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "sha256": "4b6ec6e8bcac72bc139665cc4597b1c5e6e7e77669b54669d6f38b71cec75274"
+    }
+  ],
+  "semanticReview": {
+    "reviewer": "Codex",
+    "status": "REVIEWED_DOCUMENTATION_ONLY",
+    "scope": [
+      "Phase1 prioritized Workflow/query/SII versus phase2 remaining surfaces",
+      "Existing timeouts preserved; study policy suggestions not approved configuration",
+      "Per-top-window timer in phase1; cross-tab leader deferred and justified",
+      "Public routes and optional module identities preserved",
+      "Synthetic evidence not represented as authenticated E2E",
+      "No archived task modifications or authorization of product implementation"
+    ]
+  },
+  "humanAcceptanceClaimed": false
+}
