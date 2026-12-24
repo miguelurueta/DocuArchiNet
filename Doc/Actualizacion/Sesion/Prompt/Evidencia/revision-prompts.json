@@ -1,6 +1,6 @@
 {
   "profile": "legacy-webforms-vb",
-  "checkedUtc": "2026-12-24T00:23:34.982Z",
+  "checkedUtc": "2026-12-24T12:05:05.560Z",
   "prompts": [
     {
       "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
@@ -97,6 +97,7 @@
   "blocking": [],
   "files": 11,
   "productFilesChanged": false,
+  "promptHashPolicy": "SHA-256 over UTF-8 text normalized to LF without BOM",
   "promptHashes": [
     {
       "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",

@@ -1,9 +1,13 @@
 {
   "version": 1,
   "explorationDate": "2026-12-23",
-  "sourceCommit": "196851a82e3cc75663130de26c11a0db1a61d493",
+  "sourceCommit": "aef26bebfba021299c0a4e130bc474d55639b95e",
   "mainReference": "7d233b316afc1721801d43da76683ae8121c8d63",
   "scope": "Documentation for two future phases; no product implementation or authenticated E2E by creating these prompts",
+  "hashPolicy": {
+    "evidence": "SHA-256 over UTF-8 text normalized to LF without BOM; portable across Git line-ending conversion",
+    "sourceSnapshotAtDocumentation": "SHA-256 of actual working-tree bytes at documentation time; historical snapshot, not a guarantee of runtime/source equivalence"
+  },
   "evidence": [
     {
       "file": "inventario-paginas-20261223.json",
