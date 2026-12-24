@@ -1,6 +1,6 @@
 {
   "profile": "legacy-webforms-vb",
-  "checkedUtc": "2026-12-24T12:05:05.560Z",
+  "checkedUtc": "2026-12-24T23:04:16.132Z",
   "prompts": [
     {
       "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
@@ -101,7 +101,7 @@
   "promptHashes": [
     {
       "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
-      "sha256": "320f30f57082ebfc90559ffa5dfad5ce881bfd0f8920916096f3a4ae552a276c"
+      "sha256": "a88fffe27f833c665bc478705c81dd7e67423a107a4c30c0ccf45f7c316f464b"
     },
     {
       "file": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
@@ -117,8 +117,27 @@
       "Per-top-window timer in phase1; cross-tab leader deferred and justified",
       "Public routes and optional module identities preserved",
       "Synthetic evidence not represented as authenticated E2E",
-      "No archived task modifications or authorization of product implementation"
+      "No archived task modifications or authorization of product implementation",
+      "Phase1 renewal responsibility explicitly assigned to actual top-level containers; iframe/modal delegation and no cross-tab lease/election",
+      "Independent query container survives opener closure in isolated Chromium characterization; response remains dependent and closes under the observed origin-loss check",
+      "Tab closure distinguished from logout; periodic request count measured per container with focused return checks and no global request-count claim"
     ]
   },
-  "humanAcceptanceClaimed": false
+  "humanAcceptanceClaimed": false,
+  "documentUpdate": {
+    "date": "2026-12-24",
+    "scope": "First implementation prompt and its review record only",
+    "implementationStarted": false,
+    "criteria": [
+      "CA03",
+      "CA09",
+      "CA10"
+    ],
+    "scenarios": [
+      "E05",
+      "E08",
+      "E09"
+    ],
+    "browserCharacterizationLimit": "Existing child JavaScript in isolated Chromium documents; no IIS or authenticated/business E2E; renewal callback replaced with local counter"
+  }
 }
