@@ -1,6 +1,6 @@
 ## Context
 
-DOC-137 / legacy-webforms-vb. Fuente: prompt de fase 1 actualizado el 2026-12-24 y código inspeccionado en la rama feature/DOC-137. Este es un diseño preparado, sin implementación ni aceptación E2E nuevas.
+DOC-137 / legacy-webforms-vb. Fuente: prompt de fase 1 actualizado el 2026-12-24 y código inspeccionado en la rama feature/DOC-137. Este es un diseño documental preparado, sin implementación ni aceptación E2E nuevas. El usuario aclaró que no autorizó implementar: la continuación actual sólo refina documentos y tasks.md.
 
 ## Goals / Non-Goals
 
@@ -96,4 +96,4 @@ La caracterización previa de Chromium usa documentos aislados y un callback con
 
 ## Migration Plan
 
-Revisar diseño/spec y tareas propuestas; aplicar sólo DOC-137. Compilar a salida aislada; conservar DLL activa y hashes protegidos. Registrar pruebas por capa, matriz CA/E y rollback por archivos. No publicar, desplegar o iniciar E2E autenticada por esta preparación.
+Revisar diseño/spec y el plan activo de 34 tareas en tasks.md. Una futura implementación requiere instrucción explícita del usuario y se limitará a DOC-137. Compilar a salida aislada; conservar DLL activa y hashes protegidos. Registrar pruebas por capa, matriz CA/E y rollback por archivos. No publicar, desplegar o iniciar E2E autenticada por esta preparación.

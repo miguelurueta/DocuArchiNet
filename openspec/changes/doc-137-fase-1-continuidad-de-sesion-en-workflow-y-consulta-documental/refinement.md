@@ -10,7 +10,7 @@ Ticket DOC-137; legacy-webforms-vb. Arquitectura de contenedores acordada y envi
 
 Handler refresh_session, cliente session-workflow, scripts de contenedores y cierre, gates de contexto Workflow/2FA, frontera SII y sus ocho métodos, API fetch, adaptador, catálogos y handlers de consulta con lectura ReadOnly. Se conservan los artefactos archivados de DOC-135/DOC-136 y la separación de DOC-138.
 
-## Decisiones propuestas para revisión
+## Decisiones documentadas para revisión
 
 | ID | Decision verificable | Evidencia de codigo | Design | Requirement | Tasks |
 | --- | --- | --- | --- | --- | --- |
@@ -46,4 +46,4 @@ Handler refresh_session, cliente session-workflow, scripts de contenedores y cie
 
 ## Resultado del refinamiento
 
-Estado draft deliberado. Diseño y spec preparados; mapa atómico en tasks-proposed.md. La selección de continuar sólo planificación o también implementación está consultada al usuario. No cambiar a approved ni aplicar tareas como hecho de generación automática. No se inicia código/E2E por este documento.
+Estado draft deliberado. El usuario indicó que no se había autorizado implementación; su instrucción posterior de continuar se aplica sólo al refinamiento documental. El plan activo está en tasks.md con 34 tareas sin ejecutar, 12 decisiones y 12 requisitos trazados. No queda pendiente una selección de implementación: está fuera del alcance autorizado actual. No cambiar a approved por generación o validación automática; la revisión de aceptación del refinamiento queda diferenciada de la comprobación estructural. No se inicia código/E2E ni despliegue por este documento.
