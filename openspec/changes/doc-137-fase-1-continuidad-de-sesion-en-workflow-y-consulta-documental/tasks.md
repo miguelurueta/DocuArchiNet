@@ -75,7 +75,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [ ] 7.4 [M] Ejecutar el ciclo real de cierre de contenedores y respuesta dependiente. Área/archivos: `Escenarios E05/E08, arnés tools/e2e existente`. Origen: D-05, RQ-05. Verificación: Cerrar padre destruye iframe; consulta independiente conserva su ciclo y respuesta mantiene su guarda/cierre, sin afirmar autonomía no probada.
 
-- [ ] 7.5 [M] Medir solicitudes y esperas por cada contenedor incorporado. Área/archivos: `Escenario E09, arnés tools/e2e existente`. Origen: D-10, RQ-10. Verificación: Conteos separan renovaciones nominales, regreso y negocio; N responsables generan ciclos propios sin heartbeat de iframes ni solapamiento local.
+- [x] 7.5 [M] Medir solicitudes y esperas por cada contenedor incorporado. Área/archivos: `Escenario E09, arnés tools/e2e existente`. Origen: D-10, RQ-10. Verificación: Conteos separan renovaciones nominales, regreso y negocio; N responsables generan ciclos propios sin heartbeat de iframes ni solapamiento local.
 
 - [ ] 7.6 [M] Ejecutar recuperación de referencia incierta por consulta autoritativa. Área/archivos: `Escenario E06, fixture descartable autorizada`. Origen: D-09, RQ-09. Verificación: Tras pérdida de sesión/respuesta se consulta la intención existente antes de ofrecer repetición; cero Execute automáticos y documentos únicos.
 
@@ -106,6 +106,8 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 El usuario autorizó explícitamente implementar sólo DOC-137. Las casillas se completan con evidencia real, sin declarar aceptación manual, instalación o E2E autenticada no autorizada. El refinamiento del alcance está revisado; DOC-138 permanece separado.
 
-## Evidencia de avance (2026-12-24)
+## Evidencia de avance (2026-12-25)
 
-27/34 tareas completadas con evidencia local en Doc/Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md. 5.1 está implementada, pero permanece abierta hasta verificar ticket/logout hospedados y error de auditoría. 7.2–7.7 requieren E2E autenticada propia; 7.1 acredita preparación, no ejecución ni autorización concedida. 657 pruebas locales PASS, 100 aserciones compiladas y build aislado exit 0. No instalar, archivar ni cerrar el DOC por estos resultados.
+28/34 tareas verificadas. Evidencia actual: Doc/Actualizacion/Sesion/Validacion/Fase01/06-E2EIISLocal.md y 07-E2EResumen.json. 659 pruebas locales PASS; 100 aserciones de sesión y 177 de criterios/diagnóstico SII PASS; OpenSpec y build aislado válidos. 7.5 acredita medición real por contenedor: 23 renovaciones, promedio HTTP 13,74 ms, p95 6 ms; no mide espera SQL aislada o importación concurrente.
+
+5.1 conserva pendiente el fallo de auditoría: logout normal/ticket real ya acreditados. 7.2 conserva pendiente lectura visual prolongada completa/varias horas SII; 7.3 la perturbación hospedada de red/403/503; 7.4 la respuesta dependiente con tarea; 7.6 una fixture de intención incierta mutable fuera de alcance; 7.7 la aceptación completa de avanzada/PDF/TIF/exportación. No archivar ni cerrar el DOC por este corte; manual_qa permanece pendiente.

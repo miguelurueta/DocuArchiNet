@@ -1,12 +1,11 @@
 {
   "issueKey": "DOC-137",
-  "state": "PREPARED_NOT_AUTHORIZED",
-  "siteProposed": "DOC137SessionLab",
-  "baseUrlProposed": "http://localhost:8140/",
-  "accountProposed": "YADIRA.DUQUE-ABO",
-  "copiedFiles": 8771,
-  "missingLegacyContent": 20,
-  "criticalFiles": [
+  "state": "AUTHORIZED_READ_ONLY_EXECUTION_COMPLETED_LAB_STOPPED",
+  "site": "DOC137SessionLab",
+  "baseUrl": "http://localhost:8140/GestionDocumental-Docuarchi.net/",
+  "account": "YADIRA.DUQUE-ABO",
+  "clientRevision": "20261225-doc137-2",
+  "candidateCriticalFiles": [
     {
       "path": "Web.config",
       "sha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2"
@@ -21,15 +20,15 @@
     },
     {
       "path": "Defaul/WebFormInicioDocuarchiGestion.aspx",
-      "sha256": "f7533ead38d5238246832f8ebc8270371761340e2708b7798dcdf98df79d27b7"
+      "sha256": "97eabe2e9d6e47253c01bc08b00bad553bd747cdf6793fd4a84185362bc75487"
     },
     {
       "path": "workflow/WebFormContenedorPageWF.aspx",
-      "sha256": "0b43f10a9570e3b41283734e2694feff94901a81b34f2da51f96382a05d13ece"
+      "sha256": "707f1b224bd432e4a78246e5d9cdf014294192d1df77f93a199f5b8aac972e8b"
     },
     {
       "path": "workflow/Webworkflow.aspx",
-      "sha256": "e52cca269f961edd19b51d6f997bc9f7e49d8de998913171d976a83cf181141d"
+      "sha256": "f368411e5c89d7b3cc525da320f0505b06ae2e91fdd4a8fa878d7596761f5f1d"
     },
     {
       "path": "workflow/refresh_session.ashx",
@@ -41,15 +40,16 @@
     },
     {
       "path": "Docuarchi/WebFormDaPrincipal.aspx",
-      "sha256": "cecd448ba4c899e6b7c24df9fb4b0e2fd74147bbeac938d4ecb8724240802428"
+      "sha256": "321e1b35f8254635094b732284d7dd72d321272d4172043fe81300f0b2ce9387"
     },
     {
       "path": "js/workflow/session-workflow.js",
-      "sha256": "d8a27eccaf53a110d50522c62a61fbff16142f3016dc4a1f44783943c892d612"
+      "sha256": "9739d48ccc08c9e531d5c2d1190defccdb1c2e90f42f1d0eddf170f26a17592f"
     },
     {
       "path": "bin/GestionDocumental-Docuarchi.net.dll",
       "sha256": "cda0e72fb88e0fa4e2399c8f15760782aae481b50af0f278fc7c465769cbff69"
     }
-  ]
+  ],
+  "mainRuntimeRestoredAndUnchanged": true
 }

@@ -8,7 +8,7 @@ const core=require('../js/workflow/session-workflow.js');
 test('los cuatro hosts registran el mismo componente y las versiones de sus assets cambiados',()=>{
  for(const host of ['Defaul/WebFormInicioDocuarchiGestion.aspx','workflow/WebFormContenedorPageWF.aspx','workflow/Webworkflow.aspx','Docuarchi/WebFormDaPrincipal.aspx']){
   const html=read(host),tags=html.match(/<script[^>]+data-docuarchi-session[^>]*>/g)||[];assert.equal(tags.length,1,host);
-  assert.match(tags[0],/data-app-root="\.\.\/"/);assert.match(tags[0],/session-workflow\.js\?v=20261224-doc137-1/);
+  assert.match(tags[0],/data-app-root="\.\.\/"/);assert.match(tags[0],/session-workflow\.js\?v=20261225-doc137-2/);
  }
  for(const script of ['js/inicio/WebFormInicioDocuarchiGestion.js','js/workflow/WebFormContenedorPageWF.js'])assert.match(read(script),/if \(!window\.DocuarchiSession\).*6030/);
  const server=read('workflow/Webworkflow.aspx.vb');
@@ -32,7 +32,7 @@ test('cambiar menú conserva el timer del coordinador y UpdatePanel instala un s
 
 test('consulta JSON con caducidad conocida notifica inmediatamente y 403 no expira',async t=>{
  const {QueryClient}=require('../js/Docuarchi/consulta-gabinete-client');let notices=0;const previous=global.DocuarchiSession;
- global.DocuarchiSession={notify:e=>{if(core.isSessionError(e))notices++;}};t.after(()=>global.DocuarchiSession=previous);
+ global.DocuarchiSession={notify:()=>{notices++;}};t.after(()=>global.DocuarchiSession=previous);
  const client=new QueryClient('/Gestor/webservice/WebServiceDocuarchi.asmx/',async()=>({status:200,ok:true,json:async()=>({d:{Estado:'Error',Correlacion:'fixture',Error:{Codigo:'GAB_QUERY_SESSION_EXPIRED',MensajeVisible:'Sesión vencida'}}})}));
  await assert.rejects(client.query({}),e=>e.code==='GAB_QUERY_SESSION_EXPIRED'&&e.correlation==='fixture');assert.equal(notices,1);
  client.fetch=async()=>({status:403,ok:false});await assert.rejects(client.query({}),e=>e.code==='GAB_QUERY_FORBIDDEN');assert.equal(notices,1);

@@ -4,7 +4,7 @@ Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-cons
 
 ## Contratos e integraciones
 
-Se conservan active JSON y YES/FALSE legacy. SESSION_AUTHENTICATION_REQUIRED identifica pérdida general; HTTP 401 no se redirige a HTML en la frontera incorporada. SESSION_WORKFLOW_*, tarea y FORBIDDEN conservan su sentido. QueryClient propaga GAB_QUERY_SESSION_EXPIRED al aviso común; 403/503 mantienen su clasificación. Los ocho ASMX SII conservan su contexto y permisos antes de negocio.
+Se conservan active JSON y YES/FALSE legacy. SESSION_AUTHENTICATION_REQUIRED identifica pérdida general; HTTP 401 no se redirige a HTML en la frontera incorporada. SESSION_WORKFLOW_*, tarea y FORBIDDEN conservan su sentido. QueryClient conserva HTTP 401 para aviso inmediato. Un DTO HTTP 200 con GAB_QUERY_SESSION_EXPIRED solicita verificar sesión general antes de un logout global, pues también significa contexto Docuarchi insuficiente; 403/503 mantienen su clasificación. Los ocho ASMX SII conservan su contexto y permisos antes de negocio.
 
 La referencia mínima de importación contiene IntentId/TaskId/ProviderId/Capability y se consulta con GetImportIntent; no incluye autenticación ni autoriza Execute. Forms, Session y token SII tienen ciclos independientes. DOC-138 recibe este contrato y la regla de un ciclo por contenedor superior; no se incorpora por masters ni se amplía a las 141 páginas automáticamente.
 

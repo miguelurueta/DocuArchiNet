@@ -1,0 +1,13 @@
+{
+  "issueKey": "DOC-137",
+  "source": "own IIS site W3C time-taken",
+  "fromUtc": "2026-12-25T16:24:01.5490000Z",
+  "toUtc": "2026-12-25T16:35:10.1630000Z",
+  "samples": 23,
+  "status401": 1,
+  "minimumMs": 1,
+  "maximumMs": 278,
+  "meanMs": 13.74,
+  "p95Ms": 6,
+  "interpretation": "HTTP processing duration, including possible request/session waits; not isolated SQL or Session lock time"
+}

@@ -20,7 +20,7 @@
   <script src="../js/ui/jquery.ui.core.js" type="text/javascript"></script>
     <link href="../menu_scoope/assets/css/jquery.mCustomScrollbar.css" rel="stylesheet"/>
 	<script src="../menu_scoope/assets/js/jquery.1.11.3.min.js"></script>
-	<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261224-doc137-1"></script>
+	<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261225-doc137-2"></script>
 	<script src="../menu_scoope/assets/js/lib/fakeLoader.js"></script>
      <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet" />
     <script src="../bootstrap/js/bootstrap.min.js" type="text/javascript"></script>

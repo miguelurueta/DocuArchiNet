@@ -42,7 +42,7 @@ El cliente conserva en sessionStorage sólo IntentId, TaskId, ProviderId y Capab
 
 Esta consulta no incorpora una máquina nueva de reintentos ni recuperación histórica: una intención no completada conserva el resultado para diagnóstico y las reglas existentes. Si no llegó a conocerse IntentId, no se inventa ni se busca una intención por inferencia. SessionStorage puede no estar disponible o perderse al cerrar la pestaña. La recuperación con reautenticación real y una intención descartable permanece pendiente de autorización E2E propia.
 
-## Evidencia ejecutada
+## Evidencia ejecutada — corte inicial
 
 | Capa | Resultado observado | Alcance |
 |---|---|---|
@@ -63,4 +63,8 @@ Los runners existentes login-second-factor-foundation.test.cjs y login-second-fa
 
 Ambos runners ahora aceptan DOCUARCHI_TEST_ASSEMBLY_DIR y, si no se proporciona, compilan en un directorio temporal propio con OutputPath/IntermediateOutputPath aislados. Las aserciones originales se conservan; sólo cambia el destino del build. La repetición final usa el candidato explícito y comprueba hashes antes y después. Se conserva la copia recompilada incidental en almacenamiento privado para trazabilidad.
 
-Comprobaci?n adicional de aislamiento: los dos runners de 2FA, sin DOCUARCHI_TEST_ASSEMBLY_DIR, ejecutaron sus seis pruebas en salidas temporales propias: 6/6 PASS y PROTECTED_PASS 5 antes/despu?s. La repetici?n final de 657 pruebas con el candidato expl?cito termin? 657/657 PASS y PROTECTED_PASS 5. Refinamiento aprobado: 15 controles PASS; OpenSpec estricto v?lido.
+Comprobación adicional de aislamiento: los dos runners de 2FA, sin DOCUARCHI_TEST_ASSEMBLY_DIR, ejecutaron sus seis pruebas en salidas temporales propias: 6/6 PASS y PROTECTED_PASS 5 antes/después. La repetición final de 657 pruebas con el candidato explícito terminó 657/657 PASS y PROTECTED_PASS 5. Refinamiento aprobado: 15 controles PASS; OpenSpec estricto válido.
+
+## Corte autenticado del 2026-12-25
+
+La evidencia actual está en [06-E2EIISLocal.md](06-E2EIISLocal.md): 659 pruebas locales, 100 y 177 aserciones compiladas; sesión real 610008 ms/23 renovaciones; confirmación visual 5 filas PASS. El código legacy GAB_QUERY_SESSION_EXPIRED en HTTP 200 verifica primero sesión general con check(true); no expulsa por falta de contexto Docuarchi. El laboratorio propio fue detenido; producción no se desplegó. Las limitaciones y los cuatro accesos se registran por separado.

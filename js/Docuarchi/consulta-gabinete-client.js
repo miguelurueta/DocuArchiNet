@@ -19,7 +19,7 @@
                 const controlledLogin = response.redirected && response.url && (() => {
                     try { const target = new URL(response.url, root.location.href), base = new URL(this.baseUrl, root.location.href); return target.origin === base.origin && target.pathname.toLowerCase() === base.pathname.replace(/\/webservice\/.*$/i, '/gestor.aspx').toLowerCase(); } catch (_) { return false; }
                 })();
-                if (response.status === 401 || controlledLogin) throw Object.assign(new Error('Su sesión ha terminado. Inicie sesión nuevamente.'), { code: 'GAB_QUERY_SESSION_EXPIRED' });
+                if (response.status === 401 || controlledLogin) throw Object.assign(new Error('Su sesión ha terminado. Inicie sesión nuevamente.'), { code: 'GAB_QUERY_SESSION_EXPIRED', status: 401 });
                 if (response.status === 403) throw Object.assign(new Error('No tiene permiso para consultar este gabinete.'), { code: 'GAB_QUERY_FORBIDDEN' });
                 if (!response.ok) throw Object.assign(new Error('No fue posible completar la consulta. Intente nuevamente.'), { code: 'GAB_QUERY_UNAVAILABLE' });
                 let envelope;

@@ -10,4 +10,6 @@ Al reabrir con IntentId conocido se ofrece consultar el estado anterior sin volv
 
 ## Validacion visual
 
-Chromium aislado: dos pruebas PASS de temporización/ventanas/401/logout. DOM con markup real del modal SII: PASS de consulta de referencia y error completo. La regresión existente de consulta UI también pasó en el conjunto de 657. No confundir estos resultados con aceptación manual o E2E autenticada en IIS, que permanece pendiente.
+En el corte inicial, Chromium aislado pasó dos pruebas de temporización/ventanas/401/logout; el DOM con markup real del modal SII pasó consulta de referencia y error completo. La regresión existente de consulta UI también pasó. El corte autenticado posterior de IIS se describe debajo y no sustituye la aceptación manual ni los escenarios aún pendientes.
+
+Corte IIS 2026-12-25: consulta exacta MERCANTIL mostró 5 filas y conservó estado en la confirmación breve, con los assets CDN originales permitidos. La corrida larga sólo acredita continuidad de sesión; el arnés había bloqueado Bootstrap Table. Ver acta 06-E2EIISLocal.md para los límites. No se modificaron CSS, BootstrapTable ni framework para resolver ese bloqueo.

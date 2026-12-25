@@ -52,6 +52,8 @@ Origen: RQ-06. Evidencia: WebServiceImportarServicioWebModern.TryBuildImportCont
 
 Origen: RQ-07. Evidencia: WorkflowPreviewSessionContextGate; TryBuildImportContext; GabineteQueryRead.ashx.vb. Resultado observable: Sesión general válida con contexto insuficiente no provoca logout global; permisos y tarea se verifican por acción.
 
+El adaptador existente de consulta también utiliza GAB_QUERY_SESSION_EXPIRED cuando falta identidad o grupo Docuarchi. Un DTO HTTP 200 con ese código solicita check(true) al responsable y conserva el error de consulta: active:true mantiene la sesión general; 401 la finaliza. Un HTTP 401 real o SESSION_AUTHENTICATION_REQUIRED sí produce aviso inmediato sin esa comprobación adicional. No se modifica el adaptador ni los handlers protegidos para reinterpretar permisos.
+
 ### D-08: Distinguir cierre de pestaña y logout; invalidar ticket y Session sólo al cierre explícito
 
 Origen: RQ-08. Evidencia: WebFormInicioDocuarchiGestion.aspx.vb: ImageButtonSesion_Click; WebServiceInicioGestor.web_service_sesion_end. Resultado observable: Cerrar pestaña no hace logout; cierre explícito detiene las ventanas incorporadas y no resucita identidad.

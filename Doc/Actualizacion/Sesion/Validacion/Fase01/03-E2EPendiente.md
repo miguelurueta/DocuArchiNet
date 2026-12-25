@@ -1,25 +1,19 @@
-# DOC-137 — escenarios autenticados preparados
+# DOC-137 — alcance E2E autorizado y pendientes
 
-Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental. Clasificación: cross_cutting.
+El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura y logout. La ejecución del 2026-12-25 finalizó; [acta real](06-E2EIISLocal.md). Sitio/pool propios detenidos y runtime principal conservado. Base real: http://localhost:8140/GestionDocumental-Docuarchi.net/.
 
-Estado: PREPARED_NOT_AUTHORIZED. No se inicia login, SQL, SII ni instalación por generar este documento. AGENTS.md exige autorización explícita de ambiente y cuentas para E2E real o carga. Las ventanas de DOC-133/135/136 no se reutilizan.
-
-Propuesta concreta: laboratorio IIS propio DOC137SessionLab en localhost:8140, pool/raíz privados y candidato compilado de esta rama; conservar la aplicación local principal y su DLL. Cuenta propuesta YADIRA.DUQUE-ABO en Workflow, sujeta a confirmación de la cuenta de prueba. Reutilizar tools/e2e/tests/support/authenticated-workflow-session.cjs y Chromium existente. Credenciales efímeras, sin imprimir ni persistir cookies/passwords. No crear repositorios DA ni cambiar configuración productiva.
-
-Primera ventana propuesta: una sesión, hasta 15 minutos y 500 solicitudes HTTP. Sólo navegación, lectura de consulta/visores, heartbeat y logout de esa sesión; el login/auditoría normal puede registrar el acceso. Cero importaciones, mutaciones de tareas o SQL manual. No utilizar IDs antiguos como fixtures autorizadas. Instalar el candidato únicamente en la raíz propia al aprobar; detener/restaurar sólo los recursos del laboratorio, conservando evidencia.
-
-| Escenario | Recorrido a verificar | Estado |
+| Escenario | Evidencia actual | Criterio restante |
 |---|---|---|
-| E01 | Lectura real >10 min con sesión local aún activa; documento conservado | Pendiente, requiere ventana real |
-| E02 | Regreso desde SII tras ausencia; sin reconstruir identidad | Pendiente, varias horas no acreditadas por reloj virtual |
-| E03 | Caducidad/logout real, acción entre sondeos y aviso inmediato | Pendiente |
-| E04 | Corte de red, 503 y permiso 403 sin falsa expiración | Simulación Chromium PASS; hospedado pendiente |
-| E05 | Cierre principal, iframe destruido y consulta independiente viva | Simulación Chromium PASS; hospedado pendiente |
-| E06 | Referencia de intención descartable después de respuesta/sesión perdida | DOM/cliente PASS; requiere autorización separada de datos/efectos, no incluida en la ventana de sólo lectura |
-| E07 | Consulta exacta/avanzada, selección, PDF/TIF, descarga/exportación y accesos públicos aplicables | Regresión UI aislada PASS; hospedado pendiente. Definir documentos y exportación antes de ejecutar |
-| E08 | Ventana de respuesta conserva guarda de origen/tarea | Fuente legacy conservada; pendiente recorrido autorizado, no enviar respuestas |
-| E09 | Conteos reales por responsable y esperas de Session | Reloj virtual PASS; medición real pendiente |
+| E01 | Sesión real 10 min 10 s y 23 renovaciones; UI correcta en confirmación breve | Lectura visual prolongada completa de documentos no acreditada por la corrida con CDN bloqueados |
+| E02 | Cero interacción de negocio durante el intervalo y sesión vigente | Varias horas de trabajo en el portal SII externo no ejecutadas |
+| E03 | Logout real, eliminación de ticket y rechazo 401 con significado/referencia antes del siguiente heartbeat | Recorrido completo del importador ante pérdida de respuesta no ejecutado |
+| E04 | Unitarias y Chromium aislado comprueban 403/503/red sin falsa expiración | Perturbación controlada en contexto autenticado IIS pendiente |
+| E05 | Cerrar principal conserva consulta independiente y su propio ciclo | No acredita recarga sin opener ni todas las ventanas hijas de negocio |
+| E06 | Referencia mínima y cero Execute automático probados en cliente | Fixture mutable e importación incierta real fuera de esta autorización de lectura |
+| E07 | Consulta exacta MERCANTIL: Ready y 5 documentos visibles | Aceptación completa de avanzada, selección, PDF/TIF y exportación pendiente |
+| E08 | Guarda de respuesta conservada, con prueba aislada histórica | Ventana de respuesta con tarea seleccionada no abierta en este ensayo |
+| E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
 
-La aceptación manual pertenece al usuario. No marcar E2E ni manual_qa PASS por las pruebas aisladas. Antes de cualquier ventana mutable E06, identificar intención/datos descartables y permisos propios sin repetir ejecución automática ni intervenir tareas aceptadas.
+Reutilizados LOGIN_SELECTORS del helper authenticated-workflow-session.cjs y los contratos/guardas del runner DOC-135. La confirmación final abrió el contenedor por su ruta nativa y el campo de opción ya existente; no acredita clic completo del menú que tuvo timeout. No se usaron ventanas/fixtures mutables consumidas de DOC-133/135/136 ni contraseñas/cookies persistidas. Hubo reintentos del arnés y se conservan sus contadores y fallos separados.
 
-Candidato offline preparado: 8771 copias de archivos, SHA256 DLL cda0e72fb88e0fa4e2399c8f15760782aae481b50af0f278fc7c465769cbff69. Hay 20 referencias Content legacy ausentes tambi?n en la fuente local (archivos temporales, ejemplos y referencias bin antiguas); los once archivos cr?ticos de fase 1 est?n presentes y verificados. La ausencia no se presenta como una validaci?n de arranque IIS. No se cre? sitio/pool, ni se modificaron ACL. El puerto 8140 no ten?a listener al preparar.
+La autorización de lectura no habilita provisión, importación, reparación o reejecución mutable de E06. Antes de esa prueba hace falta concretar sus datos/efectos y su autorización. No marcar manual_qa, archivar o cerrar Jira por la confirmación breve.

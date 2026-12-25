@@ -25,7 +25,7 @@
         var status = Number(error && (error.status || error.httpStatusCode || error.statusCode));
         if (status === 403) { return false; }
         var value = detail(error), code = value.Codigo || value.code;
-        return status === 401 || code === "SESSION_AUTHENTICATION_REQUIRED" || code === "GAB_QUERY_SESSION_EXPIRED";
+        return status === 401 || code === "SESSION_AUTHENTICATION_REQUIRED";
     }
     function create(w, options) {
         options = options || {};
@@ -72,6 +72,12 @@
         function expire() { if (ended) { return; } ended = true; phase = "expired"; stopTimer(); showExpired(); }
         function notify(error) {
             var owner = ancestor(); if (owner) { return owner.notify(error); }
+            var value = detail(error);
+            if ((value.Codigo || value.code) === "GAB_QUERY_SESSION_EXPIRED" && !isSessionError(error)) {
+                // This legacy code also means missing Docuarchi identity/group.
+                // Verify general authentication before closing the whole application.
+                check(true); return false;
+            }
             if (!isSessionError(error)) { return false; }
             expire(); return true;
         }
@@ -87,11 +93,11 @@
                 return r.json().catch(function () { return null; }).then(function (data) { return { status: r.status, data: data, redirected: r.redirected, url: r.url }; });
             }).finally(function () { w.clearTimeout(deadline); });
         }
-        function check() {
-            var owner = ancestor(); if (owner) { return owner.check(); }
+        function check(force) {
+            var owner = ancestor(); if (owner) { return owner.check(force); }
             if (ended || suspended || !ownsRenewal()) { return Promise.resolve(snapshot); }
             if (inFlight) { return inFlight; }
-            if (now() - lastCheck < 1000) {
+            if (force !== true && now() - lastCheck < 1000) {
                 if (timer === null) { schedule(Math.max(1000, (phase === "unavailable" ? retry : interval) - (now() - lastCheck))); }
                 return Promise.resolve(snapshot);
             }

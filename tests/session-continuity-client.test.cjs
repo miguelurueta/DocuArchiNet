@@ -38,6 +38,14 @@ test('pagehide/pageshow, foco y online reanudan sin perder el ciclo ni crear rá
  f.w.dispatchEvent(new f.w.Event('pageshow'));f.tick(0);await flush();assert.equal(f.timers.size,1);f.w.dispatchEvent(new f.w.Event('focus'));f.w.dispatchEvent(new f.w.Event('online'));assert.equal(f.calls(),1);
  f.tick(60000);await flush();assert.equal(f.calls(),2);assert.equal(f.timers.size,1);
 });
+test('contexto Docuarchi perdido con sesión general válida no expulsa del Workflow',async t=>{
+ const f=fixture();t.after(()=>f.close());await f.client.check();assert.equal(f.calls(),1);
+ assert.equal(f.client.notify({code:'GAB_QUERY_SESSION_EXPIRED'}),false);await flush();assert.equal(f.calls(),2);assert.equal(f.client.state().phase,'active');assert.equal(f.w.document.querySelector('[role=alertdialog]'),null);
+});
+test('el código legacy de Docuarchi comprueba inmediatamente si la sesión general también caducó',async t=>{
+ let valid=true;const f=fixture({request:async()=>valid?{status:200,data:{active:true}}:{status:401,data:{active:false}}});t.after(()=>f.close());await f.client.check();valid=false;
+ f.client.notify({Codigo:'GAB_QUERY_SESSION_EXPIRED'});await flush();assert.equal(f.calls(),2);assert.equal(f.client.state().phase,'expired');assert.equal(f.w.document.querySelectorAll('[role=alertdialog]').length,1);
+});
 test('un iframe delega control y aviso en su contenedor sin temporizador propio',async t=>{
  const f=fixture();t.after(()=>f.close());const element=f.w.document.createElement('iframe');f.w.document.body.appendChild(element);const child=element.contentWindow;let calls=0;
  const client=core.create(child,{appRoot:'https://fixture.invalid/Gestor/',request:()=>{calls++;return Promise.resolve({status:200,data:{active:true}});}});child.DocuarchiSession=client;client.start();await client.check();assert.equal(calls,0);assert.equal(f.calls(),1);assert.equal(client.ownsRenewal(),false);

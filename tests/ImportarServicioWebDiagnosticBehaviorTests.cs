@@ -200,7 +200,10 @@ internal static partial class ImportarServicioWebConfiguredFieldsBehaviorTests {
         Check(typeof(P.MySqlImportReconciliationRepository).GetMethod("Doc135ReadFault",BindingFlags.NonPublic|BindingFlags.Instance)==null,"normal product build excludes private IIS fault overlay");
         var asmx=new P.WebServiceImportarServicioWebModern();
         Check(asmx.GetImportIntent(null).Error.Codigo=="INVALID_REQUEST","actual ASMX retains validation gate");
-        Check(asmx.GetImportIntent(new P.GetImportIntentRequestDto{SchemaVersion="1.0",TaskId=220611,ProviderId="INTEGRACIONSII",IntentId=new string('a',32),OperationId="diag-read",CorrelationId="ui-session"}).Error.Codigo=="FORBIDDEN","actual ASMX retains session gate");
+        var denied=asmx.GetImportIntent(new P.GetImportIntentRequestDto{SchemaVersion="1.0",TaskId=220611,ProviderId="INTEGRACIONSII",IntentId=new string('a',32),OperationId="diag-read",CorrelationId="ui-session"});
+        Check(denied.Error.Codigo==P.SessionContinuityService.AuthenticationRequired,"actual ASMX retains a specific authentication gate");
+        Check(denied.IntentId==new string('a',32)&&denied.CorrelationId=="ui-session"&&denied.Error.ReferenciaTrazabilidad=="ui-session","authentication rejection preserves the pending reference");
+        Check(!String.IsNullOrWhiteSpace(denied.Error.Significado),"authentication rejection explains how to continue safely");
     }
 
     static void Diagnostics(){DiagnosticPrivacy();DiagnosticFiles();DiagnosticCompletedBoundary();DiagnosticReadBoundaries();}

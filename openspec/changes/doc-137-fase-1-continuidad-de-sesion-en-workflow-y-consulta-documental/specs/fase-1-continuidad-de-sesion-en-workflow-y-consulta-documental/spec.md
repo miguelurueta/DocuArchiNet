@@ -85,6 +85,15 @@ El sistema SHALL cumplir D-07: Sesión general válida con contexto insuficiente
 - **WHEN** el navegador envía tarea/ruta/proveedor incompatibles con el contexto confiable del servidor
 - **THEN** se conservan las guardas y el rechazo de autorización existente; el heartbeat no otorga permisos
 
+#### Scenario: Código legacy de consulta con sesión general vigente RQ-07
+- **GIVEN** el servidor de consulta devuelve HTTP 200 con GAB_QUERY_SESSION_EXPIRED por identidad o grupo Docuarchi insuficiente
+- **WHEN** el responsable comprueba inmediatamente la sesión general y recibe active:true
+- **THEN** se conserva el error específico de consulta sin expulsar al usuario de Workflow ni reconstruir permisos
+
+#### Scenario: Código legacy de consulta con sesión general perdida RQ-07
+- **WHEN** la verificación general provocada por GAB_QUERY_SESSION_EXPIRED devuelve HTTP 401
+- **THEN** se activa el aviso común sin esperar el siguiente intervalo nominal; un HTTP 401 de la operación se presenta directamente
+
 ### Requirement: RQ-08 - Distinguir cierre de pestaña y logout; invalidar ticket y Session sólo al cierre explícito
 
 El sistema SHALL cumplir D-08: Cerrar pestaña no hace logout; cierre explícito detiene las ventanas incorporadas y no resucita identidad.

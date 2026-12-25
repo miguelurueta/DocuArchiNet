@@ -67,7 +67,7 @@
   }
  </style>
     <title>Workflow Documental</title>
-<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261224-doc137-1"></script>
+<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261225-doc137-2"></script>
 </head>    
      <script src="../js/java_general/row_multiple_gred.js" type="text/javascript"></script>
      <script src="../js/java_general/JSExpediente.js" type="text/javascript"></script>

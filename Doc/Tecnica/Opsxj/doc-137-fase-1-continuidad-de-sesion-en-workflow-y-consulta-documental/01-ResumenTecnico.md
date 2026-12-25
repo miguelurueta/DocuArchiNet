@@ -8,4 +8,4 @@ Se implementó la continuidad de sesión durante lectura documental mediante Ses
 
 ## Alcance y compatibilidad
 
-Principal, consulta independiente, Workflow/consulta y frontera SII de fase 1. DOC-138 permanece separado. Se preservaron Web.config, DLL activa, ClassAlmacenamiento y handlers ReadOnly/exportación. Build aislado PASS, 657 pruebas locales PASS y 100 comprobaciones compiladas; no instalado, aceptado manualmente ni acreditado por E2E autenticada. Detalle: [implementación y evidencia](../../../Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md).
+Principal, consulta independiente, Workflow/consulta y frontera SII de fase 1. DOC-138 permanece separado. Se preservaron Web.config, DLL activa, ClassAlmacenamiento y handlers ReadOnly/exportación. Build aislado PASS, 659 pruebas locales PASS, 100 y 177 comprobaciones compiladas. Instalado y probado únicamente en laboratorio IIS autorizado: sesión real 10 min 10 s y consulta visual 5 filas. Aceptación manual, escenarios pendientes y despliegue productivo no acreditados. Detalle: [implementación y evidencia](../../../Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md).

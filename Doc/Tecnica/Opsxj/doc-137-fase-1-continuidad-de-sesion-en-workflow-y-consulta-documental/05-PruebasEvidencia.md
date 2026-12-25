@@ -4,8 +4,10 @@ Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-cons
 
 ## Evidencia requerida
 
-Implementación autorizada. Resultado observado: 657/657 pruebas locales (SII, consulta UI, 2FA, coordinador y Chromium aislado); fixture .NET con 100 aserciones PASS; build aislado exit 0. Los cinco hashes protegidos coinciden, incluida la DLL activa. [Resultados, alcance y límites](../../../Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md). El documento 06-RevisionPlan.md conserva la revisión documental previa como historial; su falta inicial de aprobación fue sustituida por la autorización expresa del usuario.
+Regresión actual: 659/659 pruebas locales PASS; fixture .NET de sesión 100 aserciones PASS; fixture compilada de criterios/diagnóstico SII 177 aserciones PASS. Build candidato aislado y cinco hashes protegidos coincidentes. El [acta de IIS](../../../Actualizacion/Sesion/Validacion/Fase01/06-E2EIISLocal.md) conserva los intentos detenidos y la confirmación final, sin convertirlos en un único PASS global.
 
 ## QA/E2E WebForms
 
-No se ejecutaron E2E autenticadas nuevas ni importaciones reales. [Escenarios y ventana propuesta](../../../Actualizacion/Sesion/Validacion/Fase01/03-E2EPendiente.md). Manual QA y las verificaciones hospedadas permanecen pendientes; no se presenta el reloj virtual como estudio real prolongado ni se cierra Jira. No se alteraron almacenamiento, configuración ni runtime activo. El alcance implementado queda registrado para continuar las pruebas sin reutilizar permisos consumidos de otros DOC.
+El usuario autorizó lectura/logout con YADIRA.DUQUE-ABO en el laboratorio propio. Se mantuvo sesión 610008 ms con 23 renovaciones; la consulta independiente continuó tras cerrar principal y el logout invalidó ticket/Session. ResolveCapabilities devolvió 401/código/significado/referencia antes de otra renovación. La confirmación visual final pasó 18/18 controles y mostró 5 documentos. Hubo un bloqueo de CDN del arnés en la corrida larga, corregido para la confirmación breve.
+
+Evidencia por capas y límites: no se ejecutaron importaciones reales, recuperación incierta mutable, varias horas SII o aceptación completa de PDF/TIF/exportación. Manual QA pendiente y DOC abierto: 28/34 tareas verificadas. Sitio/pool de laboratorio detenidos; sin despliegue productivo. Se conservaron runtime principal, writer, configuración y lectura ReadOnly. El documento 06-RevisionPlan.md corresponde al historial documental anterior.

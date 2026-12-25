@@ -47,8 +47,10 @@ DOC-137 — flujo implementado, 2026-12-24
   Consulta: QueryClient.call(method, body, signal, parameterName, endpoint)
        -> handlers/ASMX de consulta existentes (sin cambio de estado ReadOnly)
        -> su Service/Repository existente -> respuesta.
-       HTTP 401, redirect controlado a gestor.aspx o DTO GAB_QUERY_SESSION_EXPIRED
-         -> notify al contenedor; conserva código/referencia JSON conocida.
+       HTTP 401 o redirect controlado a gestor.aspx -> notify inmediato al contenedor.
+       DTO HTTP 200 con GAB_QUERY_SESSION_EXPIRED -> notify -> check(true) inmediato:
+         active:true mantiene sesión general y error de contexto; 401 -> aviso común.
+         Se conservan código/referencia JSON; no se relajan permisos Docuarchi.
        HTTP 403 u otro HTML/503 -> su error propio; no logout.
 
 [Retorno al importador con referencia conocida]
