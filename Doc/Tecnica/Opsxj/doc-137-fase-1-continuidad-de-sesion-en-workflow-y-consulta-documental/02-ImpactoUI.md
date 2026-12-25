@@ -1,11 +1,13 @@
-# DOC-137 — ImpactoUI
+# DOC-137 — Interfaz
 
 Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental. Clasificación: cross_cutting.
 
 ## Superficies UI
 
-Principal y contenedor independiente mantienen ciclos propios; iframes, visores y modales delegan. La respuesta permanece vinculada al origen. El importador debe mostrar rechazo de sesión inmediatamente sin afirmar conexión SII por etiqueta fija.
+El principal y el contenedor independiente cargan el mismo componente; Webworkflow y WebFormDaPrincipal delegan cuando están alojados. El aviso de sesión utiliza el modal Bootstrap existente cuando está disponible o un diálogo accesible con botón de reingreso. Una falla de red/503 conserva el documento. La etiqueta SII ya no afirma conexión permanente: muestra Integración SII, SII consultado o Consulta SII no disponible según evidencia.
+
+Al reabrir con IntentId conocido se ofrece consultar el estado anterior sin volver a ejecutar. El error conserva código, mensaje, significado y trazabilidad. No cambian BootstrapTable, Scoop, masters globales ni el visor de almacenamiento.
 
 ## Validacion visual
 
-E01–E09 son escenarios de aceptación aún sin ejecutar para este cambio. La caracterización aislada previa de Chromium no prueba sesión IIS ni negocio. El mapa propuesto separa lectura, regreso, red, cierre y comparación PDF/TIF/consulta, con capturas reales cuando se autorice.
+Chromium aislado: dos pruebas PASS de temporización/ventanas/401/logout. DOM con markup real del modal SII: PASS de consulta de referencia y error completo. La regresión existente de consulta UI también pasó en el conjunto de 657. No confundir estos resultados con aceptación manual o E2E autenticada en IIS, que permanece pendiente.

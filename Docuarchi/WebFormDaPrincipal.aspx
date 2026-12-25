@@ -55,7 +55,7 @@
     <script  src="../Awesome/js/solid.js" type="text/javascript"></script>
     <script src="../Awesome/js/fontawesome.js" type="text/javascript"></script>
     <script src="../js/Docuarchi/consulta-gabinete-state.js?v=20261218-doc135-dates1"></script>
-    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261219-doc135-listbox1"></script>
+    <script src="../js/Docuarchi/consulta-gabinete-client.js?v=20261224-doc137-1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-table.js?v=20261219-doc135-layout1"></script>
     <script src="../js/Docuarchi/consulta-gabinete-detail.js?v=20261218-doc135-dates1"></script>
     <script src="../js/Docuarchi/WebFormDaPrincipal.js?v=20261219-doc135-listbox1"></script>
@@ -239,6 +239,7 @@
         #modal_option_search_gabinete.doc135-short-viewport .modal-header h4 { font-size:1rem; }
         #modal_option_search_gabinete.doc135-short-viewport .doc135-search-intro { font-size:12px; line-height:1.2; margin-top:3px; }
     </style>
+<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261224-doc137-1"></script>
 </head>
 <body  style="padding:0px 0px 0px 0px; margin:0px 0px 0px 0px">
     <form id="form1" runat="server" style=" margin-top:0px" >

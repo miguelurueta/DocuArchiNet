@@ -1,6 +1,7 @@
+<!-- opsxj:refinement-traceability version=1 artifact=design decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 ## Context
 
-DOC-137 / legacy-webforms-vb. Fuente: prompt de fase 1 actualizado el 2026-12-24 y código inspeccionado en la rama feature/DOC-137. Este es un diseño documental preparado, sin implementación ni aceptación E2E nuevas. El usuario aclaró que no autorizó implementar: la continuación actual sólo refina documentos y tasks.md.
+DOC-137 / legacy-webforms-vb. Fuente: prompt de fase 1 actualizado el 2026-12-24 y código inspeccionado en la rama feature/DOC-137. Tras revisar el plan, el usuario autorizó implementar exclusivamente DOC-137. Este diseño acompaña la implementación y sus pruebas locales; no acredita aceptación manual, E2E autenticada ni despliegue. DOC-138 permanece fuera del alcance.
 
 ## Goals / Non-Goals
 

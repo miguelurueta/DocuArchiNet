@@ -259,7 +259,7 @@ Public Class WebServiceInicioGestor
     <Script.Services.ScriptMethod()>
     Public Function web_service_sesion_end(ByVal DName As String)
         Try
-            Session.Abandon()
+            SessionContinuityService.SignOut(HttpContext.Current)
             Return "YES"
         Catch ex As Exception
             Return "FALSE"

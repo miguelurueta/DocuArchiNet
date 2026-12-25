@@ -1,7 +1,11 @@
-# DOC-137 — ContratosIntegracion
+# DOC-137 — Contratos e integración
 
 Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental. Clasificación: cross_cutting.
 
 ## Contratos e integraciones
 
-Se conserva active del handler y YES/FALSE legacy. El nuevo código de sesión perdida previsto es SESSION_AUTHENTICATION_REQUIRED; los SESSION_WORKFLOW_* existentes conservan diagnóstico de contexto. El cliente fetch debe preservar DTO/correlación/intención y notificar al contenedor. Forms Authentication, token SII e InProc tienen vigencias distintas. No se crea otro endpoint ni se cambia proveedor/política. Estas decisiones requieren verificación real durante implementación.
+Se conservan active JSON y YES/FALSE legacy. SESSION_AUTHENTICATION_REQUIRED identifica pérdida general; HTTP 401 no se redirige a HTML en la frontera incorporada. SESSION_WORKFLOW_*, tarea y FORBIDDEN conservan su sentido. QueryClient propaga GAB_QUERY_SESSION_EXPIRED al aviso común; 403/503 mantienen su clasificación. Los ocho ASMX SII conservan su contexto y permisos antes de negocio.
+
+La referencia mínima de importación contiene IntentId/TaskId/ProviderId/Capability y se consulta con GetImportIntent; no incluye autenticación ni autoriza Execute. Forms, Session y token SII tienen ciclos independientes. DOC-138 recibe este contrato y la regla de un ciclo por contenedor superior; no se incorpora por masters ni se amplía a las 141 páginas automáticamente.
+
+Reversión: restaurar como conjunto los archivos de producto de DOC-137 y retirar el nuevo servicio/Compile item; recompilar en una ventana autorizada. No borrar documentos, intenciones o auditorías ni cambiar tablas/configuración. Conservar contratos legacy. Antes de usar ese retorno tras cambios posteriores, revisar sus dependencias; no hacer reset global de la rama.

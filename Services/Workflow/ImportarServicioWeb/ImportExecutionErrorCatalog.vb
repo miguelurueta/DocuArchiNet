@@ -9,6 +9,9 @@ Public NotInheritable Class ImportExecutionErrorCatalog
     Public Shared Function Crear(ByVal code As String, ByVal message As String, ByVal correlationId As String, Optional ByVal retryable As Boolean = False) As ErrorImportacionServicioDto
         Dim meaning As String
         Select Case code
+            Case SessionContinuityService.AuthenticationRequired
+                message = "Su sesión ha caducado o fue cerrada. Inicie sesión nuevamente para continuar."
+                meaning = "La sesión autenticada de Docuarchi ya no está disponible. Ingrese nuevamente y consulte el estado de cualquier importación iniciada antes de repetirla. Este error no confirma una reversión de documentos."
             Case "EXPEDIENT_REQUIRED_FIELDS_MISSING"
                 meaning = "El origen no informa todos los campos marcados como obligatorios en el autorregistro. Complete esos datos o revise su obligatoriedad antes de volver a importar."
             Case "EXPEDIENT_IDENTITY_VALUES_MISSING"

@@ -1,3 +1,4 @@
+<!-- opsxj:refinement-traceability version=1 artifact=spec decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 ## ADDED Requirements
 
 ### Requirement: RQ-01 - Sesión general válida desde autenticación y las identidades reales de módulo, sin SQL ni reconstrucción

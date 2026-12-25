@@ -51,6 +51,17 @@
         return root.fetch(url, options);
     }
 
+    function notifySession(error) {
+        try {
+            var host = root;
+            while (host) {
+                if (host.DocuarchiSession) { host.DocuarchiSession.notify(error); return; }
+                if (!host.parent || host === host.parent) { return; }
+                host = host.parent;
+            }
+        } catch (_) { /* A foreign host cannot supply authentication. */ }
+    }
+
     function create(options) {
         options = options || {};
         var transport = options.transport || defaultTransport;
@@ -67,11 +78,42 @@
                 headers: { "Content-Type": "application/json; charset=utf-8" },
                 body: JSON.stringify({ request: request || {} })
             })).then(function (response) {
-                if (!response || response.ok === false || typeof response.json !== "function") {
+                if (!response || typeof response.json !== "function") {
                     throw new Error("IMPORT_TRANSPORT_FAILED");
                 }
-                return response.json();
-            }).then(unwrapAsmx);
+                return response.json().catch(function () { return null; }).then(function (raw) {
+                    if (response.status === 401) {
+                        var dto;
+                        try { dto = unwrapAsmx(raw); } catch (_) { dto = null; }
+                        var error = errorFromResponse(dto, "SESSION_AUTHENTICATION_REQUIRED");
+                        error.status = 401;
+                        error.Codigo = "SESSION_AUTHENTICATION_REQUIRED";
+                        error.MensajeVisible = error.MensajeVisible || "Su sesión ha terminado. Inicie sesión nuevamente para continuar.";
+                        error.IntentId = error.IntentId || (request && request.IntentId);
+                        error.CorrelationId = error.CorrelationId || (request && request.CorrelationId);
+                        notifySession(error); throw error;
+                    }
+                    if (response.ok === false) {
+                        var failure;
+                        try { failure = errorFromResponse(unwrapAsmx(raw), "IMPORT_TRANSPORT_FAILED"); }
+                        catch (_) { failure = new Error("IMPORT_TRANSPORT_FAILED"); }
+                        failure.status = response.status; throw failure;
+                    }
+                    if (response.redirected && root && root.location && response.url) {
+                        var destination = new URL(response.url, root.location.href), endpointUrl = new URL(endpoint, root.location.href);
+                        var appPath = endpointUrl.pathname.replace(/\/webservice\/.*$/i, "/");
+                        if (destination.origin === endpointUrl.origin && destination.pathname.toLowerCase() === (appPath + "gestor.aspx").toLowerCase()) {
+                            var login = errorFromResponse(null, "SESSION_AUTHENTICATION_REQUIRED"); login.status = 401;
+                            login.MensajeVisible = "Su sesión ha terminado. Inicie sesión nuevamente para continuar.";
+                            login.IntentId = request && request.IntentId; login.CorrelationId = request && request.CorrelationId;
+                            notifySession(login); throw login;
+                        }
+                    }
+                    var value = unwrapAsmx(raw);
+                    notifySession(value);
+                    return value;
+                });
+            });
         }
 
         operations.forEach(function (operation) {

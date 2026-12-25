@@ -1,10 +1,10 @@
-<!-- opsxj:refinement version=1 state=draft -->
+<!-- opsxj:refinement version=1 state=approved -->
 
 # Refinamiento DOC-137
 
 ## Fuente y alcance
 
-Ticket DOC-137; legacy-webforms-vb. Arquitectura de contenedores acordada y enviada a Jira. Este refinamiento concreto se presenta para revisión; no se declara aprobación humana ni autorización de pruebas autenticadas por haberse generado.
+Ticket DOC-137; legacy-webforms-vb. Arquitectura de contenedores acordada y enviada a Jira. El usuario revisó el alcance y autorizó implementar DOC-137. Esa aprobación no sustituye la autorización concreta de ambiente/cuentas para una E2E autenticada ni autoriza desplegar.
 
 ## Contexto inspeccionado
 
@@ -46,4 +46,8 @@ Handler refresh_session, cliente session-workflow, scripts de contenedores y cie
 
 ## Resultado del refinamiento
 
-Estado draft deliberado. El usuario indicó que no se había autorizado implementación; su instrucción posterior de continuar se aplica sólo al refinamiento documental. El plan activo está en tasks.md con 34 tareas sin ejecutar, 12 decisiones y 12 requisitos trazados. No queda pendiente una selección de implementación: está fuera del alcance autorizado actual. No cambiar a approved por generación o validación automática; la revisión de aceptación del refinamiento queda diferenciada de la comprobación estructural. No se inicia código/E2E ni despliegue por este documento.
+El usuario autorizo iniciar la implementacion exclusiva de DOC-137 despues de completar la revision documental. El plan activo contiene 34 tareas; las casillas requieren evidencia. La aprobacion del alcance no acredita E2E autenticada, aceptacion manual, publicacion ni despliegue.
+
+## Autorización de implementación
+
+El usuario confirmó explícitamente «autorizado» después de solicitar confirmar la implementación exclusiva de DOC-137. Se revisaron diseño, escenarios y mapa activo antes de iniciar producto. Esta aprobación del alcance no equivale a aceptación manual, publicación, instalación ni autorización de una cuenta/fixture E2E no concretada. DOC-138 queda fuera.

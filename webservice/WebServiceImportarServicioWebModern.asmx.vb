@@ -89,7 +89,8 @@ Public Class WebServiceImportarServicioWebModern
         If Not ValidRequest(request) OrElse String.IsNullOrWhiteSpace(request.ExternalKey) Then Return FailurePreview(request, "INVALID_REQUEST")
         Try
             Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return FailurePreview(request, "PREVIEW_FORBIDDEN")
+            Dim contextFailure As String = Nothing
+            If Not TryBuildImportContext(request, context, session, contextFailure) Then Return FailurePreview(request, contextFailure)
             Dim provider = ResolveProvider(request.ProviderId, CreateAttemptRecorder(session, context))
             If Not provider.Encontrado Then Return FailurePreview(request, provider.Codigo)
             Dim siiProvider = TryCast(provider.Cliente, SiiImportProvider)
@@ -121,7 +122,7 @@ Public Class WebServiceImportarServicioWebModern
             Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
             Dim contextFailure As String = Nothing
             If Not TryBuildImportContext(request, context, session, contextFailure) Then
-                Return New PreflightImportResponseDto With {.Error = ErrorDto(contextFailure)}
+                Return New PreflightImportResponseDto With {.OperationId = request.OperationId, .CorrelationId = request.CorrelationId, .Error = ErrorDto(contextFailure, Nothing, request.CorrelationId)}
             End If
             Dim composition = Compose(session, request.ProviderId, context)
             Return composition.Preflight.Preflight(context, request)
@@ -136,7 +137,8 @@ Public Class WebServiceImportarServicioWebModern
         If Not ValidRequest(request) Then Return New CreateImportIntentResponseDto With {.Error = ErrorDto("INVALID_REQUEST")}
         Try
             Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return New CreateImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
+            Dim contextFailure As String = Nothing
+            If Not TryBuildImportContext(request, context, session, contextFailure) Then Return New CreateImportIntentResponseDto With {.OperationId = request.OperationId, .CorrelationId = request.CorrelationId, .Error = ErrorDto(contextFailure, Nothing, request.CorrelationId)}
             Dim trustedReceipt As String = String.Empty, trustedBarcode As String = String.Empty
             If Not TryResolveTrustedSiiReferences(context, trustedReceipt, trustedBarcode) Then Return New CreateImportIntentResponseDto With {.Error = ErrorDto("SERVER_SII_REFERENCE_UNAVAILABLE")}
             request.Radicado = trustedReceipt
@@ -157,7 +159,8 @@ Public Class WebServiceImportarServicioWebModern
         Return diagnostic.Run(
             Function()
                 Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-                If Not TryBuildImportContext(request, context, session) Then Return ExecutionFailure(request, "FORBIDDEN")
+                Dim contextFailure As String = Nothing
+                If Not TryBuildImportContext(request, context, session, contextFailure) Then Return ExecutionFailure(request, contextFailure)
                 diagnostic.CurrentStage = "COMPOSE"
                 Dim composition = Compose(session, request.ProviderId, context)
                 diagnostic.CurrentStage = "EXECUTE"
@@ -180,7 +183,8 @@ Public Class WebServiceImportarServicioWebModern
         Return diagnostic.Run(
             Function()
                 Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-                If Not TryBuildImportContext(request, context, session) Then Return New GetImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
+                Dim contextFailure As String = Nothing
+                If Not TryBuildImportContext(request, context, session, contextFailure) Then Return New GetImportIntentResponseDto With {.IntentId = request.IntentId, .OperationId = request.OperationId, .CorrelationId = request.CorrelationId, .Error = ErrorDto(contextFailure, Nothing, request.CorrelationId)}
                 diagnostic.CurrentStage = "COMPOSE"
                 Dim composition = Compose(session, request.ProviderId, context)
                 diagnostic.CurrentStage = "SNAPSHOT"
@@ -199,7 +203,8 @@ Public Class WebServiceImportarServicioWebModern
         If Not ValidRequest(request) Then Return New ReconcileImportIntentResponseDto With {.Error = ErrorDto("INVALID_REQUEST")}
         Try
             Dim context As ContextoImportacionServicio = Nothing : Dim session As ResultadoContextoSesionWorkflow = Nothing
-            If Not TryBuildImportContext(request, context, session) Then Return New ReconcileImportIntentResponseDto With {.Error = ErrorDto("FORBIDDEN")}
+            Dim contextFailure As String = Nothing
+            If Not TryBuildImportContext(request, context, session, contextFailure) Then Return New ReconcileImportIntentResponseDto With {.IntentId = request.IntentId, .OperationId = request.OperationId, .CorrelationId = request.CorrelationId, .Error = ErrorDto(contextFailure, Nothing, request.CorrelationId)}
             Return Compose(session, request.ProviderId, context).Reconciliation.ReconcileImportIntent(context, request)
         Catch
             Return New ReconcileImportIntentResponseDto With {.Error = ErrorDto("IMPORT_UNAVAILABLE")}
@@ -234,6 +239,11 @@ Public Class WebServiceImportarServicioWebModern
         context = Nothing
         failureCode = "SESSION_CONTEXT_UNAVAILABLE"
         Dim current = HttpContext.Current
+        If current Is Nothing OrElse Not SessionContinuityService.IsActive(New HttpContextWrapper(current)) Then
+            failureCode = SessionContinuityService.AuthenticationRequired
+            SessionContinuityService.Reject(current)
+            Return False
+        End If
         If current Is Nothing OrElse current.Session Is Nothing Then
             failureCode = "SESSION_HTTP_CONTEXT_UNAVAILABLE"
             Return False
@@ -459,7 +469,8 @@ Public Class WebServiceImportarServicioWebModern
             .Error = ImportExecutionErrorCatalog.Crear(code, "No fue posible iniciar la ejecucion de importacion.", If(request Is Nothing, Nothing, request.CorrelationId))}
     End Function
 
-    Private Shared Function ErrorDto(ByVal code As String, Optional ByVal diagnostic As String = Nothing) As ErrorImportacionServicioDto
+    Private Shared Function ErrorDto(ByVal code As String, Optional ByVal diagnostic As String = Nothing, Optional ByVal correlationId As String = Nothing) As ErrorImportacionServicioDto
+        If code = SessionContinuityService.AuthenticationRequired Then Return ImportExecutionErrorCatalog.Crear(code, "Su sesión ha caducado o fue cerrada. Inicie sesión nuevamente para continuar.", correlationId)
         Return New ErrorImportacionServicioDto With {.Codigo = code, .MensajeVisible = If(String.IsNullOrWhiteSpace(diagnostic), "La operación no está disponible.", diagnostic)}
     End Function
 
@@ -484,7 +495,7 @@ Public Class WebServiceImportarServicioWebModern
 
     Private Shared Function ProviderCapabilitiesError(ByVal request As ResolveCapabilitiesRequestDto, ByVal result As ResultadoResolucionClienteProveedorImportacion) As ResolveCapabilitiesResponseDto
         Return New ResolveCapabilitiesResponseDto With {.OperationId = If(request Is Nothing, String.Empty, request.OperationId),
-            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .ContextAllowed = False, .Error = ErrorDto(result.Codigo)}
+            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .ContextAllowed = False, .Error = ErrorDto(result.Codigo, Nothing, If(request Is Nothing, Nothing, request.CorrelationId))}
     End Function
 
     Private Shared Function FailureQuery(ByVal request As QueryItemsRequestDto, ByVal code As String, Optional ByVal trustedReceipt As String = Nothing) As QueryItemsResponseDto
@@ -494,7 +505,7 @@ Public Class WebServiceImportarServicioWebModern
 
     Private Shared Function FailurePreview(ByVal request As GetPreviewRequestDto, ByVal code As String) As GetPreviewResponseDto
         Return New GetPreviewResponseDto With {.OperationId = If(request Is Nothing, String.Empty, request.OperationId),
-            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .Error = ErrorDto(code)}
+            .CorrelationId = If(request Is Nothing, String.Empty, request.CorrelationId), .Error = ErrorDto(code, Nothing, If(request Is Nothing, Nothing, request.CorrelationId))}
     End Function
 
     Private Shared Function SafeExternalCode(ByVal exception As ExternalImportHttpException) As String

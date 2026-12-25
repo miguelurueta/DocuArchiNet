@@ -1,0 +1,36 @@
+{
+  "issueKey": "DOC-137",
+  "checkedUtc": "2026-12-25T01:39:25.948Z",
+  "surfaces": [
+    {
+      "path": "workflow/ClassAlmacenamiento.vb",
+      "baselineSha256": "54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb",
+      "currentSha256": "54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb",
+      "unchanged": true
+    },
+    {
+      "path": "Web.config",
+      "baselineSha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2",
+      "currentSha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2",
+      "unchanged": true
+    },
+    {
+      "path": "bin/GestionDocumental-Docuarchi.net.dll",
+      "baselineSha256": "d2d7367dda3d87616ddcb22c97b6fc4647c430149fb96d00d7abca2fed1518e0",
+      "currentSha256": "d2d7367dda3d87616ddcb22c97b6fc4647c430149fb96d00d7abca2fed1518e0",
+      "unchanged": true
+    },
+    {
+      "path": "webservice/GabineteQueryRead.ashx.vb",
+      "baselineSha256": "0c0a082e4160b96b358f3faa651df56926a7582a078f2a23be5e022c6fb6a1d3",
+      "currentSha256": "0c0a082e4160b96b358f3faa651df56926a7582a078f2a23be5e022c6fb6a1d3",
+      "unchanged": true
+    },
+    {
+      "path": "webservice/GabineteQueryExport.ashx.vb",
+      "baselineSha256": "82295767ac1523dd9fe1bfdc38bc9f77e6673a96473c0e7330508169c9836c1b",
+      "currentSha256": "82295767ac1523dd9fe1bfdc38bc9f77e6673a96473c0e7330508169c9836c1b",
+      "unchanged": true
+    }
+  ]
+}

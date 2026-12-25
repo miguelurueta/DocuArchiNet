@@ -1,72 +1,73 @@
+<!-- opsxj:refinement-traceability version=1 artifact=tasks decisions=D-01,D-02,D-03,D-04,D-05,D-06,D-07,D-08,D-09,D-10,D-11,D-12 -->
 # Plan de tareas atómicas — DOC-137
 
-Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el refinamiento. No autoriza implementación de producto, E2E autenticada ni despliegue. Las ocho tareas genéricas iniciales no estaban completadas y se sustituyen por estas 34 tareas sin ejecutar; las responsabilidades compuestas se separan manteniendo D/RQ y alcance. S/M son complejidad relativa, no duración prometida.
+Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el refinamiento. El usuario autorizó posteriormente implementar DOC-137; se conserva el alcance separado de E2E autenticada y despliegue. Las ocho tareas genéricas iniciales no estaban completadas y se sustituyen por estas 34 tareas verificables; las responsabilidades compuestas se separan manteniendo D/RQ y alcance. S/M son complejidad relativa, no duración prometida.
 
 ## 1. Línea base y cobertura
 
-- [ ] 1.1 [S] Registrar la política efectiva Session/Forms del entorno de prueba. Área/archivos: `Web.config y configuración heredada efectiva (sólo lectura)`. Origen: D-10, RQ-10. Verificación: Documento identifica valores y procedencia de la política sin modificar configuración ni divulgar secretos.
+- [x] 1.1 [S] Registrar la política efectiva Session/Forms del entorno de prueba. Área/archivos: `Web.config y configuración heredada efectiva (sólo lectura)`. Origen: D-10, RQ-10. Verificación: Documento identifica valores y procedencia de la política sin modificar configuración ni divulgar secretos.
 
-- [ ] 1.2 [S] Documentar cobertura y dependencias de contenedores, iframes y ventanas. Área/archivos: `Doc/Actualizacion/Sesion/Validacion/Fase01/; hosts y scripts existentes`. Origen: D-05, RQ-05. Verificación: Matriz identifica cada responsable, página delegada, modalidad directa y dependencia del origen, con evidencia y exclusiones.
+- [x] 1.2 [S] Documentar cobertura y dependencias de contenedores, iframes y ventanas. Área/archivos: `Doc/Actualizacion/Sesion/Validacion/Fase01/; hosts y scripts existentes`. Origen: D-05, RQ-05. Verificación: Matriz identifica cada responsable, página delegada, modalidad directa y dependencia del origen, con evidencia y exclusiones.
 
-- [ ] 1.3 [S] Registrar hashes de las superficies protegidas. Área/archivos: `workflow/ClassAlmacenamiento.vb, Web.config, webservice/GabineteQueryRead.ashx.vb y DLL activa`. Origen: D-12, RQ-12. Verificación: La línea base permite comprobar que writer, configuración, ReadOnly y ensamblado activo no cambian por esta planificación.
+- [x] 1.3 [S] Registrar hashes de las superficies protegidas. Área/archivos: `workflow/ClassAlmacenamiento.vb, Web.config, webservice/GabineteQueryRead.ashx.vb y DLL activa`. Origen: D-12, RQ-12. Verificación: La línea base permite comprobar que writer, configuración, ReadOnly y ensamblado activo no cambian por esta planificación.
 
 ## 2. Servidor y contratos
 
-- [ ] 2.1 [M] Implementar la evaluación pura de sesión general por identidad de módulo. Área/archivos: `Services/Seguridad/Sesion/SessionContinuityService.vb (nuevo), GestionDocumental-Docuarchi.net.vbproj`. Origen: D-01, RQ-01. Verificación: Prueba compilada acepta IDs positivos de los cuatro módulos autenticados y rechaza anónimo, vacío y 2FA incompleto sin SQL..
+- [x] 2.1 [M] Implementar la evaluación pura de sesión general por identidad de módulo. Área/archivos: `Services/Seguridad/Sesion/SessionContinuityService.vb (nuevo), GestionDocumental-Docuarchi.net.vbproj`. Origen: D-01, RQ-01. Verificación: Prueba compilada acepta IDs positivos de los cuatro módulos autenticados y rechaza anónimo, vacío y 2FA incompleto sin SQL..
 
-- [ ] 2.2 [S] Conectar el handler existente a la regla común conservando su contrato. Área/archivos: `workflow/refresh_session.ashx.vb`. Origen: D-02, RQ-02. Verificación: Handler devuelve 200/active:true, 401/active:false o 503 según caso y sin redirección HTML..
+- [x] 2.2 [S] Conectar el handler existente a la regla común conservando su contrato. Área/archivos: `workflow/refresh_session.ashx.vb`. Origen: D-02, RQ-02. Verificación: Handler devuelve 200/active:true, 401/active:false o 503 según caso y sin redirección HTML..
 
-- [ ] 2.3 [S] Corregir la salida por sesión no válida de Webworkflow sin emitir autenticación. Área/archivos: `workflow/Webworkflow.aspx.vb: Page_Load`. Origen: D-07, RQ-07. Verificación: La salida de caducidad no llama RedirectFromLoginPage y termina antes de inicialización/consultas posteriores..
+- [x] 2.3 [S] Corregir la salida por sesión no válida de Webworkflow sin emitir autenticación. Área/archivos: `workflow/Webworkflow.aspx.vb: Page_Load`. Origen: D-07, RQ-07. Verificación: La salida de caducidad no llama RedirectFromLoginPage y termina antes de inicialización/consultas posteriores..
 
 ## 3. Contenedores y componente cliente
 
-- [ ] 3.1 [M] Consolidar programación y exclusión local de renovación en el cliente común. Área/archivos: `js/workflow/session-workflow.js`. Origen: D-03, RQ-03. Verificación: Con reloj controlado hay un timer y control en vuelo por contenedor, sin líder ni timers en iframes..
+- [x] 3.1 [M] Consolidar programación y exclusión local de renovación en el cliente común. Área/archivos: `js/workflow/session-workflow.js`. Origen: D-03, RQ-03. Verificación: Con reloj controlado hay un timer y control en vuelo por contenedor, sin líder ni timers en iframes..
 
-- [ ] 3.2 [M] Corregir recuperación de red y eventos de regreso sin falso logout. Área/archivos: `js/workflow/session-workflow.js`. Origen: D-04, RQ-04. Verificación: 0/503 seguido de active:true conserva documento; 403 no cierra; pageshow/foco/online no duplican solicitudes..
+- [x] 3.2 [M] Corregir recuperación de red y eventos de regreso sin falso logout. Área/archivos: `js/workflow/session-workflow.js`. Origen: D-04, RQ-04. Verificación: 0/503 seguido de active:true conserva documento; 403 no cierra; pageshow/foco/online no duplican solicitudes..
 
-- [ ] 3.3 [S] Integrar el contenedor principal sin cancelar sesión al cambiar de opción. Área/archivos: `Defaul/WebFormInicioDocuarchiGestion.aspx, js/inicio/WebFormInicioDocuarchiGestion.js`. Origen: D-05, RQ-05. Verificación: Navegar entre menú y Workflow conserva un único ciclo; contadores y auditoría no se eliminan por confusión..
+- [x] 3.3 [S] Integrar el contenedor principal sin cancelar sesión al cambiar de opción. Área/archivos: `Defaul/WebFormInicioDocuarchiGestion.aspx, js/inicio/WebFormInicioDocuarchiGestion.js`. Origen: D-05, RQ-05. Verificación: Navegar entre menú y Workflow conserva un único ciclo; contadores y auditoría no se eliminan por confusión..
 
-- [ ] 3.4 [S] Integrar el contenedor independiente y sustituir su sondeo de 6030 ms. Área/archivos: `workflow/WebFormContenedorPageWF.aspx, js/workflow/WebFormContenedorPageWF.js`. Origen: D-05, RQ-05. Verificación: Consulta independiente mantiene un ciclo nominal por minuto y sus iframes no renuevan..
+- [x] 3.4 [S] Integrar el contenedor independiente y sustituir su sondeo de 6030 ms. Área/archivos: `workflow/WebFormContenedorPageWF.aspx, js/workflow/WebFormContenedorPageWF.js`. Origen: D-05, RQ-05. Verificación: Consulta independiente mantiene un ciclo nominal por minuto y sus iframes no renuevan..
 
-- [ ] 3.5 [S] Conservar callbacks legacy y delegar avisos de páginas alojadas. Área/archivos: `js/sesion/js_sesion_gestor.js, hosts autenticados definidos en design.md`. Origen: D-03, RQ-03. Verificación: Llamadores migrados delegan sin timer adicional; consumidores no migrados conservan su contrato..
+- [x] 3.5 [S] Conservar callbacks legacy y delegar avisos de páginas alojadas. Área/archivos: `js/sesion/js_sesion_gestor.js, hosts autenticados definidos en design.md`. Origen: D-03, RQ-03. Verificación: Llamadores migrados delegan sin timer adicional; consumidores no migrados conservan su contrato..
 
 ## 4. Rechazo inmediato y resultado SII
 
-- [ ] 4.1 [M] Clasificar sesión general perdida antes de componer operaciones SII. Área/archivos: `webservice/WebServiceImportarServicioWebModern.asmx.vb: TryBuildImportContext y ocho métodos`. Origen: D-06, RQ-06. Verificación: Invocaciones compiladas sin sesión rechazan antes de provider/Compose con código conocido y referencias disponibles..
+- [x] 4.1 [M] Clasificar sesión general perdida antes de componer operaciones SII. Área/archivos: `webservice/WebServiceImportarServicioWebModern.asmx.vb: TryBuildImportContext y ocho métodos`. Origen: D-06, RQ-06. Verificación: Invocaciones compiladas sin sesión rechazan antes de provider/Compose con código conocido y referencias disponibles..
 
-- [ ] 4.2 [S] Preservar errores de contexto/tarea y permisos sin tratarlos como logout. Área/archivos: `webservice/WebServiceImportarServicioWebModern.asmx.vb, catálogos ImportQueryPresentationCatalog/ImportExecutionErrorCatalog`. Origen: D-07, RQ-07. Verificación: Sesión general válida y contexto incompleto conserva diagnóstico específico y no se clasifica como sesión vencida..
+- [x] 4.2 [S] Preservar errores de contexto/tarea y permisos sin tratarlos como logout. Área/archivos: `webservice/WebServiceImportarServicioWebModern.asmx.vb, catálogos ImportQueryPresentationCatalog/ImportExecutionErrorCatalog`. Origen: D-07, RQ-07. Verificación: Sesión general válida y contexto incompleto conserva diagnóstico específico y no se clasifica como sesión vencida..
 
-- [ ] 4.3 [M] Preservar errores de sesión y transporte en la API fetch del importador. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-api.js`. Origen: D-06, RQ-06. Verificación: 401 preserva el error estructurado y referencias; 403 y 503 conservan su significado sin logout genérico.
+- [x] 4.3 [M] Preservar errores de sesión y transporte en la API fetch del importador. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-api.js`. Origen: D-06, RQ-06. Verificación: 401 preserva el error estructurado y referencias; 403 y 503 conservan su significado sin logout genérico.
 
-- [ ] 4.4 [S] Propagar el rechazo conocido de capacidades sin reemplazar su diagnóstico. Área/archivos: `js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js`. Origen: D-06, RQ-06. Verificación: Un error conocido de capacidades conserva código, mensaje y referencia en vez de SII_CONTEXT_NOT_ALLOWED genérico.
+- [x] 4.4 [S] Propagar el rechazo conocido de capacidades sin reemplazar su diagnóstico. Área/archivos: `js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js`. Origen: D-06, RQ-06. Verificación: Un error conocido de capacidades conserva código, mensaje y referencia en vez de SII_CONTEXT_NOT_ALLOWED genérico.
 
-- [ ] 4.5 [S] Presentar el aviso común y estado SII coherente en el importador. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-ui.js, workflow/Webworkflow.aspx`. Origen: D-06, RQ-06. Verificación: El rechazo entre sondeos muestra código/significado y referencia; etiqueta SII no afirma conexión sin evidencia..
+- [x] 4.5 [S] Presentar el aviso común y estado SII coherente en el importador. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-ui.js, workflow/Webworkflow.aspx`. Origen: D-06, RQ-06. Verificación: El rechazo entre sondeos muestra código/significado y referencia; etiqueta SII no afirma conexión sin evidencia..
 
-- [ ] 4.6 [M] Conservar intención y recuperar resultado sin nueva ejecución. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-intent-client.js, importar-servicio-web-ui.js`. Origen: D-09, RQ-09. Verificación: Pérdida de respuesta/sesión seguida de retorno consulta intención existente y registra cero Execute automáticos..
+- [x] 4.6 [M] Conservar intención y recuperar resultado sin nueva ejecución. Área/archivos: `js/workflow/importar-servicio-web/importar-servicio-web-intent-client.js, importar-servicio-web-ui.js`. Origen: D-09, RQ-09. Verificación: Pérdida de respuesta/sesión seguida de retorno consulta intención existente y registra cero Execute automáticos..
 
 ## 5. Cierre explícito
 
 - [ ] 5.1 [M] Completar invalidación en caminos de logout incorporados conservando auditoría. Área/archivos: `Defaul/WebFormInicioDocuarchiGestion.aspx.vb, webservice/WebServiceInicioGestor.asmx.vb y llamadores inventariados`. Origen: D-08, RQ-08. Verificación: Cierre explícito invalida ticket y Session aun con error de auditoría; cierre de pestaña no lo invoca..
 
-- [ ] 5.2 [S] Propagar cierre explícito entre ventanas sin testigo ni identidad privada. Área/archivos: `js/workflow/session-workflow.js, js/sesion/js_sesion_gestor.js`. Origen: D-08, RQ-08. Verificación: Aviso aislado por aplicación detiene controles participantes; ningún mensaje otorga autenticación..
+- [x] 5.2 [S] Propagar cierre explícito entre ventanas sin testigo ni identidad privada. Área/archivos: `js/workflow/session-workflow.js, js/sesion/js_sesion_gestor.js`. Origen: D-08, RQ-08. Verificación: Aviso aislado por aplicación detiene controles participantes; ningún mensaje otorga autenticación..
 
 ## 6. Regresión automatizada y compilación
 
-- [ ] 6.1 [M] Añadir pruebas compiladas de la evaluación de identidad por módulo. Área/archivos: `tests/SessionContinuityBehaviorTests.cs (nuevo)`. Origen: D-01, RQ-01. Verificación: Casos autenticados de los cuatro módulos, anonimato, identidad inválida y 2FA incompleto prueban la regla sin SQL real.
+- [x] 6.1 [M] Añadir pruebas compiladas de la evaluación de identidad por módulo. Área/archivos: `tests/SessionContinuityBehaviorTests.cs (nuevo)`. Origen: D-01, RQ-01. Verificación: Casos autenticados de los cuatro módulos, anonimato, identidad inválida y 2FA incompleto prueban la regla sin SQL real.
 
-- [ ] 6.2 [M] Añadir regresión compilada del rechazo de los ocho métodos SII. Área/archivos: `Fixture compilada SII existente y tests de autorización correspondientes`. Origen: D-06, RQ-06. Verificación: Cada método con sesión perdida rechaza antes de provider/Compose y conserva referencias disponibles.
+- [x] 6.2 [M] Añadir regresión compilada del rechazo de los ocho métodos SII. Área/archivos: `Fixture compilada SII existente y tests de autorización correspondientes`. Origen: D-06, RQ-06. Verificación: Cada método con sesión perdida rechaza antes de provider/Compose y conserva referencias disponibles.
 
-- [ ] 6.3 [M] Añadir pruebas del coordinador ante transporte y reanudación. Área/archivos: `tests/session-continuity-client.test.cjs (nuevo)`. Origen: D-04, RQ-04. Verificación: Demuestra 401/403/503, una petición local en curso, agrupación de regreso y reanudación desde bfcache.
+- [x] 6.3 [M] Añadir pruebas del coordinador ante transporte y reanudación. Área/archivos: `tests/session-continuity-client.test.cjs (nuevo)`. Origen: D-04, RQ-04. Verificación: Demuestra 401/403/503, una petición local en curso, agrupación de regreso y reanudación desde bfcache.
 
-- [ ] 6.4 [M] Añadir pruebas de integración de los hosts y sus páginas delegadas. Área/archivos: `tests/session-continuity-hosts.test.cjs (nuevo)`. Origen: D-05, RQ-05. Verificación: Cambiar menú/UpdatePanel no duplica ni elimina el ciclo del host y las páginas alojadas no crean otro.
+- [x] 6.4 [M] Añadir pruebas de integración de los hosts y sus páginas delegadas. Área/archivos: `tests/session-continuity-hosts.test.cjs (nuevo)`. Origen: D-05, RQ-05. Verificación: Cambiar menú/UpdatePanel no duplica ni elimina el ciclo del host y las páginas alojadas no crean otro.
 
-- [ ] 6.5 [S] Ampliar regresión del importador para error inmediato y resultado incierto. Área/archivos: `tests/importar-servicio-web-*.test.cjs existentes`. Origen: D-09, RQ-09. Verificación: Se conserva el diagnóstico y la intención, sin repetición al recuperar sesión o cerrar/reabrir modal..
+- [x] 6.5 [S] Ampliar regresión del importador para error inmediato y resultado incierto. Área/archivos: `tests/importar-servicio-web-*.test.cjs existentes`. Origen: D-09, RQ-09. Verificación: Se conserva el diagnóstico y la intención, sin repetición al recuperar sesión o cerrar/reabrir modal..
 
-- [ ] 6.6 [S] Compilar candidato en salida aislada y comprobar superficies protegidas. Área/archivos: `GestionDocumental-Docuarchi.net.vbproj, herramientas MSBuild existentes`. Origen: D-10, RQ-10. Verificación: Build registrado con hashes antes/después; DLL activa, writer y configuración permanecen intactos..
+- [x] 6.6 [S] Compilar candidato en salida aislada y comprobar superficies protegidas. Área/archivos: `GestionDocumental-Docuarchi.net.vbproj, herramientas MSBuild existentes`. Origen: D-10, RQ-10. Verificación: Build registrado con hashes antes/después; DLL activa, writer y configuración permanecen intactos..
 
 ## 7. E2E autorizada y medición
 
-- [ ] 7.1 [S] Preparar E2E con infraestructura existente y autorización concreta. Área/archivos: `tools/e2e/AGENT-RUNBOOK.md, arnés existente, Doc/Actualizacion/Sesion/Validacion/Fase01/`. Origen: D-11, RQ-11. Verificación: Escenarios E01–E09 definen ambiente, cuentas, datos/efectos y límites; no usan ventanas consumidas o credenciales persistidas..
+- [x] 7.1 [S] Preparar E2E con infraestructura existente y autorización concreta. Área/archivos: `tools/e2e/AGENT-RUNBOOK.md, arnés existente, Doc/Actualizacion/Sesion/Validacion/Fase01/`. Origen: D-11, RQ-11. Verificación: Escenarios E01–E09 definen ambiente, cuentas, datos/efectos y límites; no usan ventanas consumidas o credenciales persistidas..
 
 - [ ] 7.2 [M] Ejecutar lectura prolongada y regreso de SII en entorno autorizado. Área/archivos: `Escenarios E01/E02, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Navegador conserva recurso y sesión con duración real registrada; lectura no escribe negocio..
 
@@ -82,9 +83,9 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 ## 8. Documentación y reversión
 
-- [ ] 8.1 [S] Documentar flujo real y cobertura final con resultados separados. Área/archivos: `Doc/Tecnica/Opsxj/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental/, Doc/Actualizacion/Sesion/Validacion/Fase01/`. Origen: D-12, RQ-12. Verificación: Cajas/flechas identifican clases, métodos, HTTP, responsabilidades y cada escenario ejecutado o bloqueado sin inventar PASS..
+- [x] 8.1 [S] Documentar flujo real y cobertura final con resultados separados. Área/archivos: `Doc/Tecnica/Opsxj/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental/, Doc/Actualizacion/Sesion/Validacion/Fase01/`. Origen: D-12, RQ-12. Verificación: Cajas/flechas identifican clases, métodos, HTTP, responsabilidades y cada escenario ejecutado o bloqueado sin inventar PASS..
 
-- [ ] 8.2 [S] Preparar reversión por archivos y contrato de entrada de DOC-138. Área/archivos: `Doc/Tecnica/Opsxj/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental/, openspec/changes/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental`. Origen: D-12, RQ-12. Verificación: Rollback conserva auditoría/documentos/intenciones; fase 2 recibe contratos y límites reales sin implementación automática..
+- [x] 8.2 [S] Preparar reversión por archivos y contrato de entrada de DOC-138. Área/archivos: `Doc/Tecnica/Opsxj/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental/, openspec/changes/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental`. Origen: D-12, RQ-12. Verificación: Rollback conserva auditoría/documentos/intenciones; fase 2 recibe contratos y límites reales sin implementación automática..
 
 ## Cobertura D/RQ
 
@@ -103,4 +104,8 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 ## Estado y condiciones
 
-Implementación no iniciada por instrucción del usuario. Refinement permanece draft: no se registra aprobación humana ni se marca una compuerta aprobada para obtener un PASS. No se habilitan pruebas autenticadas o efectos por existir este plan; preparar primero su escenario y respetar autorizaciones vigentes suficientes.
+El usuario autorizó explícitamente implementar sólo DOC-137. Las casillas se completan con evidencia real, sin declarar aceptación manual, instalación o E2E autenticada no autorizada. El refinamiento del alcance está revisado; DOC-138 permanece separado.
+
+## Evidencia de avance (2026-12-24)
+
+27/34 tareas completadas con evidencia local en Doc/Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md. 5.1 está implementada, pero permanece abierta hasta verificar ticket/logout hospedados y error de auditoría. 7.2–7.7 requieren E2E autenticada propia; 7.1 acredita preparación, no ejecución ni autorización concedida. 657 pruebas locales PASS, 100 aserciones compiladas y build aislado exit 0. No instalar, archivar ni cerrar el DOC por estos resultados.

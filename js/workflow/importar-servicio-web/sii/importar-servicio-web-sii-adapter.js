@@ -15,7 +15,11 @@
                 var current = ++generation; list.replace([]);
                 var context = Object.assign({}, contextFactory(), request || {}), resolvedCapabilities;
                 return api.resolveCapabilities(context).then(function (capabilities) {
-                    if (!capabilities || capabilities.ContextAllowed !== true) { throw new Error("SII_CONTEXT_NOT_ALLOWED"); }
+                    if (!capabilities || capabilities.ContextAllowed !== true) {
+                        var contract = root.ImportarServicioWebApi || (typeof require === "function" ? require("../importar-servicio-web-api.js") : null);
+                        if (contract && capabilities && capabilities.Error) { throw contract.errorFromResponse(capabilities, "SII_CONTEXT_NOT_ALLOWED"); }
+                        throw new Error("SII_CONTEXT_NOT_ALLOWED");
+                    }
                     resolvedCapabilities = capabilities;
                     return api.queryItems(context);
                 }).then(function (response) {

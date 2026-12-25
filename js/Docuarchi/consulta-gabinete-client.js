@@ -16,14 +16,25 @@
             const deadline = setTimeout(() => { expired = true; controller.abort(); }, 15000);
             try {
                 const response = await this.fetch(endpoint || this.baseUrl + method, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ [parameterName]: body }), signal: controller.signal });
-                if (response.status === 401 || response.redirected) throw Object.assign(new Error('Su sesión ha terminado. Inicie sesión nuevamente.'), { code: 'GAB_QUERY_SESSION_EXPIRED' });
+                const controlledLogin = response.redirected && response.url && (() => {
+                    try { const target = new URL(response.url, root.location.href), base = new URL(this.baseUrl, root.location.href); return target.origin === base.origin && target.pathname.toLowerCase() === base.pathname.replace(/\/webservice\/.*$/i, '/gestor.aspx').toLowerCase(); } catch (_) { return false; }
+                })();
+                if (response.status === 401 || controlledLogin) throw Object.assign(new Error('Su sesión ha terminado. Inicie sesión nuevamente.'), { code: 'GAB_QUERY_SESSION_EXPIRED' });
                 if (response.status === 403) throw Object.assign(new Error('No tiene permiso para consultar este gabinete.'), { code: 'GAB_QUERY_FORBIDDEN' });
                 if (!response.ok) throw Object.assign(new Error('No fue posible completar la consulta. Intente nuevamente.'), { code: 'GAB_QUERY_UNAVAILABLE' });
                 let envelope;
                 try { envelope = await response.json(); } catch (_) { throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE' }); }
                 if (!envelope || !envelope.d || typeof envelope.d !== 'object' || Array.isArray(envelope.d)) throw Object.assign(new Error('No fue posible interpretar los resultados.'), { code: 'GAB_QUERY_INVALID_RESPONSE' });
+                if (envelope.d.Error?.Codigo === 'GAB_QUERY_SESSION_EXPIRED') {
+                    throw Object.assign(new Error(envelope.d.Error.MensajeVisible || 'Su sesión ha terminado. Inicie sesión nuevamente.'), {
+                        code: 'GAB_QUERY_SESSION_EXPIRED', correlation: envelope.d.Correlacion
+                    });
+                }
                 return envelope.d;
             } catch (error) {
+                if (error.code === 'GAB_QUERY_SESSION_EXPIRED') {
+                    try { let host = root; while (host) { if (host.DocuarchiSession) { host.DocuarchiSession.notify(error); break; } if (!host.parent || host === host.parent) break; host = host.parent; } } catch (_) { /* Preserve the query error without a foreign host. */ }
+                }
                 if (expired) throw Object.assign(new Error('La consulta superó el tiempo permitido. Use un criterio más preciso o un rango menor.'), { code: 'GAB_QUERY_TIMEOUT' });
                 if (error.name === 'AbortError' || error.code) throw error;
                 throw Object.assign(new Error('No fue posible conectar con el servicio. Revise su conexión e intente nuevamente.'), { code: 'GAB_QUERY_UNAVAILABLE' });

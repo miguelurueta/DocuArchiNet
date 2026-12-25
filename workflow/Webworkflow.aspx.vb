@@ -307,12 +307,12 @@ Public Class Webworkflow
             Page.Header.Controls.Add(style)
         End If
 
-        RegisterImportarServicioWebScript("importarServicioWebApiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-api.js?v=20261216-doc135sii1")
+        RegisterImportarServicioWebScript("importarServicioWebApiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-api.js?v=20261224-doc137-1")
         RegisterImportarServicioWebScript("importarServicioWebProviderRegistryScript", "../js/workflow/importar-servicio-web/importar-servicio-web-provider-registry.js?v=20260921-doc72core1")
         RegisterImportarServicioWebScript("importarServicioWebCoreScript", "../js/workflow/importar-servicio-web/importar-servicio-web-core.js?v=20261215-doc134query1")
         RegisterImportarServicioWebScript("importarServicioWebSiiMapperScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-contract-mapper.js?v=20261215-doc134query1")
         RegisterImportarServicioWebScript("importarServicioWebSiiListScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-list.js?v=20260921-doc73sii1")
-        RegisterImportarServicioWebScript("importarServicioWebSiiAdapterScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js?v=20261215-doc134query1")
+        RegisterImportarServicioWebScript("importarServicioWebSiiAdapterScript", "../js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js?v=20261224-doc137-1")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseListScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-list.js?v=20260928-doc83fix17")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseAdapterScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-adapter.js?v=20260926-doc82ui1")
         RegisterImportarServicioWebScript("importarServicioWebEnlaseAssignmentBridgeScript", "../js/workflow/importar-servicio-web/enlase/importar-servicio-web-enlase-assignment-bridge.js?v=20260926-doc82ui1")
@@ -320,7 +320,7 @@ Public Class Webworkflow
         RegisterImportarServicioWebScript("importarServicioWebPreviewScript", "../js/workflow/importar-servicio-web/importar-servicio-web-preview.js?v=20260922-doc74preview1")
         RegisterImportarServicioWebScript("importarServicioWebRequirementsScript", "../js/workflow/importar-servicio-web/importar-servicio-web-requirements.js?v=20260922-doc75prep1")
         RegisterImportarServicioWebScript("importarServicioWebPreparationScript", "../js/workflow/importar-servicio-web/importar-servicio-web-preparation.js?v=20260929-doc84defaulttype1")
-        RegisterImportarServicioWebScript("importarServicioWebIntentClientScript", "../js/workflow/importar-servicio-web/importar-servicio-web-intent-client.js?v=20261216-doc135sii1")
+        RegisterImportarServicioWebScript("importarServicioWebIntentClientScript", "../js/workflow/importar-servicio-web/importar-servicio-web-intent-client.js?v=20261224-doc137-1")
         RegisterImportarServicioWebScript("importarServicioWebProgressAdapterScript", "../js/workflow/importar-servicio-web/importar-servicio-web-progress-adapter.js?v=20261216-doc135sii1")
         RegisterImportarServicioWebScript("importarServicioWebProgressViewScript", "../js/workflow/importar-servicio-web/importar-servicio-web-progress-view.js?v=20261216-doc135sii1")
         RegisterImportarServicioWebScript("importarServicioWebReconciliationScript", "../js/workflow/importar-servicio-web/importar-servicio-web-reconciliation.js?v=20260929-doc84projection1")
@@ -328,7 +328,7 @@ Public Class Webworkflow
         RegisterImportarServicioWebScript("importarServicioWebWorkflowDocumentListScript", "../js/workflow/importar-servicio-web/importar-servicio-web-workflow-document-list-adapter.js?v=20260929-doc84projection1")
         RegisterImportarServicioWebScript("importarServicioWebTaskContextGuardScript", "../js/workflow/importar-servicio-web/importar-servicio-web-task-context-guard.js?v=20260926-doc82ui1")
         RegisterImportarServicioWebScript("importarServicioWebRecoveryScript", "../js/workflow/importar-servicio-web/importar-servicio-web-recovery.js?v=20260923-doc78context1")
-        RegisterImportarServicioWebScript("importarServicioWebUiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-ui.js?v=20261216-doc135sii1")
+        RegisterImportarServicioWebScript("importarServicioWebUiScript", "../js/workflow/importar-servicio-web/importar-servicio-web-ui.js?v=20261224-doc137-1")
     End Sub
 
     Private Sub RegisterImportarServicioWebScript(ByVal controlId As String, ByVal source As String)
@@ -649,8 +649,11 @@ Public Class Webworkflow
             Dim OBE As Object
             Dim Mens As New Classscrripjava
             Page.MaintainScrollPositionOnPostBack = True
-            If HttpContext.Current.Session("SesionActiva") = "" Then
-                FormsAuthentication.RedirectFromLoginPage("../gestor.aspx", False)
+            If Not SessionContinuityService.IsActive(New HttpContextWrapper(HttpContext.Current)) OrElse
+               Convert.ToString(HttpContext.Current.Session("SesionActiva")) = "" Then
+                Response.Redirect(ResolveUrl("~/gestor.aspx"), False)
+                Context.ApplicationInstance.CompleteRequest()
+                Return
             End If
             HttpContext.Current.Session("SesionActiva") = "YES"
             If Me.IsPostBack = False And AjaxFileUpload_dowload.IsInFileUploadPostBack = False Then

@@ -67,12 +67,13 @@
   }
  </style>
     <title>Workflow Documental</title>
+<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261224-doc137-1"></script>
 </head>    
      <script src="../js/java_general/row_multiple_gred.js" type="text/javascript"></script>
      <script src="../js/java_general/JSExpediente.js" type="text/javascript"></script>
      <script src="../js/java_general/gestion_meta_dato.js" type="text/javascript"></script>
      <script src="../js/workflow/Webworkflow.js?v=20260927-doc83fix2" type="text/javascript"></script>
-     <script src="../js/sesion/js_sesion_gestor.js" type="text/javascript"></script>
+     <script src="../js/sesion/js_sesion_gestor.js?v=20261224-doc137-1" type="text/javascript"></script>
      <script src="../js/versiondocumento/gestion_version_documento.js?v=20261218-doc135-versions1" type="text/javascript"></script>
      <script src="../js/java_general/JS_firma_digital.js" type="text/javascript"></script>
      <script src="../js/java_general/general_control_java.js" type="text/javascript"></script>
@@ -4612,7 +4613,7 @@
                 <div class="importar-servicio-web__context" aria-label="Contexto de importación">
                     <div><span>Tarea</span><strong id="importar-servicio-web-context-task">—</strong></div>
                     <div><span>Radicado</span><strong id="importar-servicio-web-context-record">—</strong></div>
-                    <strong class="importar-servicio-web__provider">SII conectado</strong>
+                    <strong class="importar-servicio-web__provider">Integración SII</strong>
                 </div>
                 <ol class="importar-servicio-web__steps" aria-label="Progreso de importación">
                     <li data-import-step="1" data-step-state="active"><span>1</span>Seleccionar</li>

@@ -1,11 +1,11 @@
-# DOC-137 — ResumenTecnico
+# DOC-137 — Resumen técnico
 
 Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental. Clasificación: cross_cutting.
 
 ## Objetivo
 
-Preparar la continuidad de sesión de DOC-137 durante estudio documental sin nuevas llamadas por iframe ni reconstrucción de identidad. El diseño propuesto está en openspec/changes/doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental/design.md.
+Se implementó la continuidad de sesión durante lectura documental mediante SessionContinuityService y el componente session-workflow común. El servidor reconoce la identidad autenticada de los cuatro módulos y el navegador mantiene un control por contenedor superior, sin sondeos propios de iframes ni elección de líder.
 
 ## Alcance y compatibilidad
 
-Fase 1: principal, contenedor independiente, Workflow/consulta y mensajes SII. DOC-138 queda separado. Estado actual: planificación preparada; producto intacto, sin build/E2E nuevos. Se conservan configuración, writer, tablas, intenciones y consumidores legacy no migrados.
+Principal, consulta independiente, Workflow/consulta y frontera SII de fase 1. DOC-138 permanece separado. Se preservaron Web.config, DLL activa, ClassAlmacenamiento y handlers ReadOnly/exportación. Build aislado PASS, 657 pruebas locales PASS y 100 comprobaciones compiladas; no instalado, aceptado manualmente ni acreditado por E2E autenticada. Detalle: [implementación y evidencia](../../../Actualizacion/Sesion/Validacion/Fase01/01-ImplementacionYResultados.md).

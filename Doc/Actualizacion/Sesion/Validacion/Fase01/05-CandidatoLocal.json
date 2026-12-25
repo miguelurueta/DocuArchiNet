@@ -1,0 +1,55 @@
+{
+  "issueKey": "DOC-137",
+  "state": "PREPARED_NOT_AUTHORIZED",
+  "siteProposed": "DOC137SessionLab",
+  "baseUrlProposed": "http://localhost:8140/",
+  "accountProposed": "YADIRA.DUQUE-ABO",
+  "copiedFiles": 8771,
+  "missingLegacyContent": 20,
+  "criticalFiles": [
+    {
+      "path": "Web.config",
+      "sha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2"
+    },
+    {
+      "path": "Global.asax",
+      "sha256": "e06cfba46236b6d87df2d9c6fadbce40e1176880dd2fa241b8fc37a7a7e8f2d6"
+    },
+    {
+      "path": "gestor.aspx",
+      "sha256": "51b1cc06b5e47bca75f27a186d1d13778bc57e0ed209259e294dce6c9df85598"
+    },
+    {
+      "path": "Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "sha256": "f7533ead38d5238246832f8ebc8270371761340e2708b7798dcdf98df79d27b7"
+    },
+    {
+      "path": "workflow/WebFormContenedorPageWF.aspx",
+      "sha256": "0b43f10a9570e3b41283734e2694feff94901a81b34f2da51f96382a05d13ece"
+    },
+    {
+      "path": "workflow/Webworkflow.aspx",
+      "sha256": "e52cca269f961edd19b51d6f997bc9f7e49d8de998913171d976a83cf181141d"
+    },
+    {
+      "path": "workflow/refresh_session.ashx",
+      "sha256": "014c95b9584017795bccf2b3f87cc43f2828ab6b59548465b04c21200fdb13fc"
+    },
+    {
+      "path": "webservice/WebServiceImportarServicioWebModern.asmx",
+      "sha256": "a3119145b8296227ae05bc0e2a7dd362c3f3bb6279293af3c93bb06e1da3a34b"
+    },
+    {
+      "path": "Docuarchi/WebFormDaPrincipal.aspx",
+      "sha256": "cecd448ba4c899e6b7c24df9fb4b0e2fd74147bbeac938d4ecb8724240802428"
+    },
+    {
+      "path": "js/workflow/session-workflow.js",
+      "sha256": "d8a27eccaf53a110d50522c62a61fbff16142f3016dc4a1f44783943c892d612"
+    },
+    {
+      "path": "bin/GestionDocumental-Docuarchi.net.dll",
+      "sha256": "cda0e72fb88e0fa4e2399c8f15760782aae481b50af0f278fc7c465769cbff69"
+    }
+  ]
+}
