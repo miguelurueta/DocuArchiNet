@@ -69,7 +69,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [x] 7.1 [S] Preparar E2E con infraestructura existente y autorización concreta. Área/archivos: `tools/e2e/AGENT-RUNBOOK.md, arnés existente, Doc/Actualizacion/Sesion/Validacion/Fase01/`. Origen: D-11, RQ-11. Verificación: Escenarios E01–E09 definen ambiente, cuentas, datos/efectos y límites; no usan ventanas consumidas o credenciales persistidas..
 
-- [ ] 7.2 [M] Ejecutar lectura prolongada y regreso de SII en entorno autorizado. Área/archivos: `Escenarios E01/E02, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Navegador conserva recurso y sesión con duración real registrada; lectura no escribe negocio..
+- [x] 7.2 [M] Ejecutar lectura prolongada y regreso de SII en entorno autorizado. Área/archivos: `Escenarios E01/E02, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Navegador conserva recurso y sesión con duración real registrada; lectura no escribe negocio..
 
 - [x] 7.3 [M] Ejecutar pérdida real de sesión, red y rechazo entre sondeos. Área/archivos: `Escenarios E03/E04, contexto de prueba autorizado`. Origen: D-06, RQ-06. Verificación: 401 provoca aviso inmediato antes de otro minuto; red/503 y 403 no causan logout falso..
 
@@ -135,3 +135,7 @@ La condición de abrir una respuesta de radicación con una tarea real fue añad
 ## Sesión prolongada confirmada (2026-12-26)
 
 7.2 parcialmente verificada (E01 y retorno local; falta abrir consulta SII de E02): 2100009 ms reales, consulta y PDF conservados, retorno HTTP 200/active:true y PDF nativo una página/success. Otra pestaña simula actividad externa, sin llamadas al proveedor SII ni importaciones; no se afirma una sesión real de varias horas en ese portal. 73 renovaciones capturadas, 2 eventos de emisión del cookie Forms sin almacenar valores; logout y 401 final. Evidencia: 18-SesionProlongada35m-20261226.md / 19-SesionProlongada35mResumen.json. Avance 31/34; pendientes 7.2 (parte E02), 7.6, 7.7 y manual_qa.
+
+## Retorno a consulta SII (2026-12-26)
+
+PASS de E02. 7.2 completada con E01 (35 minutos) y E02 (corrida separada de 65000 ms). Modal productivo sobre tarea 220615 recuperada, ResolveCapabilities/QueryItems reales sin Error, logout y HTTP 401. Primera detención por referencia histórica 220612 conservada; ninguna asignación, selección nueva, preparación o importación. Evidencia: 20-RetornoConsultaSII-20261226.md / 21-RetornoConsultaSIIResumen.json. Avance 32/34; aceptación manual pendiente.

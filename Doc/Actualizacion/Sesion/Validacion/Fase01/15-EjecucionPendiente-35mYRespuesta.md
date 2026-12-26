@@ -1,6 +1,6 @@
 # DOC-137 — Próxima ejecución: lectura prolongada y ciclo de ventanas
 
-Estado actualizado del 2026-12-26: **7.4 PASS; 7.2 parcial: E01 y retorno local PASS, consulta SII al regresar pendiente**. Avance: 31/34. [Ciclo de ventanas](16-CicloVentanasIIS-20261226.md) y [35 minutos reales](18-SesionProlongada35m-20261226.md).
+Estado actualizado del 2026-12-26: **7.4 y 7.2 PASS en sus alcances documentados**. Avance: 32/34. [Consulta SII al regresar](20-RetornoConsultaSII-20261226.md). [Ciclo de ventanas](16-CicloVentanasIIS-20261226.md) y [35 minutos reales](18-SesionProlongada35m-20261226.md).
 
 ## 7.2: prueba de 35 minutos reales
 
@@ -24,7 +24,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 
 ## Pendientes y límites
 
-- 7.2: E01 y retorno local verificados durante 35 minutos; falta abrir la consulta SII al regresar (E02). Ver 18-SesionProlongada35m-20261226.md.
+- 7.2: completada con dos corridas independientes: E01 (35 minutos) y E02 (consulta SII tras regreso). Ver 18-SesionProlongada35m-20261226.md y 20-RetornoConsultaSII-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
 - 7.6: fixture mutable y autorización específica de recuperación; no cambia su condición.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
