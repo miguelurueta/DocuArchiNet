@@ -286,5 +286,12 @@
     "No uncertain-intent recovery",
     "No hours-long SII/Forms timeout or response popup test",
     "7.7 remains pending real PDF rendering; manual_qa remains pending"
-  ]
+  ],
+  "historicalCut": true,
+  "currentVerification": {
+    "source": "12-PDFYTransporteResumen.json",
+    "queryCriteriaPassed": 12,
+    "queryCriteriaTotal": 12,
+    "pdfNativeRendered": true
+  }
 }

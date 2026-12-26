@@ -71,7 +71,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [ ] 7.2 [M] Ejecutar lectura prolongada y regreso de SII en entorno autorizado. Área/archivos: `Escenarios E01/E02, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Navegador conserva recurso y sesión con duración real registrada; lectura no escribe negocio..
 
-- [ ] 7.3 [M] Ejecutar pérdida real de sesión, red y rechazo entre sondeos. Área/archivos: `Escenarios E03/E04, contexto de prueba autorizado`. Origen: D-06, RQ-06. Verificación: 401 provoca aviso inmediato antes de otro minuto; red/503 y 403 no causan logout falso..
+- [x] 7.3 [M] Ejecutar pérdida real de sesión, red y rechazo entre sondeos. Área/archivos: `Escenarios E03/E04, contexto de prueba autorizado`. Origen: D-06, RQ-06. Verificación: 401 provoca aviso inmediato antes de otro minuto; red/503 y 403 no causan logout falso..
 
 - [ ] 7.4 [M] Ejecutar el ciclo real de cierre de contenedores y respuesta dependiente. Área/archivos: `Escenarios E05/E08, arnés tools/e2e existente`. Origen: D-05, RQ-05. Verificación: Cerrar padre destruye iframe; consulta independiente conserva su ciclo y respuesta mantiene su guarda/cierre, sin afirmar autonomía no probada.
 
@@ -115,3 +115,7 @@ El usuario autorizó explícitamente implementar sólo DOC-137. Las casillas se 
 ## Evidencia adicional visible (2026-12-26)
 
 11/12 criterios distintos aprobados entre dos corridas de Chromium visible: avanzada por igualdad/rango, cancelación de criterios, selección, detalle, TIF 9790 con navegación, Excel de página y filtrado, móvil y sesión. Los fallos iniciales del arnés se conservan separados de la repetición. PDF 9772 sigue sin renderización acreditada: HTTP 200/application/pdf con 536 bytes que no comienzan por %PDF-. 7.7 permanece pendiente; no se atribuye la causa a sesión ni se modifica el visor para aprobar el ensayo. Informe: Doc/Actualizacion/Sesion/Validacion/Fase01/09-E2EVisual-20261226.md; resumen: 10-E2EVisualResumen.json. Ambas corridas terminaron con logout y heartbeat HTTP 401. Continúan 28/34 tareas verificadas y manual_qa pendiente.
+
+## Confirmación posterior PDF/transporte (2026-12-26)
+
+La evidencia 11-PDFYTransporte-20261226.md / 12-PDFYTransporteResumen.json completa 7.3: 403/503 controlados en Chromium, offline del navegador y recuperación sin falso cierre; 401 real por cliente de producto con aviso en 22 ms, antes de otro heartbeat. Se resolvió el falso diagnóstico PDF: descarga directa 50781 bytes con SHA256 del archivo y visor nativo success/1 página dentro de Docuarchi. No cambió la aplicación. 12/12 criterios autenticados de consulta/visores y 4/4 de transporte aprobados. 7.7 conserva únicamente la comprobación del acceso público aplicable, pendiente de confirmación del usuario. Continúan 29/34 tareas verificadas y manual_qa pendiente. Los cortes y errores del arnés previos se conservan como históricos.

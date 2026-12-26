@@ -7,10 +7,10 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 | E01 | Sesión real 10 min 10 s y 23 renovaciones; UI correcta en confirmación breve | Lectura visual prolongada completa de documentos no acreditada por la corrida con CDN bloqueados |
 | E02 | Cero interacción de negocio durante el intervalo y sesión vigente | Varias horas de trabajo en el portal SII externo no ejecutadas |
 | E03 | Logout real, eliminación de ticket y rechazo 401 con significado/referencia antes del siguiente heartbeat | Recorrido completo del importador ante pérdida de respuesta no ejecutado |
-| E04 | Unitarias y Chromium aislado comprueban 403/503/red sin falsa expiración | Perturbación controlada en contexto autenticado IIS pendiente |
+| E04 | PASS en contexto IIS autenticado: 403/503 inyectados en navegador y Chromium offline, recuperación real sin logout falso | No simula caída real de IIS/ACL del servidor; [alcance y resultados](11-PDFYTransporte-20261226.md) |
 | E05 | Cerrar principal conserva consulta independiente y su propio ciclo | No acredita recarga sin opener ni todas las ventanas hijas de negocio |
 | E06 | Referencia mínima y cero Execute automático probados en cliente | Fixture mutable e importación incierta real fuera de esta autorización de lectura |
-| E07 | 2026-12-26: exacta/avanzada, selección, detalle, TIF 9790, ambas exportaciones y móvil aprobados; [11/12 criterios](09-E2EVisual-20261226.md) | PDF 9772 no renderizado: handler HTTP 200/application/pdf, 536 bytes sin cabecera PDF al inicio; accesos aplicables y aceptación manual siguen pendientes |
+| E07 | 12/12 autenticados PASS: consultas, selección, detalle, TIF y PDF reales, ambas exportaciones, móvil/sesión | Sólo enlace público aplicable y aceptación manual; [PDF confirmado y diagnóstico corregido](11-PDFYTransporte-20261226.md) |
 | E08 | Guarda de respuesta conservada, con prueba aislada histórica | Ventana de respuesta con tarea seleccionada no abierta en este ensayo |
 | E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
 
