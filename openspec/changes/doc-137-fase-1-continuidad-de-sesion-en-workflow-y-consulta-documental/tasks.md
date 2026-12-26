@@ -139,3 +139,7 @@ La condición de abrir una respuesta de radicación con una tarea real fue añad
 ## Retorno a consulta SII (2026-12-26)
 
 PASS de E02. 7.2 completada con E01 (35 minutos) y E02 (corrida separada de 65000 ms). Modal productivo sobre tarea 220615 recuperada, ResolveCapabilities/QueryItems reales sin Error, logout y HTTP 401. Primera detención por referencia histórica 220612 conservada; ninguna asignación, selección nueva, preparación o importación. Evidencia: 20-RetornoConsultaSII-20261226.md / 21-RetornoConsultaSIIResumen.json. Avance 32/34; aceptación manual pendiente.
+
+## Referencia local existente para 7.6 (2026-12-26)
+
+Dos SELECT autenticados localizaron 0ccd1de9de964ad3a0d1f06fd86f8db8 para tarea 220615: intención/ítem Completada, documento 5250 y cuatro efectos Confirmado. El iframe restauró selección 0; no se forzó contexto, asignación ni reejecución. Cero Get/Create/Execute. Lector temporal retirado y logout confirmado. 7.6 sigue pendiente de contexto operable y recorrido real del modal; no se confunde este diagnóstico con E2E. Evidencia: 22-LocalizacionIntencion220615-20261226.md / 23-LocalizacionIntencion220615Resumen.json. Avance 32/34; 7.7 y manual_qa también pendientes.

@@ -26,7 +26,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 
 - 7.2: completada con dos corridas independientes: E01 (35 minutos) y E02 (consulta SII tras regreso). Ver 18-SesionProlongada35m-20261226.md y 20-RetornoConsultaSII-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
-- 7.6: fixture mutable y autorización específica de recuperación; no cambia su condición.
+- 7.6: intención local 0ccd1de9de964ad3a0d1f06fd86f8db8 localizada para 220615, documento 5250 confirmado. Falta tarea abierta/seleccionada para el recorrido del modal; no se fuerza ni se reejecuta. Ver 22-LocalizacionIntencion220615-20261226.md.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
 
 Las cinco superficies protegidas conservaron sus hashes. El laboratorio seguía detenido al preparar este arnés; no se modificó configuración ni código de aplicación. manual_qa, publicación y cierre de Jira siguen pendientes.
