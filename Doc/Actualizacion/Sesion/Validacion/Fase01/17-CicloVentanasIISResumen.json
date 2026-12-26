@@ -1,0 +1,274 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "productBase": "c504a565f40eefe350f417186fc0e5407c4b74a3",
+  "state": "PASS",
+  "productChanges": 0,
+  "scope": "local IIS, YADIRA.DUQUE-ABO / WORKFLOW REGISTRO, native main/query containers and document viewer; no response business flow, task selection or SII provider calls",
+  "passed": 6,
+  "total": 6,
+  "newLifecycleCriteria": 5,
+  "pdfBaselineCriteria": 1,
+  "mainClose": {
+    "parentFrames": 3,
+    "pageClosed": true,
+    "allChildContextsInaccessible": true,
+    "childCloseProof": [
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      }
+    ],
+    "independentQueryPreserved": true,
+    "renewalAfterClose": true
+  },
+  "queryClose": {
+    "frames": 10,
+    "pageClosed": true,
+    "allChildContextsInaccessible": true,
+    "childCloseProof": [
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      },
+      {
+        "wrapperIsDetached": false,
+        "accessible": false
+      }
+    ]
+  },
+  "allClosed": {
+    "elapsedMs": 65010,
+    "renewals": 0,
+    "logoutCalls": 0,
+    "serverStillActive": {
+      "http": 200,
+      "active": true
+    }
+  },
+  "explicitLogout": {
+    "http": 401,
+    "active": false
+  },
+  "owners": {
+    "main": {
+      "phase": "active",
+      "owner": true,
+      "pending": false
+    },
+    "query": {
+      "phase": "active",
+      "owner": true,
+      "pending": false
+    },
+    "mainChildDelegates": true,
+    "queryChildDelegates": true
+  },
+  "renewalRequests": [
+    {
+      "atUtc": "2026-12-26T17:34:41.774Z",
+      "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx"
+    },
+    {
+      "atUtc": "2026-12-26T17:34:43.400Z",
+      "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+    },
+    {
+      "atUtc": "2026-12-26T17:35:43.433Z",
+      "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+    }
+  ],
+  "iframeRenewalRequests": 0,
+  "runs": [
+    {
+      "name": "doc137-window-lifecycle-iis-20261226",
+      "state": "PARTIAL",
+      "authenticatedUtc": "2026-12-26T17:25:35.150Z",
+      "finishedUtc": "2026-12-26T17:27:12.210Z",
+      "authenticatedMs": 97060,
+      "requestsIntercepted": 357,
+      "additionalContextRequests": 4,
+      "blockedPosts": 0,
+      "serverLogoutConfirmed": true,
+      "logout": {
+        "http": 401,
+        "active": false
+      },
+      "rawSha256": "f4d27f5fc695894e569a2b693f6563f22ff738fe95b1d1670af46c3d785e3edc",
+      "runnerSha256": "989860494ea7c4d67104e330469462a1d2700e406ae3bc02427e35bc4e36f682",
+      "cases": [
+        {
+          "id": "07",
+          "name": "PDF 9772: descarga directa y visor nativo",
+          "status": "PASS",
+          "detail": "Descarga HTTP 200, 50781 bytes, SHA256 idéntico al archivo; visor nativo con documento cargado",
+          "durationMs": 2208
+        },
+        {
+          "id": "18",
+          "name": "Dos contenedores; iframes delegados",
+          "status": "PASS",
+          "detail": "Principal y consulta independiente son responsables; ambos iframes delegan",
+          "durationMs": 521
+        },
+        {
+          "id": "19",
+          "name": "Cerrar principal conserva consulta independiente",
+          "status": "FAIL",
+          "detail": "DOC137_WAIT_TIMEOUT",
+          "durationMs": 5726
+        },
+        {
+          "id": "20",
+          "name": "Cerrar consulta destruye también el visor",
+          "status": "FAIL",
+          "detail": "DOC137_WAIT_TIMEOUT",
+          "durationMs": 5670
+        },
+        {
+          "id": "21",
+          "name": "Todas las ventanas cerradas: cesan las renovaciones",
+          "status": "PASS",
+          "detail": "65 s sin renovaciones; cerrar pestañas no hizo logout; control de servidor HTTP 200/active:true",
+          "durationMs": 67046
+        },
+        {
+          "id": "22",
+          "name": "Logout explícito sí invalida sesión",
+          "status": "PASS",
+          "detail": "Logout YES; control posterior HTTP 401/active:false",
+          "durationMs": 535
+        }
+      ]
+    },
+    {
+      "name": "doc137-window-lifecycle-recheck-20261226",
+      "state": "PASS",
+      "authenticatedUtc": "2026-12-26T17:34:41.890Z",
+      "finishedUtc": "2026-12-26T17:37:00.498Z",
+      "authenticatedMs": 138608,
+      "requestsIntercepted": 358,
+      "additionalContextRequests": 4,
+      "blockedPosts": 0,
+      "serverLogoutConfirmed": true,
+      "logout": {
+        "http": 401,
+        "active": false
+      },
+      "rawSha256": "6fb0ef468640cc7cfa1f53f0b5973502255bec3cf835f9914aa870758848f696",
+      "runnerSha256": "7470caac2cb2479a9865e62f248025810cc2f9455b25cb2c8c026fdde3e636fc",
+      "cases": [
+        {
+          "id": "07",
+          "name": "PDF 9772: descarga directa y visor nativo",
+          "status": "PASS",
+          "detail": "Descarga HTTP 200, 50781 bytes, SHA256 idéntico al archivo; visor nativo con documento cargado",
+          "durationMs": 1508
+        },
+        {
+          "id": "18",
+          "name": "Dos contenedores; iframes delegados",
+          "status": "PASS",
+          "detail": "Principal y consulta independiente son responsables; ambos iframes delegan",
+          "durationMs": 520
+        },
+        {
+          "id": "19",
+          "name": "Cerrar principal conserva consulta independiente",
+          "status": "PASS",
+          "detail": "Iframe del principal destruido; consulta y PDF conservados; renovación posterior real",
+          "durationMs": 53430
+        },
+        {
+          "id": "20",
+          "name": "Cerrar consulta destruye también el visor",
+          "status": "PASS",
+          "detail": "10 iframes destruidos al cerrar su contenedor; sin llamada de logout",
+          "durationMs": 535
+        },
+        {
+          "id": "21",
+          "name": "Todas las ventanas cerradas: cesan las renovaciones",
+          "status": "PASS",
+          "detail": "65 s sin renovaciones; cerrar pestañas no hizo logout; control de servidor HTTP 200/active:true",
+          "durationMs": 67039
+        },
+        {
+          "id": "22",
+          "name": "Logout explícito sí invalida sesión",
+          "status": "PASS",
+          "detail": "Logout YES; control posterior HTTP 401/active:false",
+          "durationMs": 523
+        }
+      ]
+    }
+  ],
+  "harnessCorrection": {
+    "isolatedProbe": {
+      "kind": "isolated-Playwright-page-close-semantics",
+      "pageClosed": true,
+      "frames": [
+        {
+          "isDetached": false,
+          "usable": false
+        }
+      ]
+    },
+    "meaning": "Frame.isDetached describes detachment from a page; the wrapper can remain false after closing the page. Final checks require Page.isClosed and rejected evaluation in every captured child context, not an invented isDetached=true value."
+  },
+  "remainingTasks": [
+    "7.2",
+    "7.6",
+    "7.7"
+  ],
+  "verifiedTasks": 31,
+  "totalTasks": 34,
+  "manualQa": "PENDING",
+  "limits": [
+    "Native main iframe loader and native independent container open path were used; not a full menu-click acceptance",
+    "No reload of an independent query without its opener was asserted",
+    "No response-form load, task mutation or real SII import",
+    "Public-link applicability not confirmed",
+    "35-minute test prepared but not executed"
+  ]
+}

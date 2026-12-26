@@ -8,10 +8,10 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 | E02 | Cero interacción de negocio durante el intervalo y sesión vigente | Varias horas de trabajo en el portal SII externo no ejecutadas |
 | E03 | Logout real, eliminación de ticket y rechazo 401 con significado/referencia antes del siguiente heartbeat | Recorrido completo del importador ante pérdida de respuesta no ejecutado |
 | E04 | PASS en contexto IIS autenticado: 403/503 inyectados en navegador y Chromium offline, recuperación real sin logout falso | No simula caída real de IIS/ACL del servidor; [alcance y resultados](11-PDFYTransporte-20261226.md) |
-| E05 | Cerrar principal conserva consulta independiente y su propio ciclo | No acredita recarga sin opener ni todas las ventanas hijas de negocio |
+| E05 | PASS IIS: cierre real del principal vuelve inaccesibles sus contextos hijos; la consulta conserva PDF/criterios y renueva | No afirma recarga de consulta sin opener ni negocio ajeno al recorrido |
 | E06 | Referencia mínima y cero Execute automático probados en cliente | Fixture mutable e importación incierta real fuera de esta autorización de lectura |
 | E07 | 12/12 autenticados PASS: consultas, selección, detalle, TIF y PDF reales, ambas exportaciones, móvil/sesión | Sólo enlace público aplicable y aceptación manual; [PDF confirmado y diagnóstico corregido](11-PDFYTransporte-20261226.md) |
-| E08 | Cuatro guardas controladas PASS y evidencia previa de consulta independiente | Completar ciclo de contenedores e iframes de Workflow/consulta/SII. Se retira la exigencia añadida de abrir una respuesta con tarea real; no intervienen sus tablas |
+| E08 | PASS IIS: todos los contenedores cerrados, 65 s sin renovaciones ni logout; control 200 hasta logout explícito y luego 401 | [Evidencia 6/6 y límites](16-CicloVentanasIIS-20261226.md); sin abrir formularios de negocio de respuesta |
 | E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
 
 Reutilizados LOGIN_SELECTORS del helper authenticated-workflow-session.cjs y los contratos/guardas del runner DOC-135. La confirmación final abrió el contenedor por su ruta nativa y el campo de opción ya existente; no acredita clic completo del menú que tuvo timeout. No se usaron ventanas/fixtures mutables consumidas de DOC-133/135/136 ni contraseñas/cookies persistidas. Hubo reintentos del arnés y se conservan sus contadores y fallos separados.
@@ -23,3 +23,5 @@ Actualización 2026-12-26: las dos corridas adicionales cerraron sesión correct
 Actualización de auditoría: 5.1 completada con fallo de conversión previo a SQL, Finally real de logout en IIS, Clear/Abandon y 401 posterior. [Evidencia y límites](13-LogoutAuditoriaYRespuesta-20261226.md). Estado actual: 30/34 tareas verificadas; manual_qa pendiente.
 
 Corrección de alcance solicitada por el usuario: la prueba 7.4 es de ciclo de ventanas, no de negocio de respuesta de radicación. Se retiró la solicitud de tarea y de autorización sobre ra_respuesta_radicado. No se ejecutó esa apertura ni se cambió la tabla. [Plan corregido](15-EjecucionPendiente-35mYRespuesta.md). El avance permanece 30/34.
+
+Corte de ciclo de ventanas: 7.4 completada, 6/6 PASS en la confirmación final. [Resultado y primer intento conservado](16-CicloVentanasIIS-20261226.md). Avance actual: 31/34; sólo 7.2, 7.6 y 7.7 permanecen pendientes, además de aceptación manual.

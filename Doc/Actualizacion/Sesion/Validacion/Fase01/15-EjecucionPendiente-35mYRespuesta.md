@@ -1,6 +1,6 @@
 # DOC-137 — Próxima ejecución: lectura prolongada y ciclo de ventanas
 
-Estado del 2026-12-26: **preparada, no ejecutada**. Continúan 30/34 tareas verificadas. No hay un nuevo resultado PASS ni cambio de producto por esta preparación.
+Estado actualizado del 2026-12-26: **7.4 ejecutada, 6/6 PASS; 7.2 preparada, no ejecutada**. Avance: 31/34 tareas verificadas. [Ciclo real de ventanas](16-CicloVentanasIIS-20261226.md).
 
 ## 7.2: prueba de 35 minutos reales
 
@@ -20,12 +20,12 @@ Corrección expresa del usuario: no corresponde incorporar el proceso de respues
 
 La comprobación se limita a los contenedores e iframes de Workflow, consulta documental y sellos SII: conservación de la consulta independiente, desaparición de los iframes al cerrar su contenedor, responsables de renovación y compatibilidad de las guardas existentes. No implica crear, cargar, guardar ni enviar una respuesta de radicación, ni asignar o cambiar tareas para forzar el escenario.
 
-Las cuatro pruebas controladas existentes de la guarda de ventana permanecen como evidencia de compatibilidad del script usado por la ventana que se abre desde Workflow. No acreditan el proceso de negocio de respuestas ni justifican entrar en él. El requisito original de conservar las guardas no se amplía a probar tablas de radicación. La tarea 7.4 sigue pendiente de completar la cobertura del ciclo de ventanas en el entorno autorizado, sin la condición añadida por el agente de una tarea real seleccionada.
+Las cuatro pruebas controladas existentes de la guarda de ventana permanecen como evidencia de compatibilidad del script usado por la ventana que se abre desde Workflow. No acreditan el proceso de negocio de respuestas ni justifican entrar en él. El requisito original de conservar las guardas no se amplía a probar tablas de radicación. La tarea 7.4 se completó posteriormente con el ciclo real de ventanas en IIS, sin la condición añadida por el agente de una tarea real seleccionada; ver 16-CicloVentanasIIS-20261226.md.
 
 ## Pendientes y límites
 
 - 7.2: autorización de duración y ejecución real; preparada, sin resultado aún.
-- 7.4: completar ciclo de contenedores/iframes del recorrido autorizado; sin abrir el formulario de respuestas ni exigir una tarea desechable.
+- 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
 - 7.6: fixture mutable y autorización específica de recuperación; no cambia su condición.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
 

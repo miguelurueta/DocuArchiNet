@@ -73,7 +73,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [x] 7.3 [M] Ejecutar pérdida real de sesión, red y rechazo entre sondeos. Área/archivos: `Escenarios E03/E04, contexto de prueba autorizado`. Origen: D-06, RQ-06. Verificación: 401 provoca aviso inmediato antes de otro minuto; red/503 y 403 no causan logout falso..
 
-- [ ] 7.4 [M] Ejecutar el ciclo real de cierre de contenedores y respuesta dependiente. Área/archivos: `Escenarios E05/E08, arnés tools/e2e existente`. Origen: D-05, RQ-05. Verificación: Cerrar padre destruye iframe; consulta independiente conserva su ciclo y respuesta mantiene su guarda/cierre, sin afirmar autonomía no probada.
+- [x] 7.4 [M] Ejecutar el ciclo real de cierre de contenedores y respuesta dependiente. Área/archivos: `Escenarios E05/E08, arnés tools/e2e existente`. Origen: D-05, RQ-05. Verificación: Cerrar padre destruye iframe; consulta independiente conserva su ciclo y respuesta mantiene su guarda/cierre, sin afirmar autonomía no probada.
 
 - [x] 7.5 [M] Medir solicitudes y esperas por cada contenedor incorporado. Área/archivos: `Escenario E09, arnés tools/e2e existente`. Origen: D-10, RQ-10. Verificación: Conteos separan renovaciones nominales, regreso y negocio; N responsables generan ciclos propios sin heartbeat de iframes ni solapamiento local.
 
@@ -127,3 +127,7 @@ La evidencia 11-PDFYTransporte-20261226.md / 12-PDFYTransporteResumen.json compl
 ## Corrección del alcance de 7.4 solicitada por el usuario (2026-12-26)
 
 La condición de abrir una respuesta de radicación con una tarea real fue añadida incorrectamente por el agente al preparar la E2E. Se retira esa ampliación y su solicitud de autorización sobre ra_respuesta_radicado. No se ejecutaron cambios de ese flujo. 7.4 conserva su objetivo original de ciclo de ventanas/guardas del recorrido Workflow, consulta y SII; no requiere probar negocio de respuesta de radicación. Las guardas controladas siguen siendo sólo compatibilidad. La tarea permanece pendiente sin dar por ejecutada una nueva E2E. El avance continúa 30/34; producto y datos sin cambios.
+
+## Ciclo real de ventanas confirmado (2026-12-26)
+
+7.4 completada en el alcance corregido: principal con iframe y consulta independiente reales en IIS/Chromium; cierre del principal conserva consulta/PDF y una renovación posterior; cerrar la consulta vuelve inaccesibles sus contextos hijos; 65 segundos sin renovaciones con todas las ventanas cerradas. El control explícito confirma sesión activa hasta logout, que después retorna 401. No se abrió ningún formulario de negocio de respuesta ni se seleccionó una tarea. Primer intento PARTIAL por una aserción incorrecta de Playwright; repetición 6/6 PASS. Evidencia: 16-CicloVentanasIIS-20261226.md / 17-CicloVentanasIISResumen.json. 31/34 tareas verificadas; quedan 7.2, 7.6 y 7.7, más manual_qa.
