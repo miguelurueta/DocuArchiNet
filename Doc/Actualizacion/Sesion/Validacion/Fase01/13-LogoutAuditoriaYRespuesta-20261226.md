@@ -38,7 +38,7 @@ Se ejecutó el script real js/radicacion/WebFormContendorPage.js sobre un DOM co
 | Selección cambia a otro valor no nulo | Actualiza el valor local; no recarga el iframe. La rama de recarga está comentada en producto |
 | Opener nulo | La excepción de acceso invoca window.close sólo para la dependiente |
 
-Ningún caso llamó fetch ni logout. No se cambió esta semántica, ni se afirma que la respuesta tenga autonomía cuando falta su padre. **7.4 permanece pendiente**: estas pruebas no sustituyen abrir la respuesta con una tarea real seleccionada y comprobar su ciclo de vida en IIS.
+Ningún caso llamó fetch ni logout. No se cambió esta semántica, ni se afirma que la respuesta tenga autonomía cuando falta su padre. **7.4 permanece pendiente**: estas pruebas no sustituyen la cobertura completa del ciclo de ventanas del recorrido autorizado. Se retira la condición añadida de abrir una respuesta con una tarea real; no se debe entrar en el proceso de negocio de radicación para probar continuidad de sesión.
 
 ## Verificación y límites
 
@@ -46,4 +46,6 @@ Regresión dirigida: 18 PASS, cero FAIL y una omisión deliberada del ensayo IIS
 
 [Resumen estructurado](14-LogoutAuditoriaYRespuestaResumen.json). Los resultados originales permanecen privados en C:/Users/maum_/source/repos/.tmp/doc137-audit-failure-iis-*-20261226. La prueba está en [runner IIS](../../../../../tests/session-continuity-logout-audit.iis.test.cjs), [fuente C#](../../../../../tests/SessionContinuityLogoutAuditBehaviorTests.cs) y [regresión de respuesta](../../../../../tests/session-continuity-response-window.test.cjs). La fixture se habilita sólo con DOC137_IIS_AUDIT_FIXTURE_AUTHORIZED=SI, manifiesto y salida privados explícitos.
 
-No se ejecutó lectura de varias horas/SII (7.2), respuesta con tarea real (7.4), recuperación mutable de intención (7.6) ni enlace público aplicable (parte restante de 7.7). manual_qa y cierre de DOC-137 siguen pendientes. DOC-138 no se inicia. Al terminar se detiene sólo el sitio/pool propio; no se publica ni despliega.
+No se ejecutó lectura de varias horas/SII (7.2), ciclo completo de ventanas del recorrido autorizado (7.4), recuperación mutable de intención (7.6) ni enlace público aplicable (parte restante de 7.7). manual_qa y cierre de DOC-137 siguen pendientes. DOC-138 no se inicia. Al terminar se detiene sólo el sitio/pool propio; no se publica ni despliega.
+
+Corrección posterior del alcance: la guarda legacy se conserva como prueba de compatibilidad; abrir el formulario de respuesta y explorar sus escrituras fue una desviación del agente. Se retiró ese paso sin modificar el producto ni ejecutar cambios sobre ra_respuesta_radicado.

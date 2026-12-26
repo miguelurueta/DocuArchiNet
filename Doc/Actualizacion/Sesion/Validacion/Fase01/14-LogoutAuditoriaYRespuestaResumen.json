@@ -79,7 +79,8 @@
     ],
     "pollMs": 5400,
     "serverRequestsByGuard": 0,
-    "realTaskE2E": "PENDING"
+    "realTaskE2E": "WITHDRAWN_OUT_OF_SCOPE: no real task/response business flow required for session-window lifecycle",
+    "remainingLifecycleCoverage": "PENDING: Workflow/query/SII containers and iframes"
   },
   "tests": [
     {
@@ -131,5 +132,12 @@
     ]
   },
   "manualQa": "PENDING",
-  "protectedSurfaces": "5/5 unchanged"
+  "protectedSurfaces": "5/5 unchanged",
+  "scopeCorrection": {
+    "requestedBy": "user",
+    "responseBusinessFlow": "WITHDRAWN",
+    "taskIdAndResponseWriteApprovalRequest": "WITHDRAWN",
+    "databaseWritesExecutedForThatFlow": false,
+    "productChanged": false
+  }
 }

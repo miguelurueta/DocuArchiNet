@@ -1,4 +1,4 @@
-# DOC-137 — Próxima ejecución preparada: lectura prolongada y respuesta
+# DOC-137 — Próxima ejecución: lectura prolongada y ciclo de ventanas
 
 Estado del 2026-12-26: **preparada, no ejecutada**. Continúan 30/34 tareas verificadas. No hay un nuevo resultado PASS ni cambio de producto por esta preparación.
 
@@ -14,20 +14,18 @@ Objetivo temporal: 2100000 ms; tope autenticado de seguridad: 2400000 ms, incluy
 
 Arnés privado listo para revisar: C:/Users/maum_/source/repos/.tmp/doc137-long-read-35m-20261226.cjs. SHA256: 3cea3aa4204c70c2626a092ce5d334f7fbabece7ab17f773ffbaf2fccafaf372. Manifiesto privado: doc137-long-read-35m-plan.json. Su inicio exige DOC137_LOCAL_E2E_AUTHORIZED=SI y DOC137_LONG_READ_AUTHORIZED=SI. No se activaron esas opciones ni se inició el sitio para esta preparación.
 
-## 7.4: efectos detectados al abrir una respuesta real
+## 7.4: ciclo de ventanas del recorrido de sesión
 
-La ventana depende de radicador/WebFormContendorPage.aspx, js/radicacion/WebFormContendorPage.js y radicador/WebFormRespuestaRadicado.aspx. La guarda ya tiene cuatro pruebas controladas PASS; no sustituyen la E2E con una tarea real.
+Corrección expresa del usuario: no corresponde incorporar el proceso de respuesta de radicación ni ra_respuesta_radicado a esta prueba. Se retira la solicitud anterior de una tarea desechable y de autorización para seleccionar una tarea o abrir/actualizar su respuesta. La investigación del Page_Load de ese formulario fue una ampliación incorrecta del ensayo; no se ejecutó ese recorrido ni se modificó esa tabla.
 
-Abrir la página no es necesariamente lectura: WebFormRespuestaRadicado.Page_Load llama Classgestionrespuesta.Actualiza_ruta_workflow_respuesta_radicado. Si falta la vinculación, ejecuta UPDATE ra_respuesta_radicado SET ID_RUTA_WF=..., ID_TAREA_WF=... WHERE ID_RESPUESTA_RADICADO=.... También crea, si falta, Temp_Image/adjuntos_respuesta/{id_respuesta}. Retorna_id_respuesta_radicado sí realiza SELECT; no se le atribuye creación de respuesta.
+La comprobación se limita a los contenedores e iframes de Workflow, consulta documental y sellos SII: conservación de la consulta independiente, desaparición de los iframes al cerrar su contenedor, responsables de renovación y compatibilidad de las guardas existentes. No implica crear, cargar, guardar ni enviar una respuesta de radicación, ni asignar o cambiar tareas para forzar el escenario.
 
-Seleccionar desde la lista pasa por prevent_lista_tareas → ButtonSeleccionGrupo_Click → Classselecciotarea.Seleccion_tarea_workflow → Asigna_tarea, con ramas adicionales según actividad/configuración. Por eso no se ejecutará como si fuera una consulta de sólo lectura. Primero se necesita identificar una tarea local desechable asignada a la cuenta autorizada y revisar su estado/configuración antes de concretar la selección.
-
-Se solicitó al usuario ID de tarea y autorización para los efectos normales de seleccionarla y abrir su respuesta. La autorización anterior de lectura/logout no se usa para ejecutar escrituras de negocio. No se enviará, guardará ni firmará una respuesta; no se creará una tarea ficticia ni se editará la base para satisfacer el ensayo. Las ramas adicionales de la actividad deben revisarse para ese ID antes de ejecutar.
+Las cuatro pruebas controladas existentes de la guarda de ventana permanecen como evidencia de compatibilidad del script usado por la ventana que se abre desde Workflow. No acreditan el proceso de negocio de respuestas ni justifican entrar en él. El requisito original de conservar las guardas no se amplía a probar tablas de radicación. La tarea 7.4 sigue pendiente de completar la cobertura del ciclo de ventanas en el entorno autorizado, sin la condición añadida por el agente de una tarea real seleccionada.
 
 ## Pendientes y límites
 
 - 7.2: autorización de duración y ejecución real; preparada, sin resultado aún.
-- 7.4: tarea desechable y alcance de sus efectos; no ejecutada con tarea real.
+- 7.4: completar ciclo de contenedores/iframes del recorrido autorizado; sin abrir el formulario de respuestas ni exigir una tarea desechable.
 - 7.6: fixture mutable y autorización específica de recuperación; no cambia su condición.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
 
