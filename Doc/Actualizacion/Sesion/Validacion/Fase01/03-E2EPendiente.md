@@ -10,10 +10,12 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 | E04 | Unitarias y Chromium aislado comprueban 403/503/red sin falsa expiración | Perturbación controlada en contexto autenticado IIS pendiente |
 | E05 | Cerrar principal conserva consulta independiente y su propio ciclo | No acredita recarga sin opener ni todas las ventanas hijas de negocio |
 | E06 | Referencia mínima y cero Execute automático probados en cliente | Fixture mutable e importación incierta real fuera de esta autorización de lectura |
-| E07 | Consulta exacta MERCANTIL: Ready y 5 documentos visibles | Aceptación completa de avanzada, selección, PDF/TIF y exportación pendiente |
+| E07 | 2026-12-26: exacta/avanzada, selección, detalle, TIF 9790, ambas exportaciones y móvil aprobados; [11/12 criterios](09-E2EVisual-20261226.md) | PDF 9772 no renderizado: handler HTTP 200/application/pdf, 536 bytes sin cabecera PDF al inicio; accesos aplicables y aceptación manual siguen pendientes |
 | E08 | Guarda de respuesta conservada, con prueba aislada histórica | Ventana de respuesta con tarea seleccionada no abierta en este ensayo |
 | E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
 
 Reutilizados LOGIN_SELECTORS del helper authenticated-workflow-session.cjs y los contratos/guardas del runner DOC-135. La confirmación final abrió el contenedor por su ruta nativa y el campo de opción ya existente; no acredita clic completo del menú que tuvo timeout. No se usaron ventanas/fixtures mutables consumidas de DOC-133/135/136 ni contraseñas/cookies persistidas. Hubo reintentos del arnés y se conservan sus contadores y fallos separados.
 
 La autorización de lectura no habilita provisión, importación, reparación o reejecución mutable de E06. Antes de esa prueba hace falta concretar sus datos/efectos y su autorización. No marcar manual_qa, archivar o cerrar Jira por la confirmación breve.
+
+Actualización 2026-12-26: las dos corridas adicionales cerraron sesión correctamente; no amplían el alcance mutable de E06. [Resultados visibles y limitaciones](09-E2EVisual-20261226.md).
