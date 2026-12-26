@@ -1,6 +1,6 @@
 # DOC-137 — Próxima ejecución: lectura prolongada y ciclo de ventanas
 
-Estado actualizado del 2026-12-26: **7.4 ejecutada, 6/6 PASS; 7.2 preparada, no ejecutada**. Avance: 31/34 tareas verificadas. [Ciclo real de ventanas](16-CicloVentanasIIS-20261226.md).
+Estado actualizado del 2026-12-26: **7.4 PASS; 7.2 parcial: E01 y retorno local PASS, consulta SII al regresar pendiente**. Avance: 31/34. [Ciclo de ventanas](16-CicloVentanasIIS-20261226.md) y [35 minutos reales](18-SesionProlongada35m-20261226.md).
 
 ## 7.2: prueba de 35 minutos reales
 
@@ -10,9 +10,9 @@ El arnés preparado reutiliza la confirmación autenticada del PDF 9772. Tras lo
 
 Cada minuto registra sólo duración real, fase de sesión, conservación de IDs/criterios/URL del visor y conteo de solicitudes. Observa como booleano la emisión del cookie Forms; no guarda su valor, contraseña ni cookies de sesión. Al regresar exige HTTP 200/active:true, los mismos resultados y el PDF nativo con una página/loadState=success. Termina con logout y heartbeat 401. Si falla conserva el resultado real y ejecuta limpieza de su propia sesión.
 
-Objetivo temporal: 2100000 ms; tope autenticado de seguridad: 2400000 ms, incluyendo preparación y cierre; máximo 500 solicitudes. No cambia el máximo de las corridas anteriores ni sus resultados. El ensayo todavía requiere autorización explícita de esta duración y login manual. No acredita varias horas reales en el portal SII ni reinicios del proceso IIS.
+Objetivo temporal: 2100000 ms; tope autenticado de seguridad: 2400000 ms, incluyendo preparación y cierre; máximo 500 solicitudes. No cambia el máximo de las corridas anteriores ni sus resultados. El usuario indicó continuar después del plan y listado de pendientes; se ejecutó manteniendo el alcance local de lectura/logout y login manual. No acredita varias horas reales en el portal SII ni reinicios del proceso IIS.
 
-Arnés privado listo para revisar: C:/Users/maum_/source/repos/.tmp/doc137-long-read-35m-20261226.cjs. SHA256: 3cea3aa4204c70c2626a092ce5d334f7fbabece7ab17f773ffbaf2fccafaf372. Manifiesto privado: doc137-long-read-35m-plan.json. Su inicio exige DOC137_LOCAL_E2E_AUTHORIZED=SI y DOC137_LONG_READ_AUTHORIZED=SI. No se activaron esas opciones ni se inició el sitio para esta preparación.
+Arnés privado listo para revisar: C:/Users/maum_/source/repos/.tmp/doc137-long-read-35m-20261226.cjs. SHA256: 3cea3aa4204c70c2626a092ce5d334f7fbabece7ab17f773ffbaf2fccafaf372. Manifiesto privado: doc137-long-read-35m-plan.json. Su inicio exige DOC137_LOCAL_E2E_AUTHORIZED=SI y DOC137_LONG_READ_AUTHORIZED=SI. Esta referencia corresponde al arnés preparado. La ejecución posterior usó una copia identificada en el resultado 19, con autorización local y limpieza al finalizar.
 
 ## 7.4: ciclo de ventanas del recorrido de sesión
 
@@ -24,7 +24,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 
 ## Pendientes y límites
 
-- 7.2: autorización de duración y ejecución real; preparada, sin resultado aún.
+- 7.2: E01 y retorno local verificados durante 35 minutos; falta abrir la consulta SII al regresar (E02). Ver 18-SesionProlongada35m-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
 - 7.6: fixture mutable y autorización específica de recuperación; no cambia su condición.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.

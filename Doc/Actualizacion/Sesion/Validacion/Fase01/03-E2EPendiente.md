@@ -4,8 +4,8 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 
 | Escenario | Evidencia actual | Criterio restante |
 |---|---|---|
-| E01 | Sesión real 10 min 10 s y 23 renovaciones; UI correcta en confirmación breve | Lectura visual prolongada completa de documentos no acreditada por la corrida con CDN bloqueados |
-| E02 | Cero interacción de negocio durante el intervalo y sesión vigente | Varias horas de trabajo en el portal SII externo no ejecutadas |
+| E01 | PASS: 35 minutos reales, PDF nativo y cinco filas/criterios conservados al regresar; configuración InProc 10 min / Forms 30 min | [Resultado y límites](18-SesionProlongada35m-20261226.md); no acredita suspensión del equipo o reciclado de IIS |
+| E02 | Retorno local activo tras actividad externa simulada durante 35 min, documento conservado | Parcial: falta abrir consulta de sellos al regresar. No se llamó al proveedor SII ni se probó una sesión de horas en su portal |
 | E03 | Logout real, eliminación de ticket y rechazo 401 con significado/referencia antes del siguiente heartbeat | Recorrido completo del importador ante pérdida de respuesta no ejecutado |
 | E04 | PASS en contexto IIS autenticado: 403/503 inyectados en navegador y Chromium offline, recuperación real sin logout falso | No simula caída real de IIS/ACL del servidor; [alcance y resultados](11-PDFYTransporte-20261226.md) |
 | E05 | PASS IIS: cierre real del principal vuelve inaccesibles sus contextos hijos; la consulta conserva PDF/criterios y renueva | No afirma recarga de consulta sin opener ni negocio ajeno al recorrido |
@@ -25,3 +25,5 @@ Actualización de auditoría: 5.1 completada con fallo de conversión previo a S
 Corrección de alcance solicitada por el usuario: la prueba 7.4 es de ciclo de ventanas, no de negocio de respuesta de radicación. Se retiró la solicitud de tarea y de autorización sobre ra_respuesta_radicado. No se ejecutó esa apertura ni se cambió la tabla. [Plan corregido](15-EjecucionPendiente-35mYRespuesta.md). El avance permanece 30/34.
 
 Corte de ciclo de ventanas: 7.4 completada, 6/6 PASS en la confirmación final. [Resultado y primer intento conservado](16-CicloVentanasIIS-20261226.md). Avance actual: 31/34; sólo 7.2, 7.6 y 7.7 permanecen pendientes, además de aceptación manual.
+
+Corte de sesión prolongada: 2100009 ms reales, estado/documento conservados, logout y 401 final. 7.2 conserva pendiente abrir la consulta SII al regresar (E02); E01 y retorno local verificados. [Evidencia](18-SesionProlongada35m-20261226.md). Avance actual: 31/34; quedan 7.2 (parte E02), 7.6, 7.7 y aceptación manual.

@@ -1,0 +1,466 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "state": "PASS",
+  "productChanges": 0,
+  "authorizationBasis": "User continued after the published 35-minute plan and remaining-task list; existing local IIS YADIRA read/logout scope retained",
+  "kind": "35-minute-real-clock-session-reading-and-simulated-external-work",
+  "authenticatedUtc": "2026-12-26T18:30:19.935Z",
+  "finishedUtc": "2026-12-26T19:05:26.614Z",
+  "authenticatedMs": 2106679,
+  "realReadingMs": 2100009,
+  "targetMs": 2100000,
+  "plannedVisibleDocumentMs": 600000,
+  "plannedSimulatedExternalWorkMs": 1500000,
+  "checkpoints": [
+    {
+      "atUtc": "2026-12-26T18:30:56.097Z",
+      "elapsedMs": 30002,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 2,
+      "requests": 289
+    },
+    {
+      "atUtc": "2026-12-26T18:31:26.105Z",
+      "elapsedMs": 60009,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 4,
+      "requests": 291
+    },
+    {
+      "atUtc": "2026-12-26T18:32:26.124Z",
+      "elapsedMs": 120025,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 6,
+      "requests": 293
+    },
+    {
+      "atUtc": "2026-12-26T18:33:26.149Z",
+      "elapsedMs": 180054,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 8,
+      "requests": 295
+    },
+    {
+      "atUtc": "2026-12-26T18:34:26.171Z",
+      "elapsedMs": 240074,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 10,
+      "requests": 297
+    },
+    {
+      "atUtc": "2026-12-26T18:35:26.188Z",
+      "elapsedMs": 300091,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 12,
+      "requests": 299
+    },
+    {
+      "atUtc": "2026-12-26T18:36:26.209Z",
+      "elapsedMs": 360114,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 14,
+      "requests": 301
+    },
+    {
+      "atUtc": "2026-12-26T18:37:26.228Z",
+      "elapsedMs": 420131,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 16,
+      "requests": 303
+    },
+    {
+      "atUtc": "2026-12-26T18:38:26.246Z",
+      "elapsedMs": 480151,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 18,
+      "requests": 305
+    },
+    {
+      "atUtc": "2026-12-26T18:39:26.270Z",
+      "elapsedMs": 540175,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 20,
+      "requests": 307
+    },
+    {
+      "atUtc": "2026-12-26T18:40:26.397Z",
+      "elapsedMs": 600196,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 22,
+      "requests": 309
+    },
+    {
+      "atUtc": "2026-12-26T18:41:26.423Z",
+      "elapsedMs": 660328,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 24,
+      "requests": 311
+    },
+    {
+      "atUtc": "2026-12-26T18:42:26.447Z",
+      "elapsedMs": 720351,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 26,
+      "requests": 313
+    },
+    {
+      "atUtc": "2026-12-26T18:43:26.480Z",
+      "elapsedMs": 780382,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 28,
+      "requests": 315
+    },
+    {
+      "atUtc": "2026-12-26T18:44:26.504Z",
+      "elapsedMs": 840406,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 30,
+      "requests": 317
+    },
+    {
+      "atUtc": "2026-12-26T18:45:26.525Z",
+      "elapsedMs": 900430,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 32,
+      "requests": 319
+    },
+    {
+      "atUtc": "2026-12-26T18:46:26.548Z",
+      "elapsedMs": 960453,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 34,
+      "requests": 321
+    },
+    {
+      "atUtc": "2026-12-26T18:47:26.577Z",
+      "elapsedMs": 1020481,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 36,
+      "requests": 323
+    },
+    {
+      "atUtc": "2026-12-26T18:48:26.586Z",
+      "elapsedMs": 1080490,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 38,
+      "requests": 325
+    },
+    {
+      "atUtc": "2026-12-26T18:49:26.612Z",
+      "elapsedMs": 1140516,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 40,
+      "requests": 327
+    },
+    {
+      "atUtc": "2026-12-26T18:50:26.624Z",
+      "elapsedMs": 1200526,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 42,
+      "requests": 329
+    },
+    {
+      "atUtc": "2026-12-26T18:51:26.642Z",
+      "elapsedMs": 1260547,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 44,
+      "requests": 331
+    },
+    {
+      "atUtc": "2026-12-26T18:52:26.671Z",
+      "elapsedMs": 1320575,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 46,
+      "requests": 333
+    },
+    {
+      "atUtc": "2026-12-26T18:53:26.694Z",
+      "elapsedMs": 1380598,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 48,
+      "requests": 335
+    },
+    {
+      "atUtc": "2026-12-26T18:54:26.721Z",
+      "elapsedMs": 1440625,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 50,
+      "requests": 337
+    },
+    {
+      "atUtc": "2026-12-26T18:55:26.742Z",
+      "elapsedMs": 1500646,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 52,
+      "requests": 339
+    },
+    {
+      "atUtc": "2026-12-26T18:56:26.762Z",
+      "elapsedMs": 1560665,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 54,
+      "requests": 341
+    },
+    {
+      "atUtc": "2026-12-26T18:57:26.792Z",
+      "elapsedMs": 1620696,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 56,
+      "requests": 343
+    },
+    {
+      "atUtc": "2026-12-26T18:58:26.820Z",
+      "elapsedMs": 1680724,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 58,
+      "requests": 345
+    },
+    {
+      "atUtc": "2026-12-26T18:59:26.850Z",
+      "elapsedMs": 1740752,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 60,
+      "requests": 347
+    },
+    {
+      "atUtc": "2026-12-26T19:00:26.874Z",
+      "elapsedMs": 1800775,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 62,
+      "requests": 349
+    },
+    {
+      "atUtc": "2026-12-26T19:01:26.900Z",
+      "elapsedMs": 1860803,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 64,
+      "requests": 351
+    },
+    {
+      "atUtc": "2026-12-26T19:02:26.924Z",
+      "elapsedMs": 1920829,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 66,
+      "requests": 353
+    },
+    {
+      "atUtc": "2026-12-26T19:03:27.231Z",
+      "elapsedMs": 1980846,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 68,
+      "requests": 355
+    },
+    {
+      "atUtc": "2026-12-26T19:04:27.262Z",
+      "elapsedMs": 2041166,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 70,
+      "requests": 357
+    },
+    {
+      "atUtc": "2026-12-26T19:05:26.100Z",
+      "elapsedMs": 2100004,
+      "ownerPhase": "active",
+      "queryPhase": "ready",
+      "rows": 5,
+      "preserved": true,
+      "heartbeats": 72,
+      "requests": 359
+    }
+  ],
+  "allCheckpointsPreserved": true,
+  "returnNative": [
+    {
+      "pages": 1,
+      "loadState": "success"
+    }
+  ],
+  "formsCookieSetEvents": [
+    {
+      "atUtc": "2026-12-26T18:45:20.529Z",
+      "path": "/GestionDocumental-Docuarchi.net/workflow/refresh_session.ashx"
+    },
+    {
+      "atUtc": "2026-12-26T19:00:20.765Z",
+      "path": "/GestionDocumental-Docuarchi.net/workflow/refresh_session.ashx"
+    }
+  ],
+  "formsCookieValuesStored": false,
+  "configuration": {
+    "sessionMode": "InProc",
+    "sessionTimeoutMinutes": 10,
+    "formsTimeoutMinutes": 30,
+    "slidingExpiration": true
+  },
+  "requestsIntercepted": 360,
+  "additionalContextRequests": 3,
+  "blockedPosts": 0,
+  "owners": [
+    {
+      "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "count": 36,
+      "allActive": true,
+      "minimumGapMs": 60008,
+      "maximumGapMs": 60028
+    },
+    {
+      "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx",
+      "count": 37,
+      "allActive": true,
+      "minimumGapMs": 4150,
+      "maximumGapMs": 60033
+    }
+  ],
+  "iframeHeartbeats": 0,
+  "directPdf": {
+    "http": 200,
+    "mime": "application/pdf",
+    "bytes": 50781,
+    "pdfMagic": true,
+    "sha256": "10e27d874f284c2089215903dbffb6921f2e5c128daf1a17f10a6ff6301a3df4"
+  },
+  "browserResponseNote": "Browser PDF response bodies can be Chromium viewer representations; directPdf and native rendering are the origin-file and visual checks",
+  "documentResponses": [
+    {
+      "path": "/GestionDocumental-Docuarchi.net/Docuarchi/WebFormDaVisorExterno.aspx",
+      "http": 200,
+      "mime": "text/html"
+    },
+    {
+      "path": "/GestionDocumental-Docuarchi.net/workflow/Handler_image_wf.ashx",
+      "http": 200,
+      "mime": "application/pdf",
+      "bytes": 536,
+      "pdfMagic": false
+    }
+  ],
+  "logout": {
+    "http": 401,
+    "active": false
+  },
+  "rawSha256": "713678784323018ab881e096374f0f1ffed6527053ad148fb3fc0bcc8490ae37",
+  "runnerSha256": "18a88114e841019db19bab73d727945ebbf3200f679ad379d3f56a78baa24948",
+  "preparedRunnerSha256": "3cea3aa4204c70c2626a092ce5d334f7fbabece7ab17f773ffbaf2fccafaf372",
+  "taskProgress": {
+    "done": 31,
+    "total": 34,
+    "pending": [
+      "7.2 (E02: consulta SII después del retorno)",
+      "7.6",
+      "7.7"
+    ]
+  },
+  "manualQa": "PENDING",
+  "limits": [
+    "External work tab was simulated; no real SII provider calls or imports",
+    "No IIS process recycle, OS suspension or multi-hour provider session tested",
+    "Script made periodic DOM observations without business input",
+    "No real uncertain-intent fixture or applicable public link tested"
+  ]
+}

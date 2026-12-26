@@ -131,3 +131,7 @@ La condición de abrir una respuesta de radicación con una tarea real fue añad
 ## Ciclo real de ventanas confirmado (2026-12-26)
 
 7.4 completada en el alcance corregido: principal con iframe y consulta independiente reales en IIS/Chromium; cierre del principal conserva consulta/PDF y una renovación posterior; cerrar la consulta vuelve inaccesibles sus contextos hijos; 65 segundos sin renovaciones con todas las ventanas cerradas. El control explícito confirma sesión activa hasta logout, que después retorna 401. No se abrió ningún formulario de negocio de respuesta ni se seleccionó una tarea. Primer intento PARTIAL por una aserción incorrecta de Playwright; repetición 6/6 PASS. Evidencia: 16-CicloVentanasIIS-20261226.md / 17-CicloVentanasIISResumen.json. 31/34 tareas verificadas; quedan 7.2, 7.6 y 7.7, más manual_qa.
+
+## Sesión prolongada confirmada (2026-12-26)
+
+7.2 parcialmente verificada (E01 y retorno local; falta abrir consulta SII de E02): 2100009 ms reales, consulta y PDF conservados, retorno HTTP 200/active:true y PDF nativo una página/success. Otra pestaña simula actividad externa, sin llamadas al proveedor SII ni importaciones; no se afirma una sesión real de varias horas en ese portal. 73 renovaciones capturadas, 2 eventos de emisión del cookie Forms sin almacenar valores; logout y 401 final. Evidencia: 18-SesionProlongada35m-20261226.md / 19-SesionProlongada35mResumen.json. Avance 31/34; pendientes 7.2 (parte E02), 7.6, 7.7 y manual_qa.
