@@ -1,0 +1,135 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "productBase": "8b7abc1f57a6968c727dcc5610dae9a4cc588edb",
+  "productChanges": 0,
+  "hostedLogout": {
+    "issueKey": "DOC-137",
+    "state": "PASS",
+    "kind": "anonymous-disposable-IIS-fixture-not-a-real-user-session",
+    "observations": [
+      {
+        "http": 200,
+        "operation": "audit",
+        "auditConversionRejected": true,
+        "statePreservedBeforeLogout": true,
+        "sessionCleared": true,
+        "sessionAbandoned": true,
+        "formsCookieDeletionEmitted": true,
+        "returned": null,
+        "authenticatedFixture": false
+      },
+      {
+        "http": 200,
+        "operation": "probe",
+        "sentinelPresent": false,
+        "identityValue": 0,
+        "authenticated": false
+      },
+      {
+        "http": 200,
+        "operation": "asmx",
+        "auditConversionRejected": false,
+        "statePreservedBeforeLogout": false,
+        "sessionCleared": true,
+        "sessionAbandoned": true,
+        "formsCookieDeletionEmitted": true,
+        "returned": "YES",
+        "authenticatedFixture": false
+      },
+      {
+        "http": 200,
+        "operation": "probe",
+        "sentinelPresent": false,
+        "identityValue": 0,
+        "authenticated": false
+      }
+    ],
+    "heartbeat": {
+      "http": 401,
+      "active": false
+    },
+    "candidateSha256": "cda0e72fb88e0fa4e2399c8f15760782aae481b50af0f278fc7c465769cbff69",
+    "fixtureSha256": "0070ca250f80f611210d090c3589c83301f9df2ceffe8d24e013ef4959146b29",
+    "source": "anonymous disposable local IIS fixture invoking actual compiled product methods",
+    "rawSha256": "ab6057b6bf0ae52df84389ceac6a96cc4c2edc2f67c590a7da5d199bea12cdfa",
+    "cleanup": {
+      "fixtureFileRemoved": true,
+      "endpointHttpAfterCleanup": 404
+    },
+    "faultScope": "Invalid workflow audit ID forces argument conversion failure before the Integer-parameter audit method body. Does not simulate an actual database outage or a real authenticated user with a failed audit."
+  },
+  "targetedRegression": {
+    "command": "node --test tests/session-continuity-client.test.cjs tests/session-continuity-import.test.cjs tests/session-continuity-hosts.test.cjs tests/session-continuity-logout-audit.iis.test.cjs",
+    "passed": 18,
+    "failed": 0,
+    "skipped": 1,
+    "skipReason": "IIS fixture intentionally disabled without explicit lab opt-in; run separately above"
+  },
+  "responseGuard": {
+    "command": "node --test tests/session-continuity-response-window.test.cjs",
+    "kind": "controlled JSDOM using actual legacy script, not authenticated UI E2E",
+    "passed": 4,
+    "failed": 0,
+    "cases": [
+      "same task preserves iframe and emits no request",
+      "zero selection navigates to expired content, without logout",
+      "another nonzero selection updates local task value but preserves existing iframe",
+      "null opener invokes dependent window close, without logout"
+    ],
+    "pollMs": 5400,
+    "serverRequestsByGuard": 0,
+    "realTaskE2E": "PENDING"
+  },
+  "tests": [
+    {
+      "file": "tests/SessionContinuityLogoutAuditBehaviorTests.cs",
+      "sha256": "accb3d7e516dd9beba6ab7e2b3188975d35aeb497d5a3394c5b966dc0d01fea6"
+    },
+    {
+      "file": "tests/session-continuity-logout-audit.iis.test.cjs",
+      "sha256": "07abe704dac69a4a596ab4435f3ee6579743dd0bbabd975a7692173e7bb7de6f"
+    },
+    {
+      "file": "tests/session-continuity-response-window.test.cjs",
+      "sha256": "cb5978ddfa90d947d7c7decf3bf17a643cfdd59554674afbb4adc539645bc2a7"
+    }
+  ],
+  "historicalAttempts": [
+    {
+      "name": "doc137-audit-failure-iis-20261226",
+      "state": "FAIL",
+      "cause": "fixture C# compilation: VB service returns Object"
+    },
+    {
+      "name": "doc137-audit-failure-iis-attempt2-20261226",
+      "state": "FAIL",
+      "cause": "CS0266 confirmed; no JSON fixture execution"
+    },
+    {
+      "name": "doc137-audit-failure-iis-attempt3-20261226",
+      "state": "FAIL",
+      "cause": "test expected absent identity; Global.Session_Start resets it to 0"
+    },
+    {
+      "name": "doc137-audit-failure-iis-attempt4-20261226",
+      "state": "FAIL",
+      "cause": "probe confirmed marker absent and identity field present; zero-value expectation corrected"
+    }
+  ],
+  "taskProgress": {
+    "verified": 30,
+    "total": 34,
+    "completedThisCut": [
+      "5.1"
+    ],
+    "pending": [
+      "7.2",
+      "7.4",
+      "7.6",
+      "7.7"
+    ]
+  },
+  "manualQa": "PENDING",
+  "protectedSurfaces": "5/5 unchanged"
+}

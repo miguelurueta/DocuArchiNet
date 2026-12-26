@@ -47,7 +47,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 ## 5. Cierre explícito
 
-- [ ] 5.1 [M] Completar invalidación en caminos de logout incorporados conservando auditoría. Área/archivos: `Defaul/WebFormInicioDocuarchiGestion.aspx.vb, webservice/WebServiceInicioGestor.asmx.vb y llamadores inventariados`. Origen: D-08, RQ-08. Verificación: Cierre explícito invalida ticket y Session aun con error de auditoría; cierre de pestaña no lo invoca..
+- [x] 5.1 [M] Completar invalidación en caminos de logout incorporados conservando auditoría. Área/archivos: `Defaul/WebFormInicioDocuarchiGestion.aspx.vb, webservice/WebServiceInicioGestor.asmx.vb y llamadores inventariados`. Origen: D-08, RQ-08. Verificación: Cierre explícito invalida ticket y Session aun con error de auditoría; cierre de pestaña no lo invoca..
 
 - [x] 5.2 [S] Propagar cierre explícito entre ventanas sin testigo ni identidad privada. Área/archivos: `js/workflow/session-workflow.js, js/sesion/js_sesion_gestor.js`. Origen: D-08, RQ-08. Verificación: Aviso aislado por aplicación detiene controles participantes; ningún mensaje otorga autenticación..
 
@@ -119,3 +119,7 @@ El usuario autorizó explícitamente implementar sólo DOC-137. Las casillas se 
 ## Confirmación posterior PDF/transporte (2026-12-26)
 
 La evidencia 11-PDFYTransporte-20261226.md / 12-PDFYTransporteResumen.json completa 7.3: 403/503 controlados en Chromium, offline del navegador y recuperación sin falso cierre; 401 real por cliente de producto con aviso en 22 ms, antes de otro heartbeat. Se resolvió el falso diagnóstico PDF: descarga directa 50781 bytes con SHA256 del archivo y visor nativo success/1 página dentro de Docuarchi. No cambió la aplicación. 12/12 criterios autenticados de consulta/visores y 4/4 de transporte aprobados. 7.7 conserva únicamente la comprobación del acceso público aplicable, pendiente de confirmación del usuario. Continúan 29/34 tareas verificadas y manual_qa pendiente. Los cortes y errores del arnés previos se conservan como históricos.
+
+## Logout ante auditoría inválida y respuesta (2026-12-26)
+
+5.1 completada: fixture IIS anónima desechable invoca el método compilado real del contenedor ante un ID de auditoría no convertible, antes de entrar en el método SQL. Confirma Clear, Abandon, eliminación de cookie, marcador ausente e identidad cero en la petición siguiente; ASMX YES y heartbeat 401. Se complementa con los cierres autenticados ya acreditados. Endpoint temporal eliminado/404. 18 regresiones dirigidas PASS, cuatro guardas de respuesta controladas PASS y fixture IIS explícita PASS; los intentos fallidos del arnés se conservan. 7.4 sigue pendiente de tarea real: otra selección no nula conserva el iframe en el código legacy; no se inventa recarga ni autonomía. Evidencia: 13-LogoutAuditoriaYRespuesta-20261226.md / 14-LogoutAuditoriaYRespuestaResumen.json. 30/34 verificadas; pendientes 7.2, 7.4, 7.6, 7.7 y manual_qa.
