@@ -246,7 +246,7 @@ Public Class Webworkflow
             If Page.Header IsNot Nothing AndAlso WorkflowCentroTrabajoModernPresentationEnabled AndAlso Page.Header.FindControl("workflowNotesModernStyle") Is Nothing Then
                 Dim style As New Global.System.Web.UI.HtmlControls.HtmlLink()
                 style.ID = "workflowNotesModernStyle"
-                style.Href = "../Styles/workflow-notes-modern.css?v=20260902-doc45-ownership1"
+                style.Href = "../Styles/workflow-notes-modern.css?v=20261227-notes-scope1"
                 style.Attributes("rel") = "stylesheet"
                 Page.Header.Controls.Add(style)
             End If
