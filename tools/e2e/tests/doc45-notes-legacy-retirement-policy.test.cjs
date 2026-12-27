@@ -53,7 +53,7 @@ test('DOC-45 retira el fallback Workflow y preserva el consumidor moderno explí
   assert.match(workflowPage, /id="workflow-notes-modern-access"/);
   assert.match(codeBehind, /Panel_notas_modernas\.Visible = WorkflowCentroTrabajoModernPresentationEnabled/);
   assert.match(codeBehind, /Page\.Header IsNot Nothing AndAlso WorkflowCentroTrabajoModernPresentationEnabled/);
-  assert.match(codeBehind, /workflow-notes-modern\.css\?v=20260902-doc45-ownership1/);
+  assert.match(codeBehind, /workflow-notes-modern\.css\?v=20261227-notes-scope1/);
   assert.match(codeBehind, /If WorkflowCentroTrabajoModernPresentationEnabled Then[\s\S]*?workflowNotesModernBootstrap/);
   assert.doesNotMatch(codeBehind, /Panel_notas_modernas\.Visible = WorkflowCentroTrabajoModernActive/);
   for (const source of [workflowPage, codeBehind, taskSelection, workflowClient]) {
