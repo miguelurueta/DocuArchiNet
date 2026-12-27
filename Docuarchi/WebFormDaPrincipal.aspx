@@ -121,9 +121,8 @@
         #consulta_gabinete .doc135-suggestion-option:hover, #consulta_gabinete .doc135-suggestion-option[aria-selected=true] { color:#174b8b; background:#eaf2fc; }
         #consulta_gabinete .doc135-suggestion-status { display:block; min-height:17px; margin-top:5px; font-size:12px; line-height:1.4; color:#465a71; overflow-wrap:anywhere; }
         #consulta_gabinete .doc135-suggestion-status[hidden], #modal_option_search_gabinete .doc135-suggestion-status[hidden] { display:none; }
-        #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 2rem); max-width:1280px; height:auto; margin:1rem auto; transform:none; transition:none; }
-        #modal_version_document.doc135-versions .modal-content-fullscreen { width:100%; height:auto !important; max-height:calc(var(--doc135-visible-height,100vh) - 2rem); display:flex; flex-direction:column; background:white; border:1px solid #dbe3ed; border-radius:12px; overflow:hidden; }
-        #modal_version_document.doc135-versions[data-doc135-version-phase="ready"] .modal-content-fullscreen { height:calc(var(--doc135-visible-height,100vh) - 2rem) !important; }
+        #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 2rem); max-width:1280px; height:var(--doc135-visible-height,100vh) !important; margin:0 auto; transform:none; transition:none; }
+        #modal_version_document.doc135-versions .modal-content-fullscreen { width:100%; height:var(--doc135-visible-height,100vh) !important; max-height:var(--doc135-visible-height,100vh); display:flex; flex-direction:column; background:white; border:1px solid #dbe3ed; border-radius:12px; overflow:hidden; }
         #modal_version_document.doc135-versions .modal-header { flex-shrink:0; align-items:center; padding:12px 18px; }
         #modal_version_document.doc135-versions .modal-title { overflow-wrap:anywhere; }
         #modal_version_document.doc135-versions .modal-header .close { padding:12px; margin:-8px -8px -8px 8px; }
@@ -138,7 +137,7 @@
         #modal_version_document.doc135-versions #footer_modal_version_document .modal-footer { padding:8px 18px; border-top:1px solid #edf1f6; }
         #modal_version_document.doc135-versions #h_title_gabinete_image { font-size:12px; margin:0; overflow-wrap:anywhere; }
         #modal_version_document.doc135-versions [hidden] { display:none !important; }
-        @media(max-width:680px) { #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 1rem); margin:.5rem auto; } #modal_version_document.doc135-versions .modal-body-fullscreen > .row-body-fullscreen { grid-template-columns:1fr; grid-template-rows:minmax(130px,40%) minmax(160px,1fr); min-height:310px; } }
+        @media(max-width:680px) { #modal_version_document.doc135-versions .modal-dialog { width:calc(100% - 1rem); margin:0 auto; } #modal_version_document.doc135-versions .modal-body-fullscreen > .row-body-fullscreen { grid-template-columns:1fr; grid-template-rows:minmax(130px,40%) minmax(160px,1fr); min-height:310px; } }
         #consulta_gabinete .doc135-query-fields { display:grid; grid-template-columns:minmax(150px,1fr) minmax(135px,.8fr) minmax(180px,2fr) auto; gap:12px; align-items:start; }
         #consulta_gabinete .doc135-query-fields > div { min-width:0; }
         #consulta_gabinete label { color:#465a71; font-size:12px; font-weight:600; margin:0 0 7px; }

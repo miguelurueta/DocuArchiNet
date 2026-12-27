@@ -1032,3 +1032,42 @@ for(const viewport of [{width:1900,height:892,framed:false},{width:1280,height:9
   await h.page.evaluate(()=>DocuArchiGabineteApp.table.dispose());const disposed=await h.page.evaluate(()=>__layoutResizes);await h.page.evaluate(()=>{document.getElementById('doc135_status').textContent='Otra altura '.repeat(40);});await h.page.waitForTimeout(100);assert.equal(await h.page.evaluate(()=>__layoutResizes),disposed,'disposing disconnects the size observer');assert.deepEqual(h.errors,[]);
  }finally{await h.browser.close();}
 });
+
+for (const framed of [false, true]) {
+ test(`Chromium: Versiones ocupa todo el alto disponible en cada estado (${framed ? 'iframe' : 'pagina'})`, async () => {
+  const h = await versionPanelFixture(framed);
+  try {
+   for (const size of [{width:1280,height:900},{width:390,height:844},{width:844,height:390}]) {
+    await h.hostPage.setViewportSize(size);
+    await h.page.waitForFunction(mobile => jQuery('#table_consulta_gabinete').bootstrapTable('getOptions').cardView === mobile, size.width <= 680);
+    for (const mode of ['deferred','empty','error','rows']) {
+     await h.page.evaluate(mode => __versionTest.mode = mode, mode);
+     await h.openVersions();
+     const phase = mode === 'deferred' ? 'loading' : mode === 'rows' ? 'ready' : mode;
+     await h.page.waitForFunction(phase => document.getElementById('modal_version_document')?.dataset.doc135VersionPhase === phase, phase);
+     await h.page.waitForTimeout(350); // Finaliza la transicion real de Bootstrap.
+     const layout = await h.page.evaluate(() => {
+      const modal = document.getElementById('modal_version_document');
+      const bounds = selector => {const r=modal.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};
+      return {available:parseFloat(modal.style.getPropertyValue('--doc135-visible-height')) || innerHeight,dialog:bounds('.modal-dialog'),content:bounds('#modal_verson_dcoument_full_screen'),footer:bounds('#footer_modal_version_document'),close:bounds('[data-dismiss]')};
+     });
+     const context = JSON.stringify({framed,size,phase,layout});
+     assert.ok(Math.abs(layout.content.height-layout.available) <= 2, 'El contenido ocupa el alto disponible: '+context);
+     assert.ok(Math.abs(layout.dialog.height-layout.available) <= 2, 'El dialogo conserva el alto en todos los estados: '+context);
+     assert.ok(Math.abs(layout.content.top) <= 1 && layout.content.bottom <= layout.available+1, 'El popup queda dentro del area visible: '+context);
+     assert.ok(layout.close.top >= 0 && layout.close.bottom <= layout.available, 'Cerrar permanece accesible: '+context);
+     assert.ok(layout.footer.bottom <= layout.available+1, 'El pie permanece visible: '+context);
+     const artifacts = process.env.DOC135_VERSION_HEIGHT_ARTIFACT_DIR;
+     if (artifacts && framed && size.width !== 844) {
+      fs.mkdirSync(artifacts,{recursive:true});
+      await h.page.locator('#modal_verson_dcoument_full_screen').screenshot({path:path.join(artifacts,phase+'-'+size.width+'.png')});
+     }
+     await h.page.locator('#modal_version_document [data-dismiss]').first().click();
+     await h.page.locator('#modal_version_document').waitFor({state:'hidden'});
+     assert.equal(await h.page.evaluate(() => document.body.classList.contains('modal-open')), true);
+    }
+   }
+   assert.deepEqual(h.errors,[]);
+  } finally { await h.browser.close(); }
+ });
+}
