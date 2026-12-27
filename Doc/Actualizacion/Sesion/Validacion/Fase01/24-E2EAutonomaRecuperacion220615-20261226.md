@@ -25,3 +25,9 @@ La prueba terminó antes de la comparación SQL final, de comprobar la referenci
 Verificar la evidencia del gabinete para 5250 por lectura, resolver el contrato de presentación y repetir el recorrido con una intención local cuyo documento esté disponible. No se deben modificar flags, inventar un archivo ni repetir una importación para convertir esta ejecución en PASS. Si hace falta una nueva importación de prueba, debe concretarse y autorizarse por separado.
 
 Avance **32/34**, con 7.6, 7.7 y aceptación manual pendientes. [Resumen, aserciones y hashes](25-E2EAutonomaRecuperacionResumen.json). Captura real privada: C:/Users/maum_/source/repos/.tmp/doc137-autonomous-recovery-1798329110772/stopped-native-ui.png. Resultado STOPPED original conservado. No se modificó ClassAlmacenamiento.vb, configuración ni código productivo.
+
+## Aclaración posterior del usuario
+
+El usuario confirmó que había eliminado el sello de esta prueba. Por tanto, DOCUMENT_PHYSICAL_RESOURCE_MISSING es coherente con la eliminación y no se clasifica como una regresión de almacenamiento. El arnés esperaba un documento disponible y utilizó una referencia cuyo sello ya se había eliminado: ese criterio no podía pasar con estos datos. Se conservan sin alterar el STOPPED y las aserciones originales; esta aclaración no acredita las comprobaciones posteriores que no llegaron a ejecutarse.
+
+Sigue siendo un defecto real la presentación undefined del resultado de recuperación. Corresponde corregir ese contrato visual y distinguir la prueba del recurso eliminado de una prueba positiva con un documento vigente. No se restauró el sello, no se cambiaron flags ni se repitió la importación. 7.6 continúa pendiente; 32/34.

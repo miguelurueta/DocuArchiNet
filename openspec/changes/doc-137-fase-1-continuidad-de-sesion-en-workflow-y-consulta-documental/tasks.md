@@ -147,3 +147,7 @@ Dos SELECT autenticados localizaron 0ccd1de9de964ad3a0d1f06fd86f8db8 para tarea 
 ## E2E autónoma de recuperación ejecutada (2026-12-26)
 
 7.6 continúa pendiente. Login y preparación normal de la tarea propia 220615 automáticos; referencia mínima controlada de la intención real 0ccd1de9de964ad3a0d1f06fd86f8db8, primera respuesta Get perdida y segunda consulta real. Cero Create/Execute. 18 comprobaciones aprobadas, una fallida: backend devolvió Recuperable / DOCUMENT_PHYSICAL_RESOURCE_MISSING y ocultó DocumentId, por lo que no pasó la expectativa de documento disponible 5250. Captura revela undefined en presentación de recuperación. Antes de repetir: verificar evidencia SQL del gabinete, ajustar contrato reconciliation.adapt/progressView sin alterar almacenamiento y cubrir estados recuperables y confirmados. No interpretar el código como prueba de un archivo de disco ausente. Evidencia: 24-E2EAutonomaRecuperacion220615-20261226.md / 25-E2EAutonomaRecuperacionResumen.json. No PASS ni cierre; 32/34, 7.7 y manual_qa pendientes.
+
+## Sello eliminado confirmado por el usuario
+
+El usuario confirmó la eliminación del sello 5250. DOCUMENT_PHYSICAL_RESOURCE_MISSING es coherente con ese dato de prueba; no se atribuye a una regresión de almacenamiento. El STOPPED original permanece como fallo de la expectativa de documento disponible sobre un sello eliminado. Sigue pendiente corregir undefined en el contrato de presentación y verificar el recorrido con datos adecuados, sin restaurar/reimportar automáticamente. 7.6 permanece abierta; 32/34.

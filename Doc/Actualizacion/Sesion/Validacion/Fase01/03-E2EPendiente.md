@@ -31,3 +31,5 @@ Corte de sesión prolongada: 2100009 ms reales, estado/documento conservados, lo
 Corte E02: PASS de E02. Ver 20-RetornoConsultaSII-20261226.md. Avance 32/34; pendientes 7.6, 7.7 y aceptación manual.
 
 Actualización E06: ejecución autónoma real detenida por evidencia no confirmada del documento 5250 (DOCUMENT_PHYSICAL_RESOURCE_MISSING), con primera respuesta Get perdida y segunda lectura segura. Sin Create/Execute. Se observó además undefined en el resultado visual. El contexto ya fue preparado automáticamente; ya no es el único impedimento. [Resultado y límites](24-E2EAutonomaRecuperacion220615-20261226.md). 7.6 permanece pendiente; 32/34.
+
+Aclaración del usuario: eliminó el sello 5250; el código de recurso ausente es esperado y no prueba una regresión de almacenamiento. El fallo visual undefined sigue pendiente. No se cambia el resultado original ni el avance 32/34.

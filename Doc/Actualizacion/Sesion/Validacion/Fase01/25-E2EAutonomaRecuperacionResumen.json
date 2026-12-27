@@ -237,5 +237,15 @@
     "Positive document-available recovery not passed; original STOPPED evidence retained",
     "No SQL cabinet counts after the failure; do not infer missing file or exact affected cabinet row from the error alone",
     "No product code, storage function, configuration, physical file repair or production deployment changed"
-  ]
+  ],
+  "userClarification": {
+    "source": "User confirmed deleting the test seal after the autonomous run was reported",
+    "documentId": 5250,
+    "deletedByUser": true,
+    "backendMissingEvidenceExpected": true,
+    "storageRegressionEstablished": false,
+    "originalStoppedResultPreserved": true,
+    "unresolvedProductIssue": "Recovery UI displays undefined",
+    "positiveRecoveryStillPending": true
+  }
 }

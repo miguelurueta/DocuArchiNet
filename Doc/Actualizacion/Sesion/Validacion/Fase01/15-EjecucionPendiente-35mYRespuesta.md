@@ -26,7 +26,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 
 - 7.2: completada con dos corridas independientes: E01 (35 minutos) y E02 (consulta SII tras regreso). Ver 18-SesionProlongada35m-20261226.md y 20-RetornoConsultaSII-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
-- 7.6: E2E autónoma ejecutada; preparación normal del contexto completada, dos Get y cero Execute. Detenida: el backend no confirma la evidencia del gabinete para 5250 y la UI muestra undefined. Ver 24-E2EAutonomaRecuperacion220615-20261226.md. Verificar evidencia y presentación antes de repetir; no forzar estados ni archivos.
+- 7.6: E2E autónoma ejecutada; preparación normal del contexto completada, dos Get y cero Execute. El usuario confirmó haber eliminado el sello 5250: el código de recurso ausente es esperado. La UI muestra undefined y requiere corregir su contrato. Ver 24-E2EAutonomaRecuperacion220615-20261226.md. Repetir con datos adecuados; no restaurar ni reimportar automáticamente.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
 
 Las cinco superficies protegidas conservaron sus hashes. El laboratorio seguía detenido al preparar este arnés; no se modificó configuración ni código de aplicación. manual_qa, publicación y cierre de Jira siguen pendientes.
