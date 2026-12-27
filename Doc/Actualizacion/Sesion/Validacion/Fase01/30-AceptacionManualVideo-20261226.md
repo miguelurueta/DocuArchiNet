@@ -31,3 +31,7 @@ En el corte inicial se incorporó la evidencia sin marcar manual_qa como PASS ni
 ## Confirmación explícita del usuario
 
 Después de solicitar la aprobación de Workflow, importación SII y consulta documental, el usuario respondió: **«todos fueron correctos»**. Se registra **manual_qa PASS para los recorridos probados**, apoyado en esta grabación y conservando los resultados E2E previos de sesión prolongada/recuperación. No se presenta esa respuesta como una nueva ejecución de pruebas ni como confirmación de acceso público: el video no lo muestra y su aplicabilidad sigue sin resolver. Avance 33/34; no se archiva ni se cierra Jira.
+
+## Corte final de alcance y aceptación
+
+El usuario confirmó «todos fueron correctos» para los recorridos manuales y después precisó «no aplica por ahora consulta publica». Se registra acceso público NO APLICA únicamente para esta entrega, sin declarar una E2E pública ejecutada ni retirar ese módulo del producto. 7.7 completada con la regresión autenticada 12/12 ya acreditada y la exclusión explícita del recorrido público. **34/34 tareas completas; manual_qa aprobado.** Sin nuevas pruebas, cambios de aplicación, SQL, instalación o despliegue. Jira no se cierra ni se archiva automáticamente. Ver 32-CierreValidacionAlcance.md.

@@ -30,3 +30,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 - 7.7: límite público revisado por código (17 archivos sin cambios). Falta confirmar que se use en esta entrega o disponer de una URL local pública configurada para probarla. Tres scripts públicos ya ausentes del repositorio no se sustituyen como parte de esta tarea. Ver 28-LimiteConsultaPublica-20261226.md; no se asume No aplica.
 
 Las cinco superficies protegidas conservaron sus hashes. El laboratorio seguía detenido al preparar este arnés; no se modificó configuración ni código de aplicación. manual_qa, publicación y cierre de Jira siguen pendientes.
+
+## Corte final de alcance y aceptación
+
+El usuario confirmó «todos fueron correctos» para los recorridos manuales y después precisó «no aplica por ahora consulta publica». Se registra acceso público NO APLICA únicamente para esta entrega, sin declarar una E2E pública ejecutada ni retirar ese módulo del producto. 7.7 completada con la regresión autenticada 12/12 ya acreditada y la exclusión explícita del recorrido público. **34/34 tareas completas; manual_qa aprobado.** Sin nuevas pruebas, cambios de aplicación, SQL, instalación o despliegue. Jira no se cierra ni se archiva automáticamente. Ver 32-CierreValidacionAlcance.md.

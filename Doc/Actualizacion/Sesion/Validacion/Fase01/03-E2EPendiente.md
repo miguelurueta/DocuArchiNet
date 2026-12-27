@@ -1,4 +1,4 @@
-# DOC-137 — alcance E2E autorizado y pendientes
+# DOC-137 — alcance y estado de validación
 
 El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura y logout. La ejecución del 2026-12-25 finalizó; [acta real](06-E2EIISLocal.md). Sitio/pool propios detenidos y runtime principal conservado. Base real: http://localhost:8140/GestionDocumental-Docuarchi.net/.
 
@@ -10,7 +10,7 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 | E04 | PASS en contexto IIS autenticado: 403/503 inyectados en navegador y Chromium offline, recuperación real sin logout falso | No simula caída real de IIS/ACL del servidor; [alcance y resultados](11-PDFYTransporte-20261226.md) |
 | E05 | PASS IIS: cierre real del principal vuelve inaccesibles sus contextos hijos; la consulta conserva PDF/criterios y renueva | No afirma recarga de consulta sin opener ni negocio ajeno al recorrido |
 | E06 | PASS: intención de 5251 recuperada tras perder la primera respuesta Get; referencia retirada, snapshots estables y cero Create/Execute | Referencia inicial controlada sobre intención existente; no nueva ejecución interrumpida. [Resultado](26-Recuperacion5251Verificada-20261226.md) |
-| E07 | 12/12 autenticados PASS: consultas, selección, detalle, TIF y PDF reales, ambas exportaciones, móvil/sesión | Sólo enlace público aplicable y aceptación manual; [PDF confirmado y diagnóstico corregido](11-PDFYTransporte-20261226.md) |
+| E07 | 12/12 autenticados PASS: consultas, selección, detalle, TIF y PDF reales, ambas exportaciones, móvil/sesión | Acceso público NO APLICA por confirmación del usuario; aceptación manual aprobada. [PDF confirmado y diagnóstico corregido](11-PDFYTransporte-20261226.md) |
 | E08 | PASS IIS: todos los contenedores cerrados, 65 s sin renovaciones ni logout; control 200 hasta logout explícito y luego 401 | [Evidencia 6/6 y límites](16-CicloVentanasIIS-20261226.md); sin abrir formularios de negocio de respuesta |
 | E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
 
@@ -45,3 +45,7 @@ Revisada la grabación de 97,067 segundos: preparación SII sobre tarea 220615, 
 ## Aceptación manual confirmada por el usuario
 
 El usuario respondió «todos fueron correctos» a la solicitud de aprobación de Workflow, importación SII y consulta documental. Se registra manual_qa PASS sobre los recorridos probados, con la grabación y las E2E previas como evidencia. No se repiten pruebas ni se modifica producto. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34: 7.7 conserva pendiente únicamente confirmar aplicabilidad/probar acceso público; esa confirmación no se infiere de la aprobación general. No se cierra ni archiva Jira.
+
+## Corte final de alcance y aceptación
+
+El usuario confirmó «todos fueron correctos» para los recorridos manuales y después precisó «no aplica por ahora consulta publica». Se registra acceso público NO APLICA únicamente para esta entrega, sin declarar una E2E pública ejecutada ni retirar ese módulo del producto. 7.7 completada con la regresión autenticada 12/12 ya acreditada y la exclusión explícita del recorrido público. **34/34 tareas completas; manual_qa aprobado.** Sin nuevas pruebas, cambios de aplicación, SQL, instalación o despliegue. Jira no se cierra ni se archiva automáticamente. Ver 32-CierreValidacionAlcance.md.

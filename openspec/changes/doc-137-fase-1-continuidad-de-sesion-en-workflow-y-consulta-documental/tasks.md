@@ -79,7 +79,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [x] 7.6 [M] Ejecutar recuperación de referencia incierta por consulta autoritativa. Área/archivos: `Escenario E06, fixture descartable autorizada`. Origen: D-09, RQ-09. Verificación: Tras pérdida de sesión/respuesta se consulta la intención existente antes de ofrecer repetición; cero Execute automáticos y documentos únicos.
 
-- [ ] 7.7 [M] Ejecutar regresión de consulta, PDF/TIF y accesos públicos aplicables. Área/archivos: `Escenario E07, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Consulta exacta/avanzada, selección, visores y descarga/exportación conservan contratos y permisos en los recorridos autorizados.
+- [x] 7.7 [M] Ejecutar regresión de consulta, PDF/TIF y accesos públicos aplicables. Área/archivos: `Escenario E07, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Consulta exacta/avanzada, selección, visores y descarga/exportación conservan contratos y permisos en los recorridos autorizados.
 
 ## 8. Documentación y reversión
 
@@ -173,3 +173,7 @@ Revisada la grabación de 97,067 segundos: preparación SII sobre tarea 220615, 
 ## Aceptación manual confirmada por el usuario
 
 El usuario respondió «todos fueron correctos» a la solicitud de aprobación de Workflow, importación SII y consulta documental. Se registra manual_qa PASS sobre los recorridos probados, con la grabación y las E2E previas como evidencia. No se repiten pruebas ni se modifica producto. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34: 7.7 conserva pendiente únicamente confirmar aplicabilidad/probar acceso público; esa confirmación no se infiere de la aprobación general. No se cierra ni archiva Jira.
+
+## Corte final de alcance y aceptación
+
+El usuario confirmó «todos fueron correctos» para los recorridos manuales y después precisó «no aplica por ahora consulta publica». Se registra acceso público NO APLICA únicamente para esta entrega, sin declarar una E2E pública ejecutada ni retirar ese módulo del producto. 7.7 completada con la regresión autenticada 12/12 ya acreditada y la exclusión explícita del recorrido público. **34/34 tareas completas; manual_qa aprobado.** Sin nuevas pruebas, cambios de aplicación, SQL, instalación o despliegue. Jira no se cierra ni se archiva automáticamente. Ver 32-CierreValidacionAlcance.md.

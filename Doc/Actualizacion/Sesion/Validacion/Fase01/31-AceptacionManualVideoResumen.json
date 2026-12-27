@@ -94,9 +94,9 @@
     "TIF, avanzada, exportación, móvil o acceso público"
   ],
   "tracking": {
-    "completedTasks": 33,
+    "completedTasks": 34,
     "totalTasks": 34,
-    "task7_7": "PENDING_PUBLIC_APPLICABILITY",
+    "task7_7": "COMPLETE_AUTHENTICATED_PASS_PUBLIC_NOT_APPLICABLE",
     "manualQa": "PASS_USER_ACCEPTED_TESTED_PATHS",
     "jiraClosed": false
   },
@@ -113,7 +113,12 @@
       "Importación SII",
       "Consulta documental"
     ],
-    "publicAccessApplicabilityConfirmed": false,
-    "doesNotClaimNewTestExecution": true
+    "publicAccessApplicabilityConfirmed": true,
+    "doesNotClaimNewTestExecution": true,
+    "publicAccess": {
+      "statement": "no aplica por ahora consulta publica",
+      "applicableForThisDelivery": false,
+      "publicE2EExecuted": false
+    }
   }
 }
