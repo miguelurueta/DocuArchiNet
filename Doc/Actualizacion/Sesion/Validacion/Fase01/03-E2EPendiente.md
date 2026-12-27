@@ -35,3 +35,5 @@ Actualización E06: ejecución autónoma real detenida por evidencia no confirma
 Aclaración del usuario: eliminó el sello 5250; el código de recurso ausente es esperado y no prueba una regresión de almacenamiento. El fallo visual undefined sigue pendiente. No se cambia el resultado original ni el avance 32/34.
 
 Corte actual: recuperación de 5251 aprobada, 7.6 completada. 33/34; sólo queda acceso público aplicable en 7.7 y aceptación manual.
+
+Revisión pública: 17 archivos/dependencias inspeccionados sin incorporación del nuevo componente; sólo evidencia estática, sin E2E anónima. Falta confirmar aplicabilidad o proporcionar la URL pública local configurada. Ver 28-LimiteConsultaPublica-20261226.md. El avance sigue en 33/34.

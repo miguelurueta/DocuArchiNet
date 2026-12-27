@@ -161,3 +161,7 @@ La primera consulta positiva de 5251 devolvió Status=Completado. La regresión 
 ## Recuperación de 5251 aprobada (2026-12-26 local)
 
 7.6 completada: 26/26 comprobaciones IIS/Chromium. Intención 183748373e4349fab65b6a377da49e66, documento 5251 Disponible; primera respuesta Get perdida, segunda lectura real, referencia confirmada retirada, snapshots sin cambios, cero Create/Execute, lector retirado/404 y logout/401. Referencia inicial controlada; no se ejecutó otra importación ni se simuló pérdida de su Execute. Corregidos contrato progressAdapter/progressView y alias terminal Completado/Completada; 26 regresiones dirigidas aprobadas, tres casos de DOM. Corrida anterior STOPPED preservada. Evidencia: 26-Recuperacion5251Verificada-20261226.md / 27-Recuperacion5251Resumen.json. Avance 33/34; queda 7.7 (acceso público aplicable) y manual_qa.
+
+## Límite público de 7.7 revisado
+
+Auditoría estática: 17 archivos públicos/globales sin cambios desde antes de DOC-137; sin registro del nuevo propietario de renovación en entradas/dependencias directas revisadas. Tres scripts js/Publico ya ausentes antes del cambio. Esto no acredita una apertura anónima funcional ni permite asumir No aplica. Queda confirmar uso en esta entrega o disponer de URL local pública configurada/documento de prueba. No se modifica ni se provisiona el módulo público. Evidencia: 28-LimiteConsultaPublica-20261226.md / 29-LimiteConsultaPublicaResumen.json. 7.7 y manual_qa pendientes; 33/34.

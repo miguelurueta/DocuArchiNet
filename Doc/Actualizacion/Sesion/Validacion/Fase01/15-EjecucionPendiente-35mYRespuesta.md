@@ -27,6 +27,6 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 - 7.2: completada con dos corridas independientes: E01 (35 minutos) y E02 (consulta SII tras regreso). Ver 18-SesionProlongada35m-20261226.md y 20-RetornoConsultaSII-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
 - 7.6: completada con intención 183748373e4349fab65b6a377da49e66 y documento 5251. 26/26 comprobaciones en E2E autónoma; referencia retirada con Completado, dos Get, cero Execute y 26 regresiones aprobadas. Ver 26-Recuperacion5251Verificada-20261226.md.
-- 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
+- 7.7: límite público revisado por código (17 archivos sin cambios). Falta confirmar que se use en esta entrega o disponer de una URL local pública configurada para probarla. Tres scripts públicos ya ausentes del repositorio no se sustituyen como parte de esta tarea. Ver 28-LimiteConsultaPublica-20261226.md; no se asume No aplica.
 
 Las cinco superficies protegidas conservaron sus hashes. El laboratorio seguía detenido al preparar este arnés; no se modificó configuración ni código de aplicación. manual_qa, publicación y cierre de Jira siguen pendientes.
