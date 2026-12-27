@@ -430,7 +430,7 @@
                 review.disabled = true;
                 control.intentClient.readPending(requestContext(control)).then(function (response) {
                     if (!response) { return; }
-                    control.listPanel.hidden = true; control.progressView.renderResult(control.reconciliation.adapt(response)); setStage(control, 4);
+                    control.listPanel.hidden = true; control.progressView.renderResult(control.progressAdapter.adapt(response)); setStage(control, 4);
                     control.progressStatus.textContent += " Estado consultado; no se ha repetido la ejecución.";
                 }).catch(function (error) { control.status.textContent = window.ImportarServicioWebApi.describeError(error); control.status.appendChild(review); }).finally(function () { review.disabled = false; });
             });

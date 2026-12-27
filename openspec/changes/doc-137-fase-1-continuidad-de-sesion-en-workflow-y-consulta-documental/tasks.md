@@ -77,7 +77,7 @@ Plan documental aplicado el 2026-12-24, tras la instrucción de continuar con el
 
 - [x] 7.5 [M] Medir solicitudes y esperas por cada contenedor incorporado. Área/archivos: `Escenario E09, arnés tools/e2e existente`. Origen: D-10, RQ-10. Verificación: Conteos separan renovaciones nominales, regreso y negocio; N responsables generan ciclos propios sin heartbeat de iframes ni solapamiento local.
 
-- [ ] 7.6 [M] Ejecutar recuperación de referencia incierta por consulta autoritativa. Área/archivos: `Escenario E06, fixture descartable autorizada`. Origen: D-09, RQ-09. Verificación: Tras pérdida de sesión/respuesta se consulta la intención existente antes de ofrecer repetición; cero Execute automáticos y documentos únicos.
+- [x] 7.6 [M] Ejecutar recuperación de referencia incierta por consulta autoritativa. Área/archivos: `Escenario E06, fixture descartable autorizada`. Origen: D-09, RQ-09. Verificación: Tras pérdida de sesión/respuesta se consulta la intención existente antes de ofrecer repetición; cero Execute automáticos y documentos únicos.
 
 - [ ] 7.7 [M] Ejecutar regresión de consulta, PDF/TIF y accesos públicos aplicables. Área/archivos: `Escenario E07, arnés tools/e2e existente`. Origen: D-11, RQ-11. Verificación: Consulta exacta/avanzada, selección, visores y descarga/exportación conservan contratos y permisos en los recorridos autorizados.
 
@@ -151,3 +151,13 @@ Dos SELECT autenticados localizaron 0ccd1de9de964ad3a0d1f06fd86f8db8 para tarea 
 ## Sello eliminado confirmado por el usuario
 
 El usuario confirmó la eliminación del sello 5250. DOCUMENT_PHYSICAL_RESOURCE_MISSING es coherente con ese dato de prueba; no se atribuye a una regresión de almacenamiento. El STOPPED original permanece como fallo de la expectativa de documento disponible sobre un sello eliminado. Sigue pendiente corregir undefined en el contrato de presentación y verificar el recorrido con datos adecuados, sin restaurar/reimportar automáticamente. 7.6 permanece abierta; 32/34.
+
+## Corrección de presentación antes de repetir con 5251
+
+El usuario incorporó el documento 5251 como sello de la tarea 220615. Para 7.6 se concreta la corrección ya registrada: entregar la respuesta GetImportIntent al adaptador de progreso existente (visibleState, summary e isTotalSuccess), representar Recuperable sin undefined y comprobar DOM real en estados confirmado/recurso eliminado. No se modifica reconciliación SQL ni almacenamiento. La E2E buscará la intención que realmente referencia 5251; no se asume que 0ccd/5250 haya sido reparada. 7.6 sigue pendiente hasta resultado real.
+
+La primera consulta positiva de 5251 devolvió Status=Completado. La regresión de DOM confirmó que sólo se limpiaba la referencia con Completada. Se concreta para 7.6 admitir ambas respuestas terminales autoritativas, manteniendo referencias Recuperable/inciertas y sin Execute. El primer arnés también encontró ejecución cacheada del lector temporal tras borrar su archivo; se añade un guard de existencia física al lector desechable, sin relajar el HTTP 404 exigido ni cambiar producto.
+
+## Recuperación de 5251 aprobada (2026-12-26 local)
+
+7.6 completada: 26/26 comprobaciones IIS/Chromium. Intención 183748373e4349fab65b6a377da49e66, documento 5251 Disponible; primera respuesta Get perdida, segunda lectura real, referencia confirmada retirada, snapshots sin cambios, cero Create/Execute, lector retirado/404 y logout/401. Referencia inicial controlada; no se ejecutó otra importación ni se simuló pérdida de su Execute. Corregidos contrato progressAdapter/progressView y alias terminal Completado/Completada; 26 regresiones dirigidas aprobadas, tres casos de DOM. Corrida anterior STOPPED preservada. Evidencia: 26-Recuperacion5251Verificada-20261226.md / 27-Recuperacion5251Resumen.json. Avance 33/34; queda 7.7 (acceso público aplicable) y manual_qa.

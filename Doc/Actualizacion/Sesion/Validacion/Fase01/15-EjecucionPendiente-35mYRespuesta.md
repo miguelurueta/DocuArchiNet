@@ -1,6 +1,6 @@
 # DOC-137 — Próxima ejecución: lectura prolongada y ciclo de ventanas
 
-Estado actualizado del 2026-12-26: **7.4 y 7.2 PASS en sus alcances documentados**. Avance: 32/34. [Consulta SII al regresar](20-RetornoConsultaSII-20261226.md). [Ciclo de ventanas](16-CicloVentanasIIS-20261226.md) y [35 minutos reales](18-SesionProlongada35m-20261226.md).
+Estado actualizado del 2026-12-26: **7.4 y 7.2 PASS en sus alcances documentados**. Avance: 33/34. [Consulta SII al regresar](20-RetornoConsultaSII-20261226.md). [Ciclo de ventanas](16-CicloVentanasIIS-20261226.md) y [35 minutos reales](18-SesionProlongada35m-20261226.md).
 
 ## 7.2: prueba de 35 minutos reales
 
@@ -26,7 +26,7 @@ Las cuatro pruebas controladas existentes de la guarda de ventana permanecen com
 
 - 7.2: completada con dos corridas independientes: E01 (35 minutos) y E02 (consulta SII tras regreso). Ver 18-SesionProlongada35m-20261226.md y 20-RetornoConsultaSII-20261226.md.
 - 7.4: completada en el corte de ciclo de ventanas; sin abrir el formulario de respuestas ni exigir una tarea desechable.
-- 7.6: E2E autónoma ejecutada; preparación normal del contexto completada, dos Get y cero Execute. El usuario confirmó haber eliminado el sello 5250: el código de recurso ausente es esperado. La UI muestra undefined y requiere corregir su contrato. Ver 24-E2EAutonomaRecuperacion220615-20261226.md. Repetir con datos adecuados; no restaurar ni reimportar automáticamente.
+- 7.6: completada con intención 183748373e4349fab65b6a377da49e66 y documento 5251. 26/26 comprobaciones en E2E autónoma; referencia retirada con Completado, dos Get, cero Execute y 26 regresiones aprobadas. Ver 26-Recuperacion5251Verificada-20261226.md.
 - 7.7: sólo queda confirmar/probar el enlace público aplicable; no se asume su inexistencia por falta de respuesta.
 
 Las cinco superficies protegidas conservaron sus hashes. El laboratorio seguía detenido al preparar este arnés; no se modificó configuración ni código de aplicación. manual_qa, publicación y cierre de Jira siguen pendientes.

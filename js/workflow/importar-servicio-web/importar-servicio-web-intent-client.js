@@ -23,7 +23,7 @@
             if (typeof api.getImportIntent !== "function") { return Promise.reject(new Error("IMPORT_RESULT_REVIEW_REQUIRED")); }
             return Promise.resolve(api.getImportIntent(Object.assign({}, context, { IntentId: value.IntentId }))).then(function (response) {
                 if (!response || response.Error) { throw (root.ImportarServicioWebApi || require("./importar-servicio-web-api.js")).errorFromResponse(response, "IMPORT_RESULT_REVIEW_REQUIRED"); }
-                if (response.Status === "Completada") { clearReference(context); }
+                if (response.Status === "Completada" || response.Status === "Completado") { clearReference(context); }
                 return response;
             });
         }

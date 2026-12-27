@@ -9,7 +9,7 @@ El usuario autorizó el laboratorio IIS local con YADIRA.DUQUE-ABO para lectura 
 | E03 | Logout real, eliminación de ticket y rechazo 401 con significado/referencia antes del siguiente heartbeat | Recorrido completo del importador ante pérdida de respuesta no ejecutado |
 | E04 | PASS en contexto IIS autenticado: 403/503 inyectados en navegador y Chromium offline, recuperación real sin logout falso | No simula caída real de IIS/ACL del servidor; [alcance y resultados](11-PDFYTransporte-20261226.md) |
 | E05 | PASS IIS: cierre real del principal vuelve inaccesibles sus contextos hijos; la consulta conserva PDF/criterios y renueva | No afirma recarga de consulta sin opener ni negocio ajeno al recorrido |
-| E06 | E2E autónoma con contexto preparado por selección normal, primera respuesta Get perdida y segunda consulta real; 18 comprobaciones aprobadas, cero Create/Execute | Detenida: DOCUMENT_PHYSICAL_RESOURCE_MISSING para 5250 y presentación con undefined. No pasó la recuperación de documento disponible. [Resultado real](24-E2EAutonomaRecuperacion220615-20261226.md) |
+| E06 | PASS: intención de 5251 recuperada tras perder la primera respuesta Get; referencia retirada, snapshots estables y cero Create/Execute | Referencia inicial controlada sobre intención existente; no nueva ejecución interrumpida. [Resultado](26-Recuperacion5251Verificada-20261226.md) |
 | E07 | 12/12 autenticados PASS: consultas, selección, detalle, TIF y PDF reales, ambas exportaciones, móvil/sesión | Sólo enlace público aplicable y aceptación manual; [PDF confirmado y diagnóstico corregido](11-PDFYTransporte-20261226.md) |
 | E08 | PASS IIS: todos los contenedores cerrados, 65 s sin renovaciones ni logout; control 200 hasta logout explícito y luego 401 | [Evidencia 6/6 y límites](16-CicloVentanasIIS-20261226.md); sin abrir formularios de negocio de respuesta |
 | E09 | 2 responsables, sin heartbeat de iframe; 23 muestras IIS y tiempos medidos | Espera bajo importación larga no se infiere de medición en reposo |
@@ -33,3 +33,5 @@ Corte E02: PASS de E02. Ver 20-RetornoConsultaSII-20261226.md. Avance 32/34; pen
 Actualización E06: ejecución autónoma real detenida por evidencia no confirmada del documento 5250 (DOCUMENT_PHYSICAL_RESOURCE_MISSING), con primera respuesta Get perdida y segunda lectura segura. Sin Create/Execute. Se observó además undefined en el resultado visual. El contexto ya fue preparado automáticamente; ya no es el único impedimento. [Resultado y límites](24-E2EAutonomaRecuperacion220615-20261226.md). 7.6 permanece pendiente; 32/34.
 
 Aclaración del usuario: eliminó el sello 5250; el código de recurso ausente es esperado y no prueba una regresión de almacenamiento. El fallo visual undefined sigue pendiente. No se cambia el resultado original ni el avance 32/34.
+
+Corte actual: recuperación de 5251 aprobada, 7.6 completada. 33/34; sólo queda acceso público aplicable en 7.7 y aceptación manual.
