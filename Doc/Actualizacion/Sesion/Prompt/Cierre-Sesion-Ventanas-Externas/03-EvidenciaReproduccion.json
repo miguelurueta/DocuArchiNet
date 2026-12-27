@@ -1,0 +1,70 @@
+{
+  "fecha": "2026-12-27",
+  "tipo": "Chromium real con transporte controlado",
+  "autenticacionIISReal": false,
+  "accesoBaseDeDatos": false,
+  "escriturasDocumentales": 0,
+  "estadoImplementacion": "PENDIENTE",
+  "resultados": [
+    {
+      "mode": "actual",
+      "attempt": 1,
+      "confirmedApiClosures": 0,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": true,
+      "externalPhase": "active",
+      "externalExpiredNotice": 0
+    },
+    {
+      "mode": "actual",
+      "attempt": 2,
+      "confirmedApiClosures": 0,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": true,
+      "externalPhase": "active",
+      "externalExpiredNotice": 0
+    },
+    {
+      "mode": "actual",
+      "attempt": 3,
+      "confirmedApiClosures": 0,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": true,
+      "externalPhase": "active",
+      "externalExpiredNotice": 0
+    },
+    {
+      "mode": "flujo_asincrono_existente_simulado",
+      "attempt": 1,
+      "confirmedApiClosures": 1,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": false,
+      "externalPhase": "expired",
+      "externalExpiredNotice": 1
+    },
+    {
+      "mode": "flujo_asincrono_existente_simulado",
+      "attempt": 2,
+      "confirmedApiClosures": 1,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": false,
+      "externalPhase": "expired",
+      "externalExpiredNotice": 1
+    },
+    {
+      "mode": "flujo_asincrono_existente_simulado",
+      "attempt": 3,
+      "confirmedApiClosures": 1,
+      "serverLogoutPostbacks": 0,
+      "loginShown": true,
+      "serverSessionStillActive": false,
+      "externalPhase": "expired",
+      "externalExpiredNotice": 1
+    }
+  ]
+}
