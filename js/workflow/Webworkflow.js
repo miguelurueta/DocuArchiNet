@@ -1985,7 +1985,7 @@ function prevent(event, element) {
                 ({
                     IdImagen: id_imagen, Gabinete: gabinete, name_class_element_icono_aspnet: name_class_element_icono_aspnet,
                     DocumentoTilte: DocumentoTilte, OptionRemPlazo: "RAD", ContentError: "error_div_selecion_tarea_rad",
-                    NameControlParent: "div_content_general_wf"
+                    NameModulo: "WORKFLOW", NameControlParent: "div_content_general_wf"
                 })
             ShowActivaOpcionRemplazo(option);
         }
@@ -2100,7 +2100,7 @@ function prevent(event, element) {
             ({
                 IdImagen: id_imagen, Gabinete: gabinete, name_class_element_icono_aspnet: name_class_element_icono_aspnet,
                 DocumentoTilte: DocumentoTilte, OptionRemPlazo: "WF", ContentError: "error_div_selecion_tarea_wf",
-                NameControlParent: "div_content_general_wf"
+                NameModulo: "WORKFLOW", NameControlParent: "div_content_general_wf"
             })
             ShowActivaOpcionRemplazo(option);
         }
