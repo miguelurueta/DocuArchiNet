@@ -169,3 +169,7 @@ Auditoría estática: 17 archivos públicos/globales sin cambios desde antes de 
 ## Prueba manual aportada por el usuario (2026-12-26)
 
 Revisada la grabación de 97,067 segundos: preparación SII sobre tarea 220615, PDF de constancia, consulta Mercantil por igualdad y PDF 9062/9063 visibles. El cierre inmediato del modal está contemplado en el camino de éxito/proyección del código; el video no permite confirmar el DTO ni un nuevo ID persistido. Sin aviso de sesión en las muestras revisadas. Evidencia manual parcial, sin declarar caducidad/recuperación ni aprobación global. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34, acceso público aplicable en 7.7 y manual_qa global pendientes. Sin cambios de producto o datos.
+
+## Aceptación manual confirmada por el usuario
+
+El usuario respondió «todos fueron correctos» a la solicitud de aprobación de Workflow, importación SII y consulta documental. Se registra manual_qa PASS sobre los recorridos probados, con la grabación y las E2E previas como evidencia. No se repiten pruebas ni se modifica producto. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34: 7.7 conserva pendiente únicamente confirmar aplicabilidad/probar acceso público; esa confirmación no se infiere de la aprobación general. No se cierra ni archiva Jira.

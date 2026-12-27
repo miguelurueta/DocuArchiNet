@@ -1,7 +1,7 @@
 {
   "issue": "DOC-137",
   "reviewType": "user_manual_video_visual_review",
-  "result": "PASS_OBSERVED_PATHS_PARTIAL_ACCEPTANCE",
+  "result": "PASS_USER_ACCEPTED_TESTED_PATHS",
   "source": {
     "fileName": "Grabación 2026-12-26 213214-pueba-aceptacion.mp4",
     "bytes": 95867198,
@@ -91,14 +91,13 @@
     "Identificador y persistencia de una importación nueva frente a reutilización",
     "Caducidad, aviso 401, desconexión o recuperación de intención incierta",
     "Renovaciones periódicas o inactividad prolongada",
-    "TIF, avanzada, exportación, móvil o acceso público",
-    "Aprobación global explícita del usuario"
+    "TIF, avanzada, exportación, móvil o acceso público"
   ],
   "tracking": {
     "completedTasks": 33,
     "totalTasks": 34,
     "task7_7": "PENDING_PUBLIC_APPLICABILITY",
-    "manualQa": "PARTIAL_VIDEO_REVIEW_GLOBAL_ACCEPTANCE_PENDING",
+    "manualQa": "PASS_USER_ACCEPTED_TESTED_PATHS",
     "jiraClosed": false
   },
   "changes": {
@@ -106,5 +105,15 @@
     "database": false,
     "iis": false,
     "productionDeployment": false
+  },
+  "userAcceptance": {
+    "statement": "todos fueron correctos",
+    "scope": [
+      "Workflow",
+      "Importación SII",
+      "Consulta documental"
+    ],
+    "publicAccessApplicabilityConfirmed": false,
+    "doesNotClaimNewTestExecution": true
   }
 }

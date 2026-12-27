@@ -1,6 +1,6 @@
 # DOC-137 — Revisión de prueba manual en video
 
-Resultado: los recorridos visibles de Workflow, consulta SII, consulta Mercantil y lectura PDF funcionan sin un aviso de sesión expirada en los fotogramas revisados. Es evidencia manual parcial; no se declara aceptación global ni se cierra DOC-137.
+Resultado: los recorridos visibles de Workflow, consulta SII, consulta Mercantil y lectura PDF funcionan sin un aviso de sesión expirada en los fotogramas revisados. El usuario confirmó posteriormente que todos los recorridos probados fueron correctos. La aceptación manual de esos recorridos queda aprobada; DOC-137 conserva pendiente la aplicabilidad del acceso público.
 
 Fuente aportada por el usuario: **Grabación 2026-12-26 213214-pueba-aceptacion.mp4**, 95867198 bytes, duración **97,067 segundos**, 1904 × 974, 30 fps. SHA256: **f3c09f4d76e0fbe91fc81626035507f920ee950c62f9f94ee4d3191e1b7b06b5**. Se revisaron fotogramas distribuidos por toda la duración y muestras densas del cierre de importación. La pista de audio existe, pero no se analizó. El archivo original permanece privado fuera de Git.
 
@@ -24,6 +24,10 @@ El código actual de **importar-servicio-web-ui.js**, mediante executeCreatedInt
 
 El video sirve como evidencia manual del recorrido normal observado. No muestra caducidad ni aviso de sesión, desconexión, recuperación de intención incierta, inactividad prolongada, TIF, avanzada, exportación, móvil o acceso público. Esos casos no se dan por ejecutados manualmente ni se anulan sus evidencias E2E previas. Las ayudas superpuestas de Chrome/Gemini/Acrobat pertenecen al navegador; no se atribuyen a DocuArchi.
 
-Se incorpora la evidencia sin marcar manual_qa global como PASS ni interpretar el nombre del archivo como aprobación completa. Continúan **33/34** tareas; 7.7 conserva pendiente únicamente la aplicabilidad/prueba del acceso público. No se ejecutó una nueva importación, SQL, cambio de IIS, compilación o despliegue durante esta revisión.
+En el corte inicial se incorporó la evidencia sin marcar manual_qa como PASS ni interpretar el nombre del archivo como aprobación completa. La confirmación posterior del usuario, registrada a continuación, completa la aceptación manual de lo probado. Continúan **33/34** tareas; 7.7 conserva pendiente únicamente la aplicabilidad/prueba del acceso público. No se ejecutó una nueva importación, SQL, cambio de IIS, compilación o despliegue durante esta revisión.
 
 [Resumen estructurado](31-AceptacionManualVideoResumen.json).
+
+## Confirmación explícita del usuario
+
+Después de solicitar la aprobación de Workflow, importación SII y consulta documental, el usuario respondió: **«todos fueron correctos»**. Se registra **manual_qa PASS para los recorridos probados**, apoyado en esta grabación y conservando los resultados E2E previos de sesión prolongada/recuperación. No se presenta esa respuesta como una nueva ejecución de pruebas ni como confirmación de acceso público: el video no lo muestra y su aplicabilidad sigue sin resolver. Avance 33/34; no se archiva ni se cierra Jira.
