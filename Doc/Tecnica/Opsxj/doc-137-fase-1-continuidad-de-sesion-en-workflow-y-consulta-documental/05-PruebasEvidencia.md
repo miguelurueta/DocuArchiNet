@@ -1,6 +1,8 @@
 # DOC-137 — Pruebas y evidencia
 
-Ticket: DOC-137. Cambio: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental. Clasificación: cross_cutting.
+- Ticket: DOC-137
+- Cambio OpenSpec: doc-137-fase-1-continuidad-de-sesion-en-workflow-y-consulta-documental
+- Clasificacion: cross_cutting
 
 ## Evidencia requerida
 

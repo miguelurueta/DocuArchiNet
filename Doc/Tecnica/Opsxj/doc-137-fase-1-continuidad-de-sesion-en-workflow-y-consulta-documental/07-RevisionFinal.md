@@ -34,3 +34,5 @@ No hay cambios de producto/tests desde adb1dfa8, último commit de implementaci�
 Sin hallazgos críticos nuevos en el alcance revisado. Permanecen los límites explícitos de los ensayos: pérdida controlada de Get sobre intención existente, no una nueva importación interrumpida; sesión real de 35 minutos, no varias horas en el portal externo; fallo de auditoría por conversión, no caída SQL. No son pruebas pendientes del alcance aceptado ni autorizan a extrapolar resultados.
 
 El delta de especificación añade 14 requisitos y 31 escenarios a una capacidad nueva; la especificación principal aún no existe en este corte. Sincronización/archivo/PR se ejecutan sólo tras resolver la elección solicitada al usuario. No se afirma publicación, fusión, despliegue o cierre Jira.
+
+La primera validación formal detectó 15 etiquetas de identidad ausentes: los cinco documentos tenían ticket/cambio/clasificación en una frase. Se ajustan a las tres etiquetas literales exigidas por el contrato sin cambiar sus valores ni el contenido técnico. El primer FAIL se conserva en la bitácora local; no se cambia el validador ni se omite esa comprobación.
