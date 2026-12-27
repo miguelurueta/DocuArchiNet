@@ -47,7 +47,7 @@ test("preflight conserva el diagnóstico seguro del contexto antes de evaluar pe
   const preflight = service.match(/Public Function PreflightImport[\s\S]*?End Function/)?.[0] || "";
   assert.match(preflight, /Dim contextFailure As String = Nothing/);
   assert.match(preflight, /TryBuildImportContext\(request, context, session, contextFailure\)/);
-  assert.match(preflight, /ErrorDto\(contextFailure\)/);
+  assert.match(preflight, /ErrorDto\(contextFailure, Nothing, request\.CorrelationId\)/);
   assert.doesNotMatch(preflight, /TryBuildImportContext\(request, context, session\).*ErrorDto\("FORBIDDEN"\)/s);
 });
 

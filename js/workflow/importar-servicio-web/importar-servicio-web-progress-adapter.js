@@ -8,6 +8,7 @@
 
     function visibleState(item) {
         var phase = normalized(item && (item.Status || item.ReachedPhase)), confirmed = Number(item && item.DocumentId) > 0;
+        if (phase === "recuperable") { return "Recuperable"; }
         if (phase === "creada") { return "Disponible"; }
         if (phase === "disponible" && confirmed) { return "Importada"; }
         if (phase === "disponible") { return "Verificando"; }

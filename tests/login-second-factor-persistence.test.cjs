@@ -37,10 +37,10 @@ test('DOC-92: contrato, rutas y SQL respetan el límite de persistencia', () => 
 });
 
 test('DOC-92: comportamiento transaccional con dobles locales', () => {
-  run('msbuild.exe', [project, '/t:Build', '/p:Configuration=Debug', '/m:1', '/v:minimal']);
-  const build = path.join(root, 'bin');
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'doc92-persistence-'));
   try {
+    const build = process.env.DOCUARCHI_TEST_ASSEMBLY_DIR || path.join(directory, 'build');
+    if (!process.env.DOCUARCHI_TEST_ASSEMBLY_DIR) run('msbuild.exe', [project, '/t:Build', '/p:Configuration=Debug', '/p:OutputPath='+build+path.sep, '/p:IntermediateOutputPath='+path.join(directory,'obj')+path.sep, '/p:UseSharedCompilation=false', '/m:1', '/v:minimal']);
     for (const name of ['GestionDocumental-Docuarchi.net.dll', 'MySql.Data.dll']) fs.copyFileSync(path.join(build, name), path.join(directory, name));
     const executable = path.join(directory, 'LoginSecondFactorPersistenceBehaviorTests.exe');
     run(compiler(), ['/nologo','/target:exe',`/out:${executable}`,`/reference:${path.join(directory, 'GestionDocumental-Docuarchi.net.dll')}`,'/reference:System.Data.dll',path.join(__dirname, 'LoginSecondFactorPersistenceBehaviorTests.cs')]);

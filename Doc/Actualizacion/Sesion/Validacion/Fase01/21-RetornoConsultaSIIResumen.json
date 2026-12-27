@@ -1,0 +1,144 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "state": "PASS",
+  "task": {
+    "taskId": 220615,
+    "provider": "INTEGRACIONSII",
+    "delegates": true
+  },
+  "backgroundMs": 65000,
+  "returnMs": 831,
+  "modal": {
+    "state": "resultados",
+    "taskId": 220615,
+    "rows": 1,
+    "sessionNotice": false
+  },
+  "siiResponses": [
+    {
+      "method": "ResolveCapabilities",
+      "http": 200,
+      "errorCode": null,
+      "contextAllowed": true,
+      "providerResultCode": null,
+      "correlationId": "ui-1798325306463"
+    },
+    {
+      "method": "QueryItems",
+      "http": 200,
+      "errorCode": null,
+      "items": 1,
+      "providerResultCode": "SII_ITEMS_READY",
+      "correlationId": "ui-1798325306463"
+    }
+  ],
+  "importOperations": [
+    {
+      "method": "ResolveCapabilities",
+      "taskId": 220615,
+      "atUtc": "2026-12-26T22:48:26.467Z"
+    },
+    {
+      "method": "QueryItems",
+      "taskId": 220615,
+      "atUtc": "2026-12-26T22:48:26.501Z"
+    }
+  ],
+  "heartbeats": [
+    {
+      "atUtc": "2026-12-26T22:47:15.400Z",
+      "path": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "status": 200,
+      "active": true
+    },
+    {
+      "atUtc": "2026-12-26T22:48:15.415Z",
+      "path": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx",
+      "status": 200,
+      "active": true
+    }
+  ],
+  "requests": 407,
+  "blockedPosts": {
+    "count": 115,
+    "byPath": {
+      "/GestionDocumental-Docuarchi.net/webservice/WebServiceGaExpediente.asmx/Service_inicializa_gestion_expediente": 1,
+      "/GestionDocumental-Docuarchi.net/webservice/WebServiceWorkflowNotesModern.asmx/ListarNotas": 1,
+      "/GestionDocumental-Docuarchi.net/webservice/WebServiceWorkflowNotesModern.asmx/ContarNotas": 1,
+      "/GestionDocumental-Docuarchi.net/webservice/WebServiceWorkflow.asmx/Get_numero_nota_tarea": 112
+    }
+  },
+  "preventedResponsePage": 0,
+  "logout": {
+    "http": 401,
+    "active": false
+  },
+  "productChanges": 0,
+  "previousAttempt": {
+    "state": "STOPPED",
+    "code": "DOC137_EXISTING_SELECTED_TASK_MATCH",
+    "expectedTask": 220612,
+    "observedTask": 220615,
+    "providerCalls": 0,
+    "cleanupLogout": {
+      "http": 200,
+      "confirmed": true
+    }
+  },
+  "intermediateAttempt": {
+    "state": "STOPPED",
+    "code": "DOC137_BROWSER_STEP_FAILED",
+    "observedUi": {
+      "state": "resultados",
+      "errorCode": null
+    },
+    "siiResponses": [
+      {
+        "method": "ResolveCapabilities",
+        "http": 200,
+        "errorCode": null,
+        "contextAllowed": true,
+        "providerResultCode": null,
+        "correlationId": "ui-1798324930453"
+      },
+      {
+        "method": "QueryItems",
+        "http": 200,
+        "errorCode": null,
+        "items": 1,
+        "providerResultCode": "SII_ITEMS_READY",
+        "correlationId": "ui-1798324930453"
+      }
+    ],
+    "backgroundMs": 65008,
+    "cleanupLogout": {
+      "http": 200,
+      "confirmed": true
+    },
+    "rawSha256": "30a088ecfa1f4805f7cc4f019202fba6186ea32734e5235bb4b51125f9e3f1f5",
+    "limitation": "SII replied successfully; harness loaded native iframe while dashboard kept its host hidden. Not a visual PASS and not a product session failure."
+  },
+  "diagnostic": null,
+  "failureUi": null,
+  "rawSha256": "71b01e9c1b9fcfb0cfa6dd1524aaa76c20813fce9732683457ea88b19e8e15f8",
+  "priorRawSha256": "9ead6e0e3c24da4addb5c8519b39f7f3fa653c3d894ce83ba6818904c1eacd40",
+  "runnerSha256": "6a76edabc71290981150cd5b52d19460af4a6b310430b89b8d26fae3dc52cce7",
+  "taskProgress": {
+    "done": 32,
+    "total": 34,
+    "pending": [
+      "7.6",
+      "7.7"
+    ]
+  },
+  "manualQa": "PENDING",
+  "limits": [
+    "E01 35-minute run and E02 65-second run are separate authenticated executions",
+    "External tab is simulated; provider QueryItems is real only if listed in siiResponses",
+    "No assignment, task selection, PreflightImport, CreateImportIntent or ExecuteImportIntent requests sent",
+    "No response-radicado business form requested by the test; matching requests blocked before server",
+    "No manual SQL or product/configuration change; provider read diagnostics can append normal operational audit",
+    "Unrelated note-list/counter reads were blocked by the allowlist; this run does not validate the notes module"
+  ]
+}

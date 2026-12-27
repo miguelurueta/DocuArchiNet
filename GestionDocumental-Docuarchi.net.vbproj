@@ -10348,6 +10348,7 @@
       <DependentUpon>Print.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="Services\Seguridad\Sesion\SessionContinuityService.vb" />
     <Compile Include="workflow\refresh_session.ashx.vb">
       <DependentUpon>refresh_session.ashx</DependentUpon>
     </Compile>

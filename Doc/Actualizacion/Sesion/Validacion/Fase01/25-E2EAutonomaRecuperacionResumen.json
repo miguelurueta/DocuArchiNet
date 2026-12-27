@@ -1,0 +1,251 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "state": "AUTONOMOUS_E2E_STOPPED",
+  "observedFailure": "DOC137_RECOVERED_DOCUMENT_IDS_MATCH",
+  "checks": {
+    "passed": 18,
+    "failed": 1,
+    "details": [
+      {
+        "code": "DOC137_LOGIN_HTTP_200",
+        "pass": true,
+        "atUtc": "2026-12-26T23:51:59.767Z"
+      },
+      {
+        "code": "DOC137_WORKFLOW_MODULE_AVAILABLE",
+        "pass": true,
+        "atUtc": "2026-12-26T23:51:59.822Z"
+      },
+      {
+        "code": "DOC137_AUTHENTICATED_HEARTBEAT",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:10.213Z"
+      },
+      {
+        "code": "DOC137_REAL_SII_PROVIDER",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.216Z"
+      },
+      {
+        "code": "DOC137_WORKFLOW_IFRAME_DELEGATES",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.216Z"
+      },
+      {
+        "code": "DOC137_WORKFLOW_HOST_VISIBLE",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.303Z"
+      },
+      {
+        "code": "DOC137_READONLY_LOOKUP_OK",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.536Z"
+      },
+      {
+        "code": "DOC137_EXISTING_INTENT_FOUND",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.537Z"
+      },
+      {
+        "code": "DOC137_EXISTING_INTENT_ID_VALID",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.537Z"
+      },
+      {
+        "code": "DOC137_NATIVE_CAPABILITY_MATCH",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.537Z"
+      },
+      {
+        "code": "DOC137_TASK_OPEN_AND_ALREADY_ASSIGNED_TO_ACTOR",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:15.538Z"
+      },
+      {
+        "code": "DOC137_NATIVE_CONTEXT_PREPARED",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.117Z"
+      },
+      {
+        "code": "DOC137_EXISTING_DOCUMENTS_DISTINCT",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.118Z"
+      },
+      {
+        "code": "DOC137_OPEN_DOES_NOT_EXECUTE_OR_QUERY_AUTOMATICALLY",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.149Z"
+      },
+      {
+        "code": "DOC137_REAL_READ_RESPONSE_LOST",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.713Z"
+      },
+      {
+        "code": "DOC137_REFERENCE_SURVIVES_LOST_READ",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.715Z"
+      },
+      {
+        "code": "DOC137_REOPEN_DOES_NOT_EXECUTE",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.852Z"
+      },
+      {
+        "code": "DOC137_AUTHORITATIVE_GET_SUCCEEDED",
+        "pass": true,
+        "atUtc": "2026-12-26T23:52:16.932Z"
+      },
+      {
+        "code": "DOC137_RECOVERED_DOCUMENT_IDS_MATCH",
+        "pass": false,
+        "atUtc": "2026-12-26T23:52:16.933Z"
+      }
+    ]
+  },
+  "taskId": 220615,
+  "intentId": "0ccd1de9de964ad3a0d1f06fd86f8db8",
+  "baselineDocumentIds": [
+    5250
+  ],
+  "automaticLogin": true,
+  "browser": "Chromium headed",
+  "credentialProvisioning": "one-time secure input, memory only; no manual browser login or task selection",
+  "nativeTaskSetup": {
+    "initialSelectedTask": 0,
+    "preparedAutomatically": true,
+    "selectionPosts": 1,
+    "guard": {
+      "ownedOpenRows": 1,
+      "states": [
+        {
+          "id_Estado": 559611,
+          "Id_Actividad": 83,
+          "Id_Usuario": 219,
+          "Fecha_Seleccion": "/Date(1798038472000)/",
+          "Fecha_Fin": null,
+          "Estado_Tarea": 1
+        },
+        {
+          "id_Estado": 559610,
+          "Id_Actividad": 93,
+          "Id_Usuario": 67,
+          "Fecha_Seleccion": "/Date(1798038390000)/",
+          "Fecha_Fin": "/Date(1798038401000)/",
+          "Estado_Tarea": 0
+        }
+      ]
+    }
+  },
+  "transportFault": "First actual GetImportIntent response dropped after HTTP 200; subsequent user-path read delivered",
+  "referenceOrigin": "controlled browser reference to an existing real intent; not a newly interrupted Execute",
+  "referenceShape": [
+    "Capability",
+    "IntentId",
+    "ProviderId",
+    "TaskId"
+  ],
+  "readResponses": [
+    {
+      "http": 200,
+      "intentId": "0ccd1de9de964ad3a0d1f06fd86f8db8",
+      "status": "Recuperable",
+      "errorCode": null,
+      "items": [
+        {
+          "documentId": null,
+          "status": "Recuperable",
+          "errorCode": "DOCUMENT_PHYSICAL_RESOURCE_MISSING"
+        }
+      ],
+      "delivery": "intentionally-dropped-after-real-server-success"
+    },
+    {
+      "http": 200,
+      "intentId": "0ccd1de9de964ad3a0d1f06fd86f8db8",
+      "status": "Recuperable",
+      "errorCode": null,
+      "items": [
+        {
+          "documentId": null,
+          "status": "Recuperable",
+          "errorCode": "DOCUMENT_PHYSICAL_RESOURCE_MISSING"
+        }
+      ],
+      "delivery": "delivered"
+    }
+  ],
+  "operations": [
+    {
+      "method": "GetImportIntent",
+      "taskId": 220615,
+      "intentId": "0ccd1de9de964ad3a0d1f06fd86f8db8",
+      "atUtc": "2026-12-26T23:52:16.438Z"
+    },
+    {
+      "method": "GetImportIntent",
+      "taskId": 220615,
+      "intentId": "0ccd1de9de964ad3a0d1f06fd86f8db8",
+      "atUtc": "2026-12-26T23:52:16.888Z"
+    }
+  ],
+  "createCalls": 0,
+  "executeCalls": 0,
+  "postReadSqlSnapshotCompleted": false,
+  "referenceAfterSecondReadNotAsserted": true,
+  "requestsIntercepted": 298,
+  "additionalContextRequests": 2,
+  "controlSelects": 3,
+  "otherInternalSqlNotCounted": true,
+  "logout": {
+    "http": 200,
+    "confirmed": true
+  },
+  "postLogout401NotAsserted": true,
+  "temporaryReaderRemoved": true,
+  "protectedMainFilesUnchanged": true,
+  "principalDllSha256": "a11c01aa2a6d3642d21e2fb40a851b643f5513a54bc675a21780057c60bbbaec",
+  "candidateDllSha256": "cda0e72fb88e0fa4e2399c8f15760782aae481b50af0f278fc7c465769cbff69",
+  "rawSha256": "511d0969295e93b60665d221b0a496a8ababae7fdb4ba98f4316cc87ae49527a",
+  "runnerSha256": "339a187f46a0281492dc7783377e8a10658c048cba00d86f4d820cb567b024ef",
+  "readerSha256": "7344866f7f9502d120c5a48cd883c82e1e680da7c99aa59e3784ff777fba6ceb",
+  "screenshotSha256": "6b267688f7ee15fd14b7743e1494b06a0a602915d10cdc781db609bdef670d7b",
+  "findings": [
+    {
+      "code": "DOCUMENT_PHYSICAL_RESOURCE_MISSING",
+      "source": "ImportItemResultMapper.Map / MySqlImportReconciliationRepository.EnrichFromDocuarchi and DocumentoFisicoExiste",
+      "meaning": "Authoritative projection could not confirm cabinet evidence and intentionally hides DocumentId. This SQL check does not itself inspect disk bytes."
+    },
+    {
+      "code": "RECOVERY_PROGRESS_PRESENTATION_MISMATCH",
+      "observed": "Real screenshot displays undefined and incomplete result layout",
+      "source": "ImportarServicioWebUi.open passes reconciliation.adapt output to progressView.renderResult, which expects visibleState, summary and isTotalSuccess"
+    }
+  ],
+  "taskProgress": {
+    "done": 32,
+    "total": 34,
+    "pending": [
+      "7.6",
+      "7.7"
+    ]
+  },
+  "manualQa": "PENDING",
+  "limitations": [
+    "No new Execute or real loss of a newly executed import; browser reference is controlled and points to the real existing intent",
+    "Positive document-available recovery not passed; original STOPPED evidence retained",
+    "No SQL cabinet counts after the failure; do not infer missing file or exact affected cabinet row from the error alone",
+    "No product code, storage function, configuration, physical file repair or production deployment changed"
+  ],
+  "userClarification": {
+    "source": "User confirmed deleting the test seal after the autonomous run was reported",
+    "documentId": 5250,
+    "deletedByUser": true,
+    "backendMissingEvidenceExpected": true,
+    "storageRegressionEstablished": false,
+    "originalStoppedResultPreserved": true,
+    "unresolvedProductIssue": "Recovery UI displays undefined",
+    "positiveRecoveryStillPending": true
+  }
+}

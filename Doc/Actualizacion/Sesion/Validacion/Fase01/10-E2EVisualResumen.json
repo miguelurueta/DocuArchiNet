@@ -1,0 +1,297 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "productCommit": "eb95683ebbcaf5c396654ca6dd5aed8a13edd822",
+  "environment": "DOC137SessionLab",
+  "account": "YADIRA.DUQUE-ABO",
+  "cabinet": "MERCANTIL",
+  "overall": "PARTIAL",
+  "distinctCriteria": 12,
+  "passed": 11,
+  "failed": 1,
+  "manualAcceptance": "PENDING",
+  "protectedSurfaces": "5/5 hashes unchanged",
+  "productChangesDuringRun": 0,
+  "runs": [
+    {
+      "name": "doc137-visible-cases-20261226",
+      "state": "PARTIAL",
+      "authenticatedUtc": "2026-12-26T15:30:12.191Z",
+      "finishedUtc": "2026-12-26T15:32:46.396Z",
+      "authenticatedMs": 154205,
+      "requestsIntercepted": 308,
+      "additionalContextRequests": 3,
+      "heartbeats": 6,
+      "allHeartbeatsActive": true,
+      "blockedPosts": 0,
+      "serverLogoutConfirmed": true,
+      "postLogout": {
+        "http": 401,
+        "active": false
+      },
+      "resultSha256": "54ff2bc1842c055a233dd075bf01159394e269522905c47d8d36f2ca6f8b3017",
+      "runnerSha256": "479fdccc3dbce7591a0f0db1a2daab082d9a93277cf9878adaecc620fcb25bb4",
+      "cases": [
+        {
+          "id": "01",
+          "name": "Consulta general exacta",
+          "status": "PASS",
+          "detail": "5 documentos reales; consulta terminada",
+          "durationMs": 8
+        },
+        {
+          "id": "02",
+          "name": "Consulta avanzada: Es igual a",
+          "status": "PASS",
+          "detail": "5 documentos; criterio avanzado aplicado",
+          "durationMs": 886
+        },
+        {
+          "id": "03",
+          "name": "Consulta avanzada: rango",
+          "status": "PASS",
+          "detail": "Rango cerrado: 5 documentos",
+          "durationMs": 915
+        },
+        {
+          "id": "04",
+          "name": "Cerrar búsqueda sin aplicar cambios",
+          "status": "PASS",
+          "detail": "Se conservaron los criterios y los 5 resultados",
+          "durationMs": 627
+        },
+        {
+          "id": "05",
+          "name": "Selección y deselección",
+          "status": "PASS",
+          "detail": "1 seleccionado y luego 0; ningún documento modificado",
+          "durationMs": 96
+        },
+        {
+          "id": "06",
+          "name": "Detalle: abrir y cerrar sin bloquear",
+          "status": "FAIL",
+          "detail": "TIMEOUT: no se cumplió el criterio visible",
+          "durationMs": 30210
+        },
+        {
+          "id": "07",
+          "name": "Visor PDF: renderización real",
+          "status": "FAIL",
+          "detail": "DOC137_WAIT_TIMEOUT",
+          "durationMs": 30405
+        },
+        {
+          "id": "08",
+          "name": "TIF 9790: imagen y navegación",
+          "status": "FAIL",
+          "detail": "TIMEOUT: no se cumplió el criterio visible",
+          "durationMs": 31078
+        },
+        {
+          "id": "09",
+          "name": "Exportación de página a Excel",
+          "status": "PASS",
+          "detail": "Excel descargado y leído: 1 hoja, 5 registros",
+          "durationMs": 1483
+        },
+        {
+          "id": "10",
+          "name": "Exportación de consulta filtrada",
+          "status": "FAIL",
+          "detail": "TIMEOUT: no se cumplió el criterio visible",
+          "durationMs": 30010
+        },
+        {
+          "id": "11",
+          "name": "Vista móvil 390 px",
+          "status": "PASS",
+          "detail": "390 px; 5 documentos conservados; sin desbordamiento horizontal",
+          "durationMs": 67
+        },
+        {
+          "id": "12",
+          "name": "Sesión tras consultas y visores",
+          "status": "PASS",
+          "detail": "HTTP 200, sesión activa; iframe delega la renovación",
+          "durationMs": 67
+        }
+      ]
+    },
+    {
+      "name": "doc137-visible-recheck-20261226",
+      "state": "PARTIAL",
+      "authenticatedUtc": "2026-12-26T15:36:03.862Z",
+      "finishedUtc": "2026-12-26T15:36:46.108Z",
+      "authenticatedMs": 42246,
+      "requestsIntercepted": 309,
+      "additionalContextRequests": 2,
+      "heartbeats": 2,
+      "allHeartbeatsActive": true,
+      "blockedPosts": 0,
+      "serverLogoutConfirmed": true,
+      "postLogout": {
+        "http": 401,
+        "active": false
+      },
+      "resultSha256": "1e222ebd51d8dc9d85a87940a34fb8929e012227f09486db712192f38784b546",
+      "runnerSha256": "6533fa3c57dba59c91e47e0fcda11930ac3e40d0c455260ee58944cc111d38c3",
+      "cases": [
+        {
+          "id": "06",
+          "name": "Detalle: abrir y cerrar sin bloquear",
+          "status": "PASS",
+          "detail": "Detalle visible; al cerrar la consulta sigue disponible",
+          "durationMs": 1260
+        },
+        {
+          "id": "07",
+          "name": "Visor PDF: recurso y apertura",
+          "status": "FAIL",
+          "detail": "DOC137_WAIT_TIMEOUT",
+          "durationMs": 25121
+        },
+        {
+          "id": "08",
+          "name": "TIF 9790: imagen y navegación",
+          "status": "PASS",
+          "detail": "TIF real 1/8 → página 2 → página 1; imagen cargada",
+          "durationMs": 2905
+        },
+        {
+          "id": "10",
+          "name": "Exportación de consulta filtrada",
+          "status": "PASS",
+          "detail": "Descarga real recibida: 3199 bytes; tipo .xlsx",
+          "durationMs": 2759
+        }
+      ]
+    }
+  ],
+  "latestCriteria": [
+    {
+      "id": "01",
+      "name": "Consulta general exacta",
+      "status": "PASS",
+      "detail": "5 documentos reales; consulta terminada",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "02",
+      "name": "Consulta avanzada: Es igual a",
+      "status": "PASS",
+      "detail": "5 documentos; criterio avanzado aplicado",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "03",
+      "name": "Consulta avanzada: rango",
+      "status": "PASS",
+      "detail": "Rango cerrado: 5 documentos",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "04",
+      "name": "Cerrar búsqueda sin aplicar cambios",
+      "status": "PASS",
+      "detail": "Se conservaron los criterios y los 5 resultados",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "05",
+      "name": "Selección y deselección",
+      "status": "PASS",
+      "detail": "1 seleccionado y luego 0; ningún documento modificado",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "06",
+      "name": "Detalle: abrir y cerrar sin bloquear",
+      "status": "PASS",
+      "detail": "Detalle visible; al cerrar la consulta sigue disponible",
+      "run": "doc137-visible-recheck-20261226"
+    },
+    {
+      "id": "07",
+      "name": "Visor PDF: recurso y apertura",
+      "status": "FAIL",
+      "detail": "DOC137_WAIT_TIMEOUT",
+      "run": "doc137-visible-recheck-20261226"
+    },
+    {
+      "id": "08",
+      "name": "TIF 9790: imagen y navegación",
+      "status": "PASS",
+      "detail": "TIF real 1/8 → página 2 → página 1; imagen cargada",
+      "run": "doc137-visible-recheck-20261226"
+    },
+    {
+      "id": "09",
+      "name": "Exportación de página a Excel",
+      "status": "PASS",
+      "detail": "Excel descargado y leído: 1 hoja, 5 registros",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "10",
+      "name": "Exportación de consulta filtrada",
+      "status": "PASS",
+      "detail": "Descarga real recibida: 3199 bytes; tipo .xlsx",
+      "run": "doc137-visible-recheck-20261226"
+    },
+    {
+      "id": "11",
+      "name": "Vista móvil 390 px",
+      "status": "PASS",
+      "detail": "390 px; 5 documentos conservados; sin desbordamiento horizontal",
+      "run": "doc137-visible-cases-20261226"
+    },
+    {
+      "id": "12",
+      "name": "Sesión tras consultas y visores",
+      "status": "PASS",
+      "detail": "HTTP 200, sesión activa; iframe delega la renovación",
+      "run": "doc137-visible-cases-20261226"
+    }
+  ],
+  "pdf": {
+    "documentId": 9772,
+    "handler": "workflow/Handler_image_wf.ashx",
+    "http": 200,
+    "mime": "application/pdf",
+    "bytes": 536,
+    "startsWithPdfMagic": false,
+    "renderingConfirmed": false,
+    "cause": "UNDETERMINED: captured symptom does not establish a session regression or the exact resource failure"
+  },
+  "exports": {
+    "page": {
+      "format": "xlsx",
+      "sheets": 1,
+      "dataRows": 5
+    },
+    "filtered": {
+      "bytes": 3199,
+      "extension": ".xlsx",
+      "sha256": "ed06db01f7a4f780ef8d403c2e68b195f617a246e1bc7d4865f23af87f8594ce",
+      "zipValid": true,
+      "sheets": 1,
+      "dataRows": 5
+    }
+  },
+  "scopeLimits": [
+    "No product/storage/database changes",
+    "No new SII import or task mutation",
+    "No hosted 403/503/offline perturbation",
+    "No uncertain-intent recovery",
+    "No hours-long SII/Forms timeout or response popup test",
+    "7.7 remains pending real PDF rendering; manual_qa remains pending"
+  ],
+  "historicalCut": true,
+  "currentVerification": {
+    "source": "12-PDFYTransporteResumen.json",
+    "queryCriteriaPassed": 12,
+    "queryCriteriaTotal": 12,
+    "pdfNativeRendered": true
+  }
+}

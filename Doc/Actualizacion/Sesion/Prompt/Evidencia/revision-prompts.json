@@ -1,0 +1,187 @@
+{
+  "profile": "legacy-webforms-vb",
+  "checkedUtc": "2026-12-24T23:09:14.253Z",
+  "prompts": [
+    {
+      "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "findings": [
+        {
+          "severity": "INFO",
+          "code": "MANUAL_REVIEW_RECOMMENDED",
+          "message": "Validacion automatica sin bloqueantes; revisar coherencia semantica antes de Jira.",
+          "expected": "Revision humana del prompt.",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "file": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "findings": [
+        {
+          "severity": "INFO",
+          "code": "MANUAL_REVIEW_RECOMMENDED",
+          "message": "Validacion automatica sin bloqueantes; revisar coherencia semantica antes de Jira.",
+          "expected": "Revision humana del prompt.",
+          "evidence": null
+        }
+      ]
+    }
+  ],
+  "relativeLinks": [
+    {
+      "from": "README.md",
+      "to": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Evidencia/",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "Evidencia/revision-prompts.json",
+      "exists": true
+    },
+    {
+      "from": "README.md",
+      "to": "../../../Diagnostico/prompts/prompt-implementacion-manejo-sesion-net-framework.md",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-cliente-sii-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-modulos-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-red-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Fase01-Workflow-Consulta/01-Diagnostico.md",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Evidencia/inventario-paginas-20261223.json",
+      "exists": true
+    },
+    {
+      "from": "Fase02-Otros-Modulos/01-Diagnostico.md",
+      "to": "../Evidencia/caracterizacion-modulos-20261223.json",
+      "exists": true
+    }
+  ],
+  "blocking": [],
+  "files": 11,
+  "productFilesChanged": false,
+  "promptHashPolicy": "SHA-256 over UTF-8 text normalized to LF without BOM",
+  "promptHashes": [
+    {
+      "file": "Fase01-Workflow-Consulta/02-PromptImplementacion.md",
+      "sha256": "a88fffe27f833c665bc478705c81dd7e67423a107a4c30c0ccf45f7c316f464b"
+    },
+    {
+      "file": "Fase02-Otros-Modulos/02-PromptImplementacion.md",
+      "sha256": "0153234da96a82fa6c7fe1322bd5752344e992977f60a26be76833bef5f49129"
+    }
+  ],
+  "semanticReview": {
+    "reviewer": "Codex",
+    "status": "REVIEWED_DOCUMENTATION_ONLY",
+    "scope": [
+      "Phase1 prioritized Workflow/query/SII versus phase2 remaining surfaces",
+      "Existing timeouts preserved; study policy suggestions not approved configuration",
+      "Per-top-window timer in phase1; cross-tab leader deferred and justified",
+      "Public routes and optional module identities preserved",
+      "Synthetic evidence not represented as authenticated E2E",
+      "No archived task modifications or authorization of product implementation",
+      "Phase1 renewal responsibility explicitly assigned to actual top-level containers; iframe/modal delegation and no cross-tab lease/election",
+      "Independent query container survives opener closure in isolated Chromium characterization; response remains dependent and closes under the observed origin-loss check",
+      "Tab closure distinguished from logout; periodic request count measured per container with focused return checks and no global request-count claim",
+      "Phase2 extends phase1 per-container renewal without cross-tab election, lease, leadership transfer or a new renewal endpoint",
+      "Actual menu-hosted pages delegate; standalone report container is added conditionally; response dependence on opener/task is preserved",
+      "RUES POST entry and module-specific identity require classification and authorized E2E before migration; public/integration contracts preserved",
+      "Request counts and Session waits measured separately from business intervals; closing a tab does not trigger global logout"
+    ]
+  },
+  "humanAcceptanceClaimed": false,
+  "documentUpdate": {
+    "date": "2026-12-24",
+    "scope": "Second implementation prompt and its review record only",
+    "implementationStarted": false,
+    "criteria": [
+      "CA03",
+      "CA04",
+      "CA08",
+      "CA09",
+      "CA10"
+    ],
+    "scenarios": [
+      "G02",
+      "G04",
+      "G09",
+      "G10"
+    ],
+    "browserCharacterizationLimit": "Existing lifecycle characterization in isolated Chromium documents; no new authenticated/business E2E or RUES integration test claimed"
+  },
+  "documentUpdates": [
+    {
+      "date": "2026-12-24",
+      "scope": "First implementation prompt and its review record only",
+      "implementationStarted": false,
+      "criteria": [
+        "CA03",
+        "CA09",
+        "CA10"
+      ],
+      "scenarios": [
+        "E05",
+        "E08",
+        "E09"
+      ],
+      "browserCharacterizationLimit": "Existing child JavaScript in isolated Chromium documents; no IIS or authenticated/business E2E; renewal callback replaced with local counter"
+    },
+    {
+      "date": "2026-12-24",
+      "scope": "Second implementation prompt and its review record only",
+      "implementationStarted": false,
+      "criteria": [
+        "CA03",
+        "CA04",
+        "CA08",
+        "CA09",
+        "CA10"
+      ],
+      "scenarios": [
+        "G02",
+        "G04",
+        "G09",
+        "G10"
+      ],
+      "browserCharacterizationLimit": "Existing lifecycle characterization in isolated Chromium documents; no new authenticated/business E2E or RUES integration test claimed"
+    }
+  ]
+}

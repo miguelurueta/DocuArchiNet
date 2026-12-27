@@ -133,7 +133,7 @@ const hide_modal_sesion_end = async () => {
 function display_unload() {
     detener_polling_contadores_inicio();
     auto_zise_popup_inicio_docuarchi_inicio();
-    INTERVAL_SESION_ITEM_MANTENT_SSION_GESTOR = setInterval('Service_REST_validate_sesion_gestor();', '6030');
+    if (!window.DocuarchiSession) { INTERVAL_SESION_ITEM_MANTENT_SSION_GESTOR = setInterval('Service_REST_validate_sesion_gestor();', '6030'); }
     //INTERVAL_SESION_ITEM_MANTENT=setInterval('web_service_sesion_mantener("refresh_session.ashx");', '6030');
     INTERVAL_LOG_SESION = setInterval('set_actualiza_log_sesion_usuario_gestion_documental();', '31200');
     web_service_solicitudes_usuario("Handler_lista_numero_solicitudes_dbase.ashx");

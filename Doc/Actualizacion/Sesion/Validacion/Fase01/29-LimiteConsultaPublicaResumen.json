@@ -1,0 +1,400 @@
+{
+  "issueKey": "DOC-137",
+  "kind": "static-public-boundary-audit-not-anonymous-document-E2E",
+  "recordedUtc": "2026-12-27T02:23:19.057Z",
+  "baseBeforeImplementation": "2c44740d40e6406c990ac3de838add95e972bbae",
+  "head": "adb1dfa8c83641c8c6ff833cc9b52f1a004b859b",
+  "pagesAndGlobal": [
+    {
+      "file": "Publico/WebFormDefaultPublico.aspx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "f634416187ddf5427a505b81f19b24198a881f03256232354ab709d796b3f07c",
+      "canonicalPriorSha256": "e3abcb811048364980dc38d010ae9193e36ea508b24eff24d7025de792b75bef",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/WebFormDefaultPublico.aspx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "cbb260785ce7472f94f2b70c9f2e402f4fba5d7b91dc1a58949ed44859be7454",
+      "canonicalPriorSha256": "c7afa2b1ddb6249064a4e481a4a82b07cc8cecba3d390c533b41a05ef55b35e6",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/WebFormConsultaPublico.aspx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "f7af645f1392f586f8b606a48744c4dda509252dc0f605aef226fc5ab71b799f",
+      "canonicalPriorSha256": "3344e7f46c2ec30faa4e36bac3ccfa25e53ac7129b13dd176a4b8f55db3c63f4",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/WebFormConsultaPublico.aspx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "0623c09a2d230bd6af932a8e1cd2c788f749c34ae5fe7c4b1d75a9e85205b9aa",
+      "canonicalPriorSha256": "8f65ae167fbb4cdc62cf2e4102d7286b05ce98aa1252969c73519326b294bf0d",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/web_form_consulta_publica.aspx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "b534bf29ee76498f2d57767b891034370d6207e14b12d854e4a7959c30121d95",
+      "canonicalPriorSha256": "1e59c9d5fa1eea5e1515ff18fc4a24837fa380f01f511d91382019c93881e452",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/web_form_consulta_publica.aspx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "d341e518755159b0c45ed2098e43e5af390e411b711895e6e45f2877996c8d76",
+      "canonicalPriorSha256": "a179d8356008bc232b28d11e9c3641b3e0d0514bb6a426bbfe38cc8635b70f64",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Docuarchi/WebFormDaVisorExternoPublico.aspx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "2bc6c75f22dfe68c04afbb7f2975e89ae27436fc70d244338857d0fcf52b0056",
+      "canonicalPriorSha256": "f8ec904c0d92877e66d50b69306be9b52d42e19010a6d7e31f9f3ba911b3577d",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Docuarchi/WebFormDaVisorExternoPublico.aspx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "721e27b53bdb7228678746016317da02cbfaa2d8a01b0b5bfcc6070962c5b46c",
+      "canonicalPriorSha256": "586ec5ee0d9439055c099c4153bc31dd933a35d279afd93feb05b1fe1b6af319",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Docuarchi/WebFormDaVisorVersionPublico.aspx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "e199a588571d029c7ea6d9bbb2f80062731880f296248e78cd1ac00ead52f7b8",
+      "canonicalPriorSha256": "1d5d3eac6c40953da3410a654a26411ba7737e2c2411e6f127989a56da8c8680",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Docuarchi/WebFormDaVisorVersionPublico.aspx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "62510312d110faff7f1526fed3abd69a8f3f9a8679fd00ee894f93cde95b7fd9",
+      "canonicalPriorSha256": "5398aa1c3d295c229598f4826ff409c56c10ad88c4f3ead8da06c2b4da08e688",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Docuarchi/WebFormDaVisorVersionPublico.js",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "a49157785dac9686c2923462717d767ba9e764247a74e84117315a6ceb3bc129",
+      "canonicalPriorSha256": "686a3b8fb3f0f770ab48b5c6129327074b539898cf152dcccf436cc7ad8d4f57",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "webservice/WebServiceConsultaPublica.asmx",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "c95d62b854d1176cc12025d7259d1edf8c1a8c4e9f3bb95d87acec8cef5922e8",
+      "canonicalPriorSha256": "11e683530d294bd5ab097dcf0f70229f7e7617a0de82bce267dfe8e8fafdca4c",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "webservice/WebServiceConsultaPublica.asmx.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "f673d28adcc694279b3c63beb8ac38ff036473c67c6f107a4b3e1e0d18934160",
+      "canonicalPriorSha256": "6458a50da558ea836b48582b1762bc82ae733f079cd3da41e4f5337a12e0ad0f",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Publico/Class_ra_con_registros_publicos.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "5a13f8cf333802d9baaa2fc408b8055601cde9e9b1dfa08a9db611a3b60df1bf",
+      "canonicalPriorSha256": "9289ec32e600e01eabd23fefe44d642e2cf38b61f23e6a7acac0cb125de2742d",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Global.asax",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "e06cfba46236b6d87df2d9c6fadbce40e1176880dd2fa241b8fc37a7a7e8f2d6",
+      "canonicalPriorSha256": "29f53f01ca1246eaee84845ca0904321bce128699ab3b4d362701e7c4b3e829e",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Global.asax.vb",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "fc354b5b855bc5c3d7abc6261dbbb59e580367ed03dac5ad527142c94c6b4765",
+      "canonicalPriorSha256": "b46e65b5675b1b78651f32c1ec95c984a8c25e84a94c416f535d3b6e3f9a925e",
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Web.config",
+      "unchangedSinceBeforeDoc137": true,
+      "currentSha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2",
+      "canonicalPriorSha256": "ff9ffb5dda6d51cc7d9d5ed436ba2514993784a00071f9d1f2b6feecfdf30868",
+      "commonSessionOwnerRegistration": false
+    }
+  ],
+  "localScriptDependencies": [
+    {
+      "file": "js/ui/jquery-3.4.1.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "bootstrap/js/bootstrap.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Publico/WebFormDefaultPublico.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Awesome/js/all.js",
+      "exists": true,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": false,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Awesome/js/brands.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Awesome/js/solid.js",
+      "exists": true,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": false,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "Awesome/js/fontawesome.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/MyJavaScriptFile.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/general_code_java.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "menu_scoope/assets/js/scoop.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "menu_scoope/assets/js/lib/sparkline.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "menu_scoope/assets/js/lib/jquery.mCustomScrollbar.concat.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "menu_scoope/assets/js/lib/jquery.mousewheel.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "menu_scoope/assets/js/vertical-demo.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/ui/jquery-ui-1.8.22.custom.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/ui/jquery.ui.core.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Publico/WebFormConsultaPublico.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/validate_campos.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/jquery.contextMenu.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Publico/web_form_consulta_publica.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/general_config.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/general_control_java.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/table_boo/table_boot_config.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/BootstrapTable.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/ubicacion_code_java.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "generic_control/FileUploadHandler.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Docuarchi/WebFormDaVisorExterno.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/java_general/gestion_meta_dato.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "bootstrap/table/dist/bootstrap-table.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "bootstrap/table/dist/bootstrap-table-locale-all.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "bootstrap/table/dist/extensions/export/bootstrap-table-export.min.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "bootstrap/table/dist/extensions/export/bootstrap-table-export.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Docuarchi/WebFormDaVisorVersionPublico.js",
+      "exists": true,
+      "existedBeforeDoc137": true,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    }
+  ],
+  "allListedSourcesUnchanged": true,
+  "noCommonSessionOwnerRegistered": true,
+  "missingDependencies": [
+    {
+      "file": "js/Publico/WebFormDefaultPublico.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Publico/WebFormConsultaPublico.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    },
+    {
+      "file": "js/Publico/web_form_consulta_publica.js",
+      "exists": false,
+      "existedBeforeDoc137": false,
+      "unchangedSinceBeforeDoc137": true,
+      "commonSessionOwnerRegistration": false
+    }
+  ],
+  "positiveAnonymousDocumentTest": "PENDING_APPLICABLE_LOCAL_URL_OR_USER_CONFIRMATION_NOT_USED",
+  "taskProgress": {
+    "done": 33,
+    "total": 34,
+    "pending": [
+      "7.7 public access applicability"
+    ]
+  },
+  "manualQa": "PENDING",
+  "sourceArtifactSha256": "3640a95f45870c8120f3220f772399575a9c36b026be9ebbd564799de1cd30c0",
+  "httpRequests": 0,
+  "sqlQueries": 0,
+  "iisChanges": 0,
+  "productChanges": 0
+}

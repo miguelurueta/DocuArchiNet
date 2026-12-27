@@ -11,16 +11,7 @@ Public Class refresh_session
             context.Response.Cache.SetCacheability(HttpCacheability.NoCache)
             context.Response.Cache.SetNoStore()
 
-            Dim idUsuarioGestion As String = Convert.ToString(context.Session.Item("GA_IDUSUARIOGESTION"))
-            Dim idUsuarioDocuarchi As String = Convert.ToString(context.Session.Item("ID_USUARIO_DOCUARCHI"))
-            Dim tieneUsuarioSesion As Boolean =
-                (Not String.IsNullOrWhiteSpace(idUsuarioGestion) AndAlso idUsuarioGestion <> "0") OrElse
-                (Not String.IsNullOrWhiteSpace(idUsuarioDocuarchi) AndAlso idUsuarioDocuarchi <> "0")
-            Dim autenticado As Boolean = context.User IsNot Nothing AndAlso
-                context.User.Identity IsNot Nothing AndAlso
-                context.User.Identity.IsAuthenticated
-
-            If autenticado AndAlso tieneUsuarioSesion Then
+            If SessionContinuityService.IsActive(New HttpContextWrapper(context)) Then
                 context.Response.StatusCode = 200
                 context.Response.Write("{""active"":true}")
                 Return

@@ -33,12 +33,12 @@ function csharpCompiler() {
 }
 
 test('DOC-91: contratos y seguridad 2FA cumplen comportamiento net461', () => {
-  run('msbuild', [project, '/t:Build', '/p:Configuration=Debug', '/m:1', '/v:minimal']);
-  const assembly = path.join(root, 'bin', 'GestionDocumental-Docuarchi.net.dll');
-  assert.equal(fs.existsSync(assembly), true, 'El build debe generar el ensamblado probado.');
-
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'doc91-foundation-'));
   try {
+    const build = process.env.DOCUARCHI_TEST_ASSEMBLY_DIR || path.join(directory, 'build');
+    if (!process.env.DOCUARCHI_TEST_ASSEMBLY_DIR) run('msbuild', [project, '/t:Build', '/p:Configuration=Debug', '/p:OutputPath='+build+path.sep, '/p:IntermediateOutputPath='+path.join(directory,'obj')+path.sep, '/p:UseSharedCompilation=false', '/m:1', '/v:minimal']);
+    const assembly = path.join(build, 'GestionDocumental-Docuarchi.net.dll');
+    assert.equal(fs.existsSync(assembly), true, 'Debe existir el ensamblado aislado probado.');
     const copiedAssembly = path.join(directory, path.basename(assembly));
     const executable = path.join(directory, 'LoginSecondFactorFoundationBehaviorTests.exe');
     fs.copyFileSync(assembly, copiedAssembly);

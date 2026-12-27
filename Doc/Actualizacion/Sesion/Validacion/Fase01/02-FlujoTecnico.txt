@@ -1,0 +1,75 @@
+DOC-137 — flujo implementado, 2026-12-24
+
+[Contenedor superior: principal / consulta independiente / entrada directa incorporada]
+  session-workflow.js -> create(window, settings) -> start()
+  Parámetros: refreshUrl, loginUrl y appRoot de su etiqueta script.
+  ¿Está en iframe? -- SI --> ancestor().check()/notify(); sin timer propio.
+          | NO
+          v
+  check(): ¿terminada/suspendida? -> no petición.
+           ¿petición en vuelo? -> comparte Promise.
+           ¿control hace <1000ms? -> agrupa el regreso; conserva próximo timer.
+          |
+          v GET same-origin/no-store; timeout transporte 15000ms
+[workflow/refresh_session.ashx -> refresh_session.ProcessRequest(HttpContext)]
+  IRequiresSessionState existente; no-cache.
+          |
+          v
+[SessionContinuityService.IsActive(HttpContextBase)]
+  Autenticación existente + Session + no 2FA pendiente + ID positivo de módulo.
+  No Repository, SQL, permisos ni SII en este recorrido.
+          |
+          +-- válida --> HTTP 200 {active:true} --> active; programa 60000ms.
+          +-- perdida -> HTTP 401 {active:false}; sin redirect Forms
+          |             --> expire(); detiene timer; aviso común, login explícito.
+          +-- excepción -> HTTP 503 {active:false}
+                        --> unavailable; conserva documento; reintenta 15000ms.
+
+[Operación del usuario entre controles]
+  SII: ImportarServicioWebApi.create().método(request)
+       -> WebServiceImportarServicioWebModern.método(request)
+       ValidRequest existente conserva su rechazo INVALID_REQUEST.
+       -> TryBuildImportContext
+          ¿IsActive? NO -> Reject(401), SESSION_AUTHENTICATION_REQUIRED;
+                           DTO con mensaje/significado/correlación e intención disponible.
+                           No proveedor/Compose/Repository alcanzados.
+          SI -> WorkflowPreviewSessionContextGate.AsegurarContexto existente
+                ¿contexto/tarea válidos? NO -> diagnóstico SESSION_WORKFLOW_*/tarea;
+                                             sin clasificarlo como logout.
+                SI -> resolución de trámite/referencia + autorización existentes
+                      -> Compose y Services/Repositories SII existentes según operación.
+                      No cambio del almacenamiento, SQL ni permisos de este recorrido.
+       Respuesta -> fetch conserva DTO y notify(Error) -> contenedor:
+         401/código de sesión conocido -> aviso inmediato, sin esperar otro minuto.
+         403 -> permiso; 503/red -> indisponibilidad; token SII -> error de integración.
+         Ninguno de estos últimos provoca logout supuesto.
+
+  Consulta: QueryClient.call(method, body, signal, parameterName, endpoint)
+       -> handlers/ASMX de consulta existentes (sin cambio de estado ReadOnly)
+       -> su Service/Repository existente -> respuesta.
+       HTTP 401 o redirect controlado a gestor.aspx -> notify inmediato al contenedor.
+       DTO HTTP 200 con GAB_QUERY_SESSION_EXPIRED -> notify -> check(true) inmediato:
+         active:true mantiene sesión general y error de contexto; 401 -> aviso común.
+         Se conservan código/referencia JSON; no se relajan permisos Docuarchi.
+       HTTP 403 u otro HTML/503 -> su error propio; no logout.
+
+[Retorno al importador con referencia conocida]
+  ImportarServicioWebIntentClient.pendingReference(context)
+    NO -> consulta normal existente.
+    SI -> usuario pulsa Consultar estado -> readPending(context)
+          -> GetImportIntent(request con IntentId guardado y contexto actual)
+          -> validación de sesión/contexto/autorización de servidor existente
+          -> snapshot autoritativo -> progressAdapter.adapt -> progressView.renderResult.
+             Completada/Completado sin Error: elimina referencia mínima.
+             Error/otro estado: conserva referencia, no ejecuta de nuevo.
+  No Create/Execute automático por foco, regreso de red ni reautenticación.
+
+[Cierre explícito incorporado]
+  Auditoría existente cuando corresponde -> SessionContinuityService.SignOut
+  FormsAuthentication.SignOut; Finally Session.Clear + Abandon.
+  ASMX YES -> announceLogout -> BroadcastChannel por origen/app -> expire en participantes.
+  Cierre de pestaña/pagehide -> suspende sólo ese timer; ningún logout de servidor.
+
+Este texto detalla las decisiones agregadas por DOC-137; no sustituye los diagramas
+de negocio SII existentes ni inventa una capa Controller MVC en un ASMX WebForms.
+No se modificaron los Services/Repositories de persistencia ni ClassAlmacenamiento.

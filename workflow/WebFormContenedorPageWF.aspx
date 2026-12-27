@@ -8,8 +8,9 @@
    <link href="../js/ui/jquery-ui.css" rel="stylesheet" />
     <link href="../Styles/Aplicaction.css" rel="stylesheet" />
    <script src="../js/jquery.contextMenu.js" type="text/javascript"></script>
-    <script src="../js/workflow/WebFormContenedorPageWF.js" type="text/javascript"></script>
-    <script src="../js/sesion/js_sesion_gestor.js" type="text/javascript"></script>
+    <script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261225-doc137-2"></script>
+    <script src="../js/workflow/WebFormContenedorPageWF.js?v=20261224-doc137-1" type="text/javascript"></script>
+    <script src="../js/sesion/js_sesion_gestor.js?v=20261224-doc137-1" type="text/javascript"></script>
    
 </asp:Content>
 <asp:Content ID="Content_frame" ContentPlaceHolderID="ContentPlacenter" runat="server">

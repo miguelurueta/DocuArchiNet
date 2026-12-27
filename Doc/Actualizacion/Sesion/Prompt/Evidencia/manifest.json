@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "explorationDate": "2026-12-23",
+  "sourceCommit": "aef26bebfba021299c0a4e130bc474d55639b95e",
+  "mainReference": "7d233b316afc1721801d43da76683ae8121c8d63",
+  "scope": "Documentation for two future phases; no product implementation or authenticated E2E by creating these prompts",
+  "hashPolicy": {
+    "evidence": "SHA-256 over UTF-8 text normalized to LF without BOM; portable across Git line-ending conversion",
+    "sourceSnapshotAtDocumentation": "SHA-256 of actual working-tree bytes at documentation time; historical snapshot, not a guarantee of runtime/source equivalence"
+  },
+  "evidence": [
+    {
+      "file": "inventario-paginas-20261223.json",
+      "sha256": "b71bb2c4f59b786e057690126fb92ee682889b05c6f9c8cb3905c334859330d6",
+      "provenance": "Local exploratory output session-coverage-inventory.json"
+    },
+    {
+      "file": "caracterizacion-modulos-20261223.json",
+      "sha256": "427530633a1632a3e151b7353f4d78de4f7c5fda8d5d7924ed7e9f266736c210",
+      "provenance": "Local exploratory output global-session-module-result.json"
+    },
+    {
+      "file": "caracterizacion-red-20261223.json",
+      "sha256": "da9dc797e6b35b5fb0d5962f044a40fcdaf040e1d314f3917c848f065608a52f",
+      "provenance": "Local exploratory output global-session-network-result.json"
+    },
+    {
+      "file": "caracterizacion-cliente-sii-20261223.json",
+      "sha256": "231c2b01afebeab615e9dba9a8bf1ab5bec6226f9dcd63f847145b4e4cd00308",
+      "provenance": "Local exploratory output sii-idle-session-client-result.json"
+    }
+  ],
+  "sourceSnapshotAtDocumentation": [
+    {
+      "file": "workflow/refresh_session.ashx.vb",
+      "sha256": "9abe3e40de1805a62a1b8cea690e4b2baa483056f288c960fc7d9dfb1cd32296"
+    },
+    {
+      "file": "js/workflow/session-workflow.js",
+      "sha256": "f5cfc1584f6a81a1602c4c743a73e67756510339bc155310ebeccd05d77e68fa"
+    },
+    {
+      "file": "js/sesion/js_sesion_gestor.js",
+      "sha256": "bcccf8467377e14f2c139a1181feeca8b4ec619c5e751ed33d324b779befabf8"
+    },
+    {
+      "file": "Defaul/ClassGestorSesion.vb",
+      "sha256": "e921c12eda32f5d7284fed7ff67117e296c6a65ca689727be3212da8112b5adb"
+    },
+    {
+      "file": "webservice/WebServiceImportarServicioWebModern.asmx.vb",
+      "sha256": "03e382b88b927b50f9d53fee1b46f3818ea4f8e5227a8c67aeded08ff4e89503"
+    },
+    {
+      "file": "js/workflow/importar-servicio-web/importar-servicio-web-api.js",
+      "sha256": "0c8b4f49010e7686e6437c0fb90093ab9acf049b9f342ccb8eb7ffc2410ce21d"
+    },
+    {
+      "file": "js/workflow/importar-servicio-web/sii/importar-servicio-web-sii-adapter.js",
+      "sha256": "9258d64cef76a39484e2499fa14112611e24d3656338e490517eb2e30764e5f9"
+    },
+    {
+      "file": "workflow/ClassAlmacenamiento.vb",
+      "sha256": "54cc447b573eb37f3d99e156cbc72208097da29d65a927d296222a966649dcbb"
+    },
+    {
+      "file": "Web.config",
+      "sha256": "5517e6e4c76c198b5e8c6d7b8459ad5d51ef25b0eb0903bf579f9229a10494a2"
+    },
+    {
+      "file": "bin/GestionDocumental-Docuarchi.net.dll",
+      "sha256": "d2d7367dda3d87616ddcb22c97b6fc4647c430149fb96d00d7abca2fed1518e0"
+    }
+  ],
+  "limits": [
+    "Synthetic in-memory compiled calls and client callbacks/JSDOM, not production HTTP traces or authenticated browser E2E",
+    "Static coverage includes public pages and file responses; no blanket authentication classification",
+    "No video frames, raw cookie values, credentials or connection strings included",
+    "Previous 25 passing SII tests are historical exploration evidence, not acceptance of future session changes"
+  ]
+}

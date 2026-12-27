@@ -1,0 +1,33 @@
+{
+  "mode": "COMPILED_HEARTBEAT_SYNTHETIC_MODULE_IDENTITIES_NOT_AUTHENTICATED_E2E",
+  "rows": [
+    {
+      "module": "GESTOR DOCUMENTAL",
+      "identityKey": "GA_IDUSUARIOGESTION",
+      "authenticated": true,
+      "status": 200,
+      "body": "{\"active\":true}"
+    },
+    {
+      "module": "DOCUARCHI CONTENEDOR",
+      "identityKey": "ID_USUARIO_DOCUARCHI",
+      "authenticated": true,
+      "status": 200,
+      "body": "{\"active\":true}"
+    },
+    {
+      "module": "WORKFLOW DOCUMENTAL",
+      "identityKey": "Id_Usuario_Workflow",
+      "authenticated": true,
+      "status": 401,
+      "body": "{\"active\":false}"
+    },
+    {
+      "module": "RADICACION DOCUMENTAL",
+      "identityKey": "RA_ID_USUARIO",
+      "authenticated": true,
+      "status": 401,
+      "body": "{\"active\":false}"
+    }
+  ]
+}

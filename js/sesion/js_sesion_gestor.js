@@ -1,6 +1,11 @@
+function doc137_session_controller() {
+    try { var host = window; while (host) { if (host.DocuarchiSession) return host.DocuarchiSession; if (host === host.parent) break; host = host.parent; } } catch (_) {}
+    return null;
+}
 ﻿
 let INTERVAL_SESION_ITEM_MANTENT_SSION_GESTOR;
 const Service_REST_validate_sesion_gestor = () => {
+    var continuity = doc137_session_controller(); if (continuity) return continuity.check();
     let dat = "";
     try {
         $.ajax('../webservice/WebServiceInicioGestor.asmx/web_service_validate_sesion_active', {
@@ -54,6 +59,7 @@ const Service_REST_validate_sesion_gestor = () => {
     }
 }
 const Service_REST_validate_sesion_tab = () => {
+    var continuity = doc137_session_controller(); if (continuity) return continuity.check();
     let dat = "";
     try {
         $.ajax('../webservice/WebServiceInicioGestor.asmx/web_service_validate_sesion_active', {
@@ -170,6 +176,7 @@ const Service_REST_sesion_end_gestor_async = async (dat) => {
             processData: false,
             contentType: "application/json; charset=utf-8",
             success: function (data) {
+                var continuity = doc137_session_controller(); if (data.d === "YES" && continuity) continuity.announceLogout();
                 resolve(data.d);
                
             }, error: function (xception, textStatus, errorThrown) {

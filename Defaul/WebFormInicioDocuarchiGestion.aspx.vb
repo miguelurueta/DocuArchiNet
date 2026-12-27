@@ -78,9 +78,10 @@
             If result <> "YES" Then
                 'scripjava.Showscripman(result, Me.UpdatePanel1)
             End If
-            Session.Abandon()
         Catch ex As Exception
             'scripjava.Showscripman(ex.Message, Me.UpdatePanel1)
+        Finally
+            SessionContinuityService.SignOut(HttpContext.Current)
         End Try
     End Sub
 End Class

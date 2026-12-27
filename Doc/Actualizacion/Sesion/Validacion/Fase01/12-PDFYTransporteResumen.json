@@ -1,0 +1,205 @@
+{
+  "issueKey": "DOC-137",
+  "date": "2026-12-26",
+  "productCommit": "b3d69bd946786ffcffcd15cae6e5387b238c4544",
+  "productChanges": 0,
+  "queryAndViewers": {
+    "distinctCriteria": 12,
+    "passed": 12,
+    "failed": 0,
+    "previousCut": "10-E2EVisualResumen.json"
+  },
+  "sessionTransport": {
+    "distinctCriteria": 4,
+    "passed": 4,
+    "scope": "actual IIS-authenticated browser; 403 and 503 are injected responses in that browser, offline uses Chromium network context, 401 is real server rejection through production SII client"
+  },
+  "pdf": {
+    "documentId": 9772,
+    "direct": {
+      "http": 200,
+      "mime": "application/pdf",
+      "bytes": 50781,
+      "pdfMagic": true,
+      "sha256": "10e27d874f284c2089215903dbffb6921f2e5c128daf1a17f10a6ff6301a3df4"
+    },
+    "native": [
+      {
+        "protocol": "chrome-extension:",
+        "pdfViewer": true,
+        "pageCount": 1,
+        "loadState": "success"
+      }
+    ],
+    "storageChanged": false,
+    "permissionsChanged": false,
+    "diagnosis": "Harness blocked Chromium internal chrome-extension/chrome://resources assets. Initial browser response body of 536 bytes was not sufficient evidence of an invalid origin PDF. Direct request matched existing 50781-byte PDF and SHA256; native viewer rendered one page after allowing only known local browser resources."
+  },
+  "runs": [
+    {
+      "name": "doc137-hosted-faults-20261226",
+      "state": "PARTIAL",
+      "authenticatedUtc": "2026-12-26T15:57:45.715Z",
+      "finishedUtc": "2026-12-26T15:58:22.419Z",
+      "authenticatedMs": 36704,
+      "requestsIntercepted": 297,
+      "additionalContextRequests": 3,
+      "internalBrowserRequests": 9,
+      "blockedPosts": 0,
+      "injectedResponses": [
+        {
+          "atUtc": "2026-12-26T15:57:48.247Z",
+          "http": 403
+        },
+        {
+          "atUtc": "2026-12-26T15:57:50.951Z",
+          "http": 503
+        }
+      ],
+      "heartbeats": [
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        },
+        {
+          "status": 403,
+          "active": false,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        },
+        {
+          "status": 503,
+          "active": false,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        }
+      ],
+      "logout": {
+        "http": 401,
+        "active": false
+      },
+      "serverLogoutConfirmed": true,
+      "resultSha256": "9009ef385f2fb26315f65480d322824c4b267aa229f8fec7af85b15ef9f391b6",
+      "runnerSha256": "368384cfc4321c9b4183823334aaa1f3979ba9458b5310fdf052332fea005b2c",
+      "cases": [
+        {
+          "id": "13",
+          "name": "HTTP 403 controlado: no cierra sesión",
+          "status": "PASS",
+          "detail": "Respuesta 403 inyectada en navegador: unavailable, sin aviso de sesión caducada; 5 filas conservadas",
+          "durationMs": 540
+        },
+        {
+          "id": "14",
+          "name": "HTTP 503 controlado: vuelve a estado activo",
+          "status": "PASS",
+          "detail": "Respuesta 503 inyectada en navegador: sin logout; recuperación real HTTP 200 al restaurar transporte",
+          "durationMs": 524
+        },
+        {
+          "id": "15",
+          "name": "Navegador sin red y recuperación",
+          "status": "PASS",
+          "detail": "Chromium offline: sin cierre falso, conserva 5 filas; conexión restaurada",
+          "durationMs": 530
+        },
+        {
+          "id": "16",
+          "name": "PDF 9772: descarga directa y visor nativo",
+          "status": "BLOCKED",
+          "detail": "PDF_DIRECT_OK_NATIVE_RENDER_NOT_CONFIRMED",
+          "durationMs": 21192
+        },
+        {
+          "id": "17",
+          "name": "Rechazo real 401 antes del siguiente sondeo",
+          "status": "PASS",
+          "detail": "Endpoint real HTTP 401; código, significado y referencia; aviso inmediato antes del siguiente heartbeat",
+          "durationMs": 570
+        }
+      ]
+    },
+    {
+      "name": "doc137-native-iis-20261226",
+      "state": "PASS",
+      "authenticatedUtc": "2026-12-26T16:02:32.307Z",
+      "finishedUtc": "2026-12-26T16:02:38.530Z",
+      "authenticatedMs": 6223,
+      "requestsIntercepted": 289,
+      "additionalContextRequests": 3,
+      "internalBrowserRequests": 14,
+      "blockedPosts": 0,
+      "injectedResponses": [],
+      "heartbeats": [
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx"
+        },
+        {
+          "status": 200,
+          "active": true,
+          "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx"
+        }
+      ],
+      "logout": {
+        "http": 401,
+        "active": false
+      },
+      "serverLogoutConfirmed": true,
+      "resultSha256": "fb133f5cbc34535b1586bc9fbde98fa407917b496dccfbb1b360204b612087cf",
+      "runnerSha256": "d1757291ca6595d6414c003a6b1ee8f57c671ce321d75cbfa0bf7f0894a31b6f",
+      "cases": [
+        {
+          "id": "07",
+          "name": "PDF 9772: descarga directa y visor nativo",
+          "status": "PASS",
+          "detail": "Descarga HTTP 200, 50781 bytes, SHA256 idéntico al archivo; visor nativo con documento cargado",
+          "durationMs": 1740
+        }
+      ]
+    }
+  ],
+  "real401": {
+    "status": 401,
+    "code": "SESSION_AUTHENTICATION_REQUIRED",
+    "meaning": true,
+    "trace": "doc137-hosted-expiry",
+    "delayMs": 22,
+    "beforeHeartbeats": 8,
+    "afterHeartbeats": 8
+  },
+  "manualQa": "PENDING",
+  "publicLinkCoverage": "NOT_EXECUTED; applicability requested from user",
+  "remainingTasks": [
+    "5.1 audit-failure logout",
+    "7.2 prolonged visual reading / hours in SII",
+    "7.4 response dependent on selected task",
+    "7.6 mutable uncertain-intent scenario, authorization missing",
+    "7.7 applicable public link still to confirm"
+  ]
+}

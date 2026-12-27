@@ -3,6 +3,7 @@ Imports System
 Public NotInheritable Class ImportQueryPresentationCatalog
     Public Shared Function Message(ByVal code As String) As String
         Select Case code
+            Case SessionContinuityService.AuthenticationRequired : Return "Su sesión ha caducado o fue cerrada. Inicie sesión nuevamente para continuar."
             Case "SII_INSCRIPTIONS_EMPTY" : Return "SII no encontró inscripciones disponibles para la referencia consultada."
             Case "SII_ITEMS_READY" : Return "Sellos disponibles para consultar."
             Case "SII_TOKEN_RENEWAL_FAILED", "SII_TOKEN_INVALID" : Return "No fue posible renovar el acceso a SII. Intente nuevamente; si persiste, comunique la referencia de seguimiento a soporte."
@@ -22,6 +23,7 @@ Public NotInheritable Class ImportQueryPresentationCatalog
     End Function
 
     Public Shared Function Failure(ByVal code As String, ByVal correlationId As String) As ErrorImportacionServicioDto
+        If code = SessionContinuityService.AuthenticationRequired Then Return ImportExecutionErrorCatalog.Crear(code, Message(code), correlationId)
         Return New ErrorImportacionServicioDto With {.Codigo = code, .MensajeVisible = Message(code),
             .ReferenciaTrazabilidad = correlationId, .EsReintentable = (code = "EXTERNAL_TIMEOUT" OrElse code = "EXTERNAL_UNAVAILABLE" OrElse
                 code = "EXTERNAL_PROVIDER_UNAVAILABLE" OrElse code = "SII_TOKEN_RENEWAL_FAILED")}

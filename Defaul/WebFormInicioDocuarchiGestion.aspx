@@ -20,7 +20,7 @@
   <script src="../js/ui/jquery.ui.core.js" type="text/javascript"></script>
     <link href="../menu_scoope/assets/css/jquery.mCustomScrollbar.css" rel="stylesheet"/>
 	<script src="../menu_scoope/assets/js/jquery.1.11.3.min.js"></script>
-	<script src="../js/workflow/session-workflow.js?v=20260808-sessionfix6" type="text/javascript"></script>
+	<script data-docuarchi-session="true" data-refresh-url="../workflow/refresh_session.ashx" data-login-url="../gestor.aspx" data-app-root="../" src="../js/workflow/session-workflow.js?v=20261225-doc137-2"></script>
 	<script src="../menu_scoope/assets/js/lib/fakeLoader.js"></script>
      <link href="../bootstrap/css/bootstrap.min.css" rel="stylesheet" />
     <script src="../bootstrap/js/bootstrap.min.js" type="text/javascript"></script>
@@ -30,8 +30,8 @@
 	<script src="../menu_scoope/assets/js/lib/sparkline.min.js"></script>
 	<script src="../menu_scoope/assets/js/lib/jquery.mCustomScrollbar.concat.min.js"></script> 
 	<script src="../menu_scoope/assets/js/lib/jquery.mousewheel.min.js"></script>    
-<script src="../js/inicio/WebFormInicioDocuarchiGestion.js?v=20260807-sessiondisplay2"></script>
-    <script src="../js/sesion/js_sesion_gestor.js"></script>
+<script src="../js/inicio/WebFormInicioDocuarchiGestion.js?v=20261224-doc137-1"></script>
+    <script src="../js/sesion/js_sesion_gestor.js?v=20261224-doc137-1"></script>
     <link href="../Styles/bootra-person.css" rel="stylesheet" />  
     <link href="../Awesome/css/fontawesome.css" rel="stylesheet" />
     <link href="../Awesome/css/brands.css" rel="stylesheet" />

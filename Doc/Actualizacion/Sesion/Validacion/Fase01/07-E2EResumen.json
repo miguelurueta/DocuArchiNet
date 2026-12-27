@@ -1,0 +1,152 @@
+{
+  "issueKey": "DOC-137",
+  "scope": "Authorized local read-only session/query/logout; not a complete DOC acceptance",
+  "baseUrl": "http://localhost:8140/GestionDocumental-Docuarchi.net/",
+  "account": "YADIRA.DUQUE-ABO",
+  "authenticatedRuns": 4,
+  "aggregateAuthenticatedMs": 793469,
+  "requestsRecorded": 1052,
+  "additionalPostLogoutHeartbeatVerifications": 2,
+  "runs": [
+    {
+      "name": "doc137-live-session",
+      "state": "STOPPED",
+      "startedUtc": "2026-12-25T16:07:49.656Z",
+      "authenticatedUtc": "2026-12-25T16:08:20.637Z",
+      "finishedUtc": "2026-12-25T16:08:56.837Z",
+      "requests": 354,
+      "checks": 6,
+      "failedChecks": [
+        "DOC137_READ_QUERY_COMPLETED"
+      ],
+      "cleanupConfirmed": false
+    },
+    {
+      "name": "doc137-live-session-attempt2",
+      "state": "STOPPED",
+      "startedUtc": "2026-12-25T16:12:40.836Z",
+      "authenticatedUtc": "2026-12-25T16:13:27.369Z",
+      "finishedUtc": "2026-12-25T16:13:57.753Z",
+      "requests": 149,
+      "checks": 3,
+      "failedChecks": [],
+      "cleanupConfirmed": true
+    },
+    {
+      "name": "doc137-live-session-attempt3",
+      "state": "SESSION_PASS_QUERY_FAILED",
+      "startedUtc": "2026-12-25T16:23:25.795Z",
+      "authenticatedUtc": "2026-12-25T16:24:02.549Z",
+      "finishedUtc": "2026-12-25T16:35:08.163Z",
+      "requests": 276,
+      "checks": 38,
+      "failedChecks": [
+        "DOC137_READ_QUERY_COMPLETED"
+      ],
+      "cleanupConfirmed": true
+    },
+    {
+      "name": "doc137-live-ui-confirmation",
+      "state": "PASS",
+      "startedUtc": "2026-12-25T16:36:38.794Z",
+      "authenticatedUtc": "2026-12-25T16:37:06.916Z",
+      "finishedUtc": "2026-12-25T16:38:08.187Z",
+      "requests": 273,
+      "checks": 18,
+      "failedChecks": [],
+      "cleanupConfirmed": true
+    }
+  ],
+  "longSession": {
+    "readingDurationMs": 610008,
+    "confirmedHeartbeats": 23,
+    "owners": [
+      {
+        "owner": "/GestionDocumental-Docuarchi.net/Defaul/WebFormInicioDocuarchiGestion.aspx",
+        "responses": 11,
+        "allConfirmed": true,
+        "intervalsMs": [
+          60019,
+          60009,
+          60016,
+          60030,
+          60010,
+          60017,
+          60026,
+          60017,
+          60019,
+          60002
+        ]
+      },
+      {
+        "owner": "/GestionDocumental-Docuarchi.net/workflow/WebFormContenedorPageWF.aspx",
+        "responses": 12,
+        "allConfirmed": true,
+        "intervalsMs": [
+          60025,
+          60016,
+          60016,
+          60015,
+          60008,
+          60008,
+          60025,
+          60018,
+          60015,
+          60000,
+          60038
+        ]
+      }
+    ],
+    "postLogout": {
+      "http": 401,
+      "code": "SESSION_AUTHENTICATION_REQUIRED",
+      "meaning": true,
+      "trace": "doc137-post-logout"
+    },
+    "postLogoutHeartbeat": {
+      "http": 401,
+      "active": false
+    },
+    "formsCookieDeletionObserved": true,
+    "uiLimitation": "Bootstrap Table CDN requests were blocked by the harness; backend returned Ready"
+  },
+  "uiConfirmation": {
+    "state": "PASS",
+    "query": {
+      "phase": "ready",
+      "rows": 5
+    },
+    "readingDurationMs": 30016,
+    "confirmedHeartbeats": 3,
+    "staticAssetsAllowed": 17,
+    "postLogout": {
+      "http": 401,
+      "code": "SESSION_AUTHENTICATION_REQUIRED",
+      "meaning": true,
+      "trace": "doc137-post-logout"
+    },
+    "formsCookieDeletionObserved": true,
+    "allChecksPassed": true
+  },
+  "metrics": {
+    "issueKey": "DOC-137",
+    "source": "own IIS site W3C time-taken",
+    "fromUtc": "2026-12-25T16:24:01.5490000Z",
+    "toUtc": "2026-12-25T16:35:10.1630000Z",
+    "samples": 23,
+    "status401": 1,
+    "minimumMs": 1,
+    "maximumMs": 278,
+    "meanMs": 13.74,
+    "p95Ms": 6,
+    "interpretation": "HTTP processing duration, including possible request/session waits; not isolated SQL or Session lock time"
+  },
+  "notExecuted": [
+    "hours in external SII",
+    "complete PDF/TIF/export/advanced-query acceptance",
+    "dependent response window with selected task",
+    "uncertain import recovery against mutable fixture",
+    "audit-failure logout on hosted request",
+    "hosted controlled 403/503/offline scenario"
+  ]
+}

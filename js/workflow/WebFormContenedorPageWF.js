@@ -15,7 +15,7 @@
 })
 $(window).on("load", function () {
     try {
-        INTERVAL_SESION_ITEM_MANTENT_SSION_GESTOR = setInterval('Service_REST_validate_sesion_tab();', '6030');
+        if (!window.DocuarchiSession) { INTERVAL_SESION_ITEM_MANTENT_SSION_GESTOR = setInterval('Service_REST_validate_sesion_tab();', '6030'); }
     } catch (e) {
         alert(" funcion load " + e.message);
     }

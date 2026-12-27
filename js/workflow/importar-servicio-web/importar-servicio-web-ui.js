@@ -198,6 +198,7 @@
         var projected = projection.documents.length > 0 && projection.appended === projection.documents.length && projection.refreshed === false;
         setExecutionCloseLock(control, false);
         if (!projected) { control.progressStatus.textContent = "El documento fue importado, pero no pudo agregarse a la lista visible. Mantenga esta ventana abierta y reintente la proyeccion."; return Promise.resolve(snapshot); }
+        if (control.intentClient.clearReference) { control.intentClient.clearReference(requestContext(control)); }
         close(control, true);
         return Promise.resolve(snapshot);
     }
@@ -348,7 +349,9 @@
             EXTERNAL_ACCESS_DENIED: "SII denegó el acceso. Solicite a soporte revisar la integración.",
             EXTERNAL_INVALID_RESPONSE: "SII devolvió una respuesta que no se puede interpretar. Comuníquese con soporte."
         };
-        control.status.textContent = snapshot.state === "error" ? text(detail && detail.MensajeVisible, fallback[snapshot.message] || messages.error) + (reference ? " Referencia de seguimiento: " + reference + "." : "") : (snapshot.state === "vacio" ? text(snapshot.message, messages.vacio) : (messages[snapshot.state] || text(snapshot.message)));
+        control.status.textContent = snapshot.state === "error" && detail ? window.ImportarServicioWebApi.describeError(detail) : (snapshot.state === "error" ? text(fallback[snapshot.message], messages.error) : (snapshot.state === "vacio" ? text(snapshot.message, messages.vacio) : (messages[snapshot.state] || text(snapshot.message))));
+        var connection = control.modal.querySelector(".importar-servicio-web__provider");
+        if (connection) { connection.textContent = snapshot.state === "resultados" || snapshot.state === "vacio" ? "SII consultado" : (snapshot.state === "error" ? "Consulta SII no disponible" : "Integración SII"); }
         if (snapshot.state === "error") { control.status.setAttribute("data-error-code", text(detail && detail.Codigo, snapshot.message)); control.status.setAttribute("data-retry-allowed", detail && detail.EsReintentable === true ? "true" : "false"); }
         else { control.status.removeAttribute("data-error-code"); control.status.removeAttribute("data-retry-allowed"); }
         control.status.setAttribute("data-status-kind", snapshot.state === "error" ? "error" : "information");
@@ -418,6 +421,21 @@
         if (control.contextTask) { control.contextTask.textContent = String(taskId(control) || "—"); }
         if (control.contextRecord) { control.contextRecord.textContent = radicado(control) || "—"; }
         control.closeButton.focus();
+        if (control.intentClient.pendingReference && control.intentClient.pendingReference(requestContext(control))) {
+            clear(control.results);
+            control.status.textContent = "Hay una importación anterior con resultado por consultar. Su referencia se conserva; no se ejecutará nuevamente.";
+            var review = document.createElement("button"); review.type = "button"; review.textContent = "Consultar estado de la importación anterior";
+            control.status.appendChild(review);
+            review.addEventListener("click", function () {
+                review.disabled = true;
+                control.intentClient.readPending(requestContext(control)).then(function (response) {
+                    if (!response) { return; }
+                    control.listPanel.hidden = true; control.progressView.renderResult(control.progressAdapter.adapt(response)); setStage(control, 4);
+                    control.progressStatus.textContent += " Estado consultado; no se ha repetido la ejecución.";
+                }).catch(function (error) { control.status.textContent = window.ImportarServicioWebApi.describeError(error); control.status.appendChild(review); }).finally(function () { review.disabled = false; });
+            });
+            return false;
+        }
         control.core.open(control.providerId, requestContext(control));
         return false;
     }
