@@ -59,8 +59,8 @@ DOC-137 — flujo implementado, 2026-12-24
     SI -> usuario pulsa Consultar estado -> readPending(context)
           -> GetImportIntent(request con IntentId guardado y contexto actual)
           -> validación de sesión/contexto/autorización de servidor existente
-          -> snapshot autoritativo -> reconciliation.adapt -> progressView.renderResult.
-             Completada: elimina referencia mínima.
+          -> snapshot autoritativo -> progressAdapter.adapt -> progressView.renderResult.
+             Completada/Completado sin Error: elimina referencia mínima.
              Error/otro estado: conserva referencia, no ejecuta de nuevo.
   No Create/Execute automático por foco, regreso de red ni reautenticación.
 
