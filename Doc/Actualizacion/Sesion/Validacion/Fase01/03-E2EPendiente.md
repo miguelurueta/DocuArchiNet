@@ -37,3 +37,7 @@ Aclaración del usuario: eliminó el sello 5250; el código de recurso ausente e
 Corte actual: recuperación de 5251 aprobada, 7.6 completada. 33/34; sólo queda acceso público aplicable en 7.7 y aceptación manual.
 
 Revisión pública: 17 archivos/dependencias inspeccionados sin incorporación del nuevo componente; sólo evidencia estática, sin E2E anónima. Falta confirmar aplicabilidad o proporcionar la URL pública local configurada. Ver 28-LimiteConsultaPublica-20261226.md. El avance sigue en 33/34.
+
+## Prueba manual aportada por el usuario (2026-12-26)
+
+Revisada la grabación de 97,067 segundos: preparación SII sobre tarea 220615, PDF de constancia, consulta Mercantil por igualdad y PDF 9062/9063 visibles. El cierre inmediato del modal está contemplado en el camino de éxito/proyección del código; el video no permite confirmar el DTO ni un nuevo ID persistido. Sin aviso de sesión en las muestras revisadas. Evidencia manual parcial, sin declarar caducidad/recuperación ni aprobación global. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34, acceso público aplicable en 7.7 y manual_qa global pendientes. Sin cambios de producto o datos.

@@ -165,3 +165,7 @@ La primera consulta positiva de 5251 devolvió Status=Completado. La regresión 
 ## Límite público de 7.7 revisado
 
 Auditoría estática: 17 archivos públicos/globales sin cambios desde antes de DOC-137; sin registro del nuevo propietario de renovación en entradas/dependencias directas revisadas. Tres scripts js/Publico ya ausentes antes del cambio. Esto no acredita una apertura anónima funcional ni permite asumir No aplica. Queda confirmar uso en esta entrega o disponer de URL local pública configurada/documento de prueba. No se modifica ni se provisiona el módulo público. Evidencia: 28-LimiteConsultaPublica-20261226.md / 29-LimiteConsultaPublicaResumen.json. 7.7 y manual_qa pendientes; 33/34.
+
+## Prueba manual aportada por el usuario (2026-12-26)
+
+Revisada la grabación de 97,067 segundos: preparación SII sobre tarea 220615, PDF de constancia, consulta Mercantil por igualdad y PDF 9062/9063 visibles. El cierre inmediato del modal está contemplado en el camino de éxito/proyección del código; el video no permite confirmar el DTO ni un nuevo ID persistido. Sin aviso de sesión en las muestras revisadas. Evidencia manual parcial, sin declarar caducidad/recuperación ni aprobación global. Ver 30-AceptacionManualVideo-20261226.md / 31-AceptacionManualVideoResumen.json. Continúan 33/34, acceso público aplicable en 7.7 y manual_qa global pendientes. Sin cambios de producto o datos.

@@ -1,0 +1,110 @@
+{
+  "issue": "DOC-137",
+  "reviewType": "user_manual_video_visual_review",
+  "result": "PASS_OBSERVED_PATHS_PARTIAL_ACCEPTANCE",
+  "source": {
+    "fileName": "Grabación 2026-12-26 213214-pueba-aceptacion.mp4",
+    "bytes": 95867198,
+    "sha256": "f3c09f4d76e0fbe91fc81626035507f920ee950c62f9f94ee4d3191e1b7b06b5",
+    "durationSeconds": 97.06663333333333,
+    "width": 1904,
+    "height": 974,
+    "fps": 30,
+    "audioTrackPresent": true,
+    "audioReviewed": false
+  },
+  "environment": {
+    "observedHost": "localhost",
+    "observedVirtualDirectory": "/GestionDocumental-Docuarchi.net/",
+    "runtimeHashVerified": false
+  },
+  "observations": [
+    {
+      "seconds": [
+        0,
+        10
+      ],
+      "result": "OBSERVED",
+      "detail": "Principal autenticado y entrada a Workflow."
+    },
+    {
+      "seconds": [
+        20,
+        27
+      ],
+      "result": "PASS_VISUAL",
+      "detail": "Tarea 220615: un documento SII RE53/3406 y preparación validada."
+    },
+    {
+      "seconds": [
+        29,
+        31
+      ],
+      "result": "OBSERVED",
+      "detail": "Importando, seguido de cierre del modal y retorno a la lista; no se captura un resumen terminal legible."
+    },
+    {
+      "seconds": [
+        35,
+        40
+      ],
+      "result": "PASS_VISUAL",
+      "detail": "Constancia de inscripción se renderiza como PDF de una página en Workflow; la lista muestra tres documentos."
+    },
+    {
+      "seconds": [
+        50,
+        60
+      ],
+      "result": "PASS_VISUAL",
+      "detail": "Mercantil, RAZONSOCIAL por igualdad: consulta aplicada y contador de cinco documentos."
+    },
+    {
+      "seconds": [
+        70,
+        80
+      ],
+      "result": "PASS_VISUAL",
+      "detail": "Visor renderiza documento 9062, PDF de dos páginas."
+    },
+    {
+      "seconds": [
+        90,
+        97
+      ],
+      "result": "PASS_VISUAL",
+      "detail": "Visor renderiza documento 9063, PDF de cuatro páginas; retorno conserva criterio y contador."
+    }
+  ],
+  "sourceInspection": {
+    "file": "js/workflow/importar-servicio-web/importar-servicio-web-ui.js",
+    "methods": [
+      "executeCreatedIntent",
+      "settleAfterResult",
+      "shouldCloseAfterResult",
+      "closeAfterResult"
+    ],
+    "finding": "El cierre tras éxito total y proyección en lista está implementado; el video solo no confirma qué respuesta exacta activó ese camino."
+  },
+  "notEstablished": [
+    "Versión/hash instalado en el sitio principal del video",
+    "Identificador y persistencia de una importación nueva frente a reutilización",
+    "Caducidad, aviso 401, desconexión o recuperación de intención incierta",
+    "Renovaciones periódicas o inactividad prolongada",
+    "TIF, avanzada, exportación, móvil o acceso público",
+    "Aprobación global explícita del usuario"
+  ],
+  "tracking": {
+    "completedTasks": 33,
+    "totalTasks": 34,
+    "task7_7": "PENDING_PUBLIC_APPLICABILITY",
+    "manualQa": "PARTIAL_VIDEO_REVIEW_GLOBAL_ACCEPTANCE_PENDING",
+    "jiraClosed": false
+  },
+  "changes": {
+    "product": false,
+    "database": false,
+    "iis": false,
+    "productionDeployment": false
+  }
+}
